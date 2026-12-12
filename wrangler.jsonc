@@ -1,6 +1,6 @@
-// Cloudflare: the guide is a static site; everything it serves is in ./public (no server code)
+// Cloudflare: a static site; everything it serves is in ./public (home page, and one folder per game)
 {
-  "name": "bb2-guide",
+  "name": "challenge-guides",
   "compatibility_date": "2025-09-01",
   "assets": { "directory": "./public" }
 }
