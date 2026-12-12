@@ -91,11 +91,11 @@ function sprUse(x){if(!x||!x.meta||!x.K||!x.B||!x.u)return false;SPR.u=x.u insta
 function sprBoot(){if(!RM||!window.indexedDB)return Promise.resolve();return Promise.race([rmGet().then(x=>{if(x)sprUse(x)}).catch(()=>{}),new Promise(r=>setTimeout(r,2500))])}
 /* ---------- drawing ---------- */
 let SPCV=null;
-function sprURL(k,sh,fem){if(!SPR.on)return null;const ck=k+(sh?'s':'')+(fem?'f':''),c=SPR.cache.get(ck);if(c!==undefined)return c;let url=null;
+function sprURL(k,sh,fem,tg){if(!SPR.on)return null;const ck=k+(sh?'s':'')+(fem?'f':'')+(tg?'t':''),c=SPR.cache.get(ck);if(c!==undefined)return c;let url=null;
 try{const i=SPR.K[k];if(i!=null){const [a,l,fl]=SPR.B[i],u=SPR.u,src=fem&&fl?u.subarray(a+l,a+l+fl):u.subarray(a,a+l),px=px96(src);
  if(px){const po=a+l+fl+(sh?32:0),C=[];for(let j=0;j<16;j++){const v=r16(u,po+j*2),r=v&31,g=(v>>5)&31,b=(v>>10)&31;C.push([(r<<3)|(r>>2),(g<<3)|(g>>2),(b<<3)|(b>>2)])}
   let x0=96,y0=96,x1=-1,y1=-1;for(let y=0;y<96;y++)for(let x=0;x<96;x++)if(px[y*96+x]){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
-  if(x1>=0){const s=Math.min(96,Math.max(x1-x0+1,y1-y0+1,36)+2),cx=(x0+x1+1)/2,cy=(y0+y1+1)/2,ox=Math.max(0,Math.min(96-s,Math.round(cx-s/2))),oy=Math.max(0,Math.min(96-s,Math.round(cy-s/2)));
+  if(x1>=0){const s=Math.min(96,Math.max(x1-x0+1,y1-y0+1,tg?22:36)+2),cx=(x0+x1+1)/2,cy=(y0+y1+1)/2,ox=Math.max(0,Math.min(96-s,Math.round(cx-s/2))),oy=Math.max(0,Math.min(96-s,Math.round(cy-s/2)));
    SPCV=SPCV||document.createElement('canvas');SPCV.width=s;SPCV.height=s;const ctx=SPCV.getContext('2d'),im=ctx.createImageData(s,s),D=im.data;
    for(let y=0;y<s;y++)for(let x=0;x<s;x++){const v=px[(oy+y)*96+ox+x];if(v){const q=(y*s+x)*4,cc=C[v];D[q]=cc[0];D[q+1]=cc[1];D[q+2]=cc[2];D[q+3]=255}}
    ctx.putImageData(im,0,0);url=SPCV.toDataURL('image/png')}}}}catch(e){url=null}
@@ -106,12 +106,13 @@ function itKey(n,mv){if(!SPR.on||!SPR.I||!n)return null;if(/^(TM|HM)\d/.test(n))
 function itURL(key){const ck='i:'+key,c=SPR.cache.get(ck);if(c!==undefined)return c;let url=null;try{const e=SPR.I[key];if(e){const [a,l]=e,u=SPR.iu,P=ncgrPx(u.subarray(a,a+l),32);if(P&&P.w&&P.h){const po=a+l;SPCV=SPCV||document.createElement('canvas');SPCV.width=P.w;SPCV.height=P.h;const ctx=SPCV.getContext('2d'),im=ctx.createImageData(P.w,P.h),D=im.data;
  for(let i=0;i<P.w*P.h;i++){const v=P.px[i];if(v){const c16=r16(u,po+v*2),r=c16&31,g=(c16>>5)&31,b=(c16>>10)&31;D[i*4]=(r<<3)|(r>>2);D[i*4+1]=(g<<3)|(g>>2);D[i*4+2]=(b<<3)|(b>>2);D[i*4+3]=255}}ctx.putImageData(im,0,0);url=SPCV.toDataURL('image/png')}}}catch(e){url=null}SPR.cache.set(ck,url);return url}
 function itemTag(n,mv){const k=itKey(n,mv);if(!k)return '';const c=SPR.cache.get('i:'+k);if(c===null)return '';return `<img class="iti" data-it="${E(k)}"${c?` src="${c}"`:''} alt="">`}
-const mini=k=>sprTag(k,0,'mini','');
+/* small pictures in lists: cropped tight so small Pokémon are still easy to recognise */
+const mini=(k,sh)=>sprTag(k,sh?1:0,'mini','',1);
 /* an <img> for a Pokémon picture ('' without pictures); already-drawn pictures go in at once, so redrawn screens don't flicker */
-function sprTag(k,sh,cls,alt){if(!sprHas(k))return '';const c=SPR.cache.get(k+(sh?'s':''));if(c===null)return '';return `<img${cls?` class="${cls}"`:''} data-spr="${E(k)}"${sh?' data-sh="1"':''}${c?` src="${c}"`:''} alt="${E(alt||'')}">`}
+function sprTag(k,sh,cls,alt,tg){if(!sprHas(k))return '';const c=SPR.cache.get(k+(sh?'s':'')+(tg?'t':''));if(c===null||SPR.cache.get(k+(sh?'s':''))===null)return '';return `<img${cls?` class="${cls}"`:''} data-spr="${E(k)}"${sh?' data-sh="1"':''}${tg?' data-tg="1"':''}${c?` src="${c}"`:''} alt="${E(alt||'')}">`}
 /* pictures are filled in when they come near the screen */
 const SPIO=window.IntersectionObserver?new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){SPIO.unobserve(e.target);sprSet(e.target)}},{rootMargin:'400px'}):null;
-function sprSet(img){if(img.dataset.it){const u=itURL(img.dataset.it);if(u)img.src=u;else img.remove();return}const u=sprURL(img.dataset.spr,img.dataset.sh==='1',img.dataset.fm==='1');if(u){img.src=u;return}const a=img.closest('a.pic[data-pk]'),m=a&&BYK.get(a.dataset.pk);if(m)a.outerHTML=pic(m);else img.remove()}
+function sprSet(img){if(img.dataset.it){const u=itURL(img.dataset.it);if(u)img.src=u;else img.remove();return}const u=sprURL(img.dataset.spr,img.dataset.sh==='1',img.dataset.fm==='1',img.dataset.tg==='1');if(u){img.src=u;return}const a=img.closest('a.pic[data-pk]'),m=a&&BYK.get(a.dataset.pk);if(m)a.outerHTML=pic(m);else img.remove()}
 function sprQ(img){if(img.getAttribute('src'))return;if(SPIO)SPIO.observe(img);else sprSet(img)}
 new MutationObserver(ms=>{if(!SPR.on)return;for(const m of ms)for(const n of m.addedNodes){if(n.nodeType!==1)continue;if(n.tagName==='IMG'&&(n.dataset.spr||n.dataset.it))sprQ(n);else if(n.querySelector&&n.querySelector('img[data-spr],img[data-it]'))n.querySelectorAll('img[data-spr],img[data-it]').forEach(sprQ)}}).observe(document.documentElement,{childList:true,subtree:true});
 /* swap the coloured number badges already on the page for pictures (and back) */
