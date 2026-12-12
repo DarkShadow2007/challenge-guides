@@ -1,0 +1,288 @@
+/* Team builder: pool and fit scoring, double/triple/rotation/multi battle logic, damage calc and battle plan, leads, building the team (fillTeam), locks/swaps/history, warnings, catch planner, preset teams. */
+/* trainer IVs from the game's data (p[8]: one number for all six, or six numbers); none = 31 */
+const ivA=x=>x==null||x===''?null:Array.isArray(x)?x:[x,x,x,x,x,x];
+/* Pokémon you already have (box, save party) and everything they evolve into, incl. their Megas */
+function ownSet(){const o=new Set(),add=k=>{if(!k||o.has(k))return;o.add(k);(KIDS.get(k)||[]).forEach(add)};BOX.forEach(add);try{(MINE?mineSets('party'):[]).forEach(v=>add(v.m.k))}catch(e){}MONS.forEach(m=>{if(m.tag&&MONS.some(x=>x.d===m.d&&!x.tag&&o.has(x.k)))o.add(m.k)});return o}
+function megaOk(m,s,avOnly){if(!m.tag||!MS[m.k])return false;if(!avOnly)return true;if(!canIt('Key Stone',s)||!canIt(MS[m.k],s))return false;return MONS.some(x=>x.d===m.d&&!x.tag&&availAt(x,s))}
+function pool(s,avOnly,leg,used){return MONS.filter(m=>(!m.tag||megaOk(m,s,avOnly))&&!(m.d===25&&!m.k.endsWith('-0'))&&!used.has(m.d)&&(leg||!isLeg(m))&&(m.tag?true:avOnly?availAt(m,s)&&!(KIDS.get(m.k)||[]).some(c=>{const x=BYK.get(c);return x&&availAt(x,s)}):!m.nfe&&m.bst>=420))}
+const D2=[1.8,1.8,2.6,2.6,2.2],fit=(c,r)=>{const b=c.s;return[b[1]+b[5]/2,b[3]+b[5]/2,b[0]+b[2]+b[4]/3,b[0]+b[4]+b[2]/3,b[5]+(b[0]+b[2]+b[4])/3][r]/D2[r]};
+const prof=m=>TY.map((x,i)=>dm(i,m.t));
+function foeAtk(f){const ts=f.mv.map(x=>MV[x]).filter(x=>x&&x.c).map(x=>x.t);return ts.length?[...new Set(ts)]:f.t}
+function bossScore(c,foes){if(!foes)return 0;let s=0;for(const f of foes){const o=Math.max(...c.t.map(t=>dm(t,f.t,f.ab)));s+=o>=4?.9:o>=2?.6:o<=.5?-.3:0;const d=Math.max(...foeAtk(f).map(t=>dm(t,c.t)));s+=d>=4?-1:d>=2?-.6:d===0?.5:d<=.5?.3:0}return s/foes.length*3}
+/* ---------- battle formats: double / triple / rotation / multi ---------- */
+const KS=t=>new Set(t.split(' '));
+const SPRF=KS('acid aircutter blizzard bubble captivate clangingscales coreenforcer darkvoid dazzlinggleam diamondstorm disarmingvoice electroweb eruption glaciate growl heatwave hypervoice icywind incinerate leer makeitrain matchagotcha muddywater originpulse overdrive poisongas powdersnow precipiceblades razorleaf razorwind relicsong rockslide snarl stringshot strugglebug sweetscent swift tailwhip twister venomdrench waterspout bleakwindstorm sandsearstorm springtidestorm wildboltstorm mortalspin glaciallance astralbarrage fierywrath breakingswipe burningjealousy dragonenergy thousandarrows thousandwaves landswrath cottonspore splishysplash');
+const SPRA=KS('earthquake magnitude bulldoze surf discharge explosion selfdestruct lavaplume sludgewave boomburst petalblizzard searingshot parabolicharge mindblown brutalswing synchronoise mistyexplosion corrosivegas');
+const PROTK=KS('protect detect kingsshield spikyshield banefulbunker obstruct silktrap burningbulwark'),SPDK=KS('tailwind trickroom'),REDK=KS('followme ragepowder'),REDA=KS('lightningrod stormdrain');
+const fmtOf=t=>{const m=/^(Double|Triple|Rotation|Multi) battle/.exec(t||'');return m?m[1][0].toLowerCase():''};
+const fmtN={d:2,t:3,r:3,m:1};
+const mvK=x=>x&&(x.k||norm(x.n||''));
+/* your side: the save's party (in game order) or the team from the builder */
+let FMTB=LS.g('fmtb','s'),FMNOTE='';const FMC=new Map();
+const FMTK=[['s','fmS'],['d','fmDd'],['t','fmTt'],['r','fmRr']];
+function fmtcR(){const c=$('#fmtc');if(!c)return;c.innerHTML=FMTK.map(([k,l])=>`<button type="button" role="radio" data-fmtb="${k}" class="${FMTB===k?'on':''}" aria-checked="${FMTB===k}">${E(tr(l))}</button>`).join('');const h=$('#fmth');if(h)h.textContent=(FMNOTE?tr('fmAuto',tr({d:'fmDd',t:'fmTt',r:'fmRr'}[FMNOTE[0]]),FMT(FMNOTE[1]))+' ':'')+(FMTB==='s'?'':tr({d:'fmHd',t:'fmHt',r:'fmHr'}[FMTB],...(FMTB==='d'?[LA('Intimidate'),LM('Fake Out'),LM('Protect'),tr('fill')]:[LM('Wide Guard'),'','',tr('fill')])))}
+function fmtSet(k,note){FMTB=k;LS.s('fmtb',k);FMNOTE=note||'';fmtcR()}
+function fmtFromBoss(){const v=$('#tgt').value,b=v===''?null:BOSS[+v];const f=b?fmtOf(b.tag):'';if(!b){if(FMNOTE)fmtSet(FMTB,'');return}const k=f==='m'?'d':f||'s';if(k!==FMTB||f)fmtSet(k,f?[k,b.tag]:'');else fmtSet(k,'')}
+/* how well a Pokémon fits double/triple battles with what it can have at this point */
+function fmPick(c,F,s){if(F!=='d'&&F!=='t')return 0;const key=c.k+F+s+($('#eg').checked?1:0);if(FMC.has(key))return FMC.get(key);const cap=capOf(s),egg=$('#eg').checked,L=learn(c),can=k=>{const id=MVN[k];const o=id!=null&&L.get(id);return !!o&&ok(o,cap,egg,s)};
+let v=0;const hidOK=canIt('Ability Patch',s),abs=(c.tag?[c.a[0]]:[...c.a,...(c.h&&hidOK?[c.h]:[])]).map(id=>AB[id]?norm(AB[id].n):'');
+if(abs.includes('intimidate'))v+=.8;else if(abs.some(a=>REDA.has(a)))v+=.3;else if(abs.some(a=>['drizzle','drought','sandstream','snowwarning','prankster','friendguard','telepathy'].includes(a)))v+=.25;
+if(can('fakeout'))v+=.5;if(['followme','ragepowder'].some(can))v+=.4;if(['tailwind','trickroom'].some(can))v+=.35;else if(['icywind','electroweb'].some(can))v+=.2;if(F==='t'&&can('wideguard'))v+=.3;
+let sp=0;for(const [id,o] of L){const M=MV[id];if(!M||!M.c||!SPRF.has(M.k)||M.p<55||!ok(o,cap,egg,s))continue;sp=Math.max(sp,c.t.includes(M.t)?.45:.2)}v+=sp;if(!can('protect')&&!can('detect'))v-=.2;
+v=Math.min(1.6,v);FMC.set(key,v);return v}
+const fmImm=(x,t)=>{if(dm(t,x.t,'')===0)return true;const ab=[...x.a,...(x.h?[x.h]:[])].map(id=>AB[id]?norm(AB[id].n):'');return ab.some(a=>IMM[a]===TY[t])};
+/* in doubles: spread moves worth more, moves that hit the partner worth less unless the team is immune */
+function fmMul(mv,ctx,m){const F=ctx&&ctx.F;if(F!=='d'&&F!=='t')return 1;if(SPRF.has(mv.k))return 1.2;if(SPRA.has(mv.k)){const T=(ctx.team||[]).filter(x=>x!==m);return T.filter(x=>fmImm(x,mv.t)).length>=2?1:.55}return 1}
+const DSU=['fakeout','followme','ragepowder','tailwind','trickroom','icywind','electroweb','helpinghand','wideguard','snarl','thunderwave','willowisp','taunt','protect','detect'];
+function fmtP(){const P=MINE?mineSets('party'):[];if(P.length)return{P,src:'save'};if(LASTT&&LASTT.all&&LASTT.all.length)return{P:LASTT.all,src:'team'};return{P:[],src:''}}
+const fmtFoeMv=f=>(f.mv||[]).map(id=>MV[id]).filter(Boolean);
+function fmtVs(v,F){let s=0;for(const f of F){let o=0;for(const x of v.mv)if(x.c){const e=dm(x.t,f.t,f.ab);if(e>o)o=e}let d=0;for(const x of fmtFoeMv(f))if(x.c){const e=dm(x.t,v.m.t,v.ab&&v.ab.n);if(e>d)d=e}
+s+=(o>=4?1:o>=2?.7:o&&o<=.5?-.3:o===0?-.5:0)+(d>=4?-1:d>=2?-.6:d===0?.5:d<=.5?.25:0)}return F.length?s/F.length:0}
+const allyHit=(x,w)=>{const M=MV[MVN[mvK(x)]]||x;if(dm(M.t,w.m.t,w.ab&&w.ab.n)===0)return false;if(TY[M.t]==='Ground'&&w.i==='Air Balloon')return false;return true};
+function fmtLead(fm,P,F){const n=fmtN[fm];if(!n||P.length<n)return null;const L=F.slice(0,n),idx=P.map((v,i)=>i);let best=null;
+const ind=v=>{const K=v.mv.map(mvK),a=norm(v.ab&&v.ab.n||'');let b=fmtVs(v,L)+.4*fmtVs(v,F);if(fm==='d'||fm==='t'){if(K.includes('fakeout'))b+=.5;if(a==='intimidate')b+=.5;b+=Math.min(2,K.filter(k=>SPRF.has(k)).length)*.25;if(K.some(k=>PROTK.has(k)))b+=.2;if(K.some(k=>SPDK.has(k)||REDK.has(k)))b+=.3}else if(fm==='m'&&a==='intimidate')b+=.3;return b};
+const comb=(st,k,acc)=>{if(acc.length===k){let sc=acc.reduce((t,i)=>t+ind(P[i]),0);if(fm!=='r')for(const i of acc)for(const x of P[i].mv)if(SPRA.has(mvK(x)))for(const j of acc)if(j!==i&&allyHit(x,P[j]))sc-=.6;if(!best||sc>best.sc)best={sc,ix:acc.slice()};return}for(let i=st;i<P.length;i++){acc.push(i);comb(i+1,k,acc);acc.pop()}};comb(0,n,[]);
+if(!best)return null;let ix=best.ix;if(fm==='t'){const sp=i=>P[i].mv.filter(x=>SPRF.has(mvK(x))||SPRA.has(mvK(x))).length;const mid=ix.slice().sort((a,b)=>sp(b)-sp(a))[0];ix=ix.filter(i=>i!==mid);ix=[ix[0],mid,ix[1]]}return ix}
+function fmtSwap(v,x){const m=v.m;if(!m||!m.raw)return null;const cap=capOf(ST),egg=$('#eg')&&$('#eg').checked,X0=MV[MVN[mvK(x)]]||x,have=new Set(v.mv.map(mvK));let best=null;
+for(const [id,o] of learn(m)){const M=MV[id];if(!M||M.t!==X0.t||!M.c||SPRA.has(M.k)||have.has(M.k)||M.p<50||!ok(o,cap,egg,ST))continue;const sc=M.p*(M.a>100?1:M.a/100)*(M.c===X0.c?1:.8);if(!best||sc>best[0])best=[sc,M]}return best&&best[1]}
+/* lead test inside the format boxes: runs the battle simulator's lead finder for that exact fight */
+let LDT={},LDR={},LDI=new Map(),LDBUSY='',LDPROG='';
+function ldLine(fm,P,n,src,ix,ic){if(!ix)return'';const pos=fm==='t'?ix.map((i,j)=>tr(['fmPL','fmPM','fmPR'][j])+': '+LP(P[i].m.n)).join(' · '):ix.map(i=>LP(P[i].m.n)).join(' + '),cur=P.slice(0,n).map(v=>LP(v.m.n)),same=fm==='t'?ix.every((i,j)=>i===j):ix.every(i=>i<n);
+return `<p class="sm">${ic} <b>${E(tr('fmLead',pos))}</b>${src==='save'?(same?` <span class="mu">${E(tr('fmSame'))}</span>`:`<br><span class="mu">${E(tr('fmNow',cur.join(' + ')))}</span>`):` <span class="mu">${E(tr('fmPut'))}</span>`}</p>`}
+function ldReg(ref,P,fm,n,src,F){if(!ref||P.length<=n)return'';const fk=ref.t?'w|'+[ref.t.area||'',ref.t.c,ref.t.n,ref.t.cap||''].join('|')+'|'+(ref.vi||0):'b|'+ref.bi+'|'+(ref.vi||0)+'|'+(ref.fo||''),key=fk+'#'+P.map(v=>v.m.k+':'+(v.lv||'')+':'+(v.mv||[]).map(x=>x.n||x).join('/')).join(',');
+let id=LDI.get(key);if(!id){id='ld'+LDI.size;LDI.set(key,id)}LDR[id]={ref,P,fm,n,src,F};return id}
+function ldBoxH(id){const r=LDR[id];if(!r)return'';const {P,fm,n,src,F}=r,res=LDT[id],nm=ix=>ix.map(i=>P[i]?LP(P[i].m.n):'?').join(' + ');
+if(res&&res.ix)return ldLine(fm,P,n,src,res.ix,'🥇')+`<p class="sm mu">${E(res.wins?tr('ldpWr',res.wins,res.n):tr('ldpLow',res.n))}${res.next&&res.wins?' '+E(tr('ldpNext',nm(res.next.ix),res.next.wins,res.n)):''}</p>`;
+let h=ldLine(fm,P,n,src,fmtLead(fm,P,F),'👍');
+if(LDBUSY===id)return h+`<p class="sm mu" role="status">⏳ ${E(LDPROG||tr('ldsCalc'))}</p>`;
+return h+(res==='busy'?`<p class="sm mu">${E(tr('ldtBusy'))}</p>`:'')+`<button type="button" class="ldt" data-ldt="${id}"${LDBUSY?' disabled':''}>🥇 ${E(tr('ldtBtn'))}</button>`}
+const ldUpd=()=>document.querySelectorAll('[data-ldbox]').forEach(el=>{el.innerHTML=ldBoxH(el.dataset.ldbox)});
+async function ldRun(id){const r=LDR[id];if(!r||LDBUSY||!SIMX||!SIMX.leadFor2)return;LDBUSY=id;LDPROG='';ldUpd();let bi=r.ref.bi;const vi=r.ref.vi||0;
+if(r.ref.t){const t=r.ref.t;CUST2={title:t.c==='Pokémon Trainer'?t.n:t.c+' '+t.n,bc:t.c,bn:t.n,cap:t.cap||'',tag:t.tag||'',st:t.cap in CAPST?CAPST[t.cap]:POST,v:t.v,dv:0,cust:1,src:t};BV[CI2]=vi;bi=CI2}
+let res=null;try{res=await SIMX.leadFor2(r.P,bi,vi,r.ref.fo||'',(a,b)=>{LDPROG=tr('ldpProg',a,b);const el=document.querySelector(`[data-ldbox="${id}"] [role=status]`);if(el)el.textContent='⏳ '+LDPROG})}catch(e){console.error(e)}
+LDBUSY='';LDT[id]=res==='busy'?'busy':res&&res.ix?res:null;ldUpd();const b=document.querySelector(`[data-ldbox="${id}"]`);if(b&&res&&res.ix)b.scrollIntoView({block:'nearest',behavior:'smooth'})}
+function fmtH(tag,F,PS,src,ref){const fm0=fmtOf(tag);if(!fm0)return tag?`<p class="mu">${E(FMT(tag))}</p>`:'';let MR=null,fm=fm0;if(fm0==='m'&&src&&MGOF){MR=mgResolve(src);if(MR&&MR.foes.length&&(MR.partner===src||!MR.partner)){const A=mgTeam(MR.foes[0],0);F=A.concat(MR.foes[1]?mgTeam(MR.foes[1],0):[]);F.mi=A.length}if(MR&&!MR.partner)fm='d'}PS=PS||fmtP();const P=PS.P||[],n=fmtN[fm],L=fm0==='m'&&F.mi&&F.mi<F.length?[F[0],F[F.mi]]:F.slice(0,n),nm=f=>LP(f.n),W=[];
+const add=(k,v,who)=>{let g=W.find(x=>x[0]===k);if(!g){g=[k,[],new Map()];W.push(g)}if(!g[2].has(v)){g[2].set(v,[]);g[1].push(v)}const l=g[2].get(v);if(!l.includes(who))l.push(who)};
+for(const f of F){for(const x of fmtFoeMv(f)){if(fm!=='r'&&(SPRF.has(x.k)||SPRA.has(x.k))&&x.c)add('fmSprG',LM(x.n),nm(f));if(fm!=='r'&&x.k==='fakeout')add('fmFakeG',LM(x.n),nm(f));if(SPDK.has(x.k))add('fmSpdG',LM(x.n),nm(f));if(fm!=='r'&&REDK.has(x.k))add('fmRedG',LM(x.n),nm(f))}
+const fa=String(f.ab||'').split(' / ');if(fm!=='r'&&fa.some(x=>norm(x)==='intimidate')){let g=W.find(x=>x[0]==='fmIntG');if(!g){g=['fmIntG',[]];W.push(g)}if(!g[1].includes(nm(f)))g[1].push(nm(f))}if(fm!=='r')fa.filter(x=>REDA.has(norm(x))).forEach(x=>add('fmRedG',LA(x),nm(f)))}
+const ptn=fm0==='m'&&MR?MR.partner:null;let h=`<div class="fmtb"><p class="fmh">👥 <b>${E(FMT(tag))}</b><br><span class="mu sm">${E(fm0==='m'&&MR&&!ptn?tr('fmSolo'):tr({d:'fmD1',t:'fmT1',r:'fmR1',m:'fmM1'}[fm]))}</span></p>`+(ptn?`<p class="sm">🤝 ${E(tr('fmPart',LTN(ptn.n),mgTeam(ptn,mgPV(ptn)).map(f=>LP(f.n)).join(', ')))}</p>`:'');
+if(L.length)h+=`<p class="sm">👀 ${E(tr('fmTh',L.map(nm).join(' + ')))}</p>`;
+if(P.length){const id=ldReg(ref,P,fm,n,PS.src,F);h+=id?`<div data-ldbox="${id}">${ldBoxH(id)}</div>`:ldLine(fm,P,n,PS.src,fmtLead(fm,P,F),'👍');
+if(fm!=='r'){const seen=new Set();for(const v of P)for(const x of v.mv){const k=mvK(x);if(!SPRA.has(k)||seen.has(v.m.k+k))continue;seen.add(v.m.k+k);const mates=P.filter(w=>w!==v),safe=mates.filter(w=>!allyHit(x,w)).map(w=>LP(w.m.n)),sw=fmtSwap(v,x);
+h+=`<p class="sm">🤝 ${E(tr('fmAlly',LP(v.m.n),LM(x.n)))}${safe.length?' '+E(tr('fmAllyOk',safe.slice(0,3).join(', '))):''}${sw?' '+E(tr('fmSwap',LM(sw.n))):''}</p>`}}}
+else h+=`<p class="sm mu">${E(tr('fmNoP'))}</p>`;
+if(W.length)h+=`<p class="sm">⚠️ <b>${E(tr('fmWatch'))}</b></p><ul class="fmw sm">${W.map(([k,l,M])=>`<li>${E(tr(k,l.slice(0,5).map(v=>M?`${v} (${M.get(v).join(', ')})`:v).join(', '),LA('Intimidate')))}</li>`).join('')}</ul>`;
+return h+`<p class="sm mu">💡 ${E(tr({d:'fmTipD',t:'fmTipT',r:'fmTipR',m:'fmTipM'}[fm],...(fm==='d'?[LM('Protect'),LM('Fake Out'),LA('Intimidate'),LM('Rock Slide'),LM('Heat Wave')]:fm==='t'?[LM('Wide Guard')]:[])))}</p></div>`}
+function practiceTr(t,vi,ph){const st=t.cap in CAPST?CAPST[t.cap]:ph==='story'?Math.min(ST,POST-1):POST;
+CUST={title:t.c==='Pokémon Trainer'?t.n:t.c+' '+t.n,bc:t.c,bn:t.n,cap:t.cap||'',tag:t.tag||'',st,v:t.v,dv:0,cust:1,src:t};BV[CI]=vi||0;
+tab='s';show();window.scrollTo(0,0);if(SIMX)SIMX.focus(CI,vi||0)}
+/* ---------- multi battles: who is your partner, who are the two opponents (from the ROM's trainer data) ---------- */
+const FRIEND=new Set(G.friends);let MGOF=null;
+const mgNamed=x=>{const m=/^Multi battle with (.+)$/.exec(x.tag||'');return m?m[1].split(/ and | or /):[]};
+function mgInit(W){MGOF=new Map();const G=new Map();for(const a of W.areas)for(const t of a.tr||[]){if(!/^Multi battle/.test(t.tag||''))continue;const k=a.n+'|'+t.cap;if(!G.has(k))G.set(k,[]);G.get(k).push(t)}for(const L of G.values())for(const t of L)MGOF.set(t,L);
+BOSS.forEach(b=>{if(!/^Multi battle/.test(b.tag||''))return;for(const [t,L] of MGOF)if(t.n===b.bn&&t.cap===b.cap&&t.tag===b.tag){b.src=t;break}if(b.src&&FRIEND.has(b.bn)){const r=mgResolve(b.src);if(r&&r.foes.length)b.mo=r}});
+FMC.clear&&FMC.clear();try{if(tab==='x')bosses&&bosses();else if(tab==='b'&&BUILT)fillTeam(1,{keep:1})}catch(e){}}
+function mgResolve(t){const L=MGOF&&MGOF.get(t);if(!L)return null;const isF=x=>FRIEND.has(x.n),nm=mgNamed(t);
+if(isF(t)){const opp=L.filter(x=>!isF(x)&&mgNamed(x).includes(t.n));return{foes:opp.slice(0,2),partner:t}}
+const partner=L.find(x=>isF(x)&&(nm.length?nm.includes(x.n):!mgNamed(x).length))||null;let mate=null;
+if(nm.length){const c=L.filter(x=>x!==t&&!isF(x)&&nm.includes(x.n)&&(!partner||mgNamed(x).includes(partner.n)));mate=c.find(x=>x.tag===t.tag)||c.find(x=>mgNamed(x).includes(t.n))||c[0]||null}
+else{const o=L.filter(x=>!isF(x)&&!mgNamed(x).length),i=o.indexOf(t);mate=i>=0?o[i^1]||null:null}
+return{foes:[t,mate].filter(Boolean),partner}}
+const mgTeam=(t,vi)=>{const v=t.v[Math.min(vi||0,t.v.length-1)]||t.v[0];return v[1].map(p=>{const m=BYK.get(p[0]);return{m,n:p[1],lv:lvA(p),ab:p[3],it:p[4],mv:p[5],nat:p[6],iv:ivA(p[8]),ev:p[9]||null,t:m?m.t:[]}})};
+const mgPV=t=>{const i=BOSS.findIndex(b=>b.bn===t.n&&b.v.length===t.v.length);return i>=0?BV[i]||0:0};
+/* for the simulator and the boxes: the two opposing teams and your partner's team */
+function multiOf(bi,vi){const b=bget(bi);if(!b||!MGOF)return null;const t=b.src;if(!t)return null;const r=b.mo||mgResolve(t);if(!r||!r.foes.length)return null;
+const me=r.partner===t;return{foes:r.foes.map((x,j)=>mgTeam(x,me?0:j===0?vi:0)),fn:r.foes.map(x=>x.c==='Pokémon Trainer'?x.n:x.c+' '+x.n),fo:r.foes.map(x=>({bc:x.c,bn:x.n})),partner:r.partner?{n:r.partner.n,mons:mgTeam(r.partner,me?vi:mgPV(r.partner))}:null}}
+function bossFoes(bi,vi){const b=bget(bi);if(b&&b.mo){const M=multiOf(bi,vi);if(M){const A=M.foes[0],L=A.concat(M.foes[1]||[]);L.mi=A.length;return L}}return b.v[vi][1].map(p=>{const m=BYK.get(p[0]);return{m,n:p[1],lv:lvA(p),ab:p[3],it:p[4],mv:p[5],nat:p[6],iv:ivA(p[8]),ev:p[9]||null,t:m?m.t:[]}})}
+function matchup(v,foes){if(!foes)return '';const good=foes.filter(f=>v.mv.some(x=>x.c&&dm(x.t,f.t,f.ab)>1)).map(f=>LP(f.n)),risk=foes.filter(f=>f.mv.some(id=>{const x=MV[id];return x&&x.c&&dm(x.t,v.m.t,v.ab.n)>1})).map(f=>LP(f.n));return `<p class="mt"><b>${E(tr('hits'))}</b> ${E(good.length?good.join(', '):tr('noneThem'))}${risk.length?`<br><b>${E(tr('watch'))}</b> ${E(risk.join(', '))}`:''}</p>`}
+function capFor(bi){const b=bget(bi);if(!b)return capOf(ST);const s=b.st;return s<POST?Math.min(100,CAPS[s]):Math.min(100,Math.max(...bossFoes(bi,BV[bi]).map(f=>f.lv)))}
+function boxPool(bi,useReal){const foes=bossFoes(bi,BV[bi]).filter(f=>f.m),cap=capFor(bi),real=new Map();
+if(useReal&&MINE)for(const c of (MINE.party||[]).concat(MINE.box||[])){const o=real.get(c.k);if(!o||c.lv>o.lv)real.set(c.k,c)}
+const out=[];for(const k of BOX){const m=BYK.get(k);if(!m)continue;const c=real.get(k);if(c){const v=toSet(c);if(v&&v.mv.length){out.push(v);continue}}
+const v=genSet(m,autoRole(m),{cap,egg:$('#eg').checked,foes,s:BOSS[bi]?Math.min(BOSS[bi].st,POST):ST});v.lv=cap;if(v.mv.length)out.push(v)}return out}
+function loadTM(keys,bi){TM.length=0;keys.slice(0,6).forEach(k=>TM.push({k,r:'a'}));slots();if(bi!=null&&BOSS[bi]){$('#tgt').value=String(bi);$('#tgt').dispatchEvent(new Event('change'))}tab='b';show();fillTeam();window.scrollTo(0,0)}
+function getMvS(x,cap){const o=x.o;if(o&&o.tm&&!(o.lv&&o.lv<=cap)){const key=tmKey(o);if(ownTM(key))return key+' '+tr('itOwn');if(!TMS[key])return key+(VLOC[key]?' · '+LOs(VLOC[key]):'')+' ('+stW(tmSt(key))+')'}return getMv(x,cap)}
+function sdText(team,L){return team.map(v=>`${v.m.n} @ ${v.i}\nAbility: ${v.ab.n}\nLevel: ${L}\nEVs: ${v.ev}\n${v.nat} Nature\n${v.mv.map(x=>'- '+x.n).join('\n')}`).join('\n\n')}
+const EVK={HP:0,Atk:1,Def:2,SpA:3,SpD:4,Spe:5};
+const evs=t=>{const e=[0,0,0,0,0,0];String(t||'').split('/').forEach(x=>{const m=x.trim().match(/^(\d+)\s*(HP|Atk|Def|SpA|SpD|Spe)$/);if(m)e[EVK[m[2]]]=+m[1]});return e};
+const natm=(n,i)=>{const x=NATS[n];return !x?1:x[0]===i?1.1:x[1]===i?.9:1};
+const stats=(m,lv,nat,ev,iv)=>m.s.map((b,i)=>{const I=iv?iv[i]:31;return i==0?(m.n==='Shedinja'?1:Math.floor((2*b+I+Math.floor(ev[i]/4))*lv/100)+lv+10):Math.floor((Math.floor((2*b+I+Math.floor(ev[i]/4))*lv/100)+5)*natm(nat,i))});
+const meB=(v,lv)=>({n:v.m.n,m:v.m,lv,t:v.m.t,ab:v.ab.n,it:v.i,st:stats(v.m,lv,v.nat,evs(v.ev)),mv:v.mv.map(x=>MV[MVN[norm(x.n)]]).filter(Boolean)});
+const foeB=f=>f.m?{n:f.n,m:f.m,lv:f.lv,t:f.t,ab:String(f.ab).split(' / ')[0],it:f.it,st:stats(f.m,f.lv,f.nat,f.ev||[0,0,0,0,0,0],f.iv),mv:f.mv.map(x=>MV[x]).filter(Boolean)}:null;
+function dmg(A,D,mv){if(!mv||!mv.c)return null;const k=mv.k,e=dm(mv.t,D.t,D.ab);if(k==='seismictoss'||k==='nightshade')return e?[A.lv,A.lv]:[0,0];if(FIXED.has(k)||mv.p<=1)return null;if(!e)return[0,0];
+const ph=mv.c===1,an=norm(A.ab),dn=norm(D.ab);let a=k==='foulplay'?D.st[1]:k==='bodypress'?A.st[2]:ph?A.st[1]:A.st[3],d=ph||['psyshock','psystrike','secretsword'].includes(k)?D.st[2]:D.st[4],p=mv.p;
+if(ph&&(an==='hugepower'||an==='purepower'))a*=2;if(ph&&an==='hustle')a=Math.floor(a*1.5);if(A.it===(ph?'Choice Band':'Choice Specs'))a=Math.floor(a*1.5);
+if(D.it==='Eviolite')d=Math.floor(d*1.5);if(!ph&&D.it==='Assault Vest')d=Math.floor(d*1.5);if(an==='technician'&&p<=60)p=Math.floor(p*1.5);
+const base=Math.floor(Math.floor(Math.floor(2*A.lv/5+2)*p*a/d)/50)+2,h=MULTI[k]||1;let mod=(A.t.includes(mv.t)?(an==='adaptability'?2:1.5):1)*e;
+if(A.it==='Life Orb')mod*=1.3;if(A.it==='Expert Belt'&&e>1)mod*=1.2;if(e>1&&['filter','solidrock','prismarmor'].includes(dn))mod*=.75;if(['multiscale','shadowshield'].includes(dn))mod*=.5;
+return[Math.max(1,Math.floor(Math.floor(base*.85)*mod))*h,Math.max(1,Math.floor(base*mod))*h]}
+const pct=(r,D)=>r.map(x=>Math.round(x/D.st[0]*1000)/10);
+function best(A,D){let b=null;for(const mv of A.mv){const r=dmg(A,D,mv);if(!r)continue;const p=pct(r,D);if(!b||p[0]+p[1]>b.p[0]+b.p[1])b={mv,p}}return b}
+const spd=B=>Math.floor(B.st[5]*(B.it==='Choice Scarf'?1.5:1));
+const koTxt=(p,D)=>{const hold=D.it==='Focus Sash'||norm(D.ab)==='sturdy';return p[0]>=100?tr(hold?'ko1h':'ko1'):p[1]>=100?tr(hold?'ko1ph':'ko1p'):p[0]>=50?tr('ko2'):p[1]>=50?tr('ko2p'):tr('koN',Math.ceil(100/Math.max(p[0],.1)))};
+const nf=x=>Number(x).toLocaleString(LOC());
+const fmtHow=h=>String(h).replace(/^Lv (\d+)/,(m,n)=>tr('srcLv',n));
+function rank(A,F){return A.map(a=>{const o=best(a,F),i=best(F,a),sa=spd(a),sf=spd(F),off=o?Math.min(100,(o.p[0]+o.p[1])/2):0,df=i?Math.min(100,(i.p[0]+i.p[1])/2):0;const win=o&&o.p[0]>=100&&sa>sf,dies=i&&i.p[0]>=100;return{a,o,i,sa,sf,s:off-df*.7+(sa>sf?15:0)+(win?60:0)+(dies&&!win?-50:0)}}).sort((x,y)=>y.s-x.s)}
+const spT=x=>tr(x.sa>x.sf?'spFirst':x.sa===x.sf?'spTie':'spLast');
+const pline=(x,F)=>`<b>${E(LP(x.a.n))}</b>: ${E(x.o?tr('plDoes',LM(x.o.mv.n),nf(x.o.p[0]),nf(x.o.p[1]),koTxt(x.o.p,F)):tr('plNoDmg'))}; ${E(spT(x))}; ${E(x.i?tr('plTheir',LM(x.i.mv.n),nf(x.i.p[0]),nf(x.i.p[1])):tr('plTheirNone'))}.`;
+function plan(team,foes,L,bt,lab){const A=team.map(v=>meB(v,L));let lead='';
+const rows=foes.map((f,fi)=>{const F=foeB(f);if(!F)return `<li class="pf">${E(tr('noData',LP(f.n),f.lv))}</li>`;
+const sc=rank(A,F),line=x=>pline(x,F);
+if(fi===0)lead=`<p><b>${E(tr('plLead',LP(sc[0].a.n)))}</b>${E(tr('plFirst',LP(F.n)))}</p>`;
+return `<li class="pf">${hd(F.m,'',f.lv)}<p>${E(tr('plSend'))} ${line(sc[0])}</p>${sc[1]?`<p class="mu">${E(tr('plBack'))} ${line(sc[1])}</p>`:''}<details><summary>${E(tr('plAll'))}</summary><div class="scroll"><table class="mx"><thead><tr><th>${E(tr('thP'))}</th><th>${E(tr('thYou'))}</th><th>${E(tr('thThey'))}</th><th>${E(tr('thSpd'))}</th></tr></thead><tbody>${sc.map(x=>`<tr><td>${E(LP(x.a.n))}</td><td>${x.o?`${E(LM(x.o.mv.n))} ${nf(x.o.p[0])}–${nf(x.o.p[1])}%`:'—'}</td><td>${x.i?`${E(LM(x.i.mv.n))} ${nf(x.i.p[0])}–${nf(x.i.p[1])}%`:'—'}</td><td>${x.sa} vs ${x.sf}</td></tr>`).join('')}</tbody></table></div></details></li>`});
+return `<section class="c plan"><h3>${E(tr('plT',bt))}${lab?' ('+E(LV(lab))+')':''}</h3><p class="mu">${E(tr('plIntro',L,DIFN[DIF]))}</p>${lead}<ol>${rows.join('')}</ol></section>`}
+function ldWhy(v){const R=[],fm=ks=>v.mv.find(x=>ks.includes(norm(x.n))),an=norm(v.ab&&v.ab.n||'');let x;
+if(x=fm(['stealthrock','spikes','toxicspikes','stickyweb']))R.push(tr('ldHaz',LM(x.n)));
+if(x=fm(['fakeout']))R.push(tr('ldFO',LM(x.n)));
+if(x=fm(['reflect','lightscreen','auroraveil']))R.push(tr('ldScr',LM(x.n)));
+if(x=fm(['taunt']))R.push(tr('ldTaunt',LM(x.n)));
+if(x=fm(['uturn','voltswitch','flipturn','partingshot']))R.push(tr('ldPiv',LM(x.n)));
+if(['drizzle','drought','sandstream','snowwarning'].includes(an))R.push(tr('ldWx',LA(v.ab.n)));
+if(v.i==='Focus Sash'||an==='sturdy')R.push(tr('ldSash',v.i==='Focus Sash'?LI(v.i):LA(v.ab.n)));
+if(an==='intimidate')R.push(tr('ldInt',LA(v.ab.n)));return R}
+function leadBox(all,foes,L){const A=all.map(v=>meB(v,L)),btn=k=>`<button class="on" data-t="s">${E(tr(k))}</button>`;
+if(foes){const F=foeB(foes[0]);if(F){const sc=rank(A,F),i=A.indexOf(sc[0].a);return{i,h:`<section class="c ldb"><h3>${E(tr('ldT'))}</h3><p><b>${E(tr('ldBoss',LP(sc[0].a.n),LP(F.n)))}</b></p><p>${pline(sc[0],F)}</p>${sc[1]?`<p class="mu">${E(tr('ldAlt',LP(sc[1].a.n)))}</p>`:''}${btn('sPractice')}</section>`}}}
+const fast=Math.max(...A.map(a=>a.st[5])),fm=(v,ks)=>v.mv.find(x=>ks.includes(norm(x.n)));
+const S=all.map((v,i)=>{const R=[];let sc=0,x;const an=norm(v.ab.n);
+if(x=fm(v,['stealthrock','spikes','toxicspikes','stickyweb'])){sc+=40;R.push(tr('ldHaz',LM(x.n)))}
+if(x=fm(v,['fakeout'])){sc+=20;R.push(tr('ldFO',LM(x.n)))}
+if(x=fm(v,['reflect','lightscreen','auroraveil'])){sc+=15;R.push(tr('ldScr',LM(x.n)))}
+if(x=fm(v,['taunt'])){sc+=10;R.push(tr('ldTaunt',LM(x.n)))}
+if(x=fm(v,['uturn','voltswitch','flipturn','partingshot'])){sc+=12;R.push(tr('ldPiv',LM(x.n)))}
+if(['drizzle','drought','sandstream','snowwarning'].includes(an)){sc+=15;R.push(tr('ldWx',LA(v.ab.n)))}
+if(v.i==='Focus Sash'||an==='sturdy'){sc+=15;R.push(tr('ldSash',v.i==='Focus Sash'?LI(v.i):LA(v.ab.n)))}
+if(an==='intimidate'){sc+=10;R.push(tr('ldInt',LA(v.ab.n)))}
+if(v.r===RL[4]){sc+=15;R.push(tr('ldRole'))}
+if(A[i].st[5]===fast){sc+=8;R.push(tr('ldFast'))}
+const su=v.mv.find(y=>isSetup(norm(y.n))||['shiftgear','bellydrum','workup','growth'].includes(norm(y.n)));if(su)sc-=20;if(dm(TI.Rock,v.m.t,v.ab.n)>=4)sc+=6;return{i,sc,R,su}});
+const b=S.slice().sort((p,q)=>q.sc-p.sc)[0],k=S.filter(x=>x.su&&x.i!==b.i)[0];
+return{i:b.i,h:`<section class="c ldb"><h3>${E(tr('ldT'))}</h3><p><b>${E(tr('ldGen',LP(all[b.i].m.n)))}</b> ${E((b.R.length?b.R.slice(0,2):[tr('ldNone')]).join('; '))}.</p>${k?`<p class="mu">${E(tr('ldKeep',LP(all[k.i].m.n),LM(k.su.n)))}</p>`:''}${btn('sPracticeG')}</section>`}}
+function fillTeam(ns,opt){opt=opt||{};const o=$('#out');
+if(!TM.length&&$('#tgt').value===''){o.innerHTML=`<p class="mu">${E(tr('needOne'))}</p>`;return}
+const bi=$('#tgt').value===''?-1:+$('#tgt').value,boss=bi>=0?BOSS[bi]:null,foes=boss?bossFoes(bi,BV[bi]):null,s=boss?boss.st:ST,cap=capOf(s),egg=$('#eg').checked;
+const fx=TM.map(x=>{const m=BYK.get(x.k),p=pre(m.n),pi=x.r[0]=='p'?+x.r.slice(1):-1;return{m,pi,ri:pi>=0?evRole(p[1][pi]):x.r=='a'?autoRole(m):+x.r.slice(1),rs:pi>=0?'preset':x.r=='a'?'auto':'user'}});
+const W=TY.map(()=>0),ad=p=>p.forEach((x,i)=>{if(x>1)W[i]++;else if(x<1)W[i]--});fx.forEach(f=>ad(prof(f.m)));const sP=opt.now?Math.min(s,ST):s,CV=new Set();fx.forEach(f=>covAdd(f.m,CV,sP));
+const FB=FMTB,tpl=FB==='d'||FB==='t'?[0,1,4,0,1,4]:[0,1,2,3,4,0];fx.forEach(f=>{const k=tpl.indexOf(f.ri);tpl.splice(k>=0?k:tpl.length-1,1)});
+const BXO=opt.now?false:$('#bxo').checked;if(BXO&&!BOX.size){o.innerHTML=`<p class="mu">${E(tr('boxEmpty'))}</p>`;return}
+const used=new Set(fx.map(f=>f.m.d)),P=BXO?MONS.filter(m=>BOX.has(m.k)&&!used.has(m.d)):pool(opt.now?Math.min(s,ST):s,opt.now?true:$('#avf').checked,$('#lg').checked,used),pf=new Map(P.map(c=>[c.k,prof(c)])),bs=new Map(P.map(c=>[c.k,bossScore(c,foes)])),team=fx.map(f=>f.m),pick=[];
+const OWN=ownSet(),LOST=new Map();for(const r of (opt.keep?[]:tpl)){let best,bv=-1e9,sec,sv=-1e9;const top=[];for(const c of P){if(team.some(x=>x.d==c.d))continue;if(c.tag&&team.some(x=>x.tag))continue;const p=pf.get(c.k);let sy=0;p.forEach((x,i)=>{if(W[i]>0)sy+=x<1?(x==0?1.3:1):x>1?-1.2:0;else if(x>1)sy-=.15});const pt={fit:fit(c,r)/20,sy,bs:bs.get(c.k),ty:-team.filter(x=>x.t[0]==c.t[0]).length*.8,mv:mvQ(c,r,sP)*(r<2?1:.6),cov:covG(c,CV,sP),ab:-abPen(c,r,sP),own:OWN.has(c.k)?.5:0,fm:fmPick(c,FB,sP)*(r===4?1.3:.8)},v=pt.fit+pt.sy+pt.bs+pt.ty+pt.mv+pt.cov+pt.ab+pt.own+pt.fm;top.push([v,c,pt]);if(v>bv){sec=best;sv=bv;bv=v;best=c}else if(v>sv){sv=v;sec=c}}
+if(!best)break;const p=pf.get(best.k);top.sort((a,b)=>b[0]-a[0]);for(let j=1;j<top.length;j++){const [tv,tc,tp]=top[j];if(!OWN.has(tc.k))continue;const g=top[0][0]-tv,o=LOST.get(tc.k);if(o&&o.gap<=g)continue;const A=top[0][2];let wk='fit',wd=-1e9;for(const q in A){if(q==='own')continue;const dd=A[q]-tp[q];if(dd>wd){wd=dd;wk=q}}LOST.set(tc.k,{k:tc.k,pi:pick.length,win:best.k,r,gap:g,why:wk,abn:wk==='ab'?(AB[tc.a[0]]||{n:''}).n:''})}let run=null;if(top[1]){const A=top[0][2],B=top[1][2];let wk='fit',wd=-1e9;for(const q in A){if(q==='own')continue;const dd=A[q]-B[q];if(dd>wd){wd=dd;wk=q}}run={k:top[1][1].k,gap:top[0][0]-top[1][0],why:wk,abn:wk==='ab'?(AB[top[1][1].a[0]]||{n:''}).n:''}}pick.push([best,r,TY.map((x,i)=>i).filter(i=>W[i]>0),sec,top.slice(1,6).map(x=>x[1]),run]);team.push(best);ad(p);covAdd(best,CV,sP)}
+const ctx={cap,egg,foes,s,F:FB,team},WN=opt.keep?[]:wnList(LOST,team,fx.length);
+const mine=fx.map((f,i)=>{const v=f.pi>=0?presetSet(f.m,f.pi,cap,ctx):genSet(f.m,f.ri,ctx),T=TM[i];v.rs=T.g?'slot':f.rs;v.why=T.g?tr('slotR',RL[f.ri]):tr('yourPick');v.pick=T.g?tr('slotR',RL[f.ri]):tr('youAdded');v._r=T.r;if(T.g){v._g=1;v._alt=T.alt||[]}if(T.ab){abForce(v,T.ab);v._ab=T.ab}if(T.mv){mvForce(v,T.mv,ctx.cap,ctx.s);v._mv=T.mv}if(T.tr){trAdj(v,f.ri,ctx.s);v._tr=1}if(T.it||T.mv){itFix(v,{it:T.it,mv:T.mv,r:f.ri},ctx.s);v._it=T.it||null}if(T.pt){const z=PTK.find(q=>q[0]===T.pt);v.why=v.pick=tr('ptWhy',tr(z?z[1]:'tabT'));v._pt=T.pt}return v});
+const mates=pick.map(([c,r0,wk,sec,alts,run])=>{const r=BXO?autoRole(c):r0,v=genSet(c,r,ctx),cv=cover(c,wk,v.ab.n),nm=cv.res.concat(cv.imm).map(x=>LT(x[0]));v.rs=BXO?'auto':'slot';v.why=nm.length?tr('covW',nm.slice(0,3).join(', ')):tr('slotR',RL[r]);v.pick=BXO?tr('boxPick',P.length,RL[r])+covTxt(cv,v.ab.n):pickWhy(c,r,cv,sec,P.length,foes,boss?BT(boss):'',v.ab.n);v._r='g'+r;v._g=1;v._alt=(alts||[]).map(a=>a.k);v._run=run;v._own=OWN.has(c.k);return v});
+const sw=TY.map((x,i)=>i).filter(i=>W[i]>=2).map(LT),megas=team.filter(m=>m.tag).length,all=mine.concat(mates);all.forEach((v,i)=>{v._i=i;if(v._alt)v._alt=v._alt.filter(k=>!all.some(x=>x.m.k===k)).slice(0,3);const rp=MINE?mineSets('party').find(r=>r.m.k===v.m.k):null;v._real=rp||null});if(!opt.keep&&!opt.swap)thPush(all,bi);const free=opt.keep?6-all.length:0,miss=TY.map((x,i)=>i).filter(i=>!all.some(v=>v.mv.some(y=>y.c&&EF[y.t][i]>1))).map(LT),nores=TY.map((x,i)=>i).filter(i=>!all.some(v=>dm(i,v.m.t,v.ab.n)<1)).map(LT);
+const flt=BXO?tr('hBox'):(opt.now||$('#avf').checked)?tr('hAv'):'';
+let head='';if(boss){const ace=Math.max(...foes.map(f=>f.lv));head=`<div class="tgt"><b>${E(tr('hAgainst',BT(boss)))}</b>${boss.v[BV[bi]][0]?' ('+E(vLab(boss,BV[bi]))+')':''}${E(tr('hAce',ace,cap,DIFN[DIF])+flt)}</div>`}
+else head=`<div class="tgt">${E(tr('hMoves',cap,STG[s])+flt)}</div>`;if(FB!=='s')head=head.replace('</div>',` · <b>${E(tr({d:'fmDd',t:'fmTt',r:'fmRr'}[FB]))}</b></div>`);
+const PL=s<POST?CAPS[s]:boss?Math.max(...foes.map(f=>f.lv)):100;LAST=sdText(all,PL);const LB=leadBox(all,foes,Math.min(100,PL));LASTT={all,PL,bi,lead:LB.i};if(SIMX)SIMX.setTeam(all,PL,bi,LB.i,Math.max(0,BOSS.findIndex(b=>b.st>=s)),ns===1);
+const FBOX=FB!=='s'?fmtH(boss&&fmtOf(boss.tag)?boss.tag:{d:'Double battle',t:'Triple battle',r:'Rotation battle'}[FB],foes||[],{P:all,src:'team'},boss&&boss.src,bi>=0?{bi,vi:BV[bi],fo:boss&&fmtOf(boss.tag)?'':FB}:null):'';
+o.innerHTML=head+(free>0?frH(free):'')+lkBar(all)+(FB!=='s'?FBOX:LB.h)+mine.map(v=>card(v,1,matchup(v,foes),ctx)).join('')+mates.map(v=>card(v,0,matchup(v,foes),ctx)).join('')+whyNH(WN,mine.length)+`<p class="mu">${E((sw.length?tr('sumW',sw.join(', ')):tr('sumNoW'))+(miss.length?tr('sumCov',miss.join(', ')):tr('sumCovAll'))+(nores.length?tr('sumNoRes',nores.join(', ')):tr('sumAllRes'))+(megas>1?tr('sumMega'):'')+(!opt.keep&&pick.length<tpl.length?tr('sumShort'):''))}</p>`+(boss?plan(all,foes,PL,BT(boss),boss.v[BV[bi]][0]):'')+`<div class="c"><button class="on" data-copy="1">${E(tr('copy'))}</button> <span class="mu" id="cpm" role="status"></span><textarea id="cpt" readonly hidden rows="12" aria-label="${E(tr('teamTxt'))}"></textarea></div>`;
+BUILT=1;mpSync();if(!ns){bsub('team');o.scrollIntoView({behavior:'smooth',block:'start'})}}
+const evRole=r=>/Wall|Tank|Stall/.test(r[0])?(/SpD/.test(r[4])&&!/Def/.test(r[4])?3:2):/SpA/.test(r[4])?1:/Atk/.test(r[4])?0:4;
+/* ---------- locks, swaps, real sets, history ---------- */
+let LOCKS=new Set(LS.g('locks',[]));const lkSave=()=>LS.s('locks',[...LOCKS]);
+function toTM(list){TM.length=0;list.forEach(v=>TM.push({k:v.m.k,r:v._r||'a',g:v._g?1:0,alt:v._alt||[],ab:v._ab||null,mv:v._mv||null,tr:v._tr||0,it:v._it||null,pt:v._pt||null}));slots()}
+function curTM(){if(LASTT)toTM(LASTT.all);lkSave();return {}}
+function teamRegen(){if(!LASTT)return;const keep=LASTT.all.filter(v=>LOCKS.has(v.m.k));toTM(keep);fillTeam(0,{now:1})}
+function teamSwap(i,k){if(!LASTT||!LASTT.all[i]||!BYK.get(k))return;const old=LASTT.all[i],list=LASTT.all.slice();
+const nv={m:BYK.get(k),_r:old._r,_g:1,_alt:[old.m.k].concat((old._alt||[]).filter(x=>x!==k))};list[i]=nv;LOCKS.delete(old.m.k);lkSave();toTM(list);const y=window.scrollY;fillTeam(1,{keep:1,swap:1});window.scrollTo(0,y)}
+function lkBar(all){const n=all.filter(v=>!LOCKS.has(v.m.k)).length,l=all.length-n;if(!all.length)return '';
+return `<div class="c lkb"><p class="sm mu">${E(tr('lkHelp'))}</p><div class="tb"><button type="button" class="on" data-regen="1"${n&&(l||$('#tgt').value!=='')?'':' disabled'}>🔄 ${E(tr('regen',n))}</button>${l?`<span class="sm mu">📌 ${E(tr('lkN',l))}</span>`:''}</div></div>`}
+function famK(k){const m=BYK.get(k);if(m&&m.tag){const b=MONS.find(x=>x.d===m.d&&!x.tag);if(b)k=b.k}for(let i=0,p;i<4&&(p=EDG.get(k));i++)k=p[0];return k}
+function ownDir(){const d=new Set(BOX);try{(MINE?mineSets('party'):[]).forEach(v=>d.add(v.m.k))}catch(e){}return d}
+function wnList(L,team,off){const tf=new Set(team.map(m=>famK(m.k))),by=new Map();for(const o of L.values()){const m=BYK.get(o.k);if(!m)continue;const f=famK(o.k);if(tf.has(f))continue;if(m.tag&&team.some((x,i)=>x.tag&&i!==off+o.pi))continue;const b=by.get(f);if(!b||o.gap<b.gap)by.set(f,Object.assign({f},o))}return [...by.values()].sort((a,b)=>a.gap-b.gap).slice(0,6)}
+function whyNH(L,off){if(!L.length)return '';const D=ownDir(),G=new Map();L.forEach(o=>{if(!G.has(o.pi))G.set(o.pi,[]);G.get(o.pi).push(o)});
+const row=o=>{const m=BYK.get(o.k),w=BYK.get(o.win);if(!m||!w)return '';const sk=D.has(o.k)?null:[...D].find(x=>famK(x)===o.f),sm=sk&&BYK.get(sk),gk=o.gap<.15?'gap0':o.gap<.4?'gap1':'gap2',cl=Math.max(12,Math.min(100,Math.round(100-o.gap*70)));
+return `<div class="row">${pic(m)}<div><b>${E(LP(m.n))}</b>${mgI(m)}${sm?` <span class="mu sm">${E(tr('wnFrom',LP(sm.n)))}</span>`:''}<br><span class="sm mu">${E(o.why==='ab'?tr('rsAb',LA(o.abn)):tr(RSK[o.why]||'rsFit'))}</span><span class="gapw"><span class="gapb ${gk}" role="img" aria-label="${E(tr(gk))}"><i style="width:${cl}%"></i></span><span class="mu sm">${E(tr(gk))}</span></span></div><button type="button" class="wnsw" data-swap="${off+o.pi}|${E(o.k)}" aria-label="${E(tr('wnSw',LP(m.n),LP(w.n)))}">🔁 ${E(tr('wnUse'))}</button></div>`};
+return `<details class="c whyn"><summary>🤔 ${E(tr('wnT',L.length))}</summary><p class="sm mu">${E(tr('wnP'))}</p>${[...G.values()].map(g=>{const w=BYK.get(g[0].win);return `<p class="wng sm"><b>${E(tr('wnLost',RL[g[0].r],w?LP(w.n):'?'))}</b></p>${g.map(row).join('')}`}).join('')}</details>`}
+const RSK={fit:'rsFit',sy:'rsSy',bs:'rsBoss',ty:'rsTy',mv:'rsMv',cov:'rsCov',ab:'rsAb',fm:'rsFm'};
+function altH(v){const R=v._run,ks=v._alt,bt=k=>{const m=BYK.get(k);return m?`<button type="button" data-swap="${v._i}|${E(k)}" aria-label="${E(tr('altSwap',LP(m.n)))}">🔁 ${mini(k)}${E(LP(m.n))}</button>`:''};let h='',rest=ks;
+if(R&&ks[0]===R.k&&BYK.get(R.k)){{const cl=Math.max(12,Math.min(100,Math.round(100-R.gap*70))),gk=R.gap<.15?'gap0':R.gap<.4?'gap1':'gap2';h+=`<p class="alt alt1 sm"><b>🥈 ${E(tr(R.gap<.4?'altC':'altN'))}</b> ${bt(R.k)} <span class="mu">${E(R.why==='ab'?tr('rsAb',LA(R.abn)):tr(RSK[R.why]||'rsFit'))}</span><span class="gapw"><span class="gapb ${gk}" role="img" aria-label="${E(tr(gk))}"><i style="width:${cl}%"></i></span><span class="mu">${E(tr(gk))}</span></span></p>`}rest=ks.slice(1)}
+if(rest.length)h+=`<p class="alt sm"><span class="mu">${E(tr('altT'))}</span> ${rest.map(bt).join(' ')}</p>`;return h}
+function realH(r,v,cap){const ev=['s0','s1','s2','s3','s4','s5'].map((k,i)=>r.ev[i]?r.ev[i]+' '+tr(k):'').filter(Boolean).join(' / '),S=diffSug(r,v,cap).sug;
+return `<div class="real"><p class="sm"><b>🎒 ${E(tr('realT',LP(r.m.n)))}${r.sh?' ✨':''}</b> · ${E(tr('srcLv',r.lv))}</p><p class="sm">${E(LN(r.nat))} · ${E(LA(r.ab.n))}${r.i?' · '+E(LI(r.i)):''}<br>${r.mv.map(x=>E(LM(x.n))).join(' / ')}${ev?`<br><span class="mu">${E(tr('realEv',ev))}</span>`:''}</p>${S.length?`<p class="sm"><b>${E(tr('realSug'))}</b></p><ul class="sug">${S.map(x=>`<li>${E(x)}</li>`).join('')}</ul>`:`<p class="ok sm">${E(tr('realOk'))}</p>`}</div>`}
+function thPush(all,bi){if(!all.length)return;const H=LS.g('thist',[]),key=all.map(v=>v.m.k).join(',');const h=H.filter(x=>x.ks.map(e=>e.k).join(',')!==key);
+h.unshift({at:Date.now(),bi,ks:all.map(v=>({k:v.m.k,r:v._r||'a',g:v._g?1:0,alt:v._alt||[]}))});LS.s('thist',h.slice(0,5));thR()}
+function thR(){const el=$('#thist');if(!el)return;const H=LS.g('thist',[]);if(!H.length){el.innerHTML='';return}
+el.innerHTML=`<details class="c hist"><summary>🕘 ${E(tr('hiT',H.length))}</summary><ol class="hil">${H.map((h,i)=>{const nm=h.ks.map(e=>BYK.get(e.k)).filter(Boolean).map(m=>LP(m.n)).join(', '),b=h.bi>=0&&BOSS[h.bi]?' · '+tr('hiVs',BT(BOSS[h.bi])):'',t=new Date(h.at).toLocaleString(LOC(),{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+return `<li><span>${E(nm)}</span><br><span class="mu sm">${E(t+b)}</span> <button type="button" data-thload="${i}">${E(tr('hiLoad'))}</button></li>`}).join('')}</ol></details>`}
+function thLoad(i){const h=LS.g('thist',[])[i];if(!h)return;TM.length=0;h.ks.forEach(e=>{if(BYK.get(e.k))TM.push({k:e.k,r:e.r,g:e.g,alt:e.alt||[]})});slots();
+if(h.bi>=0&&BOSS[h.bi]){$('#tgt').value=String(h.bi);$('#tgt').dispatchEvent(new Event('change'))}fillTeam(0,{keep:1,swap:1})}
+/* ---------- remove members from a built team, then refill ---------- */
+function teamRemove(i){if(!LASTT||!LASTT.all[i])return;const keep=LASTT.all.filter((v,j)=>j!==i);
+LOCKS.delete(LASTT.all[i].m.k);lkSave();toTM(keep);
+if(!TM.length){$('#out').innerHTML=`<p class="mu">${E(tr('noPick'))}</p>`;LASTT=null;return}
+const y=window.scrollY;fillTeam(1,{keep:1});window.scrollTo(0,y)}
+function frH(n){return `<div class="c fre"><p><b>${E(tr('frT',6-n))}</b></p><p class="mu sm">${E(tr('frP'))}</p><button type="button" class="on" data-fill="now">✨ ${E(tr('frBtn'))}</button></div>`}
+/* ---------- gym leaders from badges ---------- */
+const GYM=G.gyms;
+const isGym=b=>b&&b.bc==='Leader'&&GYM.includes(b.bn)&&b.st<POST;
+function bkFixR(){const el=$('#bkfix');if(!el)return;const bad=BOSS.some((b,bi)=>BEAT[bi]&&!isGym(b)),on=bad&&!LS.g('bkfix',0)&&LS.g('mine',null)&&!(MINE&&MINE.wins)&&(tab=='b'||tab=='x');el.hidden=!on;
+if(on)el.innerHTML=`<div class="c buhint"><p class="sm">⚠️ ${E(tr('bkFixT'))}</p><div class="tb"><button type="button" class="on" data-bkfix="yes">${E(tr('bkFixBtn'))}</button><button type="button" data-bkfix="no">${E(tr('bkFixNo'))}</button></div></div>`}
+/* ---------- hazard / weather warnings ---------- */
+const WHZ=['stealthrock','spikes','toxicspikes','stickyweb'],WWX=['raindance','sunnyday','sandstorm','hail','snowscape','chillyreception'],WAB=['drizzle','drought','sandstream','snowwarning','primordialsea','desolateland','orichalcumpulse'],WSC=['reflect','lightscreen','auroraveil'],
+WST=['willowisp','toxic','thunderwave','spore','sleeppowder','yawn','glare','hypnosis','nuzzle','darkvoid','stunspore','lovelykiss','sing'],WPR=['extremespeed','aquajet','bulletpunch','iceshard','machpunch','quickattack','shadowsneak','suckerpunch','vacuumwave','accelerock','jetpunch','firstimpression','fakeout','grassyglide'];
+function foeWarn(f){const W=[],ab0=String(f.ab||'').split(' / ')[0],ab=norm(ab0);
+if(WAB.includes(ab))W.push({c:'wx',n:LA(ab0),t:tr('wWxA',LA(ab0))});
+for(const n of (f.mv||[])){const k=norm(n);
+if(WHZ.includes(k))W.push({c:'haz',n:LM(n),t:tr('wHaz',LM(n))});else if(WWX.includes(k))W.push({c:'wx',n:LM(n),t:tr('wWx',LM(n))});
+else if(k==='trickroom')W.push({c:'tr',n:LM(n),t:tr('wTR',LM(n))});else if(k==='tailwind')W.push({c:'tw',n:LM(n),t:tr('wTW',LM(n))});
+else if(WSC.includes(k))W.push({c:'scr',n:LM(n),t:tr('wScr',LM(n))});else if(isSetup(k)||['shiftgear','bellydrum','workup','growth','curse'].includes(k))W.push({c:'set',n:LM(n),t:tr('wSet',LM(n))});
+else if(WST.includes(k))W.push({c:'st',n:LM(n),t:tr('wSt',LM(n))});else if(WPR.includes(k))W.push({c:'pr',n:LM(n),t:tr('wPr',LM(n))})}
+if(ab==='intimidate')W.push({c:'int',n:LA(ab0),t:tr('wInt',LA(ab0))});
+if(f.it==='Focus Sash'||ab==='sturdy')W.push({c:'sash',n:f.it==='Focus Sash'?LI(f.it):LA(ab0),t:tr('wSash',f.it==='Focus Sash'?LI(f.it):LA(ab0))});return W}
+function wTeamH(foes){const L=[],seen=new Set();for(const f of foes.filter(f=>f.m))for(const w of foeWarn(f))if(['haz','wx','tr','tw','scr','set','int'].includes(w.c)){const k=w.n+'|'+f.m.n;if(!seen.has(k)){seen.add(k);L.push(`${w.n} (${LP(f.m.n)})`)}}
+return L.length?`<p class="sm warn">🧭 <b>${E(tr('wTeam'))}</b> ${E(L.slice(0,7).join(' · '))}${L.length>7?' …':''}</p>`:''}
+/* ---------- catch planner ---------- */
+async function catchPlan(bi,vi,cap,foes,team,own){const F=foes.filter(f=>f.m);if(!F.length)return null;
+const P=pool(ST,true,$('#lg').checked,own);
+const pre=P.map(m=>{let o=0,d=0;for(const f of F){o+=Math.max(...m.t.map(t=>dm(t,f.m.t,String(f.ab||'').split(' / ')[0])));d+=Math.max(...f.m.t.map(t=>dm(t,m.t,'')))}return{m,sc:o-d+m.bst/150}}).sort((a,b)=>b.sc-a.sc).slice(0,60);
+const C=pre.map(x=>{const v=genSet(x.m,autoRole(x.m),{cap,egg:$('#eg').checked,foes:F,s:ST});v.lv=cap;return v}).filter(v=>v.mv.length);if(!C.length)return null;
+const [T,K]=await Promise.all([SIMX.scores(team,bi,vi,cap),SIMX.scores(C,bi,vi,cap)]);
+const cl=x=>Math.max(-80,Math.min(160,x)),best=T.foes.map((_,j)=>Math.max(...T.S.map(r=>cl(r[j]))));
+const R=C.map((v,i)=>{const g=K.S[i].map((x,j)=>Math.max(0,cl(x)-best[j]));return{v,gain:g.reduce((a,b)=>a+b,0),top:g.map((x,j)=>[x,j]).filter(a=>a[0]>15).sort((a,b)=>b[0]-a[0]).slice(0,2).map(a=>K.foes[a[1]])}}).filter(r=>r.gain>20&&r.top.length).sort((a,b)=>b.gain-a.gain).slice(0,3);
+return{R,weak:T.foes.map((n,j)=>[n,best[j]]).sort((a,b)=>a[1]-b[1])[0]}}
+function catchH(C){if(!C)return '';if(!C.R.length)return `<p class="sm mu">🎯 ${E(tr('ctNone'))}</p>`;
+return `<details class="ctp"><summary>🎯 ${E(tr('ctT'))}</summary><ul class="rvl">${C.R.map(r=>`<li><b>${E(LP(r.v.m.n))}</b> ${tb(r.v.m.t)}<br>${E(tr('ctWhy',r.top.map(LP).join(', ')))}<br><span class="mu sm">${where(r.v.m)}</span><br><button type="button" data-add="${E(r.v.m.k)}" data-go="1">${E(tr('teamBtn'))}</button></li>`).join('')}</ul><p class="mu sm">${E(tr('ctNote'))}</p></details>`}
+const PTX={sand:'Smooth Rock',rain:'Damp Rock',sun:'Heat Rock',hail:'Icy Rock',eterr:'Terrain Extender',gterr:'Terrain Extender',pterr:'Terrain Extender',mterr:'Terrain Extender'},PTI={tw:'🌬️',ho:'💥',bal:'⚖️',tr:'🔄',sand:'🏜️',rain:'🌧️',sun:'☀️',hail:'❄️'},TEI={electricsurge:'⚡',grassysurge:'🌿',psychicsurge:'🔮',mistysurge:'🌫️'},ptIc=(k,t)=>`<span class="pti" aria-hidden="true">${TK[k]?TEI[TK[k]]:PTI[k]}</span>`;
+const PTK=[['ho','pt0n'],['bal','pt1n'],['tr','pt7n'],['sand','pt2n'],['rain','pt3n'],['sun','pt4n'],['hail','pt5n'],['eterr','ptTnE'],['gterr','ptTnG'],['pterr','ptTnP'],['mterr','ptTnM']],PTD={ho:'pt0dA',bal:'pt1dA',sand:'pt2dA',rain:'pt3dA',sun:'pt4dA',hail:'pt5dA',tr:'pt7dA',tw:'ptTwD'};
+const WX={sand:{set:'sandstream',ab:['sandrush','sandforce','sandveil'],ty:['Rock','Ground','Steel']},rain:{set:'drizzle',ab:['swiftswim','raindish','hydration','dryskin'],ty:['Water']},sun:{set:'drought',ab:['chlorophyll','solarpower','flowergift','leafguard'],ty:['Fire']},hail:{set:'snowwarning',ab:['slushrush','icebody','snowcloak'],ty:['Ice'],mv:'auroraveil'}};
+const TERR={electricsurge:{ab:['surgesurfer','quarkdrive'],ty:['Electric'],d:'ptTeE',mv:'electerrain'},grassysurge:{ab:['grasspelt'],ty:['Grass'],d:'ptTeG',mv:'grassyterrain',alt:'seedsower'},psychicsurge:{ab:[],ty:['Psychic'],d:'ptTeP',mv:'psychicterrain'},mistysurge:{ab:[],ty:[],d:'ptTeM',mv:'mistyterrain'}},TK={eterr:'electricsurge',gterr:'grassysurge',pterr:'psychicsurge',mterr:'mistysurge'},PTAB={sand:'Sand Rush',rain:'Swift Swim',sun:'Chlorophyll',hail:'Slush Rush'};
+const PTC={},PTKD=[['tw','ptTw'],['tr','pt7n'],['rain','pt3n'],['sun','pt4n'],['sand','pt2n'],['hail','pt5n'],['eterr','ptTnE'],['gterr','ptTnG'],['pterr','ptTnP'],['mterr','ptTnM'],['bal','pt1n'],['ho','pt0n']];
+const ptF=()=>FMTB==='d'||FMTB==='t'?FMTB:'s';
+function abForce(v,k){const m=v.m,ids=[...m.a.map((id,i)=>[id,i]),...(m.h&&!m.a.includes(m.h)?[[m.h,'h']]:[])].filter(([id])=>AB[id]),f=ids.find(([id])=>norm(AB[id].n)===k);if(!f)return;v.ab=Object.assign({},AB[f[0]],{slot:f[1]});v.abAlt=ids.filter(([id])=>id!==f[0]).map(([id,sl])=>Object.assign({},AB[id],{slot:sl}))}
+const MQC={},CVC={};
+function covSet(c,s){const key=c.k+'|'+s;if(key in CVC)return CVC[key];const cap=capOf(s),ph=c.s[1]>=c.s[3]*.9,sp=c.s[3]>=c.s[1]*.9,ty=new Set();for(const [id,o] of learn(c)){const mv=MV[id];if(!mv||!mv.c||mv.p<60||BAD.has(mv.k)||!ok(o,cap,false,s))continue;if((mv.c===1&&ph)||(mv.c===2&&sp))ty.add(mv.t)}const se=new Set();for(let d=0;d<TY.length;d++)for(const t of ty)if(dm(t,[d])>1){se.add(d);break}return CVC[key]=se}
+function abAdj(c,s){if(s==null)return null;const a=c.a.map(id=>AB[id]&&norm(AB[id].n)).filter(Boolean);if(!a.length||!a.every(x=>x==='truant'||x==='defeatist'||x==='slowstart'))return null;const b=c.s.slice();
+if(a.includes('truant')){const gi=(c.s[1]>=c.s[3]?['gigaimpact','hyperbeam']:['hyperbeam','gigaimpact']).find(k=>canMv(c,k,s))||null,k=gi?.8:.5;b[1]*=k;b[3]*=k;if(!gi){b[2]*=.8;b[4]*=.8;b[5]*=.7}return{s:b,mv:gi,tru:1}}
+if(a.includes('defeatist')){b[1]*=.8;b[3]*=.8;return{s:b}}b[1]*=.6;b[5]*=.6;return{s:b}}
+const abPen=(c,r,s)=>{const j=abAdj(c,s);return j?(fit(c,r)-fit(Object.assign({},c,{s:j.s}),r))/20+(j.tru&&!j.mv?1:0):0};
+const covG=(c,CV,s)=>{let n=0;covSet(c,s).forEach(x=>{if(!CV.has(x))n++});return Math.min(n,6)*.15},covAdd=(c,CV,s)=>covSet(c,s).forEach(x=>CV.add(x));
+function mvQ(c,r,s){const cat=r==0?1:r==1?2:c.s[1]>=c.s[3]?1:2,key=c.k+'|'+cat+'|'+s;if(key in MQC)return MQC[key];const cap=capOf(s),ty=new Set();let stab=0;for(const [id,o] of learn(c)){const mv=MV[id];if(!mv||mv.c!==cat||mv.p<60||BAD.has(mv.k)||!ok(o,cap,false,s))continue;ty.add(mv.t);if(c.t.includes(mv.t)&&mv.p>=70)stab=1}return MQC[key]=(stab?.6:-1.2)+Math.min(3,ty.size)*.35-(ty.size<2?.8:0)}
+const canMv=(m,k,s)=>{const o=learn(m).get(MVN[k]);return !!o&&ok(o,capOf(s),false,s)};
+function mvForce(v,k,cap,s){if(!k||v.mv.some(x=>norm(x.n)===k))return;const id=MVN[k],mv=MV[id];if(!mv)return;const o=avO(learn(v.m).get(id)||{},cap,{s,egg:false});let ix=Math.min(3,v.mv.length);if(mv.c){const j=v.mv.findIndex(x=>x.c&&x.t===mv.t);if(j>=0)ix=j}v.mv[ix]={n:mv.n,t:mv.t,c:mv.c,src:srcOf(o,cap),o}}
+function trAdj(v,ri,s){const ph=ri==0||(ri==4&&v.m.s[1]>=v.m.s[3]);v.nat=ri==0?'Brave':ri==1?'Quiet':ri==2?'Relaxed':ri==3?'Sassy':ph?'Brave':'Quiet';if(/Spe/.test(v.ev))v.ev=ri<2||ri==4?'252 HP / 252 '+(ph?'Atk':'SpA'):v.ev.replace('Spe','Def');if(v.i==='Choice Scarf')v.i=pickItem(ri==0?'Choice Band':ri==1?'Choice Specs':'Life Orb',v.m,ri,s)}
+const isReg=(m,k)=>m.a.some(id=>AB[id]&&norm(AB[id].n)===k);
+function ptTeam(kind,s,F){F=F||'s';const DB=F==='d'||F==='t',key=kind+'|'+s+'|'+F;if(key in PTC)return PTC[key];if(kind==='tw'&&!DB)return PTC[key]=null;
+const pa=ITM['Ability Patch'],hid=s>=(pa&&pa[1]!=null?pa[1]:G.abilityPatch),abN=m=>[...m.a,...(m.h&&hid?[m.h]:[])].filter(id=>AB[id]).map(id=>norm(AB[id].n));
+const P=pool(s,true,false,new Set()),W=TY.map(()=>0),ad=m=>prof(m).forEach((x,i)=>{if(x>1)W[i]++;else if(x<1)W[i]--}),team=[],sk=(m,k)=>m.bst+(isReg(m,k)?80:0);let K=WX[kind]||null,setter=null,terr=null;const CV=new Set();
+if(TK[kind]){terr=TK[kind];const D=TERR[terr];K=Object.assign({set:terr},D);let bs=-1,how=null;for(const m of P){const a=abN(m);let sc=-1,h=null;if(a.includes(terr)){sc=1000+sk(m,terr);h={ab:terr}}else if(D.alt&&a.includes(D.alt)){sc=600+sk(m,D.alt);h={ab:D.alt}}else if(canMv(m,D.mv,s)){sc=m.bst+(m.t.some(x=>D.ty.includes(TY[x]))?60:0);h={mv:D.mv}}if(sc>bs){bs=sc;setter=m;how=h}}if(!setter)return PTC[key]=null;team.push({m:setter,r:autoRole(setter),ab:how.ab||null,mv:how.mv||null,tr:0});ad(setter);covAdd(setter,CV,s)}
+else if(K){setter=P.filter(m=>abN(m).includes(K.set)).sort((a,b)=>sk(b,K.set)-sk(a,K.set))[0];if(!setter)return PTC[key]=null}
+else if(kind==='tr'){const bk=m=>m.s[0]+m.s[2]+m.s[4]-2*m.s[5];setter=P.filter(m=>canMv(m,'trickroom',s)).sort((a,b)=>bk(b)-bk(a))[0];if(!setter)return PTC[key]=null}
+else if(kind==='tw'){const tk=m=>m.s[5]+(abN(m).includes('prankster')?120:0)+m.bst/12;setter=P.filter(m=>canMv(m,'tailwind',s)).sort((a,b)=>tk(b)-tk(a))[0];if(!setter)return PTC[key]=null}
+if(setter&&!team.length){team.push({m:setter,r:(kind==='tw'||kind==='tr')&&DB?4:autoRole(setter),ab:K?K.set:kind==='tw'&&abN(setter).includes('prankster')?'prankster':null,mv:kind==='tr'?'trickroom':kind==='tw'?'tailwind':K&&K.mv&&canMv(setter,K.mv,s)?K.mv:null,tr:kind==='tr'?1:0});ad(setter);covAdd(setter,CV,s)}
+const tpl=DB?(kind==='ho'?[0,1,0,1,0,1]:kind==='bal'?[0,1,4,0,1,4]:[0,1,0,1,4]):kind==='ho'?[0,1,0,1,0,1]:kind==='bal'?[0,1,2,3,4,0]:[0,1,0,1,3];
+for(const r of tpl){let best=null,bv=-1e9,bab=null;for(const c of P){if(team.some(x=>x.m.d===c.d))continue;if(c.tag&&team.some(x=>x.m.tag))continue;let sy=0;prof(c).forEach((x,i)=>{if(W[i]>0)sy+=x<1?(x==0?1.3:1):x>1?-1.2:0;else if(x>1)sy-=.15});
+const kt=!!K&&c.t.some(t=>K.ty.includes(TY[t])),same=team.filter(x=>x.m.t[0]===c.t[0]).length;let v=fit(c,r)/20+sy*(K?.6:1)-(kt?Math.max(0,same-1):same)*.8,ab=null;v+=mvQ(c,r,s)*(r<2?1:.6)+covG(c,CV,s);if(kind==='ho')v+=(c.s[5]-85)/25;if(kind==='tr')v+=Math.max(-3,Math.min(2,(65-c.s[5])/15));if(kind==='tw')v+=Math.max(-1,Math.min(1.5,(c.s[5]-60)/25));if(DB)v+=fmPick(c,F,s)*(r===4?1.3:.8);
+{const a=abN(c);v-=abPen(c,r,s);if(K){ab=K.ab.find(x=>a.includes(x))||null;if(ab)v+=ab===K.ab[0]?2:1;if(kt)v+=.8;if(a.includes(K.set))v-=2;if((kind==='hail'||kind==='sand')&&!kt&&!ab&&!a.some(x=>x==='overcoat'||x==='magicguard'))v-=kind==='hail'?.7:.3}}
+if(v>bv){bv=v;best=c;bab=ab}}if(!best)break;team.push({m:best,r,ab:bab,tr:kind==='tr'?1:0});ad(best);covAdd(best,CV,s)}
+if(team[0]&&setter&&PTX[kind]&&canIt(PTX[kind],s))team[0].it=PTX[kind];return PTC[key]={team,setter,terr}}
+function itFix(v,x,s){if(x.it)v.i=x.it;else if(x.mv&&/^Choice/.test(v.i))v.i=pickItem('Leftovers',v.m,x.r,s)}
+function ptSet(x,s,F,T){const cap=capOf(s),v=genSet(x.m,x.r,{cap,egg:false,foes:null,s,F:F||'s',team:T?T.team.map(y=>y.m):null});if(x.ab)abForce(v,x.ab);if(x.mv)mvForce(v,x.mv,cap,s);if(x.tr)trAdj(v,x.r,s);itFix(v,x,s);return v}
+function ptLoad(k){const T=ptTeam(k,ST,ptF());if(!T)return;TM.length=0;T.team.forEach(x=>TM.push({k:x.m.k,r:'g'+x.r,ab:x.ab||null,mv:x.mv||null,tr:x.tr||0,it:x.it||null,pt:k}));slots();bsub('team');tab='b';show();fillTeam();window.scrollTo(0,0)}
+function presets(){const el=$('#tv');if(!el||!MONS.length)return;const s=ST,cap=capOf(s),F=ptF(),KL=F==='s'?PTK:PTKD;
+el.innerHTML=`<div class="c pth"><b>${E(tr('ptHd'))}</b><p class="mu sm">${E(tr('ptHdP',STG[s],cap))}</p><div class="tb ptfm" role="radiogroup" aria-label="${E(tr('fmtL'))}">${[['s','fmS'],['d','fmDd'],['t','fmTt']].map(([f,l])=>`<button type="button" role="radio" data-ptf="${f}" class="${F===f?'on':''}" aria-checked="${F===f}">${E(tr(l))}</button>`).join('')}</div>${F!=='s'?`<p class="mu sm">${E(tr('ptDbl',LM('Protect'),LM('Fake Out'),LA('Intimidate')))}</p>`:''}</div>`+KL.map(([k,nk],pi)=>{const T=ptTeam(k,s,F);
+const hidN=(x)=>x&&x.ab&&!isReg(x.m,x.ab);
+if(!T){let u=-1,who='',ut=null;for(let j=s+1;j<=POST;j++){const U=ptTeam(k,j,F);if(U){u=j;ut=U.terr;who=LP(U.setter.n)+(hidN(U.team[0])?' + '+LI('Ability Patch'):'');break}}return u<0?'':`<div class="c ptl"><b>${ptIc(k,ut)}${E(k==='tw'?LM('Tailwind'):tr(nk))} <span class="ptk" aria-hidden="true">🔒</span></b><span class="mu sm">${E(tr('ptLock',stW(u),who))}</span></div>`}
+const sets=T.team.map(x=>ptSet(x,s,F,T));
+return `<details class="c ptc"><summary><span class="ptt"><b>${ptIc(k,T.terr)}${E(k==='tw'?LM('Tailwind'):tr(nk))}</b><span class="mu sm">${E(tr(TK[k]?TERR[TK[k]].d:PTD[k],T.setter?LP(T.setter.n):'',LA(PTAB[k]||''),LM({hail:'Blizzard',tr:'Trick Room',tw:'Tailwind'}[k]||'')))}</span></span><span class="ptm">${T.team.map(x=>`<span class="tmc"><i style="background:${TC[x.m.t[0]]}"></i>${E(LP(x.m.n))}${x.m.tag&&MS[x.m.k]?' 💎':''}</span>`).join('')}</span></summary>${sets.map((v,j)=>`<div class="row">${pic(v.m)}<div><b>${E(LP(v.m.n))}</b>${mgI(v.m)} <em>${E(v.r)}</em><br>${tb(v.m.t)}<br><span class="mu">${E(LA(v.ab.n))}${abwB(v)} · ${E(LI(v.i))} · ${v.mv.map(x=>E(LM(x.n))).join(' / ')}</span>${abwN(v)}${v.m.tag&&MS[v.m.k]?`<br><span class="sm">💎 ${E(megaTx(v.m))}</span>`:''}${j===0&&hidN(T.team[0])?`<br><span class="sm">💊 ${E(tr('ptHid',LA(v.ab.n),ITM['Ability Patch']?LOs(ITM['Ability Patch'][0]):'',LI('Ability Patch')))}</span>`:''}</div></div>`).join('')}<button type="button" class="on" data-pt="${k}">${E(tr('ptLoad'))}</button></details>`}).join('')}

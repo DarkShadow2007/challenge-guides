@@ -1,0 +1,218 @@
+/* Save file: reading Gen 5 saves, comparing saves, "My party" suggestions and shopping list, backup & restore. */
+let SVR=null,MINE=null,SVD=null;
+/* Save-file reader. Gen 5 Pokémon records (PK5) are found by scanning the file and checking each record's own checksum; offsets, block order and fields match PKHeX (SAV5B2W2 / PK5). */
+const SVBLK=['ABCD','ABDC','ACBD','ACDB','ADBC','ADCB','BACD','BADC','BCAD','BCDA','BDAC','BDCA','CABD','CADB','CBAD','CBDA','CDAB','CDBA','DABC','DACB','DBAC','DBCA','DCAB','DCBA'];
+const NATI=['Hardy','Lonely','Brave','Adamant','Naughty','Bold','Docile','Relaxed','Impish','Lax','Timid','Hasty','Serious','Jolly','Naive','Modest','Mild','Quiet','Bashful','Rash','Calm','Gentle','Sassy','Careful','Quirky'];
+const svData=()=>SVD||(SVD=fetch(G.files.save).then(r=>r.ok?r.json():null).catch(()=>null));
+function pk5(dv,o,len){const pid=dv.getUint32(o,true),chk=dv.getUint16(o+6,true);if(!pid&&!chk)return null;
+const w=new Uint16Array(64);let sd=chk,sum=0;for(let i=0;i<64;i++){sd=(Math.imul(0x41C64E6D,sd)+0x6073)>>>0;const v=(dv.getUint16(o+8+i*2,true)^(sd>>>16))&0xFFFF;w[i]=v;sum=(sum+v)&0xFFFF}
+if(sum!==chk)return null;const ord=SVBLK[((pid>>>13)&31)%24],A=ord.indexOf('A')*16,Bk=ord.indexOf('B')*16;
+const sp=w[A],item=w[A+1],exp=(w[A+4]|(w[A+5]<<16))>>>0,mv=[w[Bk],w[Bk+1],w[Bk+2],w[Bk+3]],iv=(w[Bk+8]|(w[Bk+9]<<16))>>>0;
+if(sp<1||sp>2000||!mv[0]||mv.some(x=>x>2000)||item>4000||exp>2000000)return null;
+let lv=0,st=null;if(o+0xDC<=len){let s2=pid;const e=[];for(let i=0;i<10;i++){s2=(Math.imul(0x41C64E6D,s2)+0x6073)>>>0;e.push((dv.getUint16(o+0x88+i*2,true)^(s2>>>16))&0xFFFF)}const L=e[2]&0xFF;if(L>=1&&L<=100&&e[4]>0&&e[4]<1000&&e[3]<=e[4]){lv=L;const S=[e[4],e[5],e[6],e[8],e[9],e[7]];if(S.every(x=>x>0&&x<1000))st=S}}
+const Dk=ord.indexOf('D')*16;return{o,pid,sp,item,exp,mv,lv,st,tid:w[A+2],sid:w[A+3],ml:w[Dk+12],mlv:w[Dk+14]&0x7F,egg:(iv>>>30)&1,form:(w[Bk+12]&0xFF)>>3,nat:w[Bk+12]>>8,ha:w[Bk+13]&1,ab:(w[A+6]>>8)|((w[Bk+14]===0x3242&&(w[Bk+15]&0xFF)===0x41)?(w[Bk+15]>>8)<<8:0),
+ev:[w[A+8]&255,w[A+8]>>8,w[A+9]&255,w[A+10]&255,w[A+10]>>8,w[A+9]>>8],iv:[iv&31,(iv>>>5)&31,(iv>>>10)&31,(iv>>>20)&31,(iv>>>25)&31,(iv>>>15)&31]}}
+/* Gen 5 keeps two copies of the save (at 0 and 0x26000); every block ends with a counter and a CRC-16.
+   Read each block from the newest copy whose CRC is right (null when neither is). */
+function crc16(u,o,n){let c=0xFFFF;for(let i=o;i<o+n;i++){c^=u[i]<<8;for(let j=0;j<8;j++)c=((c<<1)^(c&0x8000?0x1021:0))&0xFFFF}return c}
+function svBase(u,dv,off,n){let best=null;for(const b of [0,0x26000]){const e=b+off+n;if(e+4>u.length||crc16(u,b+off,n)!==dv.getUint16(e+2,true))continue;if(best==null||((dv.getUint16(e,true)-dv.getUint16(best+off+n,true))<<16>>16)>0)best=b}return best}
+/* event flags and variables: the vanilla EventWork block, and the hack's EVNT / RGNF / RGNV sections in its B2DEXEXT
+   extension (second half of a 1 MB save). Layout from the B4Ya community guide's save research. */
+function svEvents(u,dv){const F=G.save.flags||{},asc=(o,n)=>String.fromCharCode(...u.subarray(o,o+n)),eb=svBase(u,dv,0x1FF00,0x4E0),bit=(o,i)=>(u[o+(i>>>3)]>>(i&7))&1;let ev=-1,rf=-1,rv=-1,pay=-1;
+const X=F.ext;if(X&&u.length>=X.slots[X.slots.length-1]+0x80){let s=null;
+ for(const o of X.slots){if(asc(o,8)!==X.magic||dv.getUint16(o+8,true)!==1||dv.getUint16(o+10,true)!==0x80)continue;const L=dv.getUint32(o+12,true),q=dv.getUint32(o+20,true);if(L>0x20000-0x80)continue;if(!s||((q-s.q)|0)>0)s={o,L,q}}
+ if(s){const a=s.o+0x80,e=a+s.L;pay=a;const tag=(p,t,n)=>p>=a&&p+8+n<=e&&asc(p,4)===t&&dv.getUint16(p+4,true)===1&&dv.getUint16(p+6,true)===n;
+  for(let p=a;p+8+0x240<=e;p++)if(u[p]===0x52&&tag(p,'RGNV',0x240)&&tag(p-0x188,'RGNF',0x180)){rv=p+8;rf=p-0x188+8;const x=p-0x188-0x48-0x188;if(tag(x,'EVNT',0x180))ev=x+8;break}
+  if(ev<0)for(const sf of [0,0x48]){const x=e-0x188-sf;if(tag(x,'EVNT',0x180)&&(!sf||tag(x+0x188,'TMHM',0x40))){ev=x+8;break}}}}
+const flag=id=>id<0xC00?eb!=null&&!!bit(eb+0x2025E,id):id>=0x3000&&id<0x3400?ev>=0&&!!bit(ev,id-0x3000):id>=0x3400&&id<0x4000?rf>=0&&!!bit(rf,id-0x3400):false;
+const vr=id=>id>=0x4000&&id<0x41AF?(eb!=null?dv.getUint16(eb+0x1FF00+2*(id-0x4000),true):null):id>=0x5000&&id<0x5080?(ev>=0?dv.getUint16(ev+0x80+2*(id-0x5000),true):null):id>=0x5100&&id<0x5200?(rv>=0?dv.getUint16(rv+2*(id-0x5100),true):null):null;
+const johto=(id,b)=>rv>=0&&id+b<0x240*8&&!!bit(rv,id+b);
+return{flag,vr,johto,pay}}
+/* trainers you've beaten, by ROM trainer number: the game's own trainer flags, plus G.bossRules for scripted battles that set none */
+function svWins(u,dv,bbits){const F=G.save.flags,W=new Set();if(!F||!F.trainer)return W;const T=F.trainer,X=F.ext||{},ev=svEvents(u,dv);
+for(let id=1;id<=T.max;id++){if(id+T.base<T.len*8&&ev.flag(id+T.base))W.add(id);if(X.johtoBase&&ev.johto(id,X.johtoBase))W.add(id)}
+const ok=r=>r.or?r.or.some(ok):r.b!=null?bbits!=null&&!!((bbits>>r.b)&1):r.f!=null?ev.flag(r.f):r.v?(x=>x!=null&&x>=r.v[1]&&x<=r.v[2])(ev.vr(r.v[0])):false;
+for(const [id,r] of Object.entries(G.bossRules||{}))if(ok(r))W.add(+id);
+return W}
+function readSave(buf,D){const u=new Uint8Array(buf),dv=new DataView(buf),len=buf.byteLength,all=[],big=len>=0x26000;
+const nb=(o,n,d)=>{if(!big)return 0;const b=svBase(u,dv,o,n);return b==null?d:b},PB=nb(0x18E00,0x534,0),TB=nb(0x19400,0xB0,PB),MB=nb(0x21100,0xF0,PB),IB=nb(0x18400,0x9EC,PB);
+const scan=(a,b)=>{for(let o=a;o+0x88<=Math.min(b,len);o+=4){const r=pk5(dv,o,len);if(r){all.push(r);o+=0x84}}};
+/* the newest copy first, so its Pokémon win when the same one is in both copies */
+if(PB){scan(PB,PB+0x26000);scan(0,PB);scan(PB+0x26000,len)}else scan(0,len);
+let party=null,badges=null,bbits=null,name='',hours=null,tid=null,sid=null,game=null;
+if(big){const n=dv.getUint8(PB+0x18E04);if(n>=1&&n<=6){const p=[];for(let i=0;i<n;i++){const r=all.find(x=>x.o===PB+0x18E08+i*0xDC);if(!r)break;r.pt=1;p.push(r)}
+if(p.length===n){party=p;const b=dv.getUint8(MB+0x21104);bbits=b;badges=0;for(let i=0;i<8;i++)if((b>>i)&1)badges++;
+for(let i=0;i<8;i++){const c=dv.getUint16(TB+0x19404+i*2,true);if(c===0xFFFF||!c)break;name+=String.fromCharCode(c)}hours=[dv.getUint16(TB+0x19424,true),dv.getUint8(TB+0x19426)];tid=dv.getUint16(TB+0x19414,true);sid=dv.getUint16(TB+0x19416,true);game=dv.getUint8(TB+0x1941F)}}}
+if(!party)party=all.filter(x=>x.lv).slice(0,6);let bag=null;if(party&&big&&badges!=null&&D&&D.it){bag={tm:[],it:[]};const pk=[[0,310,'it'],[0x624,109,'tm'],[0x7D8,48,'it'],[0x898,64,'it']];for(const [o,n,t] of pk)for(let i=0;i<n;i++){const id=dv.getUint16(IB+0x18400+o+i*4,true);if(!id)continue;const nm=tmName(id)||D.it[id];if(nm)bag[t].push(nm)}}/* the starter: a Pokémon of your starter's line (randomized ones too) received where the game hands them out (G.starters.met) */
+const sc=all.filter(r=>!r.egg&&stSlot(r.sp)>=0&&r.ml===G.starters.met[0]&&(tid==null||(r.tid===tid&&r.sid===sid))).sort((a,b)=>(a.mlv===G.starters.met[1]?0:1)-(b.mlv===G.starters.met[1]?0:1));
+const wins=big&&badges!=null?[...svWins(u,dv,bbits)].sort((a,b)=>a-b):null;
+/* for the profile card: money, Johto badges, and the hack's Pokédex (caught / seen bits by species, at the start of B2DEXEXT) */
+let prof=null;if(big&&badges!=null){const ev=svEvents(u,dv),J=G.save.johto,bit=(o,i)=>(u[o+(i>>>3)]>>(i&7))&1;let jb=null,dc=null,ds=null;if(J){jb=0;for(let i=0;i<J.n;i++)if(ev.flag(J.f+i))jb++}
+if(ev.pay>=0&&ev.pay+0xA00<=len){dc=[];ds=0;for(const m of BASE.values()){const sp=parseInt(m.k,10);if(bit(ev.pay,sp))dc.push(sp);if([1,2,3,4].some(f=>bit(ev.pay+0x200*f,sp)))ds++}}
+const mo=dv.getUint32(MB+0x21100,true);prof={mo:mo<=99999999?mo:null,jb,dc,ds,dn:BASE.size}}
+return{all,party,badges,bbits,name,hours,bag,tid,game,wins,prof,starter:sc.length?stSlot(sc[0].sp):null}}
+const abByName=n=>Object.values(AB).find(a=>a&&a.n===n)||{n,d:''};
+function realSet(r,D){const m=BYK.get(r.sp+'-'+r.form)||BYK.get(r.sp+'-0');if(!m)return null;
+let lv=r.lv;if(!lv){const t=D&&D.xp[D.gr[r.sp]||2];lv=1;if(t)while(lv<100&&r.exp>=t[lv])lv++}
+const ids=m.a.slice();let ab=(AB[r.ab]&&(ids.includes(r.ab)||m.h===r.ab))?AB[r.ab]:r.ha&&m.h&&AB[m.h]?AB[m.h]:AB[ids[(r.pid>>>16)&1]]||AB[ids[0]];
+const mv=r.mv.filter(Boolean).map(id=>MV[id]).filter(Boolean);
+let nat=NATI[r.nat]||'Hardy',st=null,ck=0;if(r.pt&&r.st&&r.lv){st=r.st;const same=n=>stats(m,lv,n,r.ev,r.iv).every((x,i)=>x===st[i]);if(same(nat))ck=1;else{const N=NATI.filter(same);if(N.length){nat=N.find(n=>NATS[n])||N[0];ck=2}else ck=-1}}
+return{k:m.k,lv,nat,st,ck,ab:ab?ab.n:'',i:r.item?((D&&D.it[r.item])||''):'',ix:r.item&&!(D&&D.it[r.item])?r.item:0,ev:r.ev,iv:r.iv,mv:mv.map(x=>x.n),um:r.mv.filter(id=>id&&!MV[id]).length,pid:r.pid,ml:r.ml,mlv:r.mlv,sh:((r.tid^r.sid^(r.pid>>>16)^(r.pid&0xFFFF))>>>0)<(G.shinyBelow||8)?1:0}}
+const toSet=c=>{const m=BYK.get(c.k);return m&&{m,sh:c.sh||0,st:c.st||null,ck:c.ck||0,lv:c.lv,nat:c.nat,ab:abByName(c.ab),i:c.i,ev:c.ev,iv:c.iv,mv:c.mv.map(n=>{const x=MV[MVN[norm(n)]];return x?{n:x.n,t:x.t,c:x.c}:{n,t:0,c:0}}),real:1,r:''}};
+/* ---------- what changed since the previous save ---------- */
+function svDiff(A,B){if(!A||!A.party||!A.party.length||!B)return null;if((A.name||'')!==(B.name||'')||(A.tid!=null&&B.tid!=null&&A.tid!==B.tid))return null;
+const mins=h=>h?h[0]*60+h[1]:0,D={from:A.at,h0:A.hours,h1:B.hours};if(mins(B.hours)<mins(A.hours)){D.older=1;return D}
+D.b0=A.badges;D.b1=B.badges;D.bb0=A.bbits;D.bb1=B.bbits;
+const pid=A.party.every(c=>c.pid!=null)&&B.party.every(c=>c.pid!=null),key=c=>pid?c.pid:c.k,all=x=>(x.party||[]).concat(x.box||[]),O=new Map();all(A).forEach(c=>{if(!O.has(key(c)))O.set(key(c),c)});D.v=2;
+/* the same Pokémon can get a new ID number (PID) between saves; pair such ones by family, where and at what level they were met, IVs and nature */
+const AL=new Map();if(pid){const nb=new Set(all(B).map(key)),gA=all(A).filter(c=>!nb.has(key(c))),nB=all(B).filter(c=>!O.has(key(c))),P=[];
+ for(const b of nB)for(const a of gA){if(famK(a.k)!==famK(b.k))continue;let sc=0;if(a.ml!=null&&b.ml!=null){if(a.ml!==b.ml||a.mlv!==b.mlv)continue;sc+=3}if(JSON.stringify(a.iv)===JSON.stringify(b.iv))sc+=2;if(a.nat===b.nat)sc++;if(b.lv>=a.lv)sc++;if(b.mv.filter(x=>a.mv.includes(x)).length>=2)sc++;if(sc>=3)P.push([sc,a,b])}
+ P.sort((x,y)=>y[0]-x[0]);const ua=new Set(),ub=new Set();for(const [,a,b] of P){if(ua.has(a)||ub.has(b))continue;ua.add(a);ub.add(b);AL.set(key(b),key(a))}}
+const kB=c=>{const k=key(c);return AL.has(k)?AL.get(k):k};
+D.nw=[];D.ev=[];D.lv=[];D.mv=[];all(B).forEach(c=>{const o=O.get(kB(c));if(!o){D.nw.push(c.k);return}if(o.k!==c.k)D.ev.push([o.k,c.k])});
+B.party.forEach(c=>{const o=O.get(kB(c));if(!o)return;if(c.lv>o.lv)D.lv.push([c.k,o.lv,c.lv]);const n=c.mv.filter(x=>!o.mv.includes(x));if(n.length)D.mv.push([c.k,n])});
+const pa=new Set(A.party.map(key)),pb=new Set(B.party.map(kB));D.jn=B.party.filter(c=>!pa.has(kB(c))&&O.has(kB(c))).map(c=>c.k);D.lf=A.party.filter(c=>!pb.has(key(c))).map(c=>c.k);
+if(pid&&(A.box||[]).length<800&&(B.box||[]).length<800){const nb=new Set(all(B).map(kB));D.gone=all(A).filter(c=>!nb.has(key(c))).map(c=>c.k)}else D.gone=[];
+if(A.wins&&B.wins){const o=new Set(A.wins),nw=B.wins.filter(x=>!o.has(x)),S=new Set(nw);D.tw=nw.length;D.bt=BOSS.filter(b=>b.v.some(x=>S.has(x[2]))).map(b=>b.title)}
+if(A.bag&&B.bag){const t=new Set(A.bag.tm),it=new Set(A.bag.it);D.tm=[...new Set(B.bag.tm.filter(x=>!t.has(x)))];D.it=[...new Set(B.bag.it.filter(x=>!it.has(x)&&itSt(x)<99))]}else{D.tm=[];D.it=[]}
+return D}
+let TMMV=null;function tmMove(k){if(!TMMV){TMMV=new Map();for(const m of MONS){const r=m.raw||[];for(let i=0;i<r.length;i+=2){const c=r[i+1];if(c>100&&c<300){const t=tmKey({tm:c});if(!TMMV.has(t)&&MV[r[i]])TMMV.set(t,MV[r[i]].n)}}}}return TMMV.get(k)}
+function dfH(D){if(!D)return '';if(!D.v&&D.nw&&D.gone){D=Object.assign({},D);const nw=D.nw.slice(),gone=D.gone.slice(),lf=(D.lf||[]).slice(),par=new Set(((MINE&&MINE.party)||[]).map(c=>c.k));for(let i=nw.length-1;i>=0;i--){const j=gone.indexOf(nw[i]);if(j<0)continue;const k=nw[i];nw.splice(i,1);gone.splice(j,1);const l=lf.indexOf(k);if(l>=0&&par.has(k))lf.splice(l,1)}D.nw=nw;D.gone=gone;D.lf=lf}const nm=k=>{const m=BYK.get(k);return m?LP(m.n):k},T=h=>h?tr('dfTime',h[0],h[1]):'?',grp=a=>{const c=new Map();a.forEach(k=>c.set(k,(c.get(k)||0)+1));const L=[...c].map(([k,n])=>nm(k)+(n>1?' ×'+n:''));return L.length>12?L.slice(0,12).join(', ')+', '+tr('dfMore',L.length-12):L.join(', ')};
+const hd=tr('dfHd',new Date(D.from).toLocaleDateString(LOC(),{day:'numeric',month:'short'}),T(D.h0),T(D.h1));
+if(D.older)return `<details class="dfc" id="dfc" open><summary>📈 <b>${E(hd)}</b></summary><p class="sm mu">${E(tr('dfOld'))}</p></details>`;
+const L=[],row=(i,l,t)=>L.push(`<li>${i} <b>${E(l)}</b> ${E(t)}</li>`);
+if(D.b1>D.b0){const g=GYM.filter((x,i)=>D.bb1!=null&&D.bb0!=null?((D.bb1>>i)&1)&&!((D.bb0>>i)&1):i>=D.b0&&i<D.b1);row('🏅',tr('dfB'),(g.length?g.join(', ')+' · ':'')+tr('dfCap',D.b1,capOf(Math.min(POST,D.b1))))}
+if(D.bt&&D.bt.length)row('⚔️',tr('dfBt'),D.bt.map(BT0).join(', '));if(D.tw)row('🧑',tr('dfTw'),String(D.tw));
+if(D.ev.length)row('✨',tr('dfE'),D.ev.map(([a,b])=>nm(a)+' → '+nm(b)).join(', '));
+if(D.lv.length)row('⬆️',tr('dfL'),D.lv.map(([k,a,b])=>`${nm(k)} ${a} → ${b}`).join(' · '));
+if(D.mv.length)row('📝',tr('dfM'),D.mv.map(([k,a])=>`${nm(k)}: ${a.map(LM).join(', ')}`).join(' · '));
+if(D.nw.length)row('🆕',tr('dfN'),grp(D.nw));
+if(D.jn.length)row('➡️',tr('dfJ'),D.jn.map(nm).join(', '));
+if(D.lf.length)row('⬅️',tr('dfX'),D.lf.map(nm).join(', '));
+if(D.gone.length)row('👋',tr('dfG'),grp(D.gone));
+if(D.tm.length)row('💿',tr('dfT'),D.tm.map(k=>{const n=tmMove(k);return n?k+' '+LM(n):k}).join(', '));
+if(D.it.length)row('🎒',tr('dfI'),D.it.map(LI).join(', '));
+return `<details class="dfc" id="dfc"${LS.g('dfo',0)===D.from?'':' open'}><summary>📈 <b>${E(hd)}</b></summary>${L.length?`<ul class="dfl">${L.join('')}</ul>`:`<p class="sm mu">${E(tr('dfNone'))}</p>`}</details>`}
+/* TMs and HMs are named from their item number (G.save.tmItems), so a wrong name in the item table can't hide one */
+function tmName(id){for(const [a,p,f,l] of G.save.tmItems||[])if(id>=a&&id<=a+l-f)return p+String(f+id-a).padStart(2,'0');return null}
+/* names an earlier guide stored wrongly (item 356 was read as "Lift Key"; it is TM29) */
+function itFix(a){const R=G.save.itemRename||{};return Array.isArray(a)?a.map(x=>R[x]||x):a}
+function mineFix(M){if(!M)return M;if(M.bag){M.bag.tm=itFix(M.bag.tm);M.bag.it=itFix(M.bag.it)}const D=M.diff;if(D&&D.it){const it=itFix(D.it),tmv=it.filter(x=>/^(TM|HM)\d+$/.test(x));D.it=it.filter(x=>!tmv.includes(x));D.tm=[...new Set(itFix(D.tm||[]).concat(tmv))]}return M}
+function mineLoad(){const x=LS.g('mine',null);MINE=x&&x.party?mineFix(x):null}
+/* is your own one of this Pokémon (party first, then box) a shiny? for its picture in the team builder */
+let MYSH=null;function mySh(k){if(!MINE)return false;if(!MYSH||MYSH.at!==MINE.at){const s=new Map();for(const w of ['box','party'])for(const c of MINE[w]||[]){const v=toSet(c);if(v)s.set(v.m.k,!!c.sh)}MYSH={at:MINE.at,s}}return !!MYSH.s.get(k)}
+function mineSets(which){if(!MINE)return[];return(MINE[which]||[]).map(toSet).filter(Boolean)}
+/* does the save look like this game? (Gen 5 trainer data keeps the game number at 0x1941F: 20 White, 21 Black, 22 White 2, 23 Black 2) */
+function svWarn(S){const ok=G.save.games||[];if(S.badges==null)return tr('svWLayout',G.name);if(S.game==null||!ok.length||ok.includes(S.game))return '';
+return S.game>=20&&S.game<=23?tr('svWGame',tr('gv'+S.game),G.name):tr('svWOdd',S.game,G.name)}
+function svRen(){const el=$('#svr');if(!el)return;const R=SVR;if(!R){el.innerHTML='';return}if(R.busy){el.innerHTML=`<p class="mu">${E(tr('svRead'))}</p>`;return}if(R.err){el.innerHTML=`<p class="mu">${E(tr(R.err))}</p>`;return}
+const ch=(x,i,a)=>`<button data-${a}="${i}" class="${x.on?'on':''}" aria-pressed="${x.on}">${E(LP(x.m.n))}${x.sh?' ✨':''}${x.lv?' · '+E(tr('srcLv',x.lv)):''}${x.c>1?' ×'+x.c:''}</button>`;
+el.innerHTML=`${R.warn?`<p class="sm svw" role="alert">${E(R.warn)}</p>`:''}${R.name?`<p class="mu sm">${E(tr('svOf',R.name,R.hours?R.hours[0]:'?',R.hours?R.hours[1]:'?',R.badges==null?'?':R.badges))}</p>`:''}${R.prog?`<p class="ok sm" role="status">${E(R.prog)}</p>`:''}${R.bw?`<p class="ok sm">${E(tr('svBeat',R.bw))}</p>`:''}${R.st!=null&&BYK.get(STK[R.st])?`<p class="ok sm">${E(tr('stFound',LP(BYK.get(STK[R.st]).n)))}</p>`:''}<p>${E(tr('svFound',R.party.length,R.total,R.box.length))}</p>${R.party.length?`<p class="mu sm"><b>${E(tr('svParty'))}</b></p><div class="tb">${R.party.map((x,i)=>ch(x,i,'svp')).join('')}</div>`:''}${R.box.length?`<p class="mu sm"><b>${E(tr('svBoxes'))}</b></p><div class="tb svbox">${R.box.map((x,i)=>ch(x,i,'svb')).join('')}</div>`:''}<p class="mu sm">${E(tr('svTap'))}</p>${R.bad.length?`<p class="mu sm">${E(tr('svUnknown',R.bad.join(', ')))}</p>`:''}<div class="tb"><button class="on" data-svall="1">${E(tr('svAll'))}</button>${R.party.length?`<button data-svteam="1">${E(tr('svTeam'))}</button>`:''}</div>${R.msg?`<p class="mu sm" role="status">${E(R.msg)}</p>`:''}`}
+function setStage(s){ST=s;LS.s('stage',s);const el=$('#stg');if(el){el.value=String(s);el.dispatchEvent(new Event('change'))}}
+async function svLoad(f){if(!f)return;if(f.size>8e6){SVR={err:'svErr'};svRen();return}SVR={busy:1};svRen();
+try{const [buf,D]=await Promise.all([f.arrayBuffer(),svData()]);await new Promise(r=>setTimeout(r,0));const S=readSave(buf,D),seen=new Set(),bad=[],box=new Map(),pRec=[],bRec=[];let total=0;
+const partyIds=new Set(S.party.map(r=>r.pid));
+for(const r of S.party){if(r.egg)continue;seen.add(r.pid);const c=realSet(r,D);if(c)pRec.push(c);else bad.push('#'+r.sp)}
+for(const r of S.all){if(r.egg||partyIds.has(r.pid)||seen.has(r.pid))continue;seen.add(r.pid);const c=realSet(r,D);if(!c){const b='#'+r.sp+(r.form?'-'+r.form:'');if(!bad.includes(b))bad.push(b);continue}bRec.push(c);total++;const m=BYK.get(c.k),x=box.get(c.k);if(x){x.c++;if(c.sh)x.sh=1}else box.set(c.k,{m,c:1,sh:c.sh,on:true})}
+if(!pRec.length&&!bRec.length){SVR={err:'svNone'};svRen();return}
+if(S.starter!=null)setStarter(S.starter,'save');const PREV=MINE;MINE={at:Date.now(),starter:S.starter,tid:S.tid,bbits:S.bbits,name:S.name,hours:S.hours,badges:S.badges,party:pRec,box:bRec.slice(0,800),bag:S.bag||null,wins:S.wins||null,prof:S.prof||null};try{const df=svDiff(PREV,MINE),same=PREV&&PREV.hours&&MINE.hours&&PREV.hours[0]===MINE.hours[0]&&PREV.hours[1]===MINE.hours[1];if(df)MINE.diff=same&&PREV.diff?PREV.diff:df}catch(e){console.warn(e)}LS.s('mine',MINE);LS.s('dfo',0);
+let prog='';const mx=Math.max(0,...pRec.map(c=>c.lv));let st=null,why='';
+if(S.badges!=null){st=S.badges;if(st>=POST-1&&mx>CAPS[POST-1])st=POST;why='svByB'}else if(mx){st=CAPS.findIndex(c=>mx<=c);if(st<0)st=POST;why='svByL'}
+if(st!=null){setStage(st);hdSet(1);prog=tr('svProg',STG[st],tr(why));if(why==='svByB'){const bits=S.bbits!=null?S.bbits:(1<<Math.min(8,S.badges))-1;BOSS.forEach((b,bi)=>{const g=GYM.indexOf(b.bn);if(isGym(b)&&(bits>>g)&1)BEAT[bi]=1});LS.s('beat',BEAT);bkSync()}}
+let bw=0;if(S.wins){const W=new Set(S.wins);BOSS.forEach((b,bi)=>{if(!BEAT[bi]&&b.v.some(x=>W.has(x[2]))){BEAT[bi]=1;bw++}});LS.s('beat',BEAT);bkSync()}
+SVR={bw,warn:svWarn(S),st:S.starter,party:pRec.map(c=>({m:BYK.get(c.k),lv:c.lv,sh:c.sh,on:true})),box:[...box.values()].sort((a,b)=>a.m.d-b.m.d),total,bad,name:S.name,hours:S.hours,badges:S.badges,prog};mineR();nxtR();buChg();if(tab==='w'&&WORLDX)WORLDX.render()}catch(e){console.error(e);SVR={err:'svErr'}}svRen()}
+/* moves the Pokémon already knows always count as available for its suggested set */
+function myRec(v,cap){return diffSug(v,genSet(v.m,realRole(v),{cap,egg:$('#eg').checked,s:ST,know:new Set(v.mv.map(x=>MVN[norm(x.n)]).filter(x=>x!=null))}),cap)}
+/* which current moves to give up for suggested ones: the ones the suggested set doesn't use, weakest first */
+function dropOrder(v,rec){const want=new Set(rec.mv.map(x=>norm(x.n))),val=x=>{const M=MV[MVN[norm(x.n)]];if(!M)return -1;if(!M.c)return isSetup(M.k)||REC.includes(M.k)||HZ.includes(M.k)?60:10;return sc(M,v.m,null)};return v.mv.filter(x=>!want.has(norm(x.n))).sort((a,b)=>val(a)-val(b))}
+function diffSug(v,rec,cap){const sug=[],shop=[],have=new Set(v.mv.map(x=>norm(x.n))),drop=dropOrder(v,rec);let free=Math.max(0,4-v.mv.length);
+for(const x of rec.mv.filter(x=>!have.has(norm(x.n))).slice(0,3)){const how=getMvS(x,cap),d=free>0?null:drop.shift();if(free>0){free--;sug.push(tr('mySugMvF',LM(x.n),how))}else sug.push(d?tr('mySugMvR',LM(x.n),how,LM(d.n)):tr('mySugMv',LM(x.n),how));const o=x.o;
+if(o&&o.tm&&!(o.lv&&o.lv<=cap)){const key=tmKey(o),T=TMS[key];shop.push({k:key,mv:x.n,l:key+' '+LM(x.n),w:T?LOs(T[1])+' ('+stW(T[2])+')':VLOC[key]?LOs(VLOC[key])+' ('+stW(VTM[key]??POST)+')':tr('shOldTm')})}
+else if(o&&o.mt!=null&&!(o.lv&&o.lv<=cap))shop.push({k:'tut:'+x.n,l:tr('shTut',LM(x.n)),w:PLC[o.mt]?String(PLC[o.mt]).split(', ').map(LL).join(', '):''})}
+if(rec.nat!==v.nat){sug.push(tr('mySugNat',LN(rec.nat),LN(v.nat)));const M=ITM['Mints ×999'];shop.push({k:'mint:'+rec.nat,l:tr('shMint',LN(rec.nat)),w:M?LO(M[0]):''})}
+if(rec.ab&&rec.ab.n&&rec.ab.n!=='—'&&rec.ab.n!==v.ab.n){sug.push(tr('mySugAb',LA(rec.ab.n),LA(v.ab.n)));const H=AB[v.m.h],ha=H&&(H.n===rec.ab.n||H.n===v.ab.n),it=ha?'Ability Patch':'Ability Capsule';shop.push({k:it,l:LI(it),w:ITM[it]?LO(ITM[it][0]):''})}
+if(rec.i&&rec.i!==v.i){sug.push(tr('mySugIt',LI(rec.i),itWhereTxt(rec.i)||'—'));shop.push({k:'it:'+rec.i,l:LI(rec.i),w:itWhereTxt(rec.i)})}
+if(v.ev.reduce((a,b)=>a+b,0)<200)sug.push(tr('mySugEv',rec.ev));
+return{sug,shop,rec}}
+function upH(v,cap,rec){if(!v.lv||v.lv>=cap)return '';const have=new Set(v.mv.map(x=>norm(x.n))),want=new Set(rec?rec.mv.map(x=>norm(x.n)):[]),seen=new Map();
+for(let i=0;i<v.m.raw.length;i+=2){const M=MV[v.m.raw[i]],c=v.m.raw[i+1];if(M&&c>v.lv&&c<=cap&&!have.has(M.k)&&!seen.has(M.k))seen.set(M.k,[c,M.n])}
+const L=[...seen.values()].sort((a,b)=>a[0]-b[0]),ev=(KIDE.get(v.m.k)||[]).map(([k,how])=>{const mm=String(how).match(/^Lv (\d+)/),c=BYK.get(k);return mm&&c&&+mm[1]>v.lv&&+mm[1]<=cap?tr('upEvo',LP(c.n),mm[1]):null}).filter(Boolean);
+if(!L.length&&!ev.length)return `<p class="sm mu">📈 ${E(tr('upNone',cap))}</p>`;
+const st=L.slice(0,8).some(([c,n])=>want.has(norm(n)));return `<p class="sm up">📈 <b>${E(tr('upT',cap))}</b> ${L.slice(0,8).map(([c,n])=>`${E(tr('srcLv',c))} ${E(LM(n))}${want.has(norm(n))?' ★':''}`).join(' · ')}${L.length>8?' …':''}${ev.length?(L.length?' · ':'')+E(ev.join(' · ')):''}${st?`<br><span class="mu">${E(tr('upStar'))}</span>`:''}</p>`}
+/* real stats from the save: stat values, IV letters (G.ivGrades) and EVs */
+const ivL=n=>{for(const [lo,l] of G.ivGrades||[])if(n>=lo)return l;return ''},ivKey=()=>(G.ivGrades||[]).map(([lo,l],i,a)=>{const hi=i?a[i-1][0]-1:31;return l+' '+(lo===hi?lo:lo+'–'+hi)}).join(' · ');
+function statH(v){if(!v.iv||!v.ev||!v.lv)return '';const st=v.st||stats(v.m,v.lv,v.nat,v.ev,v.iv),N=NATS[v.nat],lab=i=>tr('s'+i)+(N?(N[0]===i?'↑':N[1]===i?'↓':''):''),L=!!(G.ivGrades&&G.ivGrades.length),
+ ivc=x=>'iv'+ivL(x).replace('+','p').replace('-','m'),iv=x=>L?`<b class="ivl ${ivc(x)}">${ivL(x)}</b>`:`<b class="ivl">${x}</b>`,ev=v.ev.reduce((a,b)=>a+b,0),I=[0,1,2,3,4,5];
+return `<details class="mst"><summary>📊 ${E(tr('stIV'))} ${v.iv.map(x=>L?`<b class="ivl ${ivc(x)}">${ivL(x)}<small>${x}</small></b>`:iv(x)).join('')} <span class="mu sm">· ${E(tr('stTot',ev))}</span></summary><div class="scroll"><table class="mstt"><thead><tr><th></th>${I.map(i=>`<th>${E(lab(i))}</th>`).join('')}</tr></thead><tbody>`+
+`<tr><th>${E(tr('stS'))}</th>${st.map(x=>`<td>${x}</td>`).join('')}</tr><tr><th>${E(tr('stIV'))}</th>${v.iv.map(x=>`<td>${L?iv(x)+`<small>${x}</small>`:x}</td>`).join('')}</tr><tr><th>${E(tr('stEV'))}</th>${v.ev.map(x=>`<td>${x}</td>`).join('')}</tr></tbody></table></div>`+
+`${v.ck===2?`<p class="sm">${E(tr('stMint',LN(v.nat)))}</p>`:''}${v.ck===-1?`<p class="sm bad">${E(tr('stOdd'))}</p>`:''}<p class="mu sm">${E(v.st?tr('stGame'):tr('stCalc'))}${L?' '+E(tr('stKey',ivKey())):''}</p></details>`}
+function myCard(v,cap,r){r=r||myRec(v,cap);const sug=r.sug;
+return `<div class="my" data-mk="${E(v.m.k)}"><button type="button" class="trm myx" data-myx="${E(v.m.k)}" aria-label="${E(tr('trm',LP(v.m.n)))}" title="${E(tr('trm',LP(v.m.n)))}">✕</button><p class="myo sm" hidden>${E(tr('mpOut'))}</p><div class="hd">${pic(v.m,{sh:v.sh})}<div><h3>${E(LP(v.m.n))}${v.sh?` <span title="${E(tr('shiny'))}">✨</span>`:''} <span class="mu">${E(tr('srcLv',v.lv))}</span></h3>${tb(v.m.t)}</div></div><p class="stat">${E(LN(v.nat))} · ${E(LA(v.ab.n))}${v.i?' · '+E(LI(v.i)):''}<br>${v.mv.map(x=>E(LM(x.n))).join(' / ')}</p>${statH(v)}${upH(v,cap,r.rec)}${sug.length?`<p class="mu sm"><b>${E(tr('mySug'))}</b></p><ul class="sug">${sug.map(x=>`<li>${E(x)}</li>`).join('')}</ul>`:`<p class="ok sm">${E(tr('myGood'))}</p>`}</div>`}
+function shopH(P,R){const M=new Map();P.forEach((v,i)=>R[i].shop.forEach(x=>{const y=M.get(x.k);if(y){if(!y.f.includes(LP(v.m.n)))y.f.push(LP(v.m.n))}else M.set(x.k,Object.assign({f:[LP(v.m.n)]},x))}));
+const L=[...M.values()].sort((a,b)=>(SHOP[a.k]?1:0)-(SHOP[b.k]?1:0));
+if(!L.length)return `<details class="shop"><summary>🛒 ${E(tr('shT'))}</summary><p class="mu sm">${E(tr('shDone'))}</p></details>`;
+return `<details class="shop" open><summary>🛒 ${E(tr('shT'))} <span id="shc" class="mu sm"></span></summary><ul class="shl">${L.map(x=>`<li><label><input type="checkbox" data-shop="${E(x.k)}"${SHOP[x.k]?' checked':''}>${shopIc(x)}<span><b>${E(x.l)}</b> <span class="mu sm">· ${E(tr('shFor',x.f.join(', ')))}</span>${x.w?`<br><span class="mu sm">${E(x.w)}</span>`:''}</span></label></li>`).join('')}</ul><p class="mu sm">${E(tr('shNote'))}</p></details>`}
+/* the item's icon from the ROM: a TM disc, a mint, a held item, Ability Capsule / Patch */
+const shopIc=x=>{const k=x.k;if(/^(TM|HM)\d/.test(k))return itemTag(k,x.mv);if(k.startsWith('it:'))return itemTag(k.slice(3));if(k.startsWith('mint:'))return itemTag(k.slice(5)+' Mint');if(k.startsWith('tut:'))return '';return itemTag(k)};
+function shopCnt(){setTimeout(bsCnt,0);const el=$('#shc');if(!el)return;const a=[...document.querySelectorAll('input[data-shop]')],n=a.filter(x=>!x.checked).length;el.textContent=`(${n}/${a.length})`}
+function svHintR(){const el=$('#svhint');if(el)el.innerHTML=MINE?'':`<button type="button" class="nxs" data-svgo="1"><span aria-hidden="true">📂</span><span class="nxst">${E(tr('svHint'))}</span><span aria-hidden="true">›</span></button>`}
+/* "Caught" in the Pokédex search, from the save's own Pokédex */
+let DXC=null;function dexC(){const p=MINE&&MINE.prof;if(!p||!p.dc)return null;if(!DXC||DXC.at!==MINE.at)DXC={at:MINE.at,s:new Set(p.dc)};return DXC.s}
+const dexMark=m=>{const S=dexC();if(!S)return '';return S.has(parseInt(m.k,10))?` · <span class="ok">✓ ${E(tr('pfCa'))}</span>`:''};
+/* the trainer card: party pictures, badges, money, Pokédex and trainers beaten, all read from the save */
+function profH(){const M=MINE;if(!M)return '';const p=M.prof||{},P=(M.party||[]).map(c=>{const v=toSet(c);return v?{m:v.m,sh:c.sh}:null}).filter(Boolean).slice(0,6),dots=(n,of)=>`<span class="pfd" aria-hidden="true">${Array.from({length:of},(_,i)=>`<i class="${i<n?'on':''}"></i>`).join('')}</span>`;
+const pct=p.dc&&p.dn?Math.round(p.dc.length/p.dn*1000)/10:null,cell=(v,l)=>`<span><b>${E(v)}</b><small>${E(l)}</small></span>`;
+return `<div class="prof"><div class="pft"><div class="pfp">${P.map(v=>pic(v.m,{sh:v.sh})).join('')}</div><div class="pfi"><p class="pfn"><b>${E(M.name||'—')}</b>${M.hours?` <span class="mu sm">${E(tr('pfTime',M.hours[0],String(M.hours[1]).padStart(2,'0')))}</span>`:''}</p>
+<p class="pfb"><span class="mu">${E(tr('pfU'))}</span>${dots(M.badges||0,8)}<b>${M.badges??'?'}/8</b></p>${p.jb!=null?`<p class="pfb"><span class="mu">${E(tr('pfJ'))}</span>${dots(p.jb,8)}<b>${p.jb}/8</b></p>`:''}</div></div>
+<div class="pfs">${p.mo!=null?cell('₽'+nf(p.mo),tr('pfMo')):''}${p.dc?cell(nf(p.dc.length),tr('pfCa')):''}${p.ds!=null?cell(nf(p.ds),tr('pfSeen')):''}${M.wins?cell(nf(M.wins.length),tr('pfTr')):''}</div>
+${pct!=null?`<p class="pfx"><span>${E(tr('pfDex',nf(p.dc.length),nf(p.dn),pct.toLocaleString(LOC())))}</span><span class="pfbar"><i style="width:${Math.max(1,pct)}%"></i></span></p>`:M.prof?'':`<p class="mu sm">${E(tr('pfOld'))}</p>`}</div>`}
+function mineR(){svHintR();gsvR();const el=$('#mine');if(!el)return;const P=mineSets('party'),sv=$('#shopv');if(!MINE||!P.length){el.hidden=true;el.innerHTML='';if(sv)sv.innerHTML=`<div class="c"><p class="mu">${E(tr('shNone'))}</p><button type="button" class="on" data-bs="party">📂 ${E(tr('bsP'))}</button></div>`;bsCnt();return}el.hidden=false;const cap=capOf(ST),um=(MINE.party||[]).some(c=>c.um),R=P.map(v=>myRec(v,cap));
+el.innerHTML=`<details class="c" open><summary><b>${E(tr('myT'))}</b> <span class="mu sm">${E(tr('mySub',MINE.name||'—',new Date(MINE.at).toLocaleDateString(LOC(),{day:'numeric',month:'short',year:'numeric'})))}</span></summary>${profH()}<p class="mu sm">${E(tr('myP',cap))}</p>${dfH(MINE.diff)}<div id="mpbar" class="mpbar"></div>${um?`<p class="mu sm">${E(tr('myUnk'))}</p>`:''}<div class="myg">${P.map((v,i)=>myCard(v,cap,R[i])).join('')}</div><div class="tb"><button class="on" data-mybattle="1">${E(tr('myBattle'))}</button><button data-myforget="1">${E(tr('myForget'))}</button></div></details>`;if(sv)sv.innerHTML=`<div class="c">${shopH(P,R)||`<p class="mu">${E(tr('myGood'))}</p>`}</div>`;shopCnt();mpSync()}
+/* ---------- take party Pokémon out of the team right from "My party" ---------- */
+const mpDef=()=>!TM.length&&!BUILT,mpKeys=()=>BUILT&&LASTT?LASTT.all.map(v=>v.m.k):TM.map(x=>x.k);
+function mpSync(){const el=$('#mpbar');if(!el)return;const P=mineSets('party'),pk=[...new Set(P.map(v=>v.m.k))].slice(0,6),d=mpDef(),tk=mpKeys(),inT=k=>d?pk.includes(k):tk.includes(k),n=d?pk.length:tk.length,full=n>=6;
+document.querySelectorAll('#mine .my[data-mk]').forEach(c=>{const k=c.dataset.mk,on=inT(k),b=c.querySelector('[data-myx]'),m=BYK.get(k);if(!b||!m)return;const l=tr(on?'trm':'mpAddA',LP(m.n));c.classList.toggle('out',!on);c.querySelector('.myo').hidden=on;b.textContent=on?'✕':'＋';b.classList.toggle('add',!on);b.disabled=!on&&full;b.setAttribute('aria-label',l);b.title=l});
+const names=d?pk:tk;
+el.innerHTML=`<p class="sm"><b>🧩 ${E(tr('frT',n))}</b> <span class="mu">· ${E(names.map(k=>BYK.get(k)).filter(Boolean).map(m=>LP(m.n)).join(', '))}</span></p>${d?`<p class="mu sm">${E(tr('mpHint'))}</p>`:''}${!d&&n<6||BUILT&&LASTT?`<div class="tb">${!d&&n<6?`<button type="button" class="on" data-fill="now">✨ ${E(tr('frBtn'))}</button>`:''}${BUILT&&LASTT?`<button type="button" data-mygo="1">⬇️ ${E(tr('mpGo'))}</button>`:''}</div>`:''}`}
+function myToggle(k){const P=mineSets('party'),rl=x=>{const r=P.find(v=>v.m.k===x);return r?'g'+realRole(r):'a'},y=window.scrollY,re=()=>{if(TM.length){fillTeam(1,{keep:1})}else{$('#out').innerHTML=`<p class="mu">${E(tr('noPick'))}</p>`;LASTT=null}mpSync();window.scrollTo(0,y)};
+if(mpDef()){const ks=[...new Set(P.map(v=>v.m.k))].slice(0,6).filter(x=>x!==k);TM.length=0;ks.forEach(x=>TM.push({k:x,r:rl(x)}));LOCKS.delete(k);lkSave();slots();re();return}
+if(BUILT&&LASTT){const j=LASTT.all.findIndex(v=>v.m.k===k);if(j>=0){teamRemove(j);mpSync();window.scrollTo(0,y);return}if(LASTT.all.length>=6)return;toTM(LASTT.all.concat([{m:BYK.get(k),_r:rl(k)}]));re();return}
+const i=TM.findIndex(x=>x.k===k);if(i>=0){TM.splice(i,1);LOCKS.delete(k);lkSave();slots();re();return}
+if(TM.length>=6)return;TM.push({k,r:rl(k)});slots();re()}
+/* ---------- backup & restore ---------- */
+let BUDL=null,BUP=null;
+const buKeys=()=>{const o={};try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith(G.storage))o[k.slice(G.storage.length)]=localStorage.getItem(k)}}catch(e){}return o};
+const ymd=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+function buObj(){return{app:G.backupApp,v:1,at:Date.now(),data:buKeys()}}
+function buSum(data){const g=k=>{try{return data[k]==null?null:JSON.parse(data[k])}catch(e){return null}};const box=g('box')||[],beat=g('beat')||{},notes=g('bnote')||{},mine=g('mine');
+return tr('buList',box.length,Object.keys(beat).length,Object.values(notes).filter(n=>n&&(n.t||(n.team&&n.team.length))).length,mine&&mine.name?tr('buSv',mine.name):'')}
+function buR(){const el=$('#buh');if(!el)return;const d=buKeys();el.textContent=Object.keys(d).length?tr('buHave',buSum(d)):tr('buEmpty')}
+const b64e=u=>{let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(s)};
+const b64d=t=>{const s=atob(t),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u};
+async function buCode(){const j=JSON.stringify(buObj()),u=new TextEncoder().encode(j);
+if(window.CompressionStream){try{const c=new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());return 'BB2:'+b64e(c)}catch(e){}}return 'BB2J:'+b64e(u)}
+async function buParse(t){t=String(t||'').trim();let j=null;
+if(t.startsWith('{'))j=t;
+else{const m=t.replace(/\s+/g,'').match(/^(BB2J?):([A-Za-z0-9+/=]+)$/);if(!m)throw 'buBad';let u;try{u=b64d(m[2])}catch(e){throw 'buBad'}
+if(m[1]==='BB2'){if(!window.DecompressionStream)throw 'buOld';try{u=new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer())}catch(e){throw 'buBad'}}
+j=new TextDecoder().decode(u)}
+let o;try{o=JSON.parse(j)}catch(e){throw 'buBad'}if(!o||o.app!==G.backupApp||!o.data||typeof o.data!=='object')throw 'buBad';return o}
+function buMsg(k,...a){const m=$('#bum');if(m)m.textContent=k?tr(k,...a):''}
+async function buLoad(t){const q=$('#buq');BUP=null;try{const o=await buParse(t);BUP=o;const when=new Date(o.at).toLocaleString(LOC(),{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
+q.innerHTML=`<div class="buc"><p class="sm"><b>${E(tr('buFound',when))}</b><br>${E(tr('buHas',buSum(o.data)))}</p><p class="sm">${E(tr('buConfirm'))}</p><div class="tb"><button type="button" class="on" data-bu="ok">${E(tr('buOk'))}</button><button type="button" data-bu="no">${E(tr('buNo'))}</button></div></div>`}
+catch(e){q.innerHTML=`<p class="sm bad">${E(tr(typeof e==='string'?e:'buBad'))}</p>`}}
+function buApply(){if(!BUP)return;try{const old=Object.keys(buKeys());old.forEach(k=>localStorage.removeItem(G.storage+k));for(const [k,v] of Object.entries(BUP.data))if(typeof v==='string')localStorage.setItem(G.storage+k,v)}catch(e){$('#buq').innerHTML=`<p class="sm bad">${E(tr('buFail'))}</p>`;return}
+$('#buq').innerHTML=`<p class="sm ok">${E(tr('buDone'))}</p>`;setTimeout(()=>location.reload(),600)}
+async function buInit(){buR();try{if(!window.claude||!window.claude.use)return;const d=await window.claude.use('downloads');if(!d)return;BUDL=d;$('#bufile').hidden=false}catch(e){}}
+async function buClick(k){
+if(k==='file'){if(!BUDL)return;buMsg('');try{await BUDL.save({filename:`boundless-b2-backup-${ymd(new Date())}.json`,data:JSON.stringify(buObj(),null,1)});buMsg('buSaved');buDoneAt()}catch(e){const c=e&&e.code;if(c==='declined')buMsg('buDecl');else if(c==='rate_limited')buMsg('buWait');else{buMsg('buNoDl');if(c!=='rate_limited'){$('#bufile').hidden=true;BUDL=null}}}}
+else if(k==='copy'){const code=await buCode(),ta=$('#buc');ta.value=code;let ok=false;try{if(navigator.clipboard&&navigator.clipboard.writeText){await navigator.clipboard.writeText(code);ok=true}}catch(e){}
+if(ok){ta.hidden=true;buMsg('buCopied');buDoneAt()}else{ta.hidden=false;ta.focus();ta.select();buMsg('buSel')}}
+else if(k==='paste')buLoad($('#bup').value);
+else if(k==='ok')buApply();
+else if(k==='no'){BUP=null;$('#buq').innerHTML=''}}
+/* ---------- backup reminder ---------- */
+function buChg(){LS.s('chgAt',Date.now());buHint()}
+function buDoneAt(){LS.s('buAt',Date.now());buHint()}
+function buHint(){const el=$('#buhint');if(!el)return;const c=LS.g('chgAt',0),a=LS.g('buAt',0),h=LS.g('buHide',0);
+const on=c>a&&c>h&&(tab=='b'||tab=='x');el.hidden=!on;if(on)el.innerHTML=`<div class="buslim" title="${E(tr('buRem'))}"><span class="sm">💾 ${E(tr('buRemS'))}</span><button type="button" class="on" data-buh="go">${E(tr('buRemGo'))}</button><button type="button" class="bux" data-buh="no" aria-label="${E(tr('buRemNo'))}">✕</button></div>`}
