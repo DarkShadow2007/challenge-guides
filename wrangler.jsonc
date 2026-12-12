@@ -1,0 +1,6 @@
+// Cloudflare: the guide is a static site; everything it serves is in ./public (no server code)
+{
+  "name": "bb2-guide",
+  "compatibility_date": "2025-09-01",
+  "assets": { "directory": "./public" }
+}
