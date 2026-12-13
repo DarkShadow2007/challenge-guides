@@ -269,12 +269,20 @@ ${v.tiers.length > 1 ? `<p class="sm"><b>${E(tr('wShow'))}</b></p><div class="tb
     else goPend();
   }
   // open the area asked for from elsewhere (a boss's 📍), once the list is drawn
-  let PEND = null;
+  // and, for a boss, open its trainer card there and make it glow
+  let PEND = null, PIDS = null;
   function goPend() {
     if (!PEND || !W || SUB !== 'a') return;
-    const n = PEND; PEND = null;
+    const n = PEND, ids = PIDS; PEND = PIDS = null;
     const d = [...document.querySelectorAll('#wal details.warea')].find(x => x.dataset.warea === n); if (!d) return;
-    d.open = true; setTimeout(() => d.scrollIntoView({ block: 'start', behavior: 'smooth' }), 80);
+    const b = d.querySelector('.wab'); if (b && !b.innerHTML) b.innerHTML = areaBody(n);
+    d.open = true;
+    const c = ids && [...d.querySelectorAll('details.wtr')].find(x => { const [t] = trOf(x.dataset.wtr); return t && tIds(t).some(i => ids.includes(i)); });
+    if (c) c.open = true;
+    setTimeout(() => {
+      if (!c) { d.scrollIntoView({ block: 'start', behavior: 'smooth' }); return; }
+      c.scrollIntoView({ block: 'start', behavior: 'smooth' }); c.classList.remove('hit'); void c.offsetWidth; c.classList.add('hit');
+    }, 80);
   }
   function rebody() { const b = document.getElementById('wbody'); if (b) b.innerHTML = body(); }
   function trOf(id) {
@@ -334,5 +342,5 @@ ${v.tiers.length > 1 ? `<p class="sm"><b>${E(tr('wShow'))}</b></p><div class="tb
     const wc = document.getElementById('wtc'); if (wc) { const R = tList(S); wc.textContent = tr(R.n === 1 ? 'wTCount1' : 'wTCount', X.nf(R.n), X.nf(R.nb)); }
   });
   return { render, load, sub(k, cat) { SUB = k; X.LS.s('wsub', k); if (cat) ICAT = cat; },
-    area(n) { SUB = 'a'; X.LS.s('wsub', 'a'); AQ = ''; APH = 'all'; ACF = 0; PEND = n; }, get data() { return W; } };
+    area(n, ids) { SUB = 'a'; X.LS.s('wsub', 'a'); AQ = ''; APH = 'all'; ACF = 0; PEND = n; PIDS = ids || null; }, get data() { return W; } };
 };

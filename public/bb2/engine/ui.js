@@ -158,8 +158,11 @@ document.addEventListener('touchend',e=>{if(!SW)return;const p=e.changedTouches[
 if(dt>700||Math.abs(dx)<70||Math.abs(dy)>Math.abs(dx)*.5)return;const i=TABS.indexOf(tab),j=i+(dx<0?1:-1);if(j<0||j>=TABS.length)return;
 tab=TABS[j];show();if(tab=='p')plist();const sec=$('#'+{b:'bv',x:'xv',p:'pv',t:'tv',s:'sv'}[tab]);if(sec){sec.classList.remove('swl','swr');void sec.offsetWidth;sec.classList.add(dx<0?'swl':'swr')}
 const tb=$('#tmbar');if(tb){const top=tb.getBoundingClientRect().top+window.scrollY-8;if(window.scrollY>top)window.scrollTo(0,top)}},{passive:true});
-function xprog(){const n=BOSS.filter((b,bi)=>BEAT[bi]).length,el=$('#xprog');if(el)el.innerHTML=`<p class="pill">✅ ${E(tr('bkProg',n,BOSS.length))}</p>`}
-function bkSync(){BOSS.forEach((b,bi)=>{const m=$('#bk'+bi);if(m)m.textContent=BEAT[bi]?'✅ ':'';const c=document.querySelector(`input[data-beat="${bi}"]`);if(c)c.checked=!!BEAT[bi]});xprog()}
+/* boss list filter: only the bosses not beaten yet (remembered) */
+let BNB=LS.g('bnb',0);
+function xprog(){const n=BOSS.filter((b,bi)=>BEAT[bi]).length,el=$('#xprog');if(el)el.innerHTML=`<p class="pill">✅ ${E(tr('bkProg',n,BOSS.length))}</p><div class="tb"><button type="button" data-bnb="1" aria-pressed="${!!BNB}" class="${BNB?'on':''}">🔎 ${E(tr('bNotBeat'))}</button></div>`}
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-bnb]');if(!t)return;BNB=BNB?0:1;LS.s('bnb',BNB);bosses()});
+function bkSync(){if(BNB&&$('#xl')&&BOSS.some((b,bi)=>!!BEAT[bi]===!!document.querySelector(`#xl details.boss[data-bi="${bi}"]`))){bosses();return}BOSS.forEach((b,bi)=>{const m=$('#bk'+bi);if(m)m.textContent=BEAT[bi]?'✅ ':'';const c=document.querySelector(`input[data-beat="${bi}"]`);if(c)c.checked=!!BEAT[bi]});xprog()}
 /* boss ticks by ROM trainer number, for the World tab's trainer cards */
 function beatById(id,v){BOSS.forEach((b,bi)=>{if(b.v.some(x=>x[2]===id)&&!!BEAT[bi]!==!!v)setBeat(bi,v)})}
 function bossIds(){const s=new Set();BOSS.forEach(b=>b.v.forEach(x=>{if(x[2])s.add(x[2])}));return s}
@@ -191,7 +194,7 @@ async function nxtR(){const el=$('#nxt');if(!el||!BOSS.length)return;const tok=+
 if(bi<0){el.innerHTML=`<section class="c nx"><p><b>${E(tr('nxAll'))}</b></p></section>`;$('#nxs').innerHTML='';show();return}
 const b=BOSS[bi],vi=BV[bi]||0,foes=bossFoes(bi,vi),cap=capFor(bi),ace=Math.max(...foes.map(f=>f.lv));
 $('#nxs').innerHTML=`<button type="button" class="nxs" data-t="x"><span aria-hidden="true">👑</span><span class="nxst"><span class="mu">${E(tr('nxL'))}:</span> <b>${E(BT(b))}</b> <span class="mu">· ${E(tr('srcLv',ace))}</span></span><span aria-hidden="true">›</span></button>`;
-el.innerHTML=`<details class="c nx"${LS.g('nxo',1)?' open':''}><summary><span class="mu sm">${E(tr('nxL'))}</span><br><b>${E(BT(b))}</b> <span class="mu sm">${E(tr('nxSub',ace,cap))}</span>${bLocH(b)}</summary>
+el.innerHTML=`<details class="c nx"${LS.g('nxo',1)?' open':''}><summary><span class="mu sm">${E(tr('nxL'))}</span><br><b>${E(BT(b))}</b> <span class="mu sm">${E(tr('nxSub',ace,cap))}</span>${bLocH(b,bi)}</summary>
 <div class="tb">${foes.map(f=>`<span class="pill"><i class="dt" style="background:${f.m?TC[f.m.t[0]]:'#999'}"></i>${E(f.m?LP(f.m.n):f.n)} · ${E(String(f.lv))}</span>`).join('')}</div>
 ${STARTER==null?stH(bi):''}${wTeamH(foes)}<div id="nxq">${BOX.size?'':`<p class="mu sm">${E(tr('nxNoBox'))}</p>`}</div><div id="nxl"></div><div id="nxd"></div><div id="nxc"></div>${bkTeamH(BNOTE[bi])}
 <div class="tb"><button class="on" data-nx="practice">⚔️ ${E(tr('nxPr'))}</button>${BOX.size>=3?`<button data-nx="opt">🏆 ${E(tr('nxOpt'))}</button>`:''}<button data-counter="${bi}">🧩 ${E(tr('nxBuild'))}</button><button data-nx="beat">✅ ${E(tr('nxBeat'))}</button></div></details>`;
@@ -214,15 +217,15 @@ return `<p class="sm nxlead"><b>★ ${E(tr('ldsT',LP(v.m.n)))}</b>${E(tr(src.k))
 /* the boss's team as small pictures in its header (pictures from the ROM only) */
 function bStrip(bi){if(!SPR.on)return '';const b=BOSS[bi],v=b&&b.v[BV[bi]||0];return v?`<span class="bstrip" id="bst${bi}">${v[1].map((p,j)=>{const m=BYK.get(p[0]);return `<span class="bj" role="button" tabindex="0" data-bj="${bi}|${j}" aria-label="${E(tr('bjA',m?LP(m.n):p[1]))}">${mini(p[0])}</span>`}).join('')}</span>`:''}
 /* where a boss is: tap to open that area in World */
-const bLocH=b=>b&&b.w?`<br><span class="bloc sm" data-bloc="${E(b.w)}" role="link" tabindex="0" aria-label="${E(tr('bLocA',LL(b.w),tr('navW')))}">📍 ${E(LL(b.w))}</span>`:'';
-function bLoc(t){const n=t.dataset.bloc;if(!n||!WORLDX||!WORLDX.area)return;WORLDX.area(n);tab='w';show();window.scrollTo(0,0)}
+const bLocH=(b,bi)=>b&&b.w?`<br><span class="bloc sm" data-bloc="${E(b.w)}" data-bbi="${bi}" role="link" tabindex="0" aria-label="${E(tr('bLocA',LL(b.w),tr('navW')))}">📍 ${E(LL(b.w))}</span>`:'';
+function bLoc(t){const n=t.dataset.bloc,b=BOSS[+t.dataset.bbi];if(!n||!WORLDX||!WORLDX.area)return;WORLDX.area(n,b?b.v.map(x=>x[2]):null);tab='w';show();window.scrollTo(0,0)}
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-bloc]');if(!t)return;e.preventDefault();e.stopPropagation();bLoc(t)},true);
 document.addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;const t=e.target.closest&&e.target.closest('[data-bloc]');if(!t)return;e.preventDefault();bLoc(t)},true);
 /* tap a picture in a boss header: open the boss and go to that Pokémon's card */
 function bJump(t){const [bi,j]=t.dataset.bj.split('|').map(Number),d=document.querySelector(`#xl details.boss[data-bi="${bi}"]`);if(!d)return;const go=()=>{const f=document.querySelectorAll('#bi'+bi+' .foe')[j];if(!f)return;f.scrollIntoView({block:'center',behavior:'smooth'});f.classList.remove('hit');void f.offsetWidth;f.classList.add('hit')};if(d.open)go();else{d.open=true;setTimeout(go,80)}}
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-bj]');if(!t)return;e.preventDefault();bJump(t)},true);
 document.addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;const t=e.target.closest&&e.target.closest('[data-bj]');if(!t)return;e.preventDefault();bJump(t)},true);
-function bosses(){let last=-1,h='';BOSS.forEach((b,bi)=>{if(b.st!==last){last=b.st;h+=`<h2 class="gh">${E(b.st<POST?tr('gBefore',LTN(NEXT[b.st]),CAPS[b.st]):tr('gAfter'))}</h2>`}const ace=Math.max(...b.v[BV[bi]][1].map(lvA));h+=`<details class="c boss" data-bi="${bi}"><summary><span><b><span class="bkm" id="bk${bi}">${BEAT[bi]?'✅ ':''}</span>${E(BT(b))}</b><br><span class="mu">${E(tr('bSum',b.cap?capL(b.cap):tr('story'),ace))}</span>${bLocH(b)}${bStrip(bi)}</span></summary><div class="bi" id="bi${bi}"></div></details>`});$('#xl').innerHTML=h;xprog()}
+function bosses(){let last=-1,h='';BOSS.forEach((b,bi)=>{if(BNB&&BEAT[bi])return;if(b.st!==last){last=b.st;h+=`<h2 class="gh">${E(b.st<POST?tr('gBefore',LTN(NEXT[b.st]),CAPS[b.st]):tr('gAfter'))}</h2>`}const ace=Math.max(...b.v[BV[bi]][1].map(lvA));h+=`<details class="c boss" data-bi="${bi}"><summary><span><b><span class="bkm" id="bk${bi}">${BEAT[bi]?'✅ ':''}</span>${E(BT(b))}</b><br><span class="mu">${E(tr('bSum',b.cap?capL(b.cap):tr('story'),ace))}</span>${bLocH(b,bi)}${bStrip(bi)}</span></summary><div class="bi" id="bi${bi}"></div></details>`});$('#xl').innerHTML=h||(BNB?`<p class="mu">🎉 ${E(tr('bAllBeat'))}</p>`:'');xprog()}
 function tgtOpts(){let h=`<option value="">${E(tr('noBoss'))}</option>`,last=-1;BOSS.forEach((b,bi)=>{if(b.st!==last){if(last>-1)h+='</optgroup>';last=b.st;h+=`<optgroup label="${E(b.st<POST?tr('gBeforeS',LTN(NEXT[b.st])):tr('gAfter'))}">`}h+=`<option value="${bi}">${E(tr('tOpt',BT(b),Math.max(...b.v[BV[bi]][1].map(lvA))))}</option>`});$('#tgt').innerHTML=h+'</optgroup>'}
 function tgv(){const v=$('#tgt').value;if(v===''){$('#tgv').innerHTML='';return}const b=BOSS[+v];$('#tgv').innerHTML=(b.v.length>1?b.v.map((x,j)=>`<button data-tv="${v}|${j}" class="${j==BV[+v]?'on':''}">${E(vLab(b,j))}</button>`).join(''):'')+stH(+v)}
 function capline(){$('#capline').textContent=ST<POST?tr('capT',CAPS[ST],LTN(NEXT[ST])):tr('capNo')}
