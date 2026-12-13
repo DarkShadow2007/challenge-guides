@@ -10,7 +10,7 @@ return `<a class="pic" ${at} style="background:linear-gradient(135deg,${a} 50%,$
 const mgI=m=>m&&m.tag&&MS[m.k]?` <span class="mgb" role="img" aria-label="${E(tr(m.tag==='Primal'?'mgPA':'mgA'))}" title="${E(tr(m.tag==='Primal'?'mgPA':'mgA'))}">💎</span>`:'';
 function megaTx(m){const st=MS[m.k];if(!m.tag||!st)return '';let t=tr('mgNeed',LI(st),itWhereTxt(st)||'—');if(m.tag!=='Primal'&&!ownIt('Key Stone')&&itSt('Key Stone')>=ST)t+=' '+tr('mgKey',LI('Key Stone'),itWhereTxt('Key Stone')||'—');return t.replace(/\.\./g,'.')}
 const megaP=m=>m.tag&&MS[m.k]?`<p class="mega sm">💎 <b>${E(tr(m.tag==='Primal'?'mgPA':'mgA'))}</b> · ${E(megaTx(m))}</p>`:'';
-const hd=(m,sub,lv,o)=>`<div class="hd">${pic(m,o)}<div><h3>${E(LP(m.n))}${mgI(m)}${lv?' <span class="mu">'+E(tr('srcLv',lv))+'</span>':''}<small>${sub||''}</small></h3>${tb(m.t)}</div></div>`;
+const hd=(m,sub,lv,o)=>`<div class="hd">${pic(m,o)}<div><h3>${E(LP(m.n))}${mgI(m)}${typeof cryBtn==='function'?cryBtn(m):''}${lv?' <span class="mu">'+E(tr('srcLv',lv))+'</span>':''}<small>${sub||''}</small></h3>${tb(m.t)}</div></div>`;
 const capOf=s=>CAPS[s]>100?100:CAPS[s];
 function learn(m){if(!m.L){m.L=new Map();for(let i=0;i<m.raw.length;i+=2){const id=m.raw[i],c=m.raw[i+1],o=m.L.get(id)||{};if(c<=100)o.lv=c;else if(c>=G.tm.base)o.tm=c;else if(c===400)o.egg=1;else o.mt=c-300;m.L.set(id,o)}}return m.L}
 const avO=(o,cap,ctx)=>{if(ctx.s==null)return o;const r={};if(o.lv&&o.lv<=cap)r.lv=o.lv;if(o.tm&&canTM(tmKey(o),ctx.s))r.tm=o.tm;if(o.mt!=null&&tutSt(o.mt)<=ctx.s)r.mt=o.mt;if(ctx.egg&&o.egg)r.egg=1;return r};

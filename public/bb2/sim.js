@@ -279,6 +279,7 @@ function pinch(m) {
 function faint(m) {
   if (m.ko) return; m.hp = 0; m.ko = 1; m.koT = B.turn; log('lgFaint', M(m));
   const k = m.lastBy;
+  if (!B.quiet) { m.kby = k && k.side !== m.side ? k.n : null; if (k && k.side !== m.side) (k.kos = k.kos || []).push(m.n); }
   if (k && k.side !== m.side) { const kk = k.side + ':' + k.n; B.koBy[kk] = (B.koBy[kk] || 0) + 1; if (m.side === 0 && k.b[1] + k.b[3] + k.b[5] >= 2) B.sweep[k.n] = (B.sweep[k.n] || 0) + 1; }
   if (m.side === 0) B.fb[k ? k.n : '?'] = (B.fb[k ? k.n : '?'] || 0) + 1;
   if (k && k.hp > 0) {
@@ -1388,7 +1389,7 @@ let PSEL = null, RSEL = null, MEGA = 0;
 /* turn playback (single battles): the turn's messages appear one by one and HP bars drain at game speed.
    VIEW = what is shown right now (lines and HP); PLAYED = log lines already shown; settings: animation on/off, log open, hints */
 let VIEW = null, SKIP = 0, HPF = null, SEEDNEXT = null, REPLAY = null, RW = null, AUTO = 0;
-const MOVE = () => !!X.LS.g('smove', 1);
+const MOVE = () => !!X.LS.g('smove', 1), MOVEV = () => { const v = X.LS.g('smove', 1); return v === 0 || v === '0' ? 0 : v === 'slow' || v === 'fast' ? v : 1; };
 const SPD = () => { const v = X.LS.g('sspd', null); return v || (X.LS.g('sanim', 1) ? 'norm' : 'off'); }, SPF = () => ({slow:1.7, norm:1, fast:.45})[SPD()] || 1;
 const ANIM = () => SPD() !== 'off', HINTS = () => !!X.LS.g('shint', 1), LOGO = () => !!X.LS.g('slog', 1);
 let HPV = new WeakMap();
@@ -1523,7 +1524,7 @@ function coachM(k, P) {
 }
 /* battle settings: best-move hints, HP animation */
 const segH = (ic, lab, q, cur, opts) => `<span class="spdw"><span class="mu sm">${ic} ${E(tr(lab))}</span><span class="tb sspd">${opts.map(([v, l]) => `<button data-q="${q}:${v}" class="sm${String(cur) === String(v) ? ' on' : ''}" aria-pressed="${String(cur) === String(v)}">${E(tr(l))}</button>`).join('')}</span></span>`;
-const bsetH = () => `<div class="bset">${B.fmt === 'r' ? '' : segH('⭐', 'sHintL', 'hint', HINTS() ? 1 : 0, [[0, 'sOff'], [1, 'sOn']])}${segH('🎞️', 'sSpdL', 'spd', SPD(), [['off', 'sSpd_off'], ['slow', 'sSpd_slow'], ['norm', 'sSpd_norm'], ['fast', 'sSpd_fast']])}${X.aniOn && X.aniOn() ? segH('🐾', 'sMoveL', 'move', MOVE() ? 1 : 0, [[0, 'sOff'], [1, 'sOn']]) : ''}</div>`;
+const bsetH = () => `<div class="bset">${B.fmt === 'r' ? '' : segH('⭐', 'sHintL', 'hint', HINTS() ? 1 : 0, [[0, 'sOff'], [1, 'sOn']])}${segH('🎞️', 'sSpdL', 'spd', SPD(), [['off', 'sSpd_off'], ['slow', 'sSpd_slow'], ['norm', 'sSpd_norm'], ['fast', 'sSpd_fast']])}${X.aniOn && X.aniOn() ? segH('🐾', 'sMoveL', 'move', MOVEV(), [[0, 'sOff'], ['slow', 'sSpd_slow'], [1, 'sSpd_norm'], ['fast', 'sSpd_fast']]) : ''}</div>`;
 
 const megaBtn = on => `<div class="bar"><button type="button" data-q="mega" class="megab${on ? ' on' : ''}" aria-pressed="${!!on}">🧬 ${E(tr('sMegaB'))}${on ? ' ✓' : ''}</button></div>`;
 const fmtLbl = f => tr({s:'fmS', d:'fmDd', t:'fmTt', r:'fmRr', m:'fmM'}[f] || 'fmS');
@@ -1720,7 +1721,8 @@ function dmgH() {
   if (!L.length) return '';
   const mx = Math.max(100, ...L.map(m => Math.max(m.dlt || 0, m.tkn || 0)));
   const pc = v => nf(Math.round(v)) + '%', bar = (v, c, lab) => `<div class="dmr" title="${E(lab)}"><span class="dmk"><span class="dmb ${c}" style="width:${(v / mx * 100).toFixed(1)}%"></span></span><span class="dmv">${pc(v)}</span></div>`;
-  const rows = L.map(m => `<div class="dmrow" role="row"><div class="dmn" role="rowheader">${E(LP(m.n))}${m.hp <= 0 ? ' <span class="mu">✝</span>' : ''}</div><div role="cell">${bar(m.dlt || 0, 'dmd', tr('dmDealtT', LP(m.n), pc(m.dlt || 0)))}${bar(m.tkn || 0, 'dmt', tr('dmTakenT', LP(m.n), pc(m.tkn || 0)))}</div></div>`).join('');
+  const kol = m => { const t = []; if (m.kos && m.kos.length) t.push('💥 ' + tr('dmKO', m.kos.map(n => LP(n)).join(', '))); if (m.hp <= 0) t.push('✝ ' + (m.kby ? tr('dmKOby', LP(m.kby)) : tr('dmKOself'))); return t.length ? `<div class="dmko mu sm">${E(t.join(' · '))}</div>` : ''; };
+  const rows = L.map(m => `<div class="dmrow" role="row"><div class="dmn" role="rowheader">${E(LP(m.n))}${m.hp <= 0 ? ' <span class="mu">✝</span>' : ''}</div><div role="cell">${bar(m.dlt || 0, 'dmd', tr('dmDealtT', LP(m.n), pc(m.dlt || 0)))}${bar(m.tkn || 0, 'dmt', tr('dmTakenT', LP(m.n), pc(m.tkn || 0)))}${kol(m)}</div></div>`).join('');
   return `<div class="dmg"><h4>📊 ${E(tr('dmT'))}</h4><p class="mu sm dmleg"><span><i class="dmd"></i>${E(tr('dmDealt'))}</span><span><i class="dmt"></i>${E(tr('dmTaken'))}</span> · ${E(tr('dmNote'))}</p><div role="table" aria-label="${E(tr('dmT'))}">${rows}</div></div>`;
 }
 function reviewH() {
@@ -1806,7 +1808,7 @@ document.addEventListener('click', e => {
   if (q === 'skip') { SKIP = 1; return; }
   if (q === 'auto' && B && !B.over && !BUSY) { run(playToEnd()); return; }
   if (q === 'hint') { X.LS.s('shint', +v); CBM = null; render(); return; }
-  if (q === 'move') { X.LS.s('smove', +v); render(); return; }
+  if (q === 'move') { X.LS.s('smove', v === 'slow' || v === 'fast' ? v : +v); if (X.aniSpeed) X.aniSpeed(); render(); return; }
   if (q === 'rw' && B && B.over) { run(rewatch()); return; }
   if (q === 'rwn') { if (RW) RW.next = 1; return; }
   if (q === 'rtgo' && B && B.over && B.acts) { const el = document.getElementById('rtsel'); if (el) run(retryFrom(+el.value)); return; }

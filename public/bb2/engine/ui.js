@@ -34,7 +34,7 @@ function where(m,d){if(m.av<0){if(!m.tag&&(d||0)<2){const ev=[];(KIDS.get(m.k)||
 function pcard(m){const p=pre(m.n),sel=SR[m.k]??(p?'p0':'g'+autoRole(m)),cap=capOf(ST),v=sel[0]=='p'?presetSet(m,+sel.slice(1),cap,{s:ST,egg:$('#eg').checked}):genSet(m,+sel.slice(1),{cap,egg:$('#eg').checked,s:ST});v.rs=sel[0]=='p'?'preset':SR[m.k]?'user':'auto';
 const opts=(p?p[1].map((r,j)=>['p'+j,tr('preset',SNM(r[0]))]):[]).concat(RL.map((r,j)=>['g'+j,r]));
 const abl=[...m.a.map(id=>AB[id]),m.h&&!m.tag?Object.assign({h:1},AB[m.h]):null].filter(Boolean);
-return `<article class="c">${hd(m,E(tr('bst',m.bst))+dexMark(m))}<p class="stat">${m.s.map((x,i)=>E(tr('s'+i))+' '+x).join(' · ')}</p><p class="stat">${abl.map(a=>`<b>${E(LA(a.n))}</b>${a.h?E(tr('hidden')):''}: ${E(LAd(a.n,a.d))}`).join('<br>')}</p><p class="stat">${where(m)}${MS[m.k]?'<br>💎 '+E(megaTx(m)):''}${evoTxt(m,ST)?'<br>'+E(evoTxt(m,ST)):''}</p>${shinyH(m)}${encH(m)}<div class="tb">${opts.map(x=>`<button data-sr="${E(m.k)}|${x[0]}" class="${x[0]==sel?'on':''}">${E(x[1])}</button>`).join('')}<button data-add="${E(m.k)}" data-go="1">${E(tr('teamBtn'))}</button><button data-bxt="${E(m.k)}" class="${BOX.has(m.k)?'on':''}">${E(BOX.has(m.k)?tr('inBox'):tr('toBox'))}</button></div>${setH(v)}${tmH(v)}<p class="why">${E(tr('usable',cap))}</p>${explain(v,{cap,egg:$('#eg').checked})}</article>`}
+return `<article class="c">${hd(m,E(tr('bst',m.bst))+dexMark(m))}<p class="stat">${m.s.map((x,i)=>E(tr('s'+i))+' '+x).join(' · ')}</p><p class="stat">${abl.map(a=>`<b>${E(LA(a.n))}</b>${a.h?E(tr('hidden')):''}: ${E(LAd(a.n,a.d))}`).join('<br>')}</p><p class="stat">${where(m)}${MS[m.k]?'<br>💎 '+E(megaTx(m)):''}${evoTxt(m,ST)?'<br>'+E(evoTxt(m,ST)):''}</p>${shinyH(m)}${encH(m)}<div class="tb">${opts.map(x=>`<button data-sr="${E(m.k)}|${x[0]}" class="${x[0]==sel?'on':''}">${E(x[1])}</button>`).join('')}<button data-add="${E(m.k)}" data-go="1">${E(tr('teamBtn'))}</button><button data-bxt="${E(m.k)}" class="${BOX.has(m.k)?'on':''}">${E(BOX.has(m.k)?tr('inBox'):tr('toBox'))}</button><button type="button" data-cmp="${E(m.k)}" class="${CMP.includes(m.k)?'on':''}">⚖️ ${E(tr('cmpBtn'))}</button></div>${setH(v)}${tmH(v)}<p class="why">${E(tr('usable',cap))}</p>${explain(v,{cap,egg:$('#eg').checked})}</article>`}
 /* normal and shiny picture side by side when the pictures come from the ROM, else a link to PokémonDB's sprites */
 function shinyH(m){const a=sprTag(m.k,0,'',LP(m.n),0,1),b=a&&sprTag(m.k,1,'',tr('shS'),0,1);
 if(a&&b)return `<div class="shw"><figure>${a}<figcaption>${E(tr('shN'))}</figcaption></figure><figure>${b}<figcaption>✨ ${E(tr('shS'))}</figcaption></figure><p class="stat">${E(tr('shinyOdds'))}</p></div>`;
@@ -51,6 +51,32 @@ const hit=MONS.filter(m=>(mq(m,q)||m.t.some(x=>KF(TY[x])==q||KF(LT(x))==q)||[...
 hit.sort((a,b)=>(mp(b,q)-mp(a,q))||(!!pre(b.n)-!!pre(a.n))||b.bst-a.bst);
 if(!hit.length){const fz=fuzzy(q,6);if(fz.length){$('#list').innerHTML=`<p class="mu">${E(tr('dym'))}</p>`+fz.map(pcard).join('');return}}
 $('#list').innerHTML=hit.slice(0,15).map(pcard).join('')+(hit.length>15?`<p class="mu">${E(tr('more',hit.length-15))}</p>`:'')||`<p class="mu">${E(tr('noMatch'))}</p>`}
+/* compare two Pokémon side by side */
+let CMP=[null,null];
+const cmpM=k=>k&&BYK.get(k);
+function cmpPick(k){if(!CMP[0]||CMP[1]||CMP[0]===k)CMP=[k,null];else CMP[1]=k;cmpR();const el=$('#cmp');if(el)el.scrollIntoView({behavior:'smooth',block:'start'})}
+function cmpSug(){const el=$('#cmpl'),q=KF(($('#cmpq')||{}).value||'');if(!el)return;if(q.length<2){el.innerHTML='';return}
+ const hit=MONS.filter(m=>mq(m,q)&&m.k!==CMP[0]).sort((a,b)=>(mp(b,q)-mp(a,q))||b.bst-a.bst).slice(0,6);
+ el.innerHTML=hit.length?hit.map(m=>`<button type="button" data-cmpk="${E(m.k)}">${mini(m.k)}${E(LP(m.n))}</button>`).join(''):`<span class="mu sm">${E(tr('noMatch'))}</span>`}
+function cmpR(){const el=$('#cmp');if(!el)return;const A=cmpM(CMP[0]),B=cmpM(CMP[1]);
+ document.querySelectorAll('[data-cmp]').forEach(b=>b.classList.toggle('on',CMP.includes(b.dataset.cmp)));
+ if(!A){el.hidden=true;el.innerHTML='';return}el.hidden=false;
+ const head=`<div class="cmph"><b>⚖️ ${E(tr('cmpH'))}</b><span>${B?`<button type="button" data-cmpx="swap" aria-label="${E(tr('cmpSwap'))}">⇄</button>`:''}<button type="button" data-cmpx="close" aria-label="${E(tr('cmpClose'))}">✕</button></span></div>`;
+ if(!B){el.innerHTML=head+`<p class="sm">${mini(A.k)} <b>${E(LP(A.n))}</b> — ${E(tr('cmpPick'))}</p><input id="cmpq" type="search" placeholder="${E(tr('cmpPh'))}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"><div id="cmpl" class="cmpl"></div>`;return}
+ const abl=m=>[...m.a.map(id=>AB[id]),m.h&&!m.tag?Object.assign({h:1},AB[m.h]):null].filter(Boolean).map(a=>E(LA(a.n))+(a.h?' <span class="mu">'+E(tr('hidden'))+'</span>':'')).join('<br>');
+ const mx=Math.max(...A.s,...B.s,1),cell=(v,o)=>`<td class="${v>o?'cw':v<o?'cl':''}"><span class="cbv">${v}</span><span class="cbb"><i style="width:${Math.round(v/mx*100)}%"></i></span></td>`;
+ const rows=A.s.map((v,i)=>`<tr><th>${E(tr('s'+i))}</th>${cell(v,B.s[i])}${cell(B.s[i],v)}</tr>`).join('')+`<tr class="cbst"><th>${E(tr('cmpBst'))}</th><td class="${A.bst>B.bst?'cw':''}"><b>${A.bst}</b></td><td class="${B.bst>A.bst?'cw':''}"><b>${B.bst}</b></td></tr>`;
+ /* how their own types hit each other (best of the attacker's types) */
+ const best=(x,y)=>{let r=null;for(const t of x.t){const e=dm(t,y.t);if(!r||e>r[1])r=[t,e]}return r};
+ const hit=(x,y)=>{const [t,e]=best(x,y);return `<li>${E(tr(e>=2?'cmpHitS':e===0?'cmpHit0':e<1?'cmpHitW':'cmpHitN',LP(x.n),LT(t),LP(y.n)))}${e!==1&&e!==0?' <b>×'+e+'</b>':''}</li>`};
+ const sp=A.s[5]===B.s[5]?tr('cmpTie',A.s[5]):tr('cmpFast',LP(A.s[5]>B.s[5]?A.n:B.n),Math.max(A.s[5],B.s[5]),Math.min(A.s[5],B.s[5]));
+ el.innerHTML=head+`<table class="cmpt"><thead><tr><th></th>${[A,B].map(m=>`<th><a class="pic sp" data-pk="${E(m.k)}" href="${G.links.dex}${slug(m)}" target="_blank" rel="noopener">${sprTag(m.k,0,'','',0,1)}</a><div class="cmpn">${E(LP(m.n))}${typeof cryBtn==='function'?cryBtn(m):''}</div><div>${tb(m.t)}</div><button type="button" class="sm" data-cmpx="${m===A?'a':'b'}">${E(tr('cmpChange'))}</button></th>`).join('')}</tr></thead><tbody>${rows}<tr><th>${E(tr('cmpAb'))}</th><td class="sm">${abl(A)}</td><td class="sm">${abl(B)}</td></tr></tbody></table><ul class="cmpm sm">${hit(A,B)}${hit(B,A)}<li>⚡ ${E(sp)}</li></ul>`}
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-cmp],[data-cmpk],[data-cmpx]');if(!t)return;e.preventDefault();
+ if(t.dataset.cmp){cmpPick(t.dataset.cmp);return}
+ if(t.dataset.cmpk){CMP[1]=t.dataset.cmpk;cmpR();return}
+ const x=t.dataset.cmpx;if(x==='close')CMP=[null,null];else if(x==='swap')CMP=[CMP[1],CMP[0]];else if(x==='a')CMP=[CMP[1],null];else if(x==='b')CMP=[CMP[0],null];
+ cmpR();if(x==='a'||x==='b'){const q=$('#cmpq');if(q)q.focus()}});
+document.addEventListener('input',e=>{if(e.target&&e.target.id==='cmpq')cmpSug()});
 function yoH(f,P){if(!P||!P.length||!f.m)return '';const g=[],r=[];
 for(const v of P){let b=null,w=null;for(const x of v.mv){if(!x.c)continue;const e=dm(x.t,f.t,f.ab);if(e>1&&(!b||e>b[1]))b=[x.n,e]}if(b)g.push([v,b]);
 for(const id of f.mv){const x=MV[id];if(!x||!x.c)continue;const e=dm(x.t,v.m.t,v.ab.n);if(e>1&&(!w||e>w[1]))w=[x.n,e]}if(w)r.push([v,w])}

@@ -2,6 +2,8 @@
    the battle sprites are read from it on their device (only the parts needed, with File.slice) and kept in IndexedDB.
    File layout and the sprite/form numbering follow MRLN's BB2 Save Editor and BB2 Randomizer (G.rom holds the numbers). */
 const SPR={on:0,u:null,B:null,K:null,meta:null,cache:new Map()};
+/* the ROM picked in this visit (not kept): lets a sprite report look at more of its files */
+let LASTR=null;
 const RM=G.rom||null;
 /* ---------- small readers ---------- */
 const r16=(u,o)=>u[o]|(u[o+1]<<8),r32=(u,o)=>(u[o]|(u[o+1]<<8)|(u[o+2]<<16)|(u[o+3]<<24))>>>0,asc=(u,o,n)=>String.fromCharCode(...u.subarray(o,o+n));
@@ -121,11 +123,43 @@ const walk=(id,pre,dep)=>{if(dep>12)return;let p=r32(fnt,(id&0xfff)*8),fid=r16(f
 walk(0xf000,'',0);
 const file=async pth=>{const i=paths[pth];if(i==null)throw 'rmLayout';const s=r32(fat,i*8),e=r32(fat,i*8+4);if(e<s||e>f.size)throw 'rmLayout';return rd(s,e-s)};
 const arm9=async()=>{const d=await rd(r32(h,0x20),r32(h,0x2C));return blz(d)||d};
+const range=async(pth,o2,n)=>{const i=paths[pth];if(i==null)return null;const s=r32(fat,i*8),e=r32(fat,i*8+4);if(e<s||e>f.size||o2>=e-s)return null;return rd(s+o2,Math.min(n,e-s-o2))};
 const head=async(pth,n)=>{const i=paths[pth];if(i==null)return null;const s=r32(fat,i*8),e=r32(fat,i*8+4);if(e<s||e>f.size)return null;return{size:e-s,d:await rd(s,Math.min(n,e-s))}};
-return{code,paths,file,arm9,head,size:f.size}}
+return{code,paths,file,arm9,head,range,size:f.size}}
 /* a short list of the ROM's files (path, size, first bytes, NARC member count), kept with the pictures:
    the hack's own animation frames for its newer sprites live somewhere in here */
 async function romInv(R,nSpr){const out=[];for(const p of Object.keys(R.paths).sort()){try{const h=await R.head(p,32);if(!h)continue;const d=h.d,mg=d.length>=4?String.fromCharCode(...d.subarray(0,4)).replace(/[^\x20-\x7e]/g,'.'):'';out.push([p,h.size,mg,mg==='NARC'&&d.length>=0x1c?r16(d,0x18):0])}catch(e){}if(out.length>4000)break}return{spr:nSpr,files:out}}
+/* ---------- cries: the ROM's sound archive (SDAT) holds one wave archive per Pokémon, named WAVE_ARC_PV### (### = Pokédex number) ---------- */
+async function sdatCries(rd){const h=await rd(0,0x40);if(!h||h.length<0x40||asc(h,0,4)!=='SDAT')return null;
+ const so=r32(h,0x10),ss=r32(h,0x14),io=r32(h,0x18),is=r32(h,0x1c),fo=r32(h,0x20),fz=r32(h,0x24);if(!io||!fo||is>8e6||fz>8e6||ss>8e6)return null;
+ const ib=await rd(io,is),fb=await rd(fo,fz);if(!ib||!fb||asc(ib,0,4)!=='INFO'||asc(fb,0,4)!=='FAT ')return null;
+ const recI=r32(ib,8+3*4),nI=recI+4<=ib.length?r32(ib,recI):0;
+ /* names of the wave archives (if the symbol block is there) */
+ const names=[];if(so&&ss){const sb=await rd(so,ss);if(sb&&asc(sb,0,4)==='SYMB'){const rs=r32(sb,8+3*4),n=rs+4<=sb.length?r32(sb,rs):0;for(let i=0;i<n&&i<8000;i++){const no=r32(sb,rs+4+i*4);let t='';if(no){let p=no;while(p<sb.length&&sb[p]&&t.length<40)t+=String.fromCharCode(sb[p++])}names.push(t)}}}
+ const pv=new Map();let first=-1;for(let i=0;i<names.length;i++){const m=/^WAVE_ARC_PV(\d+)$/.exec(names[i]);if(m){const n=+m[1];if(!pv.has(n))pv.set(n,i);if(n===1&&first<0)first=i}}
+ const swar=async i=>{if(i<0||i>=nI)return null;const eo=r32(ib,recI+4+i*4);if(!eo||eo+2>ib.length)return null;const e=12+r16(ib,eo)*16;if(e+8>fb.length)return null;const o=r32(fb,e),n=r32(fb,e+4);return n&&n<4e6?rd(o,n):null};
+ return{pv,first,count:nI,names,swar}}
+/* first sample of a wave archive: [type 0 PCM8 / 1 PCM16 / 2 IMA-ADPCM, sample rate, data] */
+function swarWave(w){if(!w||w.length<0x3c||asc(w,0,4)!=='SWAR'||asc(w,0x10,4)!=='DATA')return null;const n=r32(w,0x38);if(!n||n>64)return null;const o=r32(w,0x3c);if(!o||o+12>w.length)return null;
+ const type=w[o],rate=r16(w,o+2),lo=r16(w,o+6),ll=r32(w,o+8),len=Math.min(w.length-o-12,(lo+ll)*4);if(type>2||!rate||len<=0)return null;return{type,rate,data:w.subarray(o+12,o+12+len)}}
+/* decode to samples in -1..1 */
+const IMA_IDX=[-1,-1,-1,-1,2,4,6,8,-1,-1,-1,-1,2,4,6,8];
+const IMA_STEP=[7,8,9,10,11,12,13,14,16,17,19,21,23,25,28,31,34,37,41,45,50,55,60,66,73,80,88,97,107,118,130,143,157,173,190,209,230,253,279,307,337,371,408,449,494,544,598,658,724,796,876,963,1060,1166,1282,1411,1552,1707,1878,2066,2272,2499,2749,3024,3327,3660,4026,4428,4871,5358,5894,6484,7132,7845,8630,9493,10442,11487,12635,13899,15289,16818,18500,20350,22385,24623,27086,29794,32767];
+function waveDecode(type,data){if(type===0){const o=new Float32Array(data.length);for(let i=0;i<data.length;i++){const v=data[i];o[i]=(v>127?v-256:v)/128}return o}
+ if(type===1){const n=data.length>>1,o=new Float32Array(n);for(let i=0;i<n;i++){const v=data[i*2]|(data[i*2+1]<<8);o[i]=(v>32767?v-65536:v)/32768}return o}
+ if(data.length<4)return new Float32Array(0);let pr=data[0]|(data[1]<<8);if(pr>32767)pr-=65536;let ix=Math.min(88,data[2]&127);const o=new Float32Array((data.length-4)*2);let k=0;
+ for(let i=4;i<data.length;i++)for(const nib of [data[i]&15,data[i]>>4]){const st=IMA_STEP[ix];let df=st>>3;if(nib&1)df+=st>>2;if(nib&2)df+=st>>1;if(nib&4)df+=st;pr+=nib&8?-df:df;if(pr>32767)pr=32767;if(pr<-32768)pr=-32768;ix+=IMA_IDX[nib];if(ix<0)ix=0;if(ix>88)ix=88;o[k++]=pr/32768}
+ return o}
+/* all cries, by Pokédex number: kept as the ROM's own samples (small); null when the archive can't be read */
+async function romCries(R,prog){const p=Object.keys(R.paths).find(x=>/\.sdat$/i.test(x));if(!p)return null;const A=await sdatCries((o,n)=>R.range(p,o,n));if(!A||!A.pv.size)return null;
+ const parts=[],M={};let off=0;const add=async(dex,i)=>{const w=swarWave(await A.swar(i));if(!w||w.data.length>400000)return;M[dex]=[off,w.data.length,w.type,w.rate];parts.push(w.data);off+=w.data.length};
+ let c=0;for(const [n,i] of A.pv){await add(n,i);if(prog&&!(++c%64))prog(c/(A.pv.size+100))}
+ /* the hack's newer Pokémon: wave archives with no name of their own, right after the original ones, in Pokédex order */
+ if(A.first>=0)for(let dex=650;dex<=1200;dex++){if(M[dex])continue;const i=A.first+dex-1;if(i>=A.count)break;if(A.names[i])continue;await add(dex,i)}
+ /* check: a few cries decode to something that sounds (not silent, 0.2-6 s) */
+ const u=new Uint8Array(off);let o=0;for(const x of parts){u.set(x,o);o+=x.length}
+ let good=0,seen=0;for(const dex of [1,4,7,25,150,249,384,493,494,649]){const e=M[dex];if(!e)continue;seen++;const s2=waveDecode(e[2],u.subarray(e[0],e[0]+e[1])),sec=s2.length/e[3];let pk=0;for(let i=0;i<s2.length;i+=7)pk=Math.max(pk,Math.abs(s2[i]));if(sec>.15&&sec<8&&pk>.05)good++}
+ if(!seen||good<seen*.7)return null;return{M,u}}
 /* Nintendo's backwards LZ (ARM9 code); null when the data isn't compressed */
 function blz(d){if(d.length<8)return null;const a=r32(d,d.length-8),inc=r32(d,d.length-4),hd=a>>>24,enc=a&0xffffff;if(!inc||hd<8||enc>d.length)return null;
 const o=new Uint8Array(d.length+inc);o.set(d);let s=d.length-hd,w=o.length;const end=d.length-enc;
@@ -167,15 +201,16 @@ const addBlock=b=>{if(blk.has(b))return blk.get(b);const fi=spFile(b),fe0=S[fi+g
  const fem=fe&&fe.length&&(fe.length!==fr.length||fe.some((x,i)=>x!==fr[i]))?fe:null,i=B.length;
  /* pack: 0-4 front pieces (sheet, cells, animations, layouts, layout animations), 5 back picture, 6-10 back pieces */
  const E0=new Uint8Array(0),bk=S[fi+9]&&S[fi+9].length?still(S[fi+9],[fi,9]):E0,pk=pkMake([POSE?S[fi+2]:E0,POSE?S[fi+4]:E0,POSE?S[fi+5]:E0,POSE?S[fi+6]:E0,POSE?S[fi+7]:E0,bk,POSEB?S[fi+11]:E0,POSEB?S[fi+13]:E0,POSEB?S[fi+14]:E0,POSEB?S[fi+15]:E0,POSEB?S[fi+16]:E0,(()=>{const z=new Uint8Array(160);for(let j=0;j<20;j++){const q=S[fi+j]||E0,o2=j*8;z[o2]=q.length&255;z[o2+1]=(q.length>>8)&255;z[o2+2]=(q.length>>16)&255;z[o2+3]=q.length>>>24;for(let b2=0;b2<4&&b2<q.length;b2++)z[o2+4+b2]=q[b2]}return z})()]);
- B.push([off,fr.length,fem?fem.length:0,off+fr.length+(fem?fem.length:0)+64,pk.length]);parts.push(fr);if(fem)parts.push(fem);parts.push(pn,pz,pk);off+=fr.length+(fem?fem.length:0)+64+pk.length;blk.set(b,i);return i};
+ B.push([off,fr.length,fem?fem.length:0,off+fr.length+(fem?fem.length:0)+64,pk.length,b]);parts.push(fr);if(fem)parts.push(fem);parts.push(pn,pz,pk);off+=fr.length+(fem?fem.length:0)+64+pk.length;blk.set(b,i);return i};
 keys.forEach((k,j)=>{const [sp,fm]=k.split('-').map(Number);let i=-1;if(fm&&FB.has(k))i=addBlock(FB.get(k));if(i<0){const b=gfxBlock(sp);if(b!=null)i=addBlock(b)}if(i>=0)K[k]=i;else bad++;if(j%200===0)prog(60+Math.floor(25*j/keys.length))});
 const u=new Uint8Array(off);let o=0;for(const x of parts){u.set(x,o);o+=x.length}
 /* check the pictures really decode before keeping them */
 let ok=0,tried=0;for(const i of Object.values(K).filter((x,j)=>j%25===0)){tried++;try{const [a,l]=B[i];if(pxImg(u.subarray(a,a+l)))ok++}catch(e){}}
 if(!tried||ok<tried*0.9)throw 'rmBad';
-let IT=null;try{IT=await romItems(R)}catch(e){console.warn('item icons',e)}prog(97);
+let IT=null;try{IT=await romItems(R)}catch(e){console.warn('item icons',e)}prog(95);
+let CR=null;try{CR=await romCries(R,x=>prog(95+Math.min(3,x*3)))}catch(e){console.warn('cries',e)}prog(98);LASTR={R,f};
 const inv=await romInv(R,S.length);
-const meta={v:5,inv,pose:POSE?1:0,ps:Math.round(pose*100),poseB:POSEB?1:0,psB:Math.round(poseB*100),at:Date.now(),code:R.code,name:f.name||'',n:Object.keys(K).length,miss:bad,bytes:off+(IT?IT.u.length:0),items:IT?Object.keys(IT.I).length:0};return{meta,K,B,u,I:IT&&IT.I,iu:IT&&IT.u,N:IT&&IT.N}}
+const meta={v:6,inv,cries:CR?Object.keys(CR.M).length:0,cryB:CR?CR.u.length:0,pose:POSE?1:0,ps:Math.round(pose*100),poseB:POSEB?1:0,psB:Math.round(poseB*100),at:Date.now(),code:R.code,name:f.name||'',n:Object.keys(K).length,miss:bad,bytes:off+(IT?IT.u.length:0),items:IT?Object.keys(IT.I).length:0};return{meta,K,B,u,I:IT&&IT.I,iu:IT&&IT.u,N:IT&&IT.N,cry:CR}}
 /* item icons (MRLN's numbering): the game code's icon table for the original items, the hack's own icon files after them,
    and TM discs by type. Kept by English item name, TMs as 'tm:'+type. */
 async function romItems(R){const I=RM.items;if(!I)return null;const names=txt5(narc(await R.file(RM.paths.text))[I.txt]),a9=await R.arm9(),F=narc(await R.file(RM.paths.itemIcons));
@@ -193,7 +228,7 @@ const rmDB=()=>new Promise((res,rej)=>{try{const q=indexedDB.open(G.storage+'rom
 async function rmPut(v){const db=await rmDB();return new Promise((res,rej)=>{const t=db.transaction('kv','readwrite');t.objectStore('kv').put(v,'spr');t.oncomplete=()=>{db.close();res()};t.onerror=t.onabort=()=>{db.close();rej(t.error)}})}
 async function rmGet(){const db=await rmDB();return new Promise((res,rej)=>{const t=db.transaction('kv','readonly'),q=t.objectStore('kv').get('spr');q.onsuccess=()=>{db.close();res(q.result||null)};q.onerror=()=>{db.close();rej(q.error)}})}
 async function rmDel(){const db=await rmDB();return new Promise(res=>{const t=db.transaction('kv','readwrite');t.objectStore('kv').delete('spr');t.oncomplete=t.onerror=()=>{db.close();res()}})}
-function sprUse(x){if(!x||!x.meta||!x.K||!x.B||!x.u)return false;SPR.u=x.u instanceof Uint8Array?x.u:new Uint8Array(x.u);SPR.B=x.B;SPR.K=x.K;SPR.meta=x.meta;SPR.I=x.I||null;SPR.N=x.N||null;SPR.iu=x.iu?(x.iu instanceof Uint8Array?x.iu:new Uint8Array(x.iu)):null;SPR.cache.clear();ANI.cache.clear();SPR.on=1;return true}
+function sprUse(x){if(!x||!x.meta||!x.K||!x.B||!x.u)return false;SPR.u=x.u instanceof Uint8Array?x.u:new Uint8Array(x.u);SPR.B=x.B;SPR.K=x.K;SPR.meta=x.meta;SPR.I=x.I||null;SPR.N=x.N||null;SPR.iu=x.iu?(x.iu instanceof Uint8Array?x.iu:new Uint8Array(x.iu)):null;SPR.cry=x.cry&&x.cry.M?{M:x.cry.M,u:x.cry.u instanceof Uint8Array?x.cry.u:new Uint8Array(x.cry.u)}:null;SPR.cache.clear();ANI.cache.clear();SPR.on=1;return true}
 /* read the stored pictures at start-up; never holds up the page for long */
 function sprBoot(){if(!RM||!window.indexedDB)return Promise.resolve();return Promise.race([rmGet().then(x=>{if(x)sprUse(x)}).catch(()=>{}),new Promise(r=>setTimeout(r,2500))])}
 /* ---------- drawing ---------- */
@@ -210,20 +245,38 @@ SPR.cache.set(ck,url);return url}
 const sprHas=k=>!!(SPR.on&&SPR.K&&SPR.K[k]!=null);
 /* ---------- battle: back views and the idle animation ---------- */
 function pkPart(i,n){const e=SPR.B[i];if(!e||e[3]==null)return null;const f=pkGet(SPR.u.subarray(e[3],e[3]+e[4]))[n];return f&&f.length?f:null}
-function sprDbgData(q){const want=String(q||'').split(',').map(x=>x.trim().toLowerCase()).filter(Boolean),out={app:'bb2-guide',v:SPR.meta&&SPR.meta.v,meta:SPR.meta,at:new Date().toISOString(),mons:[]};if(!want.length||!SPR.on)return out;
- const b64=u=>{let t='';for(let i=0;i<u.length;i+=0x8000)t+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(t)};
+async function sprDbgData(q){const want=String(q||'').split(',').map(x=>x.trim().toLowerCase()).filter(Boolean),out={app:'bb2-guide',v:SPR.meta&&SPR.meta.v,meta:SPR.meta,at:new Date().toISOString(),mons:[]};if(!want.length||!SPR.on)return out;
  for(const [k,i] of Object.entries(SPR.K)){const m=BYK.get(k);if(!m)continue;const nm=[m.n,LP(m.n)].map(x=>String(x).toLowerCase());if(!want.some(w=>nm.some(x=>x===w||x.includes(w))))continue;
   const e=SPR.B[i],end=e[3]!=null?e[3]+e[4]:e[0]+e[1]+e[2]+64;out.mons.push({k,n:m.n,e,at:e[0],data:b64(SPR.u.subarray(e[0],end))});if(out.mons.length>=12)break}
+ try{out.probe=await sprProbe(out.mons)}catch(err){out.probeErr=String(err)}
  return out}
-async function sprDbgSave(q){const msg=$('#rmdm'),d=sprDbgData(q);if(!d.mons.length){if(msg)msg.textContent=tr('rmDbgNone');return}
+async function sprDbgSave(q){const msg=$('#rmdm');if(msg)msg.textContent=tr('rmDbgWork');const d=await sprDbgData(q);if(!d.mons.length){if(msg)msg.textContent=tr('rmDbgNone');return}
  const txt=JSON.stringify(d),fn='bb2-sprite-data.json';let ok=false;
  if(window.claude&&window.claude.use){try{const dl=await window.claude.use('downloads');if(!dl)throw{code:'unavailable'};await dl.save({filename:fn,data:txt});ok=true}catch(e){if(msg)msg.textContent=tr(e&&e.code==='declined'?'rmDbgNo':'rmDbgFail');return}}
  if(!ok){try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));a.download=fn;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);ok=true}catch(e){}}
- if(msg)msg.textContent=ok?tr('rmDbgOk',d.mons.map(m=>LP(m.n)).join(', ')):tr('rmDbgFail')}
+ if(msg)msg.textContent=ok?tr('rmDbgOk',d.mons.map(m=>LP(m.n)).join(', '))+(d.probe?'':' '+tr('rmDbgRom')):tr('rmDbgFail')}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#rmdb');if(b){const i=$('#rmdn');sprDbgSave(i?i.value:'')}});
 /* the resting pose straight from the stored pieces (front: pack 0-4, back: 6-10); null when there are none */
 function partsOf(k,bk){const i=SPR.K[k];if(i==null)return null;const o=bk?6:0,f=[0,1,2,3,4].map(n=>pkPart(i,o+n));if(!f.every(Boolean))return null;try{return pParts(...f)}catch(e){return null}}
 function restPose(k,bk){const P=partsOf(k,bk);if(!P)return null;try{return composeP(P,null)}catch(e){return null}}
+let ACX=null;
+const cryHas=dex=>!!(SPR.on&&SPR.cry&&SPR.cry.M&&SPR.cry.M[dex]);
+function cryPlay(dex){const e=SPR.cry&&SPR.cry.M[dex];if(!e)return false;try{ACX=ACX||new (window.AudioContext||window.webkitAudioContext)();if(ACX.state==='suspended')ACX.resume();
+ const smp=waveDecode(e[2],SPR.cry.u.subarray(e[0],e[0]+e[1]));if(!smp.length)return false;const b=ACX.createBuffer(1,smp.length,e[3]);b.getChannelData(0).set(smp);const src=ACX.createBufferSource(),g=ACX.createGain();g.gain.value=.8;src.buffer=b;src.connect(g);g.connect(ACX.destination);src.start();return true}catch(err){console.warn('cry',err);return false}}
+const cryBtn=m=>m&&cryHas(m.d)?`<button type="button" class="cryb" data-cry="${m.d}" aria-label="${E(tr('cryA',LP(m.n)))}" title="${E(tr('cryA',LP(m.n)))}">🔊</button>`:'';
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-cry]');if(b){e.preventDefault();e.stopPropagation();cryPlay(+b.dataset.cry)}},true);
+/* a NARC in the ROM read piece by piece: member count, sizes, one member */
+async function narcOpen(R,p){const h=await R.range(p,0,0x20);if(!h||asc(h,0,4)!=='NARC'||asc(h,0x10,4)!=='BTAF')return null;const n=r16(h,0x18),ft=await R.range(p,0x1c,n*8),be=0x10+r32(h,0x14),nh=await R.range(p,be,8);if(!ft||!nh)return null;const gm=be+r32(nh,4),ds=gm+8;
+ return{n,size:i=>r32(ft,i*8+4)-r32(ft,i*8),sizes:()=>{const a=new Uint32Array(n);for(let i=0;i<n;i++)a[i]=r32(ft,i*8+4)-r32(ft,i*8);return a},get:async i=>i<0||i>=n?null:R.range(p,ds+r32(ft,i*8),r32(ft,i*8+4)-r32(ft,i*8))}}
+const b64=u=>{if(!u)return '';let t='';for(let i=0;i<u.length;i+=0x8000)t+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(t)};
+/* more about the named Pokémon from the ROM picked in this visit: all 20 of its sprite files, the ROM's file list,
+   and what the other large archives hold at its numbers (where the hack keeps its own animation frames) */
+async function sprProbe(mons){if(!LASTR||!RM)return null;const {R}=LASTR,out={inv:await romInv(R,null),blocks:{},big:[]};
+ const S=await narcOpen(R,RM.paths.sprites);if(S){out.spr=S.n;out.sprSizes=b64(new Uint8Array(S.sizes().buffer));for(const m of mons){const b=m.e[5];if(b==null)continue;const fi=spFile(b),files=[];for(let j=0;j<20;j++)files.push(b64(await S.get(fi+j)));out.blocks[m.k]={b,fi,files}}}
+ let tot=0;for(const [p,size,mg,n] of out.inv.files){if(mg!=='NARC'||n<600||p===RM.paths.sprites)continue;const A=await narcOpen(R,p);if(!A)continue;const sz=A.sizes(),rec={p,n,sizes:b64(new Uint8Array(sz.buffer)),raw:{}};
+  for(const m of mons){const sp=+m.k.split('-')[0],x=BYK.get(m.k),dex=x&&x.d,b=m.e[5];for(const i of new Set([sp,dex,b,sp-1,sp+1,dex-1,dex+1,b!=null?b*20:-1].filter(v=>v!=null&&v>=0&&v<n))){if(sz[i]>0&&sz[i]<=262144&&tot+sz[i]<=8e6){tot+=sz[i];rec.raw[i]=b64(await A.get(i))}}}
+  out.big.push(rec)}
+ return out}
 const backHas=k=>sprHas(k)&&!!pkPart(SPR.K[k],5);
 const ANI={cache:new Map(),T0:performance.now(),on:0};
 /* the pieces of one Pokémon (front or back), read once; null when the ROM import has none */
@@ -237,7 +290,9 @@ function aniParts(k,bk){const ck=k+(bk?'b':''),c=ANI.cache.get(ck);if(c!==undefi
 const moveOn=()=>!!LS.g('smove',1)&&!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
 function cardMove(img){const k=img.dataset.spr;if(!moveOn()||!img.isConnected||!aniHas(k,0))return;const P=aniParts(k,0);if(!P)return;const cv=document.createElement('canvas');cv.className=img.className;cv.dataset.ani=k;if(img.dataset.sh)cv.dataset.sh='1';cv.setAttribute('role','img');cv.setAttribute('aria-label',img.alt||'');img.replaceWith(cv)}
 const aniHas=(k,bk)=>sprHas(k)&&!!aniParts(k,bk);
-const aniTick=()=>Math.floor((performance.now()-ANI.T0)*60/1000);
+const aniF=()=>{const v=LS.g('smove',1);return v==='slow'?.55:v==='fast'?1.7:1};
+const aniTick=()=>{const now=performance.now(),f=aniF();if(ANI.f!==f){ANI.base=(ANI.base||0)+((ANI.last||now)-(ANI.at||now))*(ANI.f||1);ANI.at=ANI.last||now;ANI.f=f}ANI.last=now;return Math.floor((ANI.base+(now-(ANI.at||(ANI.at=now)))*f)*60/1000)};
+const aniSpeed=()=>aniTick();
 function aniPal(k,sh){const i=SPR.K[k],[a,l,fl]=SPR.B[i],po=a+l+fl+(sh?32:0),C=[];for(let j=0;j<16;j++){const v=r16(SPR.u,po+j*2),r=v&31,g=(v>>5)&31,b=(v>>10)&31;C.push([(r<<3)|(r>>2),(g<<3)|(g>>2),(b<<3)|(b>>2)])}return C}
 /* draw one canvas for the current moment of its idle loop; frames are kept once drawn */
 function aniDraw(cv,t){const k=cv.dataset.ani,bk=cv.dataset.bk==='1',sh=cv.dataset.sh==='1',P=aniParts(k,bk);
@@ -275,7 +330,7 @@ new MutationObserver(ms=>{if(!SPR.on)return;for(const m of ms)for(const n of m.a
 function sprRefresh(){if(BOSS.length){bosses();boxR();sugg();bxs()}document.querySelectorAll('a.pic[data-pk]').forEach(a=>{const m=BYK.get(a.dataset.pk);if(m)a.outerHTML=pic(m,{sh:a.dataset.sh==='1'})});document.querySelectorAll('img[data-spr]').forEach(sprQ);if(WORLDX&&tab==='w')WORLDX.render()}
 /* ---------- settings ---------- */
 let RMBUSY=0;
-function rmR(m){const el=$('#rms'),x=$('#rmx'),dbg=$('#rmd');if(x)x.hidden=!SPR.on;if(dbg)dbg.hidden=!(SPR.on&&SPR.meta&&SPR.meta.v>=5);if(el){const M=SPR.meta;el.innerHTML=SPR.on&&M?`✅ ${E(tr('rmOn',nf(M.n),(M.bytes/1048576).toFixed(1)))}${M.v<5?`<br><span class="mu">${E(tr(M.v<2?'rmAgain':M.v<3?'rmAgain3':M.v<4?'rmAgain4':'rmAgain5'))}</span>`:(M.items?` · ${E(tr('rmItems',nf(M.items)))}`:'')+` · ${E(tr(M.pose?'rmPoseOn':'rmPoseOff'))}`}<span class="rmpv">${['495-0','498-0','501-0'].filter(sprHas).map(k=>`<img data-spr="${k}" alt="">`).join('')}</span>`:E(tr('rmNone'))}
+function rmR(m){const el=$('#rms'),x=$('#rmx'),dbg=$('#rmd');if(x)x.hidden=!SPR.on;if(dbg)dbg.hidden=!(SPR.on&&SPR.meta&&SPR.meta.v>=5);if(el){const M=SPR.meta;el.innerHTML=SPR.on&&M?`✅ ${E(tr('rmOn',nf(M.n),(M.bytes/1048576).toFixed(1)))}${M.v<6?`<br><span class="mu">${E(tr(M.v<2?'rmAgain':M.v<3?'rmAgain3':M.v<4?'rmAgain4':M.v<5?'rmAgain5':'rmAgain6'))}</span>`:(M.items?` · ${E(tr('rmItems',nf(M.items)))}`:'')+` · ${E(tr(M.pose?'rmPoseOn':'rmPoseOff'))}`+(M.cries?` · ${E(tr('rmCries',nf(M.cries)))}`:M.v>=6&&M.pose!=null?` · ${E(tr('rmNoCries'))}`:'')}<span class="rmpv">${['495-0','498-0','501-0'].filter(sprHas).map(k=>`<img data-spr="${k}" alt="">`).join('')}</span>`:E(tr('rmNone'))}
 const mm=$('#rmm');if(mm&&m!=null)mm.textContent=m}
 function rmProg(p){const b=$('#rmb');if(!b)return;b.hidden=p==null;const i=b.querySelector('i');if(i)i.style.width=(p||0)+'%'}
 async function rmLoad(f){if(!f||RMBUSY)return;RMBUSY=1;rmR(tr('rmRead'));rmProg(1);
