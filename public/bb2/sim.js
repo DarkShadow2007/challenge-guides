@@ -43,7 +43,7 @@ const autoFmt = () => { const b = X.BOSS[OPP]; const f = b && X.fmtOf ? X.fmtOf(
 const simFmt = () => SFMT || autoFmt();
 let B = null, TEAM = null, OPP = -1, VAR = 0, LVL = 50, LEAD = 0, PPMAX = 0, SRC = 'gen', OPT = null, OPREAL = 1, NEED = null, BUSY = 0, RES = null, PROG = '';
 const FAILK = new Set(['lgFail','lgImm','lgAlready','lgMaxUp','lgMaxDn','lgNoTgt','lgFullHP','lgNoCh','lgTauntB']);
-const snapV = () => (B.fmt && B.fmt !== 's') ? null : {hp:B.sides.map(sd => sd.mons.map(m => m.hp)), s:B.sides.map(sd => sd.mons.map(m => m.s)), b:B.sides.map(sd => sd.mons.map(m => m.b.slice())), v:B.sides.map(sd => sd.mons.map(m => (m.conf ? 1 : 0) | (m.seed ? 2 : 0) | (m.sub ? 4 : 0) | (m.taunt ? 8 : 0) | (m.chg ? 16 : 0) | (m.rech ? 32 : 0))), it:B.sides.map(sd => sd.mons.map(m => m.it)), a:B.sides.map(sd => sd.a)};
+const snapV = () => ({act:B.sides.map(sd => sd.act ? sd.act.slice() : null), hp:B.sides.map(sd => sd.mons.map(m => m.hp)), s:B.sides.map(sd => sd.mons.map(m => m.s)), b:B.sides.map(sd => sd.mons.map(m => m.b.slice())), v:B.sides.map(sd => sd.mons.map(m => (m.conf ? 1 : 0) | (m.seed ? 2 : 0) | (m.sub ? 4 : 0) | (m.taunt ? 8 : 0) | (m.chg ? 16 : 0) | (m.rech ? 32 : 0))), it:B.sides.map(sd => sd.mons.map(m => m.it)), a:B.sides.map(sd => sd.a)});
 /* a silent step after each hit of a multi-hit move, so the HP bar drains hit by hit */
 const hitStep = () => { if (!B || B.quiet) return; const v = snapV(); if (v) B.log.push([B.turn, 'hit', [], v]); };
 const log = (k, ...a) => { if (!B) return; if (B.actor === 0 && FAILK.has(k)) B.pFail = 1; if (!B.quiet) B.log.push([B.turn, k, a, snapV()]); };
@@ -354,20 +354,33 @@ function canMega(P) {
   const ks = MSREV()[P.it]; return !!ks && ks.some(k => { const mm = X.BYK.get(k); return mm && mm.d === P.m.d && mm.k !== P.m.k; });
 }
 /* would Mega Evolving this turn make a real difference? (a KO, moving first, surviving its best hit, or a much bigger hit) */
-function megaHint(P, F) {
+function megaHint(P, Fs) {
   try {
-    if (!canMega(P) || !F || F.hp <= 0) return '';
+    Fs = (Array.isArray(Fs) ? Fs : [Fs]).filter(F => F && F.hp > 0);
+    if (!canMega(P) || !Fs.length) return '';
     const mm = MSREV()[P.it].map(k => X.BYK.get(k)).find(x => x && x.d === P.m.d && x.k !== P.m.k); if (!mm) return '';
     const a = X.AB[mm.a[0]], Q = Object.assign({}, P, {m:mm, n:mm.n, t:mm.t.slice(), st:[P.st[0], ...X.stats(mm, P.lv, P.nat, P.ev, P.iv).slice(1)]}, a ? {abN:a.n, ab:X.norm(a.n)} : {});
     const bestOf = (A, D) => A.mv.filter(mv => mv.c).map(mv => ({mv, e:est(A, D, mv)})).sort((x, y) => y.e.avg - x.e.avg)[0] || null;
-    const b0 = bestOf(P, F), b1 = bestOf(Q, F), t0 = bestOf(F, P), t1 = bestOf(F, Q), why = [];
-    if (b1 && b1.e.min >= F.hp && !(b0 && b0.e.min >= F.hp)) why.push(tr('mhKO', LP(F.n)));
-    if (!B.tr && speed(Q) > speed(F) && speed(P) <= speed(F)) why.push(tr('mhSpd', LP(F.n)));
-    if (t0 && t1 && t0.e.max >= P.hp && t1.e.max < P.hp) why.push(tr('mhSurv', LP(F.n)));
-    if (!why.length && b0 && b1 && (b1.e.avg - b0.e.avg) / F.max >= .15) why.push(tr('mhDmg', Math.round(b0.e.avg / F.max * 100) + '%', Math.round(b1.e.avg / F.max * 100) + '%'));
-    return why.length ? `<p class="sm mgh">🧬 <b>${E(tr('mhT'))}</b> ${E(why.join(' · '))}</p>` : '';
+    const why = [], worse = [];
+    for (const F of Fs) {
+      const b0 = bestOf(P, F), b1 = bestOf(Q, F), t0 = bestOf(F, P), t1 = bestOf(F, Q), w0 = why.length;
+      if (b1 && b1.e.min >= F.hp && !(b0 && b0.e.min >= F.hp)) why.push(tr('mhKO', LP(F.n)));
+      if (!B.tr && speed(Q) > speed(F) && speed(P) <= speed(F)) why.push(tr('mhSpd', LP(F.n)));
+      if (t0 && t1 && t0.e.max >= P.hp && t1.e.max < P.hp) why.push(tr('mhSurv', LP(F.n)));
+      if (why.length === w0 && b0 && b1 && (b1.e.avg - b0.e.avg) / F.max >= .15) why.push(tr('mhDmg', Math.round(b0.e.avg / F.max * 100) + '%', Math.round(b1.e.avg / F.max * 100) + '%'));
+      if (t0 && t1 && t0.e.max < P.hp && t1.e.min >= P.hp) worse.push(tr('mhWorseKO', LP(F.n), LM(t1.mv.n)));
+      if (!B.tr && speed(P) > speed(F) && speed(Q) <= speed(F)) worse.push(tr('mhWorseSpd', LP(F.n)));
+    }
+    /* what changes: stats that move, type, ability */
+    const ch = [1, 2, 3, 4, 5].filter(i => P.st[i] !== Q.st[i]).map(i => `${statN(i)} ${nf(P.st[i])}→${nf(Q.st[i])}`);
+    if (P.t.join() !== Q.t.join()) ch.push(`${P.t.map(t => LT(X.TY[t])).join("/")}→${Q.t.map(t => LT(X.TY[t])).join("/")}`);
+    if (Q.abN && Q.abN !== P.abN) ch.push(`${LA(P.abN)}→${LA(Q.abN)}`);
+    const v = why.length ? `<b>${E(tr('mhT'))}</b> ${E([...new Set(why)].join(' · '))}` : worse.length ? `<b>${E(tr('mhWait'))}</b> ${E([...new Set(worse)].join(' · '))}` : `<b>${E(tr('mhSame'))}</b>`;
+    return `<p class="sm mgh">🧬 ${v}${ch.length ? `<br><span class="mu">${E(tr('mhCh'))} ${E(ch.join(' · '))}</span>` : ''}</p>`;
   } catch (e) { return ''; }
 }
+/* in-battle advice about Mega Evolving; shown with the other hints */
+const advMega = (P, F) => canMega(P) && !(B.fmt && B.fmt !== 's' ? PSEL && PSEL.mega : MEGA) ? megaHint(P, F) : '';
 function megaCheck(m, force) {
   if (m.side === 0 && !B.quiet && !force) return;
   const sd = B.sides[m.side]; if (sd.mega || !m.it) return;
@@ -999,10 +1012,18 @@ async function replace() {
   for (const m of ms) entry(m);
 }
 /* the player's choice in a form that still means the same thing in a rebuilt battle */
-const actEnc = (P, a) => a.type === 'switch' ? {t:'s', to:a.to} : {t:'m', i:P.mv.indexOf(a.mv), k:a.mv.k, mega:a.mega ? 1 : 0, ai:a.ai ? 1 : 0};
-function actDec(c) { const P = act(0); if (c.t === 's') return {type:'switch', to:c.to}; const mv = c.i >= 0 && P.mv[c.i] ? P.mv[c.i] : c.k === 'struggle' ? struggle() : P.mv.find(x => x.k === c.k) || P.lastMv || P.mv[0]; return {type:'move', mv, mega:c.mega, ai:c.ai}; }
+const actEnc1 = (a, P) => !a ? null : a.type === 'switch' ? {t:'s', to:a.to} : {t:'m', i:P && a.mv ? P.mv.indexOf(a.mv) : -1, k:a.mv ? a.mv.k : '', mega:a.mega ? 1 : 0, ai:a.ai ? 1 : 0, tg:a.tg ? [a.tg.side, B.sides[a.tg.side].mons.indexOf(a.tg)] : null, rot:a.rot};
+function actEnc(a) { const sd = B.sides[0]; if (Array.isArray(a)) return {t:'M', L:a.map((x, k) => actEnc1(x, sd.mons[sd.act[k]]))}; return actEnc1(a, B.fmt === 'r' && a.rot != null ? sd.mons[sd.act[a.rot]] : act(0)); }
+function actDec1(c, P) {
+  if (!c) return null; if (c.t === 's') return {type:'switch', to:c.to};
+  const mv = P && c.i >= 0 && P.mv[c.i] ? P.mv[c.i] : c.k === 'struggle' ? struggle() : P && (P.mv.find(x => x.k === c.k) || P.lastMv || P.mv[0]);
+  const o = {type:'move', mv, mega:c.mega, ai:c.ai}; if (c.tg) o.tg = B.sides[c.tg[0]].mons[c.tg[1]] || null; if (c.rot != null) o.rot = c.rot; return o;
+}
+function actDec(c) { const sd = B.sides[0]; if (c.t === 'M') return c.L.map((x, k) => actDec1(x, sd.mons[sd.act[k]])); return actDec1(c, B.fmt === 'r' && c.rot != null ? sd.mons[sd.act[c.rot]] : act(0)); }
+/* the AI choosing for you uses its own dice, so rebuilt battles stay the same */
+function pickAI(s, i) { const keep = RNG; try { RNG = Math.random; const a = chooseAI(s); return i == null ? a : a[i]; } finally { RNG = keep; } }
 async function doTurn(pAct) {
-  if (B.acts && !B.quiet && !(B.fmt && B.fmt !== 's')) B.acts.push(actEnc(act(0), pAct));
+  if (B.acts && !B.quiet) B.acts.push(actEnc(pAct));
   const r = B.quiet || (B.fmt && B.fmt !== 's') ? null : snap(pAct);
   B.fUsed = null; B.pMiss = 0; B.pFail = 0;
   await turnCore(pAct);
@@ -1286,7 +1307,7 @@ function monH(m, me) {
   const bs = vB(m).map((x, i) => x ? `${statN(i)} ${x > 0 ? '+' : ''}${x}` : '').filter(Boolean).join(' · '), vf = vV(m), it = vIt(m);
   const vol = [vf & 1 ? tr('v_conf') : '', vf & 2 ? LM('Leech Seed') : '', vf & 4 ? LM('Substitute') : '', vf & 8 ? LM('Taunt') : '', vf & 16 ? tr('v_chg') : '', vf & 32 ? tr('v_rech') : ''].filter(Boolean).join(' · ');
   const sd = B.sides[m.side], st = vSt(m), balls = sd.mons.map(x => `<span class="ball${vHp(x) > 0 ? '' : ' ko'}" title="${E(LP(x.n))}"></span>`).join('');
-  const im0 = X.spr ? X.spr(m.m.k, m.sh, 'bsp', LP(m.n)) : '', im = im0 && m.sh ? `<span class="bspw">${im0}<b class="shs">★</b></span>` : im0;
+  const im0 = X.bspr ? X.bspr(m.m.k, m.sh, LP(m.n), me, MOVE() && vHp(m) > 0) : X.spr ? X.spr(m.m.k, m.sh, 'bsp', LP(m.n)) : '', im = im0 && m.sh ? `<span class="bspw">${im0}<b class="shs">★</b></span>` : im0;
   return `<div class="bm ${me ? 'me' : 'fo'}${im ? ' bsx' : ''}">${im}<div class="bmi"><div class="bn"><b>${E(LP(m.n))}</b> <span class="mu">${E(tr('srcLv', m.lv))}</span> ${X.tb(m.t)}${st ? `<span class="sts s-${st}">${E(stTxt(st))}</span>` : ''}<span class="balls">${balls}</span></div>${hpBar(m)}<div class="stat"><span data-hpn="${vHp(m)}" data-hpf="${HPF}" data-hpm="${m.max}" data-me="${me ? 1 : 0}">${E(hpTxt(HPF, m.max, me))}</span>${it ? ' · ' + E(LI(it)) : ''}${m.abN ? ' · ' + E(LA(m.abN)) : ''}</div>${bs || vol ? `<div class="stat">${E([bs, vol].filter(Boolean).join(' · '))}</div>` : ''}</div></div>`;
 }
 function fieldH() {
@@ -1315,8 +1336,8 @@ function logH() {
 }
 function ctlH() {
   const P = act(0), F = act(1);
-  if (VIEW) return `<div class="bar"><button data-q="skip">⏩ ${E(tr('sSkip'))}</button><button data-q="close">${E(tr('sGiveUp'))}</button></div>`;
-  if (B.over) return `<div class="res ${B.win ? 'w' : 'l'}"><b>${E(tr(B.win ? 'sWin' : 'sLose'))}</b> ${E(tr('sLeftNow', alive(B.sides[0]).filter(m => !m.ally).length, B.turn))}</div>${histRecH(X.BOSS[B.opp])}<div class="bar">${B.review ? `<button data-q="rvgo">📋 ${E(tr('sRvGo'))}</button>` : ''}<button class="on" data-q="start">${E(tr('sAgain'))}</button><button data-q="close">${E(tr('sClose'))}</button></div>`;
+  if (VIEW) return RW ? `<div class="bar"><button data-q="rwn">⏭ ${E(tr('rwNext'))}</button><button data-q="skip">⏹ ${E(tr('rwStop'))}</button></div>` : `<div class="bar"><button data-q="skip">⏩ ${E(tr('sSkip'))}</button><button data-q="close">${E(tr('sGiveUp'))}</button></div>`;
+  if (B.over) return `<div class="res ${B.win ? 'w' : 'l'}"><b>${E(tr(B.win ? 'sWin' : 'sLose'))}</b> ${E(tr('sLeftNow', alive(B.sides[0]).filter(m => !m.ally).length, B.turn))}</div>${histRecH(X.BOSS[B.opp])}${B.acts && B.seed != null && B.turn > 1 ? `<div class="bar rtpick"><label for="rtsel" class="sm">↩ ${E(tr('rtFrom'))}</label><select id="rtsel">${Array.from({length:B.turn}, (_, i) => `<option value="${i + 1}"${i + 1 === B.turn ? ' selected' : ''}>${E(tr('lgTurn', i + 1))}</option>`).join('')}</select><button data-q="rtgo">${E(tr('rtGo'))}</button></div>` : ''}<div class="bar">${B.review ? `<button data-q="rvgo">📋 ${E(tr('sRvGo'))}</button>` : ''}<button data-q="rw">🎬 ${E(tr('rwBtn'))}</button><button class="on" data-q="start">${E(tr('sAgain'))}</button><button data-q="close">${E(tr('sClose'))}</button></div>`;
   if (BUSY && !NEED) return `<p class="mu">…</p>`;
   const CB = !HINTS() ? null : NEED ? coachRep(F) : coach(P, F), rtN = B.retryT && B.turn + 1 === B.retryT && !NEED ? `<p class="adv rtn">↩ ${E(tr(B.retryOk ? 'rtNote' : 'rtDiff', B.retryT))}</p>` : '';
   const bh = idx => idx.map(i => { const m = B.sides[0].mons[i], st = CB && CB.sw === i; return `<button data-q="sw:${i}" class="swb${st ? ' best' : ''}">${st ? '⭐ ' : ''}${E(LP(m.n))} <small>${nf(Math.round(m.hp / m.max * 100))}%${m.s ? ' · ' + E(stTxt(m.s)) : ''}</small></button>`; }).join('');
@@ -1343,13 +1364,14 @@ function ctlH() {
   };
   const mvs = us.length === 1 && us[0].k === 'struggle' ? btn('st', us[0], 1, tr('sNoPPLeft')) : P.mv.map((mv, i) => btn('mv:' + i, mv, u.has(mv.k) && P.pp[i] > 0, tr('sPP', P.pp[i], P.ppm[i]))).join('');
   const bn = bench(0);
-  return `${rtN}${HINTS() ? coachP(CB) : advH()}${canMega(P) ? (MEGA ? '' : megaHint(P, F)) + megaBtn(MEGA) : ''}<div class="mvg">${mvs}</div>${bn.length ? `<p class="mu sm">${E(tr('sSwitch'))}</p><div class="bar">${bh(bn)}</div>` : ''}<div class="bar"><button data-q="ai">${E(tr('sAutoT'))}</button><button data-q="close">${E(tr('sGiveUp'))}</button></div>`;
+  return `${rtN}${HINTS() ? coachP(CB) + advMega(P, F) : ''}${canMega(P) ? megaBtn(MEGA) : ''}<div class="mvg">${mvs}</div>${bn.length ? `<p class="mu sm">${E(tr('sSwitch'))}</p><div class="bar">${bh(bn)}</div>` : ''}<div class="bar"><button data-q="ai">${E(tr('sAutoT'))}</button><button data-q="close">${E(tr('sGiveUp'))}</button></div>`;
 }
 /* ---------- doubles / triples / rotation screen ---------- */
 let PSEL = null, RSEL = null, MEGA = 0;
 /* turn playback (single battles): the turn's messages appear one by one and HP bars drain at game speed.
    VIEW = what is shown right now (lines and HP); PLAYED = log lines already shown; settings: animation on/off, log open, hints */
-let VIEW = null, SKIP = 0, HPF = null, SEEDNEXT = null, REPLAY = null;
+let VIEW = null, SKIP = 0, HPF = null, SEEDNEXT = null, REPLAY = null, RW = null;
+const MOVE = () => !!X.LS.g('smove', 1);
 const SPD = () => { const v = X.LS.g('sspd', null); return v || (X.LS.g('sanim', 1) ? 'norm' : 'off'); }, SPF = () => ({slow:1.7, norm:1, fast:.45})[SPD()] || 1;
 const ANIM = () => SPD() !== 'off', HINTS = () => !!X.LS.g('shint', 1), LOGO = () => !!X.LS.g('slog', 1);
 let HPV = new WeakMap();
@@ -1375,31 +1397,35 @@ async function retryFrom(t) {
   } finally { REPLAY = null; }
   faintOrder(B.log, 0); B.pl = B.log.length; HPV = new WeakMap();
   const same = B.log.every((e, i) => old.log[i] && old.log[i][1] === e[1] && JSON.stringify(old.log[i][2]) === JSON.stringify(e[2]));
-  B.retryT = t; B.retryOk = same && !B.over;
+  B.retryT = t; B.retryOk = same && !B.over; PSEL = null; RSEL = null; CBM = null;
   setTimeout(() => { const x = document.getElementById('sbt'); if (x) x.scrollIntoView({block:'start'}); }, 0);
 }
 async function replay() {
   if (!B || B.quiet) return;
   const L = B.log, from = B.pl || 0;
-  faintOrder(L, from);
-  if ((B.fmt && B.fmt !== 's') || !ANIM()) { B.pl = L.length; return; }
+  if (!RW) faintOrder(L, from);
+  if (!ANIM() && !RW) { B.pl = L.length; SKIP = 0; return; }
   for (let i = from; i < L.length; i++) {
     if (SKIP || !B || B.log !== L) break;
     const e = L[i]; if (!e[3]) continue;
+    if (RW && RW.next) { if (e[1] !== 'lgTurn' || i === from) { VIEW = {n:i + 1, snap:e[3]}; continue; } RW.next = 0; }
     const pv = VIEW ? VIEW.snap : (i ? L[i - 1][3] : null); VIEW = {n:i + 1, snap:e[3]}; render();
-    let dh = 0; if (pv) for (const s of [0, 1]) { const a = e[3].a[s], m = B.sides[s].mons[a]; if (m && pv.a[s] === a) dh = Math.max(dh, Math.abs(pv.hp[s][a] - e[3].hp[s][a]) / m.max); }
+    let dh = 0; if (pv && pv.hp) for (const s of [0, 1]) B.sides[s].mons.forEach((m, j) => { if (pv.hp[s] && e[3].hp[s]) dh = Math.max(dh, Math.abs(pv.hp[s][j] - e[3].hp[s][j]) / m.max); });
     await sleep(SPF() * (e[1] === 'lgTurn' ? 250 : e[1] === 'hit' ? 280 + Math.round(Math.min(1, dh) * 1300) : 750 + Math.round(Math.min(1, dh) * 1300)));
   }
   if (SKIP) HPV = new WeakMap();
-  VIEW = null; SKIP = 0; if (B && B.log === L) B.pl = L.length;
+  VIEW = null; SKIP = 0; RW = null; if (B && B.log === L) B.pl = L.length;
 }
+/* watch a finished battle again from the start, at the chosen speed */
+async function rewatch() { if (!B || !B.over || !B.log.length) return; RW = {next:0}; SKIP = 0; B.pl = 0; HPV = new WeakMap(); const x = document.getElementById('sbt'); if (x) x.scrollIntoView({block:'start'}); await replay(); }
 /* a turn is worked out in one go: until it is played back, keep showing the state as of the last message shown */
 function holdView() {
-  if (!B || B.quiet || (B.fmt && B.fmt !== 's') || !ANIM() || VIEW) return;
+  if (!B || B.quiet || !ANIM() || VIEW) return;
   const n = B.pl || 0; if (n > 0 && n < B.log.length && B.log[n - 1][3]) VIEW = {n, snap:B.log[n - 1][3]};
 }
 /* who is out, their HP and status, as shown (during playback: as of the message shown) */
 const vAct = s => VIEW ? B.sides[s].mons[VIEW.snap.a[s]] : act(s);
+const vActs = s => VIEW && VIEW.snap.act && VIEW.snap.act[s] ? VIEW.snap.act[s].map(i => B.sides[s].mons[i]) : actsOf(s);
 const vIdx = m => B.sides[m.side].mons.indexOf(m);
 const vHp = m => VIEW && VIEW.snap.hp[m.side] && vIdx(m) >= 0 ? VIEW.snap.hp[m.side][vIdx(m)] : m.hp;
 const vB = m => VIEW && VIEW.snap.b && vIdx(m) >= 0 ? VIEW.snap.b[m.side][vIdx(m)] : m.b;
@@ -1479,25 +1505,26 @@ function coachM(k, P) {
   return {mi, k:mv.k, tg:tg && !spreadMv(mv) ? B.sides[1].mons.indexOf(tg) : -1, t};
 }
 /* battle settings: best-move hints, HP animation */
-const bsetH = () => `<div class="bset">${B.fmt === 'r' ? '' : `<button data-q="hintt" class="sm${HINTS() ? ' on' : ''}" aria-pressed="${HINTS()}">⭐ ${E(tr('sHintL'))}</button>`}<span class="spdw"><span class="mu sm">🎞️ ${E(tr('sSpdL'))}</span><span class="tb sspd">${['off', 'slow', 'norm', 'fast'].map(k => `<button data-q="spd:${k}" class="sm${SPD() === k ? ' on' : ''}" aria-pressed="${SPD() === k}">${E(tr('sSpd_' + k))}</button>`).join('')}</span></span></div>`;
+const segH = (ic, lab, q, cur, opts) => `<span class="spdw"><span class="mu sm">${ic} ${E(tr(lab))}</span><span class="tb sspd">${opts.map(([v, l]) => `<button data-q="${q}:${v}" class="sm${String(cur) === String(v) ? ' on' : ''}" aria-pressed="${String(cur) === String(v)}">${E(tr(l))}</button>`).join('')}</span></span>`;
+const bsetH = () => `<div class="bset">${B.fmt === 'r' ? '' : segH('⭐', 'sHintL', 'hint', HINTS() ? 1 : 0, [[0, 'sOff'], [1, 'sOn']])}${segH('🎞️', 'sSpdL', 'spd', SPD(), [['off', 'sSpd_off'], ['slow', 'sSpd_slow'], ['norm', 'sSpd_norm'], ['fast', 'sSpd_fast']])}${X.aniOn && X.aniOn() ? segH('🐾', 'sMoveL', 'move', MOVE() ? 1 : 0, [[0, 'sOff'], [1, 'sOn']]) : ''}</div>`;
 
 const megaBtn = on => `<div class="bar"><button type="button" data-q="mega" class="megab${on ? ' on' : ''}" aria-pressed="${!!on}">🧬 ${E(tr('sMegaB'))}${on ? ' ✓' : ''}</button></div>`;
 const fmtLbl = f => tr({s:'fmS', d:'fmDd', t:'fmTt', r:'fmRr', m:'fmM'}[f] || 'fmS');
-function ballsH(s) { return `<span class="balls">${B.sides[s].mons.map(x => `<span class="ball${x.hp > 0 ? '' : ' ko'}" title="${E(LP(x.n))}"></span>`).join('')}</span>`; }
+function ballsH(s) { return `<span class="balls">${B.sides[s].mons.map(x => `<span class="ball${vHp(x) > 0 ? '' : ' ko'}" title="${E(LP(x.n))}"></span>`).join('')}</span>`; }
 function monHm(m, me, front) {
   if (!m) return '';
-  const ko = m.hp <= 0, bs = m.b.map((x, i) => x ? `${statN(i)} ${x > 0 ? '+' : ''}${x}` : '').filter(Boolean).join(' · ');
-  const vol = [m.conf ? tr('v_conf') : '', m.sub ? LM('Substitute') : '', m.taunt ? LM('Taunt') : '', m.chg ? tr('v_chg') : '', m.rech ? tr('v_rech') : ''].filter(Boolean).join(' · ');
-  const im0 = X.spr ? X.spr(m.m.k, m.sh, 'bsp', LP(m.n)) : '', im = im0 && m.sh ? `<span class="bspw">${im0}<b class="shs">★</b></span>` : im0;
-  return `<div class="bmc${ko ? ' ko' : ''}${front ? ' fr' : ''}${me ? ' me' : ''}">${im}${m.ally ? `<div class="ally sm">🤝 ${E(X.LTN ? X.LTN(m.ally) : m.ally)}</div>` : ''}<div class="bn"><b>${E(LP(m.n))}</b> <span class="mu sm">${E(tr('srcLv', m.lv))}</span>${m.s && !ko ? `<span class="sts s-${m.s}">${E(stTxt(m.s))}</span>` : ''}</div>${X.tb(m.t)}${hpBar(m)}<div class="stat">${ko ? E(tr('sKO')) : `<span data-hpn="${m.hp}" data-hpf="${HPF}" data-hpm="${m.max}" data-me="${me ? 1 : 0}">${E(hpTxt(HPF, m.max, me))}</span>`}</div>${!ko && (bs || vol) ? `<div class="stat">${E([bs, vol].filter(Boolean).join(' · '))}</div>` : ''}</div>`;
+  const hp = vHp(m), ko = hp <= 0, st = vSt(m), vf = vV(m), bs = vB(m).map((x, i) => x ? `${statN(i)} ${x > 0 ? '+' : ''}${x}` : '').filter(Boolean).join(' · ');
+  const vol = [vf & 1 ? tr('v_conf') : '', vf & 4 ? LM('Substitute') : '', vf & 8 ? LM('Taunt') : '', vf & 16 ? tr('v_chg') : '', vf & 32 ? tr('v_rech') : ''].filter(Boolean).join(' · ');
+  const im0 = X.bspr ? X.bspr(m.m.k, m.sh, LP(m.n), me, MOVE() && !ko) : X.spr ? X.spr(m.m.k, m.sh, 'bsp', LP(m.n)) : '', im = im0 && m.sh ? `<span class="bspw">${im0}<b class="shs">★</b></span>` : im0;
+  return `<div class="bmc${ko ? ' ko' : ''}${front ? ' fr' : ''}${me ? ' me' : ''}">${im}${m.ally ? `<div class="ally sm">🤝 ${E(X.LTN ? X.LTN(m.ally) : m.ally)}</div>` : ''}<div class="bn"><b>${E(LP(m.n))}</b> <span class="mu sm">${E(tr('srcLv', m.lv))}</span>${st && !ko ? `<span class="sts s-${st}">${E(stTxt(st))}</span>` : ''}</div>${X.tb(m.t)}${hpBar(m)}<div class="stat">${ko ? E(tr('sKO')) : `<span data-hpn="${hp}" data-hpf="${HPF}" data-hpm="${m.max}" data-me="${me ? 1 : 0}">${E(hpTxt(HPF, m.max, me))}</span>`}</div>${!ko && (bs || vol) ? `<div class="stat">${E([bs, vol].filter(Boolean).join(' · '))}</div>` : ''}</div>`;
 }
 function rowH(s) {
-  const L = actsOf(s), fr = B.fmt === 'r' ? act(s) : null;
+  const L = vActs(s), fr = B.fmt === 'r' ? vAct(s) : null;
   const order = s === 1 && B.fmt === 't' ? L.slice().reverse() : L;
   return `<div class="bmh"><span class="mu sm">${E(capF(tr(s ? 'sideF' : 'sideP')))}</span>${ballsH(s)}</div><div class="bmr n${L.length}">${order.map(m => monHm(m, !s, fr && m === fr)).join('')}</div>`;
 }
 function battleHm() {
-  return `<section class="c bt" id="sbt"><h3>${E(tr('sVs', X.BT(X.BOSS[B.opp])))} <small>${E(fmtLbl(B.fmt))} · ${E(tr('lgTurn', B.turn))}</small></h3>${bsetH()}${rowH(1)}${rowH(0)}${fieldH()}${logH()}${ctlHm()}${B.over ? reviewHm() : ''}</section>`;
+  return `<section class="c bt" id="sbt"><h3>${E(tr('sVs', X.BT(X.BOSS[B.opp])))} <small>${E(fmtLbl(B.fmt))} · ${E(tr('lgTurn', VIEW ? B.log[VIEW.n - 1][0] || 1 : B.turn))}</small></h3>${bsetH()}${rowH(1)}${rowH(0)}${VIEW ? '' : fieldH()}${logH()}${ctlHm()}${B.over && !VIEW ? reviewHm() : ''}</section>`;
 }
 function mvBtnM(q, P, mv, ok, ppTxt, star) {
   const [t] = mtype(P, mv), foes = adjFoes(P), sp = spreadMv(mv), al = SPRA.has(mv.k) ? allies(P) : [];
@@ -1517,14 +1544,15 @@ function pselNext() {
   while (PSEL.k < sd.act.length) {
     const m = sd.mons[sd.act[PSEL.k]];
     if (!m || m.hp <= 0) { PSEL.acts.push(null); PSEL.k++; continue; }
-    if (m.ally) { PSEL.acts.push(chooseAIm(0)[PSEL.k]); PSEL.k++; continue; }
+    if (m.ally) { PSEL.acts.push(pickAI(0, PSEL.k)); PSEL.k++; continue; }
     if (m.rech || m.chg) { PSEL.acts.push({type:'move', mv:m.mv.find(x => x.k === m.chg) || m.lastMv || m.mv[0], tg:adjFoes(m)[0] || null}); PSEL.k++; continue; }
     return false;
   }
   return true;
 }
+const rtNoteH = () => B.retryT && B.turn + 1 === B.retryT && !NEED ? `<p class="adv rtn">↩ ${E(tr(B.retryOk ? 'rtNote' : 'rtDiff', B.retryT))}</p>` : '';
 function ctlHm() {
-  if (B.over) return ctlH();
+  if (B.over || VIEW) return ctlH();
   if (BUSY && !NEED) return `<p class="mu">…</p>`;
   const sd = B.sides[0];
   if (NEED) { const gone = NEED.slot != null ? sd.mons[sd.act[NEED.slot]] : act(0); return `<p><b>${E(tr('sChooseFor', LP(gone.n)))}</b></p><div class="bar">${bench(0, NEED.slot).map(i => swBtn(i, 'sw')).join('')}</div><div class="bar"><button data-q="close">${E(tr('sGiveUp'))}</button></div>`; }
@@ -1536,7 +1564,7 @@ function ctlHm() {
     const rot = sd.act.map((i, k) => { const m = sd.mons[i]; return m.hp > 0 ? `<button data-q="rot:${k}" class="${k === RSEL ? 'on' : ''}">${k === sd.act.indexOf(sd.a) ? '★ ' : '🔄 '}${E(LP(m.n))}</button>` : ''; }).join('');
     const mvs = us.length === 1 && us[0].k === 'struggle' ? mvBtnM('st', P, us[0], 1, tr('sNoPPLeft')) : P.mv.map((mv, i) => mvBtnM('mv:' + i, P, mv, u.has(mv.k) && P.pp[i] > 0, tr('sPP', P.pp[i], P.ppm[i]))).join('');
     const bn = bench(0);
-    return `<p class="mu sm">${E(tr('sRotP'))}</p><div class="tb">${rot}</div><p><b>${E(tr('sWhat', LP(P.n)))}</b></p><div class="mvg">${mvs}</div>${bn.length ? `<p class="mu sm">${E(tr('sSwitch'))}</p><div class="bar">${bn.map(i => swBtn(i, 'sw')).join('')}</div>` : ''}${foot}`;
+    return `${rtNoteH()}<p class="mu sm">${E(tr('sRotP'))}</p><div class="tb">${rot}</div><p><b>${E(tr('sWhat', LP(P.n)))}</b></p><div class="mvg">${mvs}</div>${bn.length ? `<p class="mu sm">${E(tr('sSwitch'))}</p><div class="bar">${bn.map(i => swBtn(i, 'sw')).join('')}</div>` : ''}${foot}`;
   }
   if (!PSEL) PSEL = {k:0, acts:[], mv:null};
   if (pselNext()) return `<p class="mu">…</p>`;
@@ -1551,7 +1579,8 @@ function ctlHm() {
   const taken = new Set(PSEL.acts.filter(a => a && a.type === 'switch').map(a => a.to)), bn = bench(0, PSEL.k).filter(i => !taken.has(i));
   const steps = sd.act.length > 1 ? ` <span class="mu sm">(${PSEL.k + 1}/${sd.act.length})</span>` : '';
   const mgOk = canMega(P) && !PSEL.acts.some(a => a && a.mega);
-  return `<p><b>${E(tr('sWhat', LP(P.n)))}</b>${steps}</p>${coachP(CB)}${mgOk ? megaBtn(PSEL.mega) : ''}<div class="mvg">${mvs}</div>${bn.length ? `<p class="mu sm">${E(tr('sSwitch'))}</p><div class="bar">${bn.map(i => swBtn(i, 'sw')).join('')}</div>` : ''}${back ? `<div class="bar">${back}</div>` : ''}${foot}`;
+  const rtN = PSEL.k === 0 ? rtNoteH() : '';
+  return `${rtN}<p><b>${E(tr('sWhat', LP(P.n)))}</b>${steps}</p>${coachP(CB)}${mgOk && HINTS() ? advMega(P, adjFoes(P)) : ''}${mgOk ? megaBtn(PSEL.mega) : ''}<div class="mvg">${mvs}</div>${bn.length ? `<p class="mu sm">${E(tr('sSwitch'))}</p><div class="bar">${bn.map(i => swBtn(i, 'sw')).join('')}</div>` : ''}${back ? `<div class="bar">${back}</div>` : ''}${foot}`;
 }
 function pselPush(a) {
   if (a && a.type === 'move' && PSEL.mega) a.mega = 1; PSEL.mega = 0;
@@ -1566,7 +1595,7 @@ function clickM(q, v) {
     if (q === 'mv') { const k = RSEL == null ? sd.act.indexOf(sd.a) : RSEL, P = sd.mons[sd.act[k]], mv = P.mv[+v]; if (mv && P.pp[+v] > 0) { RSEL = null; run(doTurn({type:'move', mv, rot:k})); } return 1; }
     if (q === 'st') { const k = RSEL == null ? sd.act.indexOf(sd.a) : RSEL; RSEL = null; run(doTurn({type:'move', mv:struggle(), rot:k})); return 1; }
     if (q === 'sw') { RSEL = null; run(doTurn({type:'switch', to:+v})); return 1; }
-    if (q === 'ai' || q === 'go') { RSEL = null; run(doTurn(Object.assign(chooseAI(0), {ai:q === 'ai'}))); return 1; }
+    if (q === 'ai' || q === 'go') { RSEL = null; run(doTurn(Object.assign(pickAI(0), {ai:q === 'ai'}))); return 1; }
     return 0;
   }
   if (!PSEL) PSEL = {k:0, acts:[], mv:null};
@@ -1582,7 +1611,7 @@ function clickM(q, v) {
   if (q === 'tgx') { PSEL.mv = null; render(); return 1; }
   if (q === 'sw') { pselPush({type:'switch', to:+v}); return 1; }
   if (q === 'back') { while (PSEL.k > 0) { PSEL.k--; const a = PSEL.acts.pop(); const m = sd.mons[sd.act[PSEL.k]]; if (a && m && m.hp > 0 && !(m.rech || m.chg)) break; } PSEL.mv = null; render(); return 1; }
-  if (q === 'ai' || q === 'go') { PSEL = null; run(doTurn(chooseAI(0))); return 1; }
+  if (q === 'ai' || q === 'go') { PSEL = null; run(doTurn(pickAI(0))); return 1; }
   return 0;
 }
 /* ---------- doubles / triples / rotation: review ---------- */
@@ -1749,8 +1778,12 @@ document.addEventListener('click', e => {
   if (q === 'opt') { readSetup(); runOpt(); return; }
   if (q === 'wi') { const i = +v; if (B && !B.quiet && !B.over) WIB = WIB === i ? null : i; else WI = WI === i ? null : i; render(); return; }
   if (q === 'skip') { SKIP = 1; return; }
-  if (q === 'hintt') { X.LS.s('shint', HINTS() ? 0 : 1); CBM = null; render(); return; }
-  if (q === 'spd') { X.LS.s('sspd', v); if (v === 'off') SKIP = 1; render(); return; }
+  if (q === 'hint') { X.LS.s('shint', +v); CBM = null; render(); return; }
+  if (q === 'move') { X.LS.s('smove', +v); render(); return; }
+  if (q === 'rw' && B && B.over) { run(rewatch()); return; }
+  if (q === 'rwn') { if (RW) RW.next = 1; return; }
+  if (q === 'rtgo' && B && B.over && B.acts) { const el = document.getElementById('rtsel'); if (el) run(retryFrom(+el.value)); return; }
+  if (q === 'spd') { X.LS.s('sspd', v); if (v === 'off' && VIEW && !RW) SKIP = 1; render(); return; }
   if (q === 'rt' && B && B.over && B.acts) { run(retryFrom(+v)); return; }
   if (q === 'logt') { X.LS.s('slog', LOGO() ? 0 : 1); render(); return; }
   if (q === 'rvgo') { const x = document.getElementById('srv'); if (x) { x.scrollIntoView({block:'start', behavior:'smooth'}); x.classList.add('hit'); setTimeout(() => x.classList.remove('hit'), 1600); } return; }
@@ -1772,7 +1805,7 @@ document.addEventListener('click', e => {
   else if (q === 'mv') { const P = act(0), mv = P.mv[+v], mg = MEGA; MEGA = 0; if (mv && P.pp[+v] > 0) run(doTurn({type:'move', mv, mega:mg})); }
   else if (q === 'st') { const mg = MEGA; MEGA = 0; run(doTurn({type:'move', mv:struggle(), mega:mg})); }
   else if (q === 'sw') run(doTurn({type:'switch', to:+v}));
-  else if (q === 'ai' || q === 'go') { const keep = RNG; let a; try { RNG = Math.random; a = chooseAI(0); } finally { RNG = keep; } run(doTurn(Object.assign(a, {ai:q === 'ai'}))); }
+  else if (q === 'ai' || q === 'go') run(doTurn(Object.assign(pickAI(0), {ai:q === 'ai'})));
 });
 document.addEventListener('change', e => {
   if (e.target.id === 'sbo') { readSetup(); WI = null; OPP = +e.target.value; VAR = X.BV[OPP] || 0; SFMT = ''; render(); }
