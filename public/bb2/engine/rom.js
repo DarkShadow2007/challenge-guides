@@ -18,6 +18,69 @@ function pal16(f){let d;try{d=lzD(f)}catch(e){return null}if(!d||d.length<0x28)r
 /* Gen 5 battle sprite: 144 tiles in four blocks, put together as 96x96 colour indices */
 function px96(f){let d;try{d=lzD(f)}catch(e){return null}if(!d||d.length<0x30)return null;const c=chunk(d,'RAHC');if(c<0)return null;const n=r32(d,c+0x18),raw=d.subarray(c+0x20,c+0x20+n);if(raw.length<4608)return null;
 const out=new Uint8Array(9216);let t=0;for(const [bx,by,bw,bh] of [[0,0,8,8],[64,0,4,8],[0,64,8,4],[64,64,4,4]])for(let ty=0;ty<bh;ty++)for(let tx=0;tx<bw;tx++,t++)for(let y=0;y<8;y++)for(let x=0;x<8;x+=2){const v=raw[t*32+y*4+(x>>1)],q=(by+ty*8+y)*96+bx+tx*8+x;out[q]=v&15;out[q+1]=v>>4}return out}
+/* ---------- the battle pose ----------
+   Gen 5 battle sprites are put together from parts: per Pokémon, file 2 = parts sheet (3 = female), 4 = cells (NCER),
+   5 = cell animations (NANR), 6 = layouts (NMCR), 7 = layout animations (NMAR). The still picture (file 0) of some of the
+   hack's sprites is not the pose the game shows (Mega Audino: eyes shut, ears wrong), so the resting pose is put together
+   the way the game does. Ported from AnimaEngine's composer (MIT licence, © 2026 KillDaWill). */
+const s16=(u,o)=>{const v=r16(u,o);return v&0x8000?v-0x10000:v},s32=(u,o)=>r32(u,o)|0;
+function nitro(f,mg){if(!f||!f.length)return null;let d;try{d=lzD(f)}catch(e){return null}return d&&d.length>=0x20&&asc(d,0,4)===mg?d:null}
+function pSheet(f){const d=nitro(f,'RGCN');if(!d)return null;const c=chunk(d,'RAHC');if(c<0||r32(d,c+12)!==3)return null;
+ const o=c+0x20;let n=r32(d,c+0x18);if(!n||o+n>d.length)n=d.length-o;const raw=d.subarray(o,o+n),T=raw.length>>5,H=Math.ceil(T/32)*8,px=new Uint8Array(256*H+64);
+ if(r32(d,c+0x14)===1)for(let b=0;b<raw.length;b++){px[b*2]=raw[b]&15;px[b*2+1]=raw[b]>>4}
+ else for(let t=0;t<T;t++){const x0=(t&31)*8,y0=(t>>5)*8;for(let y=0;y<8;y++)for(let x=0;x<8;x+=2){const v=raw[t*32+y*4+(x>>1)],q=(y0+y)*256+x0+x;px[q]=v&15;px[q+1]=v>>4}}
+ return{px,H}}
+const OSZ=[[[8,8],[16,16],[32,32],[64,64]],[[16,8],[32,8],[32,16],[64,32]],[[8,16],[8,32],[16,32],[32,64]]];
+function pCells(f){const d=nitro(f,'RECN');if(!d)return null;const k=chunk(d,'KBEC');if(k<0)return null;const end=k+r32(d,k+4),n=r16(d,k+8),es=r16(d,k+10)&1?16:8,tb=k+8+r32(d,k+12),ob=tb+n*es;
+ if(n<1||n>1024||ob>end)return null;const C=[];
+ for(let i=0;i<n;i++){const e=tb+i*es,cnt=r16(d,e),oo=ob+r32(d,e+4),L=[];if(cnt>128||oo+cnt*6>end)return null;
+  for(let j=0;j<cnt;j++){const p=oo+j*6,a0=r16(d,p),a1=r16(d,p+2),a2=r16(d,p+4),sh=a0>>14;if(sh>2)return null;const [w,h]=OSZ[sh][a1>>14],af=(a0>>8)&1;
+   let x=a1&0x1ff,y=a0&0xff;if(x>=256)x-=512;if(y>=128)y-=256;if(af&&(a0>>9)&1){x+=w/2;y+=h/2}
+   L.push({x,y,w,h,t:a2&0x3ff,pr:(a2>>10)&3,fh:af?0:(a1>>12)&1,fv:af?0:(a1>>13)&1})}
+  C.push(L)}return C}
+/* first frame of every animation (NANR: cell + move; NMAR: layout number) */
+function pAnims(f,mg){const d=nitro(f,mg);if(!d)return null;const k=chunk(d,'KNBA');if(k<0)return null;const end=k+r32(d,k+4),n=r16(d,k+8),at=k+8+r32(d,k+12),fd=k+8+r32(d,k+16),fe=k+8+r32(d,k+20);
+ if(n<1||n>2048||at+n*16>end||fe>end)return null;const raw=[],offs=new Set();
+ for(let i=0;i<n;i++){const e=at+i*16;if(!r16(d,e)){raw.push(null);continue}const f0=fd+r32(d,e+12);if(f0+8>end)return null;const eo=r32(d,f0);offs.add(eo);raw.push({fm:r16(d,e+4),eo})}
+ const lim=end-fe,so=[...offs].sort((a,b)=>a-b);
+ const A=raw.map(a=>{if(!a)return null;const el=fe+a.eo;if(el+2>end)return null;const nx=so.find(x=>x>a.eo),sz=Math.min((nx==null?lim:nx)-a.eo,lim-a.eo),need=[2,16,8,4][a.fm]||0;let fm=a.fm;
+  if(sz===4&&r16(d,el+2)===0xCCCC)fm=3;else if(!need||sz<need)fm=sz>=16?1:sz===8?2:0;
+  const o={c:r16(d,el),rot:0,sx:4096,sy:4096,tx:0,ty:0};
+  if(fm===1&&el+16<=end){o.rot=s16(d,el+2);o.sx=s32(d,el+4)||4096;o.sy=s32(d,el+8)||4096;o.tx=s16(d,el+12);o.ty=s16(d,el+14)}else if(fm===2&&el+8<=end){o.tx=s16(d,el+4);o.ty=s16(d,el+6)}
+  return o});
+ let stay=-1;const lb=chunk(d,'LBAL');if(lb>=0){const ds=lb+8,sb=ds+n*4,le=Math.min(d.length,lb+r32(d,lb+4));for(let i=0;i<n&&sb<=le;i++){let p=sb+r32(d,ds+i*4),t='';while(p<le&&d[p]&&t.length<32)t+=String.fromCharCode(d[p++]);if(t==='stay'){stay=i;break}}}
+ return{A,stay}}
+function pLayouts(f){const d=nitro(f,'RCMN');if(!d)return null;const k=chunk(d,'KBCM');if(k<0)return null;const end=k+r32(d,k+4),n=r16(d,k+8),mt=k+8+r32(d,k+12),rb=mt+n*8;if(n<1||n>2048||rb>end)return null;
+ const M=[];for(let i=0;i<n;i++){const e=mt+i*8,rc=r16(d,e),ro=rb+r32(d,e+4),R=[];if(rc>4096||ro+rc*8>end)return null;for(let j=0;j<rc;j++){const p=ro+j*8;R.push({a:r16(d,p),x:s16(d,p+2),y:s16(d,p+4)})}M.push(R)}return M}
+/* the resting pose as colour indices, w x h */
+function compose(S,fi,sf){
+ const sh=pSheet(S[fi+sf]),C=pCells(S[fi+4]),N=pAnims(S[fi+5],'RNAN'),M=pLayouts(S[fi+6]);if(!sh||!C||!N||!M)return null;
+ const ok=r=>{const a=N.A[r.a];return a&&a.c<C.length};let mi=0;const T=pAnims(S[fi+7],'RAMN');
+ if(T&&T.A.length){const a=T.A[T.stay>=0?T.stay:0];mi=a&&a.c<M.length?a.c:0}else if(M.length>1){let b=-1;M.forEach((R,i)=>{const v=R.filter(ok).length;if(v>b){b=v;mi=i}})}
+ const G=[];for(const r of M[mi])if(ok(r)){const a=N.A[r.a],an=a.rot*Math.PI/32768;for(const o of C[a.c])G.push({o,ox:r.x+a.tx,oy:r.y+a.ty,c:Math.cos(an),s:Math.sin(an),sx:a.sx/4096,sy:a.sy/4096,id:!a.rot&&a.sx===4096&&a.sy===4096,i:G.length})}
+ if(!G.length)return null;G.sort((p,q)=>q.o.pr-p.o.pr||q.i-p.i);
+ const W2=(g,lx,ly)=>[g.ox+lx*g.sx*g.c-ly*g.sy*g.s,g.oy+lx*g.sx*g.s+ly*g.sy*g.c];
+ let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const g of G){const o=g.o;for(const [lx,ly] of [[o.x,o.y],[o.x+o.w,o.y],[o.x,o.y+o.h],[o.x+o.w,o.y+o.h]]){const [X,Y]=W2(g,lx,ly);x0=Math.min(x0,Math.floor(X));y0=Math.min(y0,Math.floor(Y));x1=Math.max(x1,Math.ceil(X));y1=Math.max(y1,Math.ceil(Y))}}
+ const W=x1-x0,H=y1-y0;if(W<1||H<1||W>256||H>256)return null;const px=new Uint8Array(W*H);
+ const smp=(o,x,y)=>{if(x<0||y<0||x>=o.w||y>=o.h)return 0;const fx=o.fh?o.w-1-x:x,fy=o.fv?o.h-1-y:y,t=o.t+(fy>>3)*32+(fx>>3),Y=(t>>5)*8+(fy&7);return Y<sh.H?sh.px[Y*256+(t&31)*8+(fx&7)]:0};
+ for(const g of G){const o=g.o;
+  if(g.id){const bx=g.ox+o.x-x0,by=g.oy+o.y-y0;for(let y=0;y<o.h;y++)for(let x=0;x<o.w;x++){const v=smp(o,x,y);if(v)px[(by+y)*W+bx+x]=v}continue}
+  for(let Y=0;Y<H;Y++)for(let X=0;X<W;X++){const dx=X+x0-g.ox,dy=Y+y0-g.oy,ux=(dx*g.c+dy*g.s)/g.sx,uy=(-dx*g.s+dy*g.c)/g.sy,v=smp(o,Math.round(ux-o.x),Math.round(uy-o.y));if(v)px[Y*W+X]=v}}
+ return{w:W,h:H,px}}
+/* how alike two pictures are (0..1): same colours on the same spots, lined up by their top-left corner (±2 px) */
+function pxSame(a,b){const bb=m=>{let x0=1e9,y0=1e9,x1=-1,y1=-1;for(let y=0;y<m.h;y++)for(let x=0;x<m.w;x++)if(m.px[y*m.w+x]){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}return x1<0?null:[x0,y0,x1,y1]};
+ const A=bb(a),B2=bb(b);if(!A||!B2)return 0;let best=0;
+ for(let oy=-2;oy<=2;oy++)for(let ox=-2;ox<=2;ox++){let same=0,all=0;const dx=B2[0]-A[0]+ox,dy=B2[1]-A[1]+oy;
+  for(let y=Math.min(A[1],B2[1]-dy);y<=Math.max(A[3],B2[3]-dy);y++)for(let x=Math.min(A[0],B2[0]-dx);x<=Math.max(A[2],B2[2]-dx);x++){
+   const p=x>=0&&y>=0&&x<a.w&&y<a.h?a.px[y*a.w+x]:0,X=x+dx,Y=y+dy,q=X>=0&&Y>=0&&X<b.w&&Y<b.h?b.px[Y*b.w+X]:0;if(p||q){all++;if(p===q)same++}}
+  if(all&&same/all>best)best=same/all}
+ return best}
+/* stored picture: 'PXC1' + width + height + 4-bit colour indices */
+function pxPack(m){let x0=m.w,y0=m.h,x1=-1,y1=-1;for(let y=0;y<m.h;y++)for(let x=0;x<m.w;x++)if(m.px[y*m.w+x]){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
+ if(x1>=0&&(x1-x0+1<m.w||y1-y0+1<m.h)){const w=x1-x0+1,h=y1-y0+1,px=new Uint8Array(w*h);for(let y=0;y<h;y++)px.set(m.px.subarray((y0+y)*m.w+x0,(y0+y)*m.w+x0+w),y*w);m={w,h,px}}
+ const u=new Uint8Array(8+((m.w*m.h+1)>>1));u.set([80,88,67,49,m.w&255,m.w>>8,m.h&255,m.h>>8]);for(let i=0;i<m.w*m.h;i++)u[8+(i>>1)]|=i&1?m.px[i]<<4:m.px[i];return u}
+function pxImg(f){if(f&&f.length>8&&f[0]===80&&f[1]===88&&f[2]===67&&f[3]===49){const w=r16(f,4),h=r16(f,6),px=new Uint8Array(w*h);for(let i=0;i<w*h;i++){const v=f[8+(i>>1)];px[i]=i&1?v>>4:v&15}return{w,h,px}}const p=px96(f);return p?{w:96,h:96,px:p}:null}
+const pxCount=m=>{let n=0;for(const v of m.px)if(v)n++;return n};
 /* ---------- the ROM: header, file names, file table; files read on demand ---------- */
 async function romOpen(f){const rd=async(o,n)=>new Uint8Array(await f.slice(o,o+n).arrayBuffer());const h=await rd(0,0x200);if(h.length<0x200)throw 'rmNotNds';
 const code=asc(h,12,4),fo=r32(h,0x40),fs=r32(h,0x44),ao=r32(h,0x48),as=r32(h,0x4C);
@@ -58,18 +121,22 @@ const R=await romOpen(f);prog(5);
 const PR=narc(await R.file(RM.paths.personal));if(PR.length<RM.minPersonal)throw 'rmVanilla';
 const P=PR.map(r=>({fi:r.length>0x1d?r16(r,0x1c):0,fs:r.length>0x1f?r16(r,0x1e):0,fc:r.length>0x20?r[0x20]:0}));prog(15);
 const S=narc(await R.file(RM.paths.sprites));prog(60);const FB=formBlocks(P,S.length),g=RM.gfx;
+/* the battle pose is used only if, for the original Pokémon, it comes out like their still pictures */
+const sc=[];for(let sp=3;sp<=649&&sc.length<45;sp+=14){const b=gfxBlock(sp);if(b==null)continue;const fi=spFile(b);let v=0;try{const st=px96(S[fi]),cm=compose(S,fi,2);if(st&&cm)v=pxSame({w:96,h:96,px:st},cm)}catch(e){}sc.push(v)}
+sc.sort((a,b)=>a-b);const pose=sc.length?sc[sc.length>>1]:0,POSE=pose>=0.7;
+const still=(f,cs)=>{if(!POSE||!f||!f.length)return f;let cm=null;try{cm=compose(S,cs[0],cs[1])}catch(e){}const st=px96(f);if(!cm||(st&&pxCount(cm)<pxCount({px:st})*0.4))return f;return pxPack(cm)};
 const keys=MONS.map(m=>m.k),blk=new Map(),K={},parts=[],B=[];let off=0,bad=0;
-const addBlock=b=>{if(blk.has(b))return blk.get(b);const fi=spFile(b),fr=S[fi],fe=S[fi+g.female],pa=S[fi+g.pal],ps=S[fi+g.shiny];
+const addBlock=b=>{if(blk.has(b))return blk.get(b);const fi=spFile(b),fe0=S[fi+g.female],fr=still(S[fi],[fi,2]),fe=fe0&&fe0.length&&S[fi+3]&&S[fi+3].length?still(fe0,[fi,3]):fe0,pa=S[fi+g.pal],ps=S[fi+g.shiny];
  const pn=pa&&pal16(pa),pz=(ps&&pal16(ps))||pn;if(!fr||!fr.length||!pn){blk.set(b,-1);return -1}
  const fem=fe&&fe.length&&(fe.length!==fr.length||fe.some((x,i)=>x!==fr[i]))?fe:null,i=B.length;
  B.push([off,fr.length,fem?fem.length:0]);parts.push(fr);if(fem)parts.push(fem);parts.push(pn,pz);off+=fr.length+(fem?fem.length:0)+64;blk.set(b,i);return i};
 keys.forEach((k,j)=>{const [sp,fm]=k.split('-').map(Number);let i=-1;if(fm&&FB.has(k))i=addBlock(FB.get(k));if(i<0){const b=gfxBlock(sp);if(b!=null)i=addBlock(b)}if(i>=0)K[k]=i;else bad++;if(j%200===0)prog(60+Math.floor(25*j/keys.length))});
 const u=new Uint8Array(off);let o=0;for(const x of parts){u.set(x,o);o+=x.length}
 /* check the pictures really decode before keeping them */
-let ok=0,tried=0;for(const i of Object.values(K).filter((x,j)=>j%25===0)){tried++;try{const [a,l]=B[i];if(px96(u.subarray(a,a+l)))ok++}catch(e){}}
+let ok=0,tried=0;for(const i of Object.values(K).filter((x,j)=>j%25===0)){tried++;try{const [a,l]=B[i];if(pxImg(u.subarray(a,a+l)))ok++}catch(e){}}
 if(!tried||ok<tried*0.9)throw 'rmBad';
 let IT=null;try{IT=await romItems(R)}catch(e){console.warn('item icons',e)}prog(97);
-const meta={v:3,at:Date.now(),code:R.code,name:f.name||'',n:Object.keys(K).length,miss:bad,bytes:off+(IT?IT.u.length:0),items:IT?Object.keys(IT.I).length:0};return{meta,K,B,u,I:IT&&IT.I,iu:IT&&IT.u,N:IT&&IT.N}}
+const meta={v:4,pose:POSE?1:0,ps:Math.round(pose*100),at:Date.now(),code:R.code,name:f.name||'',n:Object.keys(K).length,miss:bad,bytes:off+(IT?IT.u.length:0),items:IT?Object.keys(IT.I).length:0};return{meta,K,B,u,I:IT&&IT.I,iu:IT&&IT.u,N:IT&&IT.N}}
 /* item icons (MRLN's numbering): the game code's icon table for the original items, the hack's own icon files after them,
    and TM discs by type. Kept by English item name, TMs as 'tm:'+type. */
 async function romItems(R){const I=RM.items;if(!I)return null;const names=txt5(narc(await R.file(RM.paths.text))[I.txt]),a9=await R.arm9(),F=narc(await R.file(RM.paths.itemIcons));
@@ -93,12 +160,12 @@ function sprBoot(){if(!RM||!window.indexedDB)return Promise.resolve();return Pro
 /* ---------- drawing ---------- */
 let SPCV=null;
 function sprURL(k,sh,fem,tg){if(!SPR.on)return null;const ck=k+(sh?'s':'')+(fem?'f':'')+(tg?'t':''),c=SPR.cache.get(ck);if(c!==undefined)return c;let url=null;
-try{const i=SPR.K[k];if(i!=null){const [a,l,fl]=SPR.B[i],u=SPR.u,src=fem&&fl?u.subarray(a+l,a+l+fl):u.subarray(a,a+l),px=px96(src);
+try{const i=SPR.K[k];if(i!=null){const [a,l,fl]=SPR.B[i],u=SPR.u,src=fem&&fl?u.subarray(a+l,a+l+fl):u.subarray(a,a+l),im=pxImg(src),px=im&&im.px,IW=im?im.w:96,IH=im?im.h:96;
  if(px){const po=a+l+fl+(sh?32:0),C=[];for(let j=0;j<16;j++){const v=r16(u,po+j*2),r=v&31,g=(v>>5)&31,b=(v>>10)&31;C.push([(r<<3)|(r>>2),(g<<3)|(g>>2),(b<<3)|(b>>2)])}
-  let x0=96,y0=96,x1=-1,y1=-1;for(let y=0;y<96;y++)for(let x=0;x<96;x++)if(px[y*96+x]){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
-  if(x1>=0){const s=Math.min(96,Math.max(x1-x0+1,y1-y0+1,tg?22:36)+2),cx=(x0+x1+1)/2,cy=(y0+y1+1)/2,ox=Math.max(0,Math.min(96-s,Math.round(cx-s/2))),oy=Math.max(0,Math.min(96-s,Math.round(cy-s/2)));
+  let x0=IW,y0=IH,x1=-1,y1=-1;for(let y=0;y<IH;y++)for(let x=0;x<IW;x++)if(px[y*IW+x]){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
+  if(x1>=0){const s=Math.min(160,Math.max(x1-x0+1,y1-y0+1,tg?22:36)+2),cx=(x0+x1+1)/2,cy=(y0+y1+1)/2,ox=Math.round(cx-s/2),oy=Math.round(cy-s/2);
    SPCV=SPCV||document.createElement('canvas');SPCV.width=s;SPCV.height=s;const ctx=SPCV.getContext('2d'),im=ctx.createImageData(s,s),D=im.data;
-   for(let y=0;y<s;y++)for(let x=0;x<s;x++){const v=px[(oy+y)*96+ox+x];if(v){const q=(y*s+x)*4,cc=C[v];D[q]=cc[0];D[q+1]=cc[1];D[q+2]=cc[2];D[q+3]=255}}
+   for(let y=0;y<s;y++)for(let x=0;x<s;x++){const X=ox+x,Y=oy+y,v=X>=0&&Y>=0&&X<IW&&Y<IH?px[Y*IW+X]:0;if(v){const q=(y*s+x)*4,cc=C[v];D[q]=cc[0];D[q+1]=cc[1];D[q+2]=cc[2];D[q+3]=255}}
    ctx.putImageData(im,0,0);url=SPCV.toDataURL('image/png')}}}}catch(e){url=null}
 SPR.cache.set(ck,url);return url}
 const sprHas=k=>!!(SPR.on&&SPR.K&&SPR.K[k]!=null);
@@ -120,7 +187,7 @@ new MutationObserver(ms=>{if(!SPR.on)return;for(const m of ms)for(const n of m.a
 function sprRefresh(){if(BOSS.length){bosses();boxR();sugg();bxs()}document.querySelectorAll('a.pic[data-pk]').forEach(a=>{const m=BYK.get(a.dataset.pk);if(m)a.outerHTML=pic(m,{sh:a.dataset.sh==='1'})});document.querySelectorAll('img[data-spr]').forEach(sprQ);if(WORLDX&&tab==='w')WORLDX.render()}
 /* ---------- settings ---------- */
 let RMBUSY=0;
-function rmR(m){const el=$('#rms'),x=$('#rmx');if(x)x.hidden=!SPR.on;if(el){const M=SPR.meta;el.innerHTML=SPR.on&&M?`✅ ${E(tr('rmOn',nf(M.n),(M.bytes/1048576).toFixed(1)))}${M.v<3?`<br><span class="mu">${E(tr(M.v<2?'rmAgain':'rmAgain3'))}</span>`:M.items?` · ${E(tr('rmItems',nf(M.items)))}`:''}<span class="rmpv">${['495-0','498-0','501-0'].filter(sprHas).map(k=>`<img data-spr="${k}" alt="">`).join('')}</span>`:E(tr('rmNone'))}
+function rmR(m){const el=$('#rms'),x=$('#rmx');if(x)x.hidden=!SPR.on;if(el){const M=SPR.meta;el.innerHTML=SPR.on&&M?`✅ ${E(tr('rmOn',nf(M.n),(M.bytes/1048576).toFixed(1)))}${M.v<4?`<br><span class="mu">${E(tr(M.v<2?'rmAgain':M.v<3?'rmAgain3':'rmAgain4'))}</span>`:(M.items?` · ${E(tr('rmItems',nf(M.items)))}`:'')+` · ${E(tr(M.pose?'rmPoseOn':'rmPoseOff'))}`}<span class="rmpv">${['495-0','498-0','501-0'].filter(sprHas).map(k=>`<img data-spr="${k}" alt="">`).join('')}</span>`:E(tr('rmNone'))}
 const mm=$('#rmm');if(mm&&m!=null)mm.textContent=m}
 function rmProg(p){const b=$('#rmb');if(!b)return;b.hidden=p==null;const i=b.querySelector('i');if(i)i.style.width=(p||0)+'%'}
 async function rmLoad(f){if(!f||RMBUSY)return;RMBUSY=1;rmR(tr('rmRead'));rmProg(1);
