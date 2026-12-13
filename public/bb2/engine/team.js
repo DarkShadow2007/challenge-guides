@@ -189,7 +189,22 @@ function teamRegen(){if(!LASTT)return;const keep=LASTT.all.filter(v=>LOCKS.has(v
    the form chosen, so the normal form gets its own best item instead of the stone. */
 function mgForms(m){const ms=MONS.filter(x=>x.d===m.d&&x.tag&&MS[x.k]);if(!ms.length)return null;const base=MONS.find(x=>x.d===m.d&&!x.tag&&x.k.endsWith('-0'))||MONS.find(x=>x.d===m.d&&!x.tag);return base?[base,...ms]:null}
 function mgSwH(v,ctx){const F=mgForms(v.m);if(!F)return '';const s=ctx&&ctx.s!=null?ctx.s:ST,hold=v._real&&v._real.i,ok=x=>!x.tag||x.k===v.m.k||hold===MS[x.k]||(canIt('Key Stone',s)&&canIt(MS[x.k],s)),L=F.filter(ok);if(L.length<2)return '';
-return `<div class="tb mgsw"><span class="sm mu">${E(tr('mgSwL'))}</span>${L.map(x=>`<button type="button" data-mgsw="${v._i}|${E(x.k)}" class="${x.k===v.m.k?'on':''}" aria-pressed="${x.k===v.m.k}">${x.tag?'🧬 ':''}${E(LP(x.n))}</button>`).join('')}</div>`}
+const oth=(LASTT?LASTT.all:[]).find((x,j)=>j!==v._i&&x.m&&x.m.tag&&MS[x.m.k]);
+return `<div class="tb mgsw"><span class="sm mu">${E(tr('mgSwL'))}</span>${L.map(x=>`<button type="button" data-mgsw="${v._i}|${E(x.k)}" class="${x.k===v.m.k?'on':''}" aria-pressed="${x.k===v.m.k}">${x.tag?'🧬 ':''}${E(LP(x.n))}</button>`).join('')}</div>${oth?`<p class="sm warn">⚠️ ${E(tr('mcOne',LP(oth.m.n)))}</p>`:''}${mgCmpH(v,ctx,L)}`}
+/* Mega vs normal on the card: what changes, and how each form (with its own set) does against the boss:
+   the one the team is built for, else the next one */
+function mgCmpH(v,ctx,L){try{const N=L.find(x=>!x.tag),M=v.m.tag?v.m:L.find(x=>x.tag);if(!N||!M)return '';
+let ri=RL.indexOf(v.r);if(ri<0)ri=/^g(\d)/.test(v._r||'')?+v._r[1]:0;
+const c2={cap:ctx.cap,egg:ctx.egg,s:ctx.s,foes:ctx.foes,F:ctx.F,team:ctx.team},sN=v.m.k===N.k?v:genSet(N,ri,c2),sM=v.m.k===M.k?v:genSet(M,ri,c2);
+const nb=ctx.foes?null:nextBoss(),bi=ctx.foes?$('#tgt').value:nb,foes=(ctx.foes||(nb>=0?bossFoes(nb,BV[nb]):[])).filter(f=>f.m).map(foeB).filter(Boolean),lv=ctx.cap||50;
+const row=(lab,a,b)=>`<tr><th>${E(lab)}</th><td>${a}</td><td>${b}</td></tr>`,sd=[N,M].map(m=>m.s),diff=[0,1,2,3,4,5].filter(i=>sd[0][i]!==sd[1][i]);
+let h=row(tr('mcType'),N.t.map(t=>E(LT(t))).join('/'),M.t.map(t=>E(LT(t))).join('/'))+row(tr('mcAb'),E(LA(sN.ab.n)),E(LA(sM.ab.n)))+row(tr('mcItem'),E(LI(sN.i)||'—'),E(LI(sM.i)||'—'));
+diff.forEach(i=>{h+=row(tr('n'+i),sd[0][i],`${sd[1][i]} <span class="mu">(${sd[1][i]>sd[0][i]?'+':''}${sd[1][i]-sd[0][i]})</span>`)});
+if(foes.length){const f=s=>{const A=meB(s,lv);let hit=0,ko=0,take=0,fast=0;foes.forEach(D=>{const b=best(A,D),t=best(D,A);if(b){hit+=(b.p[0]+b.p[1])/2;if(b.p[0]>=50)ko++}if(t)take+=(t.p[0]+t.p[1])/2;if(spd(A)>spd(D))fast++});return{hit:Math.round(hit/foes.length),ko,take:Math.round(take/foes.length),fast}},a=f(sN),b=f(sM),n=foes.length,bt=v=>`<b>${v}</b>`;
+const pick=(x,y,hi)=>hi?(x>y?[bt(x+'%'),y+'%']:y>x?[x+'%',bt(y+'%')]:[x+'%',y+'%']):(x<y?[bt(x+'%'),y+'%']:y<x?[x+'%',bt(y+'%')]:[x+'%',y+'%']);
+h+=`<tr><th colspan="3" class="mcb">${E(tr('mcVs',bi!==''&&bi!=null&&+bi>=0&&BOSS[+bi]?BT(BOSS[+bi]):'—'))}</th></tr>`;
+h+=row(tr('mcHit'),...pick(a.hit,b.hit,1))+row(tr('mcKo'),`${a.ko}/${n}`,`${b.ko}/${n}`)+row(tr('mcTake'),...pick(a.take,b.take,0))+row(tr('mcSpd'),`${a.fast}/${n}`,`${b.fast}/${n}`)}
+return `<details class="mgcmp"><summary class="sm">📊 ${E(tr('mcT'))}</summary><table class="sm"><thead><tr><th></th><th>${E(LP(N.n))}</th><th>🧬 ${E(LP(M.n))}</th></tr></thead><tbody>${h}</tbody></table></details>`}catch(e){return ''}}
 function teamForm(i,k){if(!LASTT||!LASTT.all[i]||!BYK.get(k))return;const old=LASTT.all[i];if(old.m.k===k)return;const list=LASTT.all.slice();
 list[i]={m:BYK.get(k),_r:/^p/.test(old._r||'')?'a':old._r,_g:old._g,_alt:old._alt,_tr:old._tr,_pt:old._pt};if(LOCKS.has(old.m.k)){LOCKS.delete(old.m.k);LOCKS.add(k)}lkSave();toTM(list);const y=window.scrollY;fillTeam(1,{keep:1,swap:1});window.scrollTo(0,y)}
 function teamSwap(i,k){if(!LASTT||!LASTT.all[i]||!BYK.get(k))return;const old=LASTT.all[i],list=LASTT.all.slice();

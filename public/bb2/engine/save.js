@@ -3,7 +3,7 @@ let SVR=null,MINE=null,SVD=null;
 /* Save-file reader. Gen 5 Pokémon records (PK5) are found by scanning the file and checking each record's own checksum; offsets, block order and fields match PKHeX (SAV5B2W2 / PK5). */
 const SVBLK=['ABCD','ABDC','ACBD','ACDB','ADBC','ADCB','BACD','BADC','BCAD','BCDA','BDAC','BDCA','CABD','CADB','CBAD','CBDA','CDAB','CDBA','DABC','DACB','DBAC','DBCA','DCAB','DCBA'];
 const NATI=['Hardy','Lonely','Brave','Adamant','Naughty','Bold','Docile','Relaxed','Impish','Lax','Timid','Hasty','Serious','Jolly','Naive','Modest','Mild','Quiet','Bashful','Rash','Calm','Gentle','Sassy','Careful','Quirky'];
-const svData=()=>SVD||(SVD=fetch(G.files.save).then(r=>r.ok?r.json():null).catch(()=>null));
+const svData=()=>SVD||(SVD=fetch(G.files.save).then(r=>r.ok?r.json():null).then(j=>(SVDV=j)).catch(()=>null));
 function pk5(dv,o,len){const pid=dv.getUint32(o,true),chk=dv.getUint16(o+6,true);if(!pid&&!chk)return null;
 const w=new Uint16Array(64);let sd=chk,sum=0;for(let i=0;i<64;i++){sd=(Math.imul(0x41C64E6D,sd)+0x6073)>>>0;const v=(dv.getUint16(o+8+i*2,true)^(sd>>>16))&0xFFFF;w[i]=v;sum=(sum+v)&0xFFFF}
 if(sum!==chk)return null;const ord=SVBLK[((pid>>>13)&31)%24],A=ord.indexOf('A')*16,Bk=ord.indexOf('B')*16;
@@ -58,7 +58,7 @@ const ids=m.a.slice();let ab=(AB[r.ab]&&(ids.includes(r.ab)||m.h===r.ab))?AB[r.a
 const mv=r.mv.filter(Boolean).map(id=>MV[id]).filter(Boolean);
 let nat=NATI[r.nat]||'Hardy',st=null,ck=0;if(r.pt&&r.st&&r.lv){st=r.st;const same=n=>stats(m,lv,n,r.ev,r.iv).every((x,i)=>x===st[i]);if(same(nat))ck=1;else{const N=NATI.filter(same);if(N.length){nat=N.find(n=>NATS[n])||N[0];ck=2}else ck=-1}}
 return{k:m.k,lv,nat,st,ck,ab:ab?ab.n:'',i:r.item?(itNm(D,r.item)||''):'',ix:r.item&&!itNm(D,r.item)?r.item:0,ev:r.ev,iv:r.iv,mv:mv.map(x=>x.n),um:r.mv.filter(id=>id&&!MV[id]).length,pid:r.pid,ml:r.ml,mlv:r.mlv,sh:((r.tid^r.sid^(r.pid>>>16)^(r.pid&0xFFFF))>>>0)<(G.shinyBelow||8)?1:0}}
-const toSet=c=>{const m=BYK.get(c.k);return m&&{m,sh:c.sh||0,st:c.st||null,ck:c.ck||0,lv:c.lv,nat:c.nat,ab:abByName(c.ab),i:c.i,ev:c.ev,iv:c.iv,mv:c.mv.map(n=>{const x=MV[MVN[norm(n)]];return x?{n:x.n,t:x.t,c:x.c}:{n,t:0,c:0}}),real:1,r:''}};
+const toSet=c=>{const m=BYK.get(c.k);return m&&{m,sh:c.sh||0,st:c.st||null,ck:c.ck||0,lv:c.lv,nat:c.nat,ab:abByName(c.ab),i:c.i||(c.ix?(itNm(SVDV,c.ix)||''):''),ev:c.ev,iv:c.iv,mv:c.mv.map(n=>{const x=MV[MVN[norm(n)]];return x?{n:x.n,t:x.t,c:x.c}:{n,t:0,c:0}}),real:1,r:''}};
 /* ---------- what changed since the previous save ---------- */
 function svDiff(A,B){if(!A||!A.party||!A.party.length||!B)return null;if((A.name||'')!==(B.name||'')||(A.tid!=null&&B.tid!=null&&A.tid!==B.tid))return null;
 const mins=h=>h?h[0]*60+h[1]:0,D={from:A.at,h0:A.hours,h1:B.hours};if(mins(B.hours)<mins(A.hours)){D.older=1;return D}
@@ -96,7 +96,15 @@ return `<details class="dfc" id="dfc"${LS.g('dfo',0)===D.from?'':' open'}><summa
 /* TMs and HMs are named from their item number (G.save.tmItems), so a wrong name in the item table can't hide one */
 function tmName(id){for(const [a,p,f,l] of G.save.tmItems||[])if(id>=a&&id<=a+l-f)return p+String(f+id-a).padStart(2,'0');const r=romIt(id);return r&&/^(TM|HM)\d+$/.test(r)?r:null}
 /* the hack's own items (and TMs) after the original ones are named from the ROM, when it has been added */
-const romIt=id=>(typeof SPR!=='undefined'&&SPR.N&&SPR.N[id])||null,itNm=(D,id)=>(D&&D.it[id])||romIt(id);
+const romIt=id=>(typeof SPR!=='undefined'&&SPR.N&&SPR.N[id])||null,NEWIT=(G.rom&&G.rom.items&&G.rom.items.newFirst)||639,itNm=(D,id)=>id>=NEWIT?(romIt(id)||(D&&D.it[id])||null):((D&&D.it[id])||romIt(id));
+/* save-data, once loaded: lets Pokémon read earlier with an item the guide didn't know yet show it now */
+let SVDV=null;
+/* at start: a save read earlier may hold items the guide couldn't name then (the hack's own items, like Mega Stones).
+   Name them now; and if the Team tab's team is your party, let a Pokémon now seen holding its Mega Stone be its Mega there. */
+function mineLate(){if(!MINE)return;const all=(MINE.party||[]).concat(MINE.box||[]);if(!all.some(c=>c.ix&&!c.i))return;
+svData().then(()=>{let n=0;all.forEach(c=>{if(c.ix&&!c.i){const t=itNm(SVDV,c.ix);if(t){c.i=t;c.ix=0;n++}}});if(!n)return;LS.s('mine',MINE);
+const P=mineSets('party'),sp=new Set(P.map(v=>v.m.d)),tk=mpKeys(),same=!mpDef()&&tk.length===sp.size&&tk.every(k=>sp.has(spOf(k)));
+mineR();if(same&&P.some(v=>{const mg=myMega(v);return mg&&!tk.includes(mg.k)}))myUse();else mpSync()}).catch(()=>{})}
 /* names an earlier guide stored wrongly (item 356 was read as "Lift Key"; it is TM29) */
 function itFix(a){const R=G.save.itemRename||{};return Array.isArray(a)?a.map(x=>R[x]||x):a}
 function mineFix(M){if(!M)return M;if(M.bag){M.bag.tm=itFix(M.bag.tm);M.bag.it=itFix(M.bag.it)}const D=M.diff;if(D&&D.it){const it=itFix(D.it),tmv=it.filter(x=>/^(TM|HM)\d+$/.test(x));D.it=it.filter(x=>!tmv.includes(x));D.tm=[...new Set(itFix(D.tm||[]).concat(tmv))]}return M}

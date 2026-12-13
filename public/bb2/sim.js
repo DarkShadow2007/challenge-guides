@@ -350,6 +350,21 @@ function canMega(P) {
   if (!B || !P || P.side !== 0 || B.sides[0].mega || !P.it || P.hp <= 0) return false;
   const ks = MSREV()[P.it]; return !!ks && ks.some(k => { const mm = X.BYK.get(k); return mm && mm.d === P.m.d && mm.k !== P.m.k; });
 }
+/* would Mega Evolving this turn make a real difference? (a KO, moving first, surviving its best hit, or a much bigger hit) */
+function megaHint(P, F) {
+  try {
+    if (!canMega(P) || !F || F.hp <= 0) return '';
+    const mm = MSREV()[P.it].map(k => X.BYK.get(k)).find(x => x && x.d === P.m.d && x.k !== P.m.k); if (!mm) return '';
+    const a = X.AB[mm.a[0]], Q = Object.assign({}, P, {m:mm, n:mm.n, t:mm.t.slice(), st:[P.st[0], ...X.stats(mm, P.lv, P.nat, P.ev, P.iv).slice(1)]}, a ? {abN:a.n, ab:X.norm(a.n)} : {});
+    const bestOf = (A, D) => A.mv.filter(mv => mv.c).map(mv => ({mv, e:est(A, D, mv)})).sort((x, y) => y.e.avg - x.e.avg)[0] || null;
+    const b0 = bestOf(P, F), b1 = bestOf(Q, F), t0 = bestOf(F, P), t1 = bestOf(F, Q), why = [];
+    if (b1 && b1.e.min >= F.hp && !(b0 && b0.e.min >= F.hp)) why.push(tr('mhKO', LP(F.n)));
+    if (!B.tr && speed(Q) > speed(F) && speed(P) <= speed(F)) why.push(tr('mhSpd', LP(F.n)));
+    if (t0 && t1 && t0.e.max >= P.hp && t1.e.max < P.hp) why.push(tr('mhSurv', LP(F.n)));
+    if (!why.length && b0 && b1 && (b1.e.avg - b0.e.avg) / F.max >= .15) why.push(tr('mhDmg', Math.round(b0.e.avg / F.max * 100) + '%', Math.round(b1.e.avg / F.max * 100) + '%'));
+    return why.length ? `<p class="sm mgh">🧬 <b>${E(tr('mhT'))}</b> ${E(why.join(' · '))}</p>` : '';
+  } catch (e) { return ''; }
+}
 function megaCheck(m, force) {
   if (m.side === 0 && !B.quiet && !force) return;
   const sd = B.sides[m.side]; if (sd.mega || !m.it) return;
@@ -1309,7 +1324,7 @@ function ctlH() {
   };
   const mvs = us.length === 1 && us[0].k === 'struggle' ? btn('st', us[0], 1, tr('sNoPPLeft')) : P.mv.map((mv, i) => btn('mv:' + i, mv, u.has(mv.k) && P.pp[i] > 0, tr('sPP', P.pp[i], P.ppm[i]))).join('');
   const bn = bench(0);
-  return `${advH()}${canMega(P) ? megaBtn(MEGA) : ''}<div class="mvg">${mvs}</div>${bn.length ? `<p class="mu sm">${E(tr('sSwitch'))}</p><div class="bar">${bh(bn)}</div>` : ''}<div class="bar"><button data-q="ai">${E(tr('sAutoT'))}</button><button data-q="close">${E(tr('sGiveUp'))}</button></div>`;
+  return `${advH()}${canMega(P) ? (MEGA ? '' : megaHint(P, F)) + megaBtn(MEGA) : ''}<div class="mvg">${mvs}</div>${bn.length ? `<p class="mu sm">${E(tr('sSwitch'))}</p><div class="bar">${bh(bn)}</div>` : ''}<div class="bar"><button data-q="ai">${E(tr('sAutoT'))}</button><button data-q="close">${E(tr('sGiveUp'))}</button></div>`;
 }
 /* ---------- doubles / triples / rotation screen ---------- */
 let PSEL = null, RSEL = null, MEGA = 0;
