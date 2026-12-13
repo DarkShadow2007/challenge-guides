@@ -343,7 +343,15 @@ function setWx(w, src) {
 }
 
 /* ---------- switching ---------- */
-function megaCheck(m) {
+/* Mega Evolution. The opponent's Pokémon change when they come in. Yours change only when you press 🧬 Mega Evolve
+   (or the computer plays your turn): at the start of the turn, before anyone moves, once per battle.
+   Quick test battles (lead finder, 100-battle runs) start your Megas already changed, as before. */
+function canMega(P) {
+  if (!B || !P || P.side !== 0 || B.sides[0].mega || !P.it || P.hp <= 0) return false;
+  const ks = MSREV()[P.it]; return !!ks && ks.some(k => { const mm = X.BYK.get(k); return mm && mm.d === P.m.d && mm.k !== P.m.k; });
+}
+function megaCheck(m, force) {
+  if (m.side === 0 && !B.quiet && !force) return;
   const sd = B.sides[m.side]; if (sd.mega || !m.it) return;
   const ks = MSREV()[m.it]; if (!ks) return;
   for (const k of ks) {
@@ -983,6 +991,7 @@ async function turnCore(pAct) {
   const fAct = chooseAI(1), acts = [[0, pAct], [1, fAct]];
   if (B.fmt === 'r') for (const [s, a] of acts) if (a && a.rot != null && a.type === 'move') { const sd = B.sides[s], i = sd.act[a.rot]; if (i != null && i !== sd.a && sd.mons[i].hp > 0) { sd.a = i; log('lgRot', M(sd.mons[i])); } }
   for (const [s, a] of acts) if (a.type === 'switch') { switchOut(s); sendIn(s, a.to); }
+  if (pAct && pAct.type === 'move' && (pAct.mega || B.autoP || pAct.ai) && canMega(act(0))) megaCheck(act(0), 1);
   const ms = acts.filter(x => x[1].type === 'move').map(([s, a]) => ({s, a, m:act(s), pr:prio(act(s), a.mv), sp:speed(act(s))}));
   ms.sort((x, y) => y.pr - x.pr || (B.tr ? x.sp - y.sp : y.sp - x.sp) || RNG() - .5);
   for (let i = 0; i < ms.length; i++) {
@@ -1020,6 +1029,7 @@ async function turnMulti(pAct) {
   const P = Array.isArray(pAct) ? pAct : chooseAIm(0), F = chooseAIm(1), all = [];
   for (const [s, L] of [[0, P], [1, F]]) { const sd = B.sides[s]; L.forEach((a, k) => { const m = sd.mons[sd.act[k]]; if (a && m && m.hp > 0) all.push({s, k, m, a}); }); }
   for (const o of all.filter(o => o.a.type === 'switch').sort((x, y) => speed(y.m) - speed(x.m))) { const sd = B.sides[o.s]; if (o.m.hp <= 0 || !sd.mons[o.a.to] || sd.mons[o.a.to].hp <= 0 || sd.act.includes(o.a.to)) continue; switchOut(o.s, o.m); sendIn(o.s, o.a.to, 0, o.k); }
+  for (const o of all) if (o.s === 0 && o.a.type === 'move' && o.m.hp > 0 && (o.a.mega || B.autoP || !Array.isArray(pAct)) && canMega(o.m)) megaCheck(o.m, 1);
   const ms = all.filter(o => o.a.type === 'move').map(o => Object.assign(o, {pr:prio(o.m, o.a.mv), sp:speed(o.m)}));
   ms.sort((x, y) => y.pr - x.pr || (B.tr ? x.sp - y.sp : y.sp - x.sp) || RNG() - .5);
   const byMon = new Map(ms.map(o => [o.m, o.a]));
@@ -1047,12 +1057,22 @@ async function newBattle(quiet, autoP, sets, lead) {
   let foes = X.bossFoes(OPP, VAR).filter(f => f.m).map(mkF);
   const L0 = Array.isArray(lead) ? lead.filter(i => i < sets.length) : [lead], order = [...L0, ...sets.map((v, i) => i).filter(i => !L0.includes(i))];
   let me = order.map(i => mkP(sets[i], LVL));
+  // a real battle: your Megas start in their normal form, holding the Mega Stone, ready for 🧬 Mega Evolve
+  if (!quiet) me.forEach((m, j) => {
+    const st0 = X.MS[m.m.k]; if (!st0) return;
+    const all = [...X.BYK.values()], base = all.find(x => x.d === m.m.d && !x.tag && x.k.endsWith('-0')) || all.find(x => x.d === m.m.d && !x.tag); if (!base) return;
+    const v = sets[order[j]], ra = v && v._real && v._real.ab && v._real.ab.n, a = ra ? {n:ra} : X.AB[base.a[0]];
+    const st = X.stats(base, m.lv, m.nat, m.ev, m.iv);
+    Object.assign(m, {m:base, n:base.n, t:base.t.slice(), st, max:st[0], hp:st[0], it:st0, it0:st0});
+    if (a) { m.abN = a.n; m.ab = X.norm(a.n); }
+  });
   const MI = !SFMT && (simFmt() === 'm' || simFmt() === 'd') ? multiI() : null;
   if (MI) { const A = MI.foes[0].filter(f => f.m).map(mkF), Bt = (MI.foes[1] || []).filter(f => f.m).map(mkF); A.forEach(m => m.own = 0); Bt.forEach(m => m.own = 1); foes = A.concat(Bt); if (simFmt() === 'm' && MI.partner) { me.forEach(m => m.own = 0); const pm = MI.partner.mons.filter(f => f.m).map(mkA); pm.forEach(m => { m.own = 1; m.ally = MI.partner.n; }); me = me.concat(pm); } }
   if (!quiet) WIB = null;
   const fmt = simFmt(), n = FN[fmt] || 1;
   B = {mr:!quiet && fmt !== 's' ? {ally:{}, fo:[0, 0], blk:0, prot:0, redir:{}, waste:0, spr:{}, intim:0, spd:[]} : null, sides:[side(me), side(foes)], fmt, wx:'', wxT:0, tr:0, turn:0, log:[], quiet, autoP, over:0, win:0, fb:{}, opp:OPP, rec:[], reps:[], luck:{crit:[0,0], miss:[0,0], para:[0,0], fl:[0,0], self:[0,0]}, dmgBy:{}, koBy:{}, sweep:{}, fsetup:{}, hazD:0, used:new Set(), actor:-1, pMiss:0, pFail:0, fUsed:null, lead, firsts:[me[0], foes[0]], review:null};
-  if (me.some(m => X.MS[m.m.k])) B.sides[0].mega = 1;
+  if (quiet && me.some(m => X.MS[m.m.k])) B.sides[0].mega = 1;
+  MEGA = 0;
   log('lgVs', {bt:OPP});
   if (n > 1) {
     for (const s of [0, 1]) { const sd = B.sides[s], ow = sd.mons.some(m => m.own === 1); if (ow && n === 2) { sd.own = 1; const a = sd.mons.findIndex(m => (m.own || 0) === 0), b2 = sd.mons.findIndex(m => m.own === 1); sd.act = [a, b2]; sendIn(s, a, 1, 0); sendIn(s, b2, 1, 1); sd.a = a; continue; } const k = Math.min(n, sd.mons.length); sd.act = Array.from({length:k}, (x, j) => j); for (let j = 0; j < k; j++) sendIn(s, j, 1, j); sd.a = sd.act[0]; }
@@ -1289,10 +1309,11 @@ function ctlH() {
   };
   const mvs = us.length === 1 && us[0].k === 'struggle' ? btn('st', us[0], 1, tr('sNoPPLeft')) : P.mv.map((mv, i) => btn('mv:' + i, mv, u.has(mv.k) && P.pp[i] > 0, tr('sPP', P.pp[i], P.ppm[i]))).join('');
   const bn = bench(0);
-  return `${advH()}<div class="mvg">${mvs}</div>${bn.length ? `<p class="mu sm">${E(tr('sSwitch'))}</p><div class="bar">${bh(bn)}</div>` : ''}<div class="bar"><button data-q="ai">${E(tr('sAutoT'))}</button><button data-q="close">${E(tr('sGiveUp'))}</button></div>`;
+  return `${advH()}${canMega(P) ? megaBtn(MEGA) : ''}<div class="mvg">${mvs}</div>${bn.length ? `<p class="mu sm">${E(tr('sSwitch'))}</p><div class="bar">${bh(bn)}</div>` : ''}<div class="bar"><button data-q="ai">${E(tr('sAutoT'))}</button><button data-q="close">${E(tr('sGiveUp'))}</button></div>`;
 }
 /* ---------- doubles / triples / rotation screen ---------- */
-let PSEL = null, RSEL = null;
+let PSEL = null, RSEL = null, MEGA = 0;
+const megaBtn = on => `<div class="bar"><button type="button" data-q="mega" class="megab${on ? ' on' : ''}" aria-pressed="${!!on}">🧬 ${E(tr('sMegaB'))}${on ? ' ✓' : ''}</button></div>`;
 const fmtLbl = f => tr({s:'fmS', d:'fmDd', t:'fmTt', r:'fmRr', m:'fmM'}[f] || 'fmS');
 function ballsH(s) { return `<span class="balls">${B.sides[s].mons.map(x => `<span class="ball${x.hp > 0 ? '' : ' ko'}" title="${E(LP(x.n))}"></span>`).join('')}</span>`; }
 function monHm(m, me, front) {
@@ -1361,9 +1382,11 @@ function ctlHm() {
   const mvs = us.length === 1 && us[0].k === 'struggle' ? mvBtnM('st', P, us[0], 1, tr('sNoPPLeft')) : P.mv.map((mv, i) => mvBtnM('mv:' + i, P, mv, u.has(mv.k) && P.pp[i] > 0, tr('sPP', P.pp[i], P.ppm[i]))).join('');
   const taken = new Set(PSEL.acts.filter(a => a && a.type === 'switch').map(a => a.to)), bn = bench(0, PSEL.k).filter(i => !taken.has(i));
   const steps = sd.act.length > 1 ? ` <span class="mu sm">(${PSEL.k + 1}/${sd.act.length})</span>` : '';
-  return `<p><b>${E(tr('sWhat', LP(P.n)))}</b>${steps}</p><div class="mvg">${mvs}</div>${bn.length ? `<p class="mu sm">${E(tr('sSwitch'))}</p><div class="bar">${bn.map(i => swBtn(i, 'sw')).join('')}</div>` : ''}${back ? `<div class="bar">${back}</div>` : ''}${foot}`;
+  const mgOk = canMega(P) && !PSEL.acts.some(a => a && a.mega);
+  return `<p><b>${E(tr('sWhat', LP(P.n)))}</b>${steps}</p>${mgOk ? megaBtn(PSEL.mega) : ''}<div class="mvg">${mvs}</div>${bn.length ? `<p class="mu sm">${E(tr('sSwitch'))}</p><div class="bar">${bn.map(i => swBtn(i, 'sw')).join('')}</div>` : ''}${back ? `<div class="bar">${back}</div>` : ''}${foot}`;
 }
 function pselPush(a) {
+  if (a && a.type === 'move' && PSEL.mega) a.mega = 1; PSEL.mega = 0;
   PSEL.acts.push(a); PSEL.k++; PSEL.mv = null;
   if (pselNext()) { const acts = PSEL.acts; PSEL = null; run(doTurn(acts)); return; }
   render();
@@ -1568,9 +1591,10 @@ document.addEventListener('click', e => {
   else if (!B || B.over) return;
   else if (q === 'sw' && NEED) { const r = NEED.res; NEED = null; r(+v); }
   else if (BUSY) return;
+  else if (q === 'mega') { if (B.fmt && B.fmt !== 's') { if (!PSEL) PSEL = {k:0, acts:[], mv:null}; PSEL.mega = !PSEL.mega; } else MEGA = MEGA ? 0 : 1; render(); }
   else if (B.fmt && B.fmt !== 's' && clickM(q, v)) return;
-  else if (q === 'mv') { const P = act(0), mv = P.mv[+v]; if (mv && P.pp[+v] > 0) run(doTurn({type:'move', mv})); }
-  else if (q === 'st') run(doTurn({type:'move', mv:struggle()}));
+  else if (q === 'mv') { const P = act(0), mv = P.mv[+v], mg = MEGA; MEGA = 0; if (mv && P.pp[+v] > 0) run(doTurn({type:'move', mv, mega:mg})); }
+  else if (q === 'st') { const mg = MEGA; MEGA = 0; run(doTurn({type:'move', mv:struggle(), mega:mg})); }
   else if (q === 'sw') run(doTurn({type:'switch', to:+v}));
   else if (q === 'ai' || q === 'go') run(doTurn(Object.assign(chooseAI(0), {ai:q === 'ai'})));
 });

@@ -184,6 +184,14 @@ let LOCKS=new Set(LS.g('locks',[]));const lkSave=()=>LS.s('locks',[...LOCKS]);
 function toTM(list){TM.length=0;list.forEach(v=>TM.push({k:v.m.k,r:v._r||'a',g:v._g?1:0,alt:v._alt||[],ab:v._ab||null,mv:v._mv||null,tr:v._tr||0,it:v._it||null,pt:v._pt||null}));slots()}
 function curTM(){if(LASTT)toTM(LASTT.all);lkSave();return {}}
 function teamRegen(){if(!LASTT)return;const keep=LASTT.all.filter(v=>LOCKS.has(v.m.k));toTM(keep);fillTeam(0,{now:1})}
+/* Mega switch on a team card: the same Pokémon, in battle as its normal form or as its Mega / Primal form.
+   Shown when the Mega Stone can be had at this point, or your party Pokémon already holds it. The set is rebuilt for
+   the form chosen, so the normal form gets its own best item instead of the stone. */
+function mgForms(m){const ms=MONS.filter(x=>x.d===m.d&&x.tag&&MS[x.k]);if(!ms.length)return null;const base=MONS.find(x=>x.d===m.d&&!x.tag&&x.k.endsWith('-0'))||MONS.find(x=>x.d===m.d&&!x.tag);return base?[base,...ms]:null}
+function mgSwH(v,ctx){const F=mgForms(v.m);if(!F)return '';const s=ctx&&ctx.s!=null?ctx.s:ST,hold=v._real&&v._real.i,ok=x=>!x.tag||x.k===v.m.k||hold===MS[x.k]||(canIt('Key Stone',s)&&canIt(MS[x.k],s)),L=F.filter(ok);if(L.length<2)return '';
+return `<div class="tb mgsw"><span class="sm mu">${E(tr('mgSwL'))}</span>${L.map(x=>`<button type="button" data-mgsw="${v._i}|${E(x.k)}" class="${x.k===v.m.k?'on':''}" aria-pressed="${x.k===v.m.k}">${x.tag?'🧬 ':''}${E(LP(x.n))}</button>`).join('')}</div>`}
+function teamForm(i,k){if(!LASTT||!LASTT.all[i]||!BYK.get(k))return;const old=LASTT.all[i];if(old.m.k===k)return;const list=LASTT.all.slice();
+list[i]={m:BYK.get(k),_r:/^p/.test(old._r||'')?'a':old._r,_g:old._g,_alt:old._alt,_tr:old._tr,_pt:old._pt};if(LOCKS.has(old.m.k)){LOCKS.delete(old.m.k);LOCKS.add(k)}lkSave();toTM(list);const y=window.scrollY;fillTeam(1,{keep:1,swap:1});window.scrollTo(0,y)}
 function teamSwap(i,k){if(!LASTT||!LASTT.all[i]||!BYK.get(k))return;const old=LASTT.all[i],list=LASTT.all.slice();
 const nv={m:BYK.get(k),_r:old._r,_g:1,_alt:[old.m.k].concat((old._alt||[]).filter(x=>x!==k))};list[i]=nv;LOCKS.delete(old.m.k);lkSave();toTM(list);const y=window.scrollY;fillTeam(1,{keep:1,swap:1});window.scrollTo(0,y)}
 function lkBar(all){const n=all.filter(v=>!LOCKS.has(v.m.k)).length,l=all.length-n;if(!all.length)return '';
