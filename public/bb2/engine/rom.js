@@ -195,6 +195,17 @@ SPR.cache.set(ck,url);return url}
 const sprHas=k=>!!(SPR.on&&SPR.K&&SPR.K[k]!=null);
 /* ---------- battle: back views and the idle animation ---------- */
 function pkPart(i,n){const e=SPR.B[i];if(!e||e[3]==null)return null;const f=pkGet(SPR.u.subarray(e[3],e[3]+e[4]))[n];return f&&f.length?f:null}
+function sprDbgData(q){const want=String(q||'').split(',').map(x=>x.trim().toLowerCase()).filter(Boolean),out={app:'bb2-guide',v:SPR.meta&&SPR.meta.v,meta:SPR.meta,at:new Date().toISOString(),mons:[]};if(!want.length||!SPR.on)return out;
+ const b64=u=>{let t='';for(let i=0;i<u.length;i+=0x8000)t+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(t)};
+ for(const [k,i] of Object.entries(SPR.K)){const m=BYK.get(k);if(!m)continue;const nm=[m.n,LP(m.n)].map(x=>String(x).toLowerCase());if(!want.some(w=>nm.some(x=>x===w||x.includes(w))))continue;
+  const e=SPR.B[i],end=e[3]!=null?e[3]+e[4]:e[0]+e[1]+e[2]+64;out.mons.push({k,n:m.n,e,at:e[0],data:b64(SPR.u.subarray(e[0],end))});if(out.mons.length>=12)break}
+ return out}
+async function sprDbgSave(q){const msg=$('#rmdm'),d=sprDbgData(q);if(!d.mons.length){if(msg)msg.textContent=tr('rmDbgNone');return}
+ const txt=JSON.stringify(d),fn='bb2-sprite-data.json';let ok=false;
+ if(window.claude&&window.claude.use){try{const dl=await window.claude.use('downloads');if(!dl)throw{code:'unavailable'};await dl.save({filename:fn,data:txt});ok=true}catch(e){if(msg)msg.textContent=tr(e&&e.code==='declined'?'rmDbgNo':'rmDbgFail');return}}
+ if(!ok){try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));a.download=fn;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);ok=true}catch(e){}}
+ if(msg)msg.textContent=ok?tr('rmDbgOk',d.mons.map(m=>LP(m.n)).join(', ')):tr('rmDbgFail')}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#rmdb');if(b){const i=$('#rmdn');sprDbgSave(i?i.value:'')}});
 const backHas=k=>sprHas(k)&&!!pkPart(SPR.K[k],5);
 const ANI={cache:new Map(),T0:performance.now(),on:0};
 /* the pieces of one Pokémon (front or back), read once; null when the ROM import has none */
@@ -213,7 +224,7 @@ function aniDraw(cv,t){const k=cv.dataset.ani,bk=cv.dataset.bk==='1',sh=cv.datas
 function aniLoop(){const cs=document.querySelectorAll('canvas[data-ani]');if(!cs.length){ANI.on=0;return}const t=aniTick();cs.forEach(c=>aniDraw(c,t));requestAnimationFrame(aniLoop)}
 function aniKick(){if(!ANI.on){ANI.on=1;requestAnimationFrame(aniLoop)}}
 /* the picture for a battle: moving when wanted and possible, the back view for your own side */
-function bsprTag(k,sh,alt,me,move){if(!sprHas(k))return '';const bk=me&&backHas(k)?1:0,cls='bsp'+(bk?' bk':'');
+function bsprTag(k,sh,alt,me,move){if(!sprHas(k))return '';const bk=me&&backHas(k)?1:0,cls='bsp'+(bk?' bksp':'');
  if(move&&!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)&&aniHas(k,bk))return `<canvas class="${cls}" data-ani="${E(k)}"${sh?' data-sh="1"':''}${bk?' data-bk="1"':''} role="img" aria-label="${E(alt||'')}"></canvas>`;
  if(bk){const u=sprURL(k,sh,0,0,1);if(u)return `<img class="${cls}" data-spr="${E(k)}"${sh?' data-sh="1"':''} data-bk="1" src="${u}" alt="${E(alt||'')}">`}
  return sprTag(k,sh,'bsp',alt)}
@@ -235,7 +246,7 @@ new MutationObserver(ms=>{if(!SPR.on)return;for(const m of ms)for(const n of m.a
 function sprRefresh(){if(BOSS.length){bosses();boxR();sugg();bxs()}document.querySelectorAll('a.pic[data-pk]').forEach(a=>{const m=BYK.get(a.dataset.pk);if(m)a.outerHTML=pic(m,{sh:a.dataset.sh==='1'})});document.querySelectorAll('img[data-spr]').forEach(sprQ);if(WORLDX&&tab==='w')WORLDX.render()}
 /* ---------- settings ---------- */
 let RMBUSY=0;
-function rmR(m){const el=$('#rms'),x=$('#rmx');if(x)x.hidden=!SPR.on;if(el){const M=SPR.meta;el.innerHTML=SPR.on&&M?`✅ ${E(tr('rmOn',nf(M.n),(M.bytes/1048576).toFixed(1)))}${M.v<5?`<br><span class="mu">${E(tr(M.v<2?'rmAgain':M.v<3?'rmAgain3':M.v<4?'rmAgain4':'rmAgain5'))}</span>`:(M.items?` · ${E(tr('rmItems',nf(M.items)))}`:'')+` · ${E(tr(M.pose?'rmPoseOn':'rmPoseOff'))}`}<span class="rmpv">${['495-0','498-0','501-0'].filter(sprHas).map(k=>`<img data-spr="${k}" alt="">`).join('')}</span>`:E(tr('rmNone'))}
+function rmR(m){const el=$('#rms'),x=$('#rmx'),dbg=$('#rmd');if(x)x.hidden=!SPR.on;if(dbg)dbg.hidden=!(SPR.on&&SPR.meta&&SPR.meta.v>=5);if(el){const M=SPR.meta;el.innerHTML=SPR.on&&M?`✅ ${E(tr('rmOn',nf(M.n),(M.bytes/1048576).toFixed(1)))}${M.v<5?`<br><span class="mu">${E(tr(M.v<2?'rmAgain':M.v<3?'rmAgain3':M.v<4?'rmAgain4':'rmAgain5'))}</span>`:(M.items?` · ${E(tr('rmItems',nf(M.items)))}`:'')+` · ${E(tr(M.pose?'rmPoseOn':'rmPoseOff'))}`}<span class="rmpv">${['495-0','498-0','501-0'].filter(sprHas).map(k=>`<img data-spr="${k}" alt="">`).join('')}</span>`:E(tr('rmNone'))}
 const mm=$('#rmm');if(mm&&m!=null)mm.textContent=m}
 function rmProg(p){const b=$('#rmb');if(!b)return;b.hidden=p==null;const i=b.querySelector('i');if(i)i.style.width=(p||0)+'%'}
 async function rmLoad(f){if(!f||RMBUSY)return;RMBUSY=1;rmR(tr('rmRead'));rmProg(1);
