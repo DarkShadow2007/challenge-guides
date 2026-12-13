@@ -124,7 +124,13 @@ if(st!=null){setStage(st);hdSet(1);prog=tr('svProg',STG[st],tr(why));if(why==='s
 let bw=0;if(S.wins){const W=new Set(S.wins);BOSS.forEach((b,bi)=>{if(!BEAT[bi]&&b.v.some(x=>W.has(x[2]))){BEAT[bi]=1;bw++}});LS.s('beat',BEAT);bkSync()}
 SVR={bw,warn:svWarn(S),st:S.starter,party:pRec.map(c=>({m:BYK.get(c.k),lv:c.lv,sh:c.sh,on:true})),box:[...box.values()].sort((a,b)=>a.m.d-b.m.d),total,bad,name:S.name,hours:S.hours,badges:S.badges,prog};mineR();if(wasParty)myUse();nxtR();buChg();if(tab==='w'&&WORLDX)WORLDX.render()}catch(e){console.error(e);SVR={err:'svErr'}}svRen()}
 /* moves the Pokémon already knows always count as available for its suggested set */
-function myRec(v,cap){return diffSug(v,genSet(v.m,realRole(v),{cap,egg:$('#eg').checked,s:ST,know:new Set(v.mv.map(x=>MVN[norm(x.n)]).filter(x=>x!=null))}),cap)}
+/* the set to aim for, so the Save tab and the Team tab never disagree:
+   1) this Pokémon (or its Mega) is in the Team tab's built team: that set, as shown there;
+   2) it holds its Mega Stone: a set for the Mega, which it will be in battle;
+   3) otherwise a set for it as it is */
+function myMega(v){if(!v.i)return null;return MONS.find(x=>x.d===v.m.d&&x.tag&&MS[x.k]===v.i)||null}
+function myRec(v,cap){const T=BUILT&&LASTT?LASTT.all.find(x=>x.m&&x.m.d===v.m.d):null;if(T)return diffSug(v,T,cap);
+const mg=myMega(v),w=mg?Object.assign({},v,{m:mg}):v;return diffSug(v,genSet(w.m,realRole(w),{cap,egg:$('#eg').checked,s:ST,know:new Set(v.mv.map(x=>MVN[norm(x.n)]).filter(x=>x!=null))}),cap)}
 /* which current moves to give up for suggested ones: the ones the suggested set doesn't use, weakest first */
 function dropOrder(v,rec){const want=new Set(rec.mv.map(x=>norm(x.n))),val=x=>{const M=MV[MVN[norm(x.n)]];if(!M)return -1;if(!M.c)return isSetup(M.k)||REC.includes(M.k)||HZ.includes(M.k)?60:10;return sc(M,v.m,null)};return v.mv.filter(x=>!want.has(norm(x.n))).sort((a,b)=>val(a)-val(b))}
 function diffSug(v,rec,cap){const sug=[],shop=[],have=new Set(v.mv.map(x=>norm(x.n))),drop=dropOrder(v,rec);let free=Math.max(0,4-v.mv.length);
@@ -132,7 +138,7 @@ for(const x of rec.mv.filter(x=>!have.has(norm(x.n))).slice(0,3)){const how=getM
 if(o&&o.tm&&!(o.lv&&o.lv<=cap)){const key=tmKey(o),T=TMS[key];shop.push({k:key,mv:x.n,l:key+' '+LM(x.n),w:T?LOs(T[1])+' ('+stW(T[2])+')':VLOC[key]?LOs(VLOC[key])+' ('+stW(VTM[key]??POST)+')':tr('shOldTm')})}
 else if(o&&o.mt!=null&&!(o.lv&&o.lv<=cap))shop.push({k:'tut:'+x.n,l:tr('shTut',LM(x.n)),w:PLC[o.mt]?String(PLC[o.mt]).split(', ').map(LL).join(', '):''})}
 if(rec.nat!==v.nat){sug.push(tr('mySugNat',LN(rec.nat),LN(v.nat)));const M=ITM['Mints ×999'];shop.push({k:'mint:'+rec.nat,l:tr('shMint',LN(rec.nat)),w:M?LO(M[0]):''})}
-if(rec.ab&&rec.ab.n&&rec.ab.n!=='—'&&rec.ab.n!==v.ab.n){sug.push(tr('mySugAb',LA(rec.ab.n),LA(v.ab.n)));const H=AB[v.m.h],ha=H&&(H.n===rec.ab.n||H.n===v.ab.n),it=ha?'Ability Patch':'Ability Capsule';shop.push({k:it,l:LI(it),w:ITM[it]?LO(ITM[it][0]):''})}
+if(rec.ab&&rec.ab.n&&rec.ab.n!=='—'&&rec.ab.n!==v.ab.n&&!(rec.m&&rec.m.tag)){sug.push(tr('mySugAb',LA(rec.ab.n),LA(v.ab.n)));const H=AB[v.m.h],ha=H&&(H.n===rec.ab.n||H.n===v.ab.n),it=ha?'Ability Patch':'Ability Capsule';shop.push({k:it,l:LI(it),w:ITM[it]?LO(ITM[it][0]):''})}
 if(rec.i&&rec.i!==v.i){sug.push(tr('mySugIt',LI(rec.i),itWhereTxt(rec.i)||'—'));shop.push({k:'it:'+rec.i,l:LI(rec.i),w:itWhereTxt(rec.i)})}
 if(v.ev.reduce((a,b)=>a+b,0)<200)sug.push(tr('mySugEv',rec.ev));
 return{sug,shop,rec}}
