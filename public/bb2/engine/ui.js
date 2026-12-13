@@ -261,7 +261,7 @@ else if(d.add!=null){add(d.add);$('#bn').value='';$('#sg').innerHTML='';if(d.go)
 else if(d.rm!=null){const k=TM[+d.rm]&&TM[+d.rm].k,j=LASTT&&$('#out [data-trm]')?LASTT.all.findIndex(v=>v.m.k===k):-1;if(j>=0)teamRemove(j);else{TM.splice(+d.rm,1);slots()}}
 else if(d.fill)fillTeam(0,d.fill==='now'?{now:1}:{});
 else if(d.trm!=null)teamRemove(+d.trm);
-else if(d.mgsw){const [i,k]=d.mgsw.split('|');teamForm(+i,k);return}if(d.tlk!=null){const v=LASTT&&LASTT.all[+d.tlk];if(v){LOCKS.has(v.m.k)?LOCKS.delete(v.m.k):LOCKS.add(v.m.k);const y=window.scrollY;fillTeam(1,{keep:1,swap:1,...curTM()});window.scrollTo(0,y)}}
+else if(d.myform){const [a,b]=d.myform.split('|');myForm(a,b);return}if(d.mgsw){const [i,k]=d.mgsw.split('|');teamForm(+i,k);return}if(d.tlk!=null){const v=LASTT&&LASTT.all[+d.tlk];if(v){LOCKS.has(v.m.k)?LOCKS.delete(v.m.k):LOCKS.add(v.m.k);const y=window.scrollY;fillTeam(1,{keep:1,swap:1,...curTM()});window.scrollTo(0,y)}}
 else if(d.regen)teamRegen();
 else if(d.swap){const [i,k]=d.swap.split('|');teamSwap(+i,k)} else if(d.abw!=null){const n=b.closest('div').querySelector('.abwn');if(n){n.hidden=!n.hidden;b.setAttribute('aria-expanded',String(!n.hidden))}}
 else if(d.thload!=null)thLoad(+d.thload);
