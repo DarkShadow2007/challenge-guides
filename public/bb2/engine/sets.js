@@ -12,7 +12,7 @@ function megaTx(m){const st=MS[m.k];if(!m.tag||!st)return '';let t=tr('mgNeed',L
 const megaP=m=>m.tag&&MS[m.k]?`<p class="mega sm">💎 <b>${E(tr(m.tag==='Primal'?'mgPA':'mgA'))}</b> · ${E(megaTx(m))}</p>`:'';
 const hd=(m,sub,lv,o)=>`<div class="hd">${pic(m,o)}<div><h3>${E(LP(m.n))}${mgI(m)}${lv?' <span class="mu">'+E(tr('srcLv',lv))+'</span>':''}<small>${sub||''}</small></h3>${tb(m.t)}</div></div>`;
 const capOf=s=>CAPS[s]>100?100:CAPS[s];
-function learn(m){if(!m.L){m.L=new Map();for(let i=0;i<m.raw.length;i+=2){const id=m.raw[i],c=m.raw[i+1],o=m.L.get(id)||{};if(c<=100)o.lv=c;else if(c<300)o.tm=c;else if(c<400)o.mt=c-300;else o.egg=1;m.L.set(id,o)}}return m.L}
+function learn(m){if(!m.L){m.L=new Map();for(let i=0;i<m.raw.length;i+=2){const id=m.raw[i],c=m.raw[i+1],o=m.L.get(id)||{};if(c<=100)o.lv=c;else if(c>=G.tm.base)o.tm=c;else if(c===400)o.egg=1;else o.mt=c-300;m.L.set(id,o)}}return m.L}
 const avO=(o,cap,ctx)=>{if(ctx.s==null)return o;const r={};if(o.lv&&o.lv<=cap)r.lv=o.lv;if(o.tm&&canTM(tmKey(o),ctx.s))r.tm=o.tm;if(o.mt!=null&&tutSt(o.mt)<=ctx.s)r.mt=o.mt;if(ctx.egg&&o.egg)r.egg=1;return r};
 const ok=(o,cap,egg,s)=>(o.lv&&o.lv<=cap)||(o.tm&&(s==null||canTM(tmKey(o),s)))||(o.mt!=null&&(s==null||tutSt(o.mt)<=s))||(egg&&o.egg);
 const srcOf=(o,cap)=>!o?tr('srcNo'):o.lv&&o.lv<=cap?tr('srcLv',o.lv):o.tm?tmKey(o):o.mt!=null?tr('srcTut'):o.egg?tr('srcEgg'):o.lv?tr('srcLv',o.lv):'';

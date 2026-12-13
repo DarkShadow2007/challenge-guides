@@ -65,7 +65,7 @@ return `<table class="fst"><thead><tr><th></th>${I.map(i=>`<th>${E(tr('s'+i))}${
 const foeApH=F=>F.some(f=>f.m&&f.iv&&!f.nat)?`<p class="mu sm">${E(tr('fstAp'))}</p>`:'';
 function foeH(f,i,a,P){const m=f.m||{n:f.n,d:0,t:[0]};return `<div class="foe">${hd(m,'',f.lv)}<p class="stat">${E(LAb(f.ab))}${f.it?' · '+E(LI(f.it)):''}${f.nat?' · '+E(LN(f.nat)):''}${f.m&&f.iv?'':foeIvEv(f)}</p><div class="mv">${f.mv.map(x=>{const mv=MV[x];return `<span><i class="dot" style="background:${mv?TC[mv.t]:'#999'}"></i>${E(mv?LM(mv.n):x)}</span>`}).join('')}</div>${foeSt(f)}${P?yoH(f,P):''}</div>`}
 /* MRLN's BB2 Damage Calc can't be opened on a trainer, so say which trainer number to pick there */
-const calcH=id=>id&&G.links.calc?`<p class="sm calc"><a href="${G.links.calc}" target="_blank" rel="noopener">🧮 ${E(tr('calcB'))} ↗</a> <span class="mu">${E(tr('calcT',id))}</span></p>`:'';
+const calcH=id=>typeof id==='number'&&G.links.calc?`<p class="sm calc"><a href="${G.links.calc}" target="_blank" rel="noopener">🧮 ${E(tr('calcB'))} ↗</a> <span class="mu">${E(tr('calcT',id))}</span></p>`:'';
 const BT0=t=>{const b=BOSS.find(x=>x.title===t);return b?BT(b):t};
 function bossInner(bi){const b=BOSS[bi],vi=BV[bi];return `${b.v.length>1?`<div class="tb">${b.v.map((v,j)=>`<button data-bv="${bi}|${j}" class="${j==vi?'on':''}">${E(vLab(b,j))}</button>`).join('')}</div>`:''}${stH(bi)}${b.tag?fmtH(b.tag,bossFoes(bi,vi),null,b.src,{bi,vi}):''}${(()=>{const P=MINE?mineSets('party'):[];return (P.length?`<p class="sm mu yot">${E(tr('yoT'))}</p>`:'')+(F=>F.map(f=>foeH(f,0,0,P.length?P:null)).join('')+foeApH(F))(bossFoes(bi,vi))})()}${calcH(b.v[vi]&&b.v[vi][2])}<button class="on" data-counter="${bi}">${E(tr('counter'))}</button>${bkH(bi)}`}
 let HDMIN=LS.g('hdmin',null);if(HDMIN==null)HDMIN=LS.g('stage',null)!=null||!!LS.g('mine',null);
@@ -112,7 +112,7 @@ if(k.startsWith('go:')){sh.hidden=true;const g=k.slice(3);
  if(g==='rp'){rpOpen();return}
  if(g==='gear'){GEAR=1;gearR();window.scrollTo({top:0,behavior:'smooth'});return}
  if(g==='rm'){GEAR=1;gearR();const v=$('#rmv');if(v)setTimeout(()=>v.scrollIntoView({block:'center',behavior:'smooth'}),60);return}
- if(g==='trainers'||g==='areas'){tab='w';if(WORLDX&&WORLDX.sub)WORLDX.sub(g==='areas'?'a':'t');show();window.scrollTo({top:0,behavior:'smooth'});return}
+ if(g==='trainers'||g==='areas'||g==='tms'){tab='w';if(WORLDX&&WORLDX.sub)WORLDX.sub(g==='areas'?'a':g==='tms'?'i':'t',g==='tms'?'TM':0);show();window.scrollTo({top:0,behavior:'smooth'});return}
  if(g==='dex'){tab='p';show();plist();const q=$('#q');if(q)q.focus();window.scrollTo({top:0,behavior:'smooth'});return}
  if(g==='world'||g==='sim'||g==='x'){tab=g==='world'?'w':g==='x'?'x':'s';show();window.scrollTo({top:0,behavior:'smooth'});return}
  tab='b';show();bsub(g==='presets'||g==='party'?g:'team');

@@ -43,7 +43,7 @@ let party=null,badges=null,bbits=null,name='',hours=null,tid=null,sid=null,game=
 if(big){const n=dv.getUint8(PB+0x18E04);if(n>=1&&n<=6){const p=[];for(let i=0;i<n;i++){const r=all.find(x=>x.o===PB+0x18E08+i*0xDC);if(!r)break;r.pt=1;p.push(r)}
 if(p.length===n){party=p;const b=dv.getUint8(MB+0x21104);bbits=b;badges=0;for(let i=0;i<8;i++)if((b>>i)&1)badges++;
 for(let i=0;i<8;i++){const c=dv.getUint16(TB+0x19404+i*2,true);if(c===0xFFFF||!c)break;name+=String.fromCharCode(c)}hours=[dv.getUint16(TB+0x19424,true),dv.getUint8(TB+0x19426)];tid=dv.getUint16(TB+0x19414,true);sid=dv.getUint16(TB+0x19416,true);game=dv.getUint8(TB+0x1941F)}}}
-if(!party)party=all.filter(x=>x.lv).slice(0,6);let bag=null;if(party&&big&&badges!=null&&D&&D.it){bag={tm:[],it:[]};const pk=[[0,310,'it'],[0x624,109,'tm'],[0x7D8,48,'it'],[0x898,64,'it']];for(const [o,n,t] of pk)for(let i=0;i<n;i++){const id=dv.getUint16(IB+0x18400+o+i*4,true);if(!id)continue;const nm=tmName(id)||D.it[id];if(nm)bag[t].push(nm)}}/* the starter: a Pokémon of your starter's line (randomized ones too) received where the game hands them out (G.starters.met) */
+if(!party)party=all.filter(x=>x.lv).slice(0,6);let bag=null;if(party&&big&&badges!=null&&D&&D.it){bag={tm:[],it:[]};const pk=[[0,310,'it'],[0x624,109,'tm'],[0x7D8,48,'it'],[0x898,64,'it']];for(const [o,n,t] of pk)for(let i=0;i<n;i++){const id=dv.getUint16(IB+0x18400+o+i*4,true);if(!id)continue;const nm=tmName(id)||itNm(D,id);if(nm)bag[t].push(nm)}}/* the starter: a Pokémon of your starter's line (randomized ones too) received where the game hands them out (G.starters.met) */
 const sc=all.filter(r=>!r.egg&&stSlot(r.sp)>=0&&r.ml===G.starters.met[0]&&(tid==null||(r.tid===tid&&r.sid===sid))).sort((a,b)=>(a.mlv===G.starters.met[1]?0:1)-(b.mlv===G.starters.met[1]?0:1));
 const wins=big&&badges!=null?[...svWins(u,dv,bbits)].sort((a,b)=>a-b):null;
 /* for the profile card: money, Johto badges, and the hack's Pokédex (caught / seen bits by species, at the start of B2DEXEXT) */
@@ -57,7 +57,7 @@ let lv=r.lv;if(!lv){const t=D&&D.xp[D.gr[r.sp]||2];lv=1;if(t)while(lv<100&&r.exp
 const ids=m.a.slice();let ab=(AB[r.ab]&&(ids.includes(r.ab)||m.h===r.ab))?AB[r.ab]:r.ha&&m.h&&AB[m.h]?AB[m.h]:AB[ids[(r.pid>>>16)&1]]||AB[ids[0]];
 const mv=r.mv.filter(Boolean).map(id=>MV[id]).filter(Boolean);
 let nat=NATI[r.nat]||'Hardy',st=null,ck=0;if(r.pt&&r.st&&r.lv){st=r.st;const same=n=>stats(m,lv,n,r.ev,r.iv).every((x,i)=>x===st[i]);if(same(nat))ck=1;else{const N=NATI.filter(same);if(N.length){nat=N.find(n=>NATS[n])||N[0];ck=2}else ck=-1}}
-return{k:m.k,lv,nat,st,ck,ab:ab?ab.n:'',i:r.item?((D&&D.it[r.item])||''):'',ix:r.item&&!(D&&D.it[r.item])?r.item:0,ev:r.ev,iv:r.iv,mv:mv.map(x=>x.n),um:r.mv.filter(id=>id&&!MV[id]).length,pid:r.pid,ml:r.ml,mlv:r.mlv,sh:((r.tid^r.sid^(r.pid>>>16)^(r.pid&0xFFFF))>>>0)<(G.shinyBelow||8)?1:0}}
+return{k:m.k,lv,nat,st,ck,ab:ab?ab.n:'',i:r.item?(itNm(D,r.item)||''):'',ix:r.item&&!itNm(D,r.item)?r.item:0,ev:r.ev,iv:r.iv,mv:mv.map(x=>x.n),um:r.mv.filter(id=>id&&!MV[id]).length,pid:r.pid,ml:r.ml,mlv:r.mlv,sh:((r.tid^r.sid^(r.pid>>>16)^(r.pid&0xFFFF))>>>0)<(G.shinyBelow||8)?1:0}}
 const toSet=c=>{const m=BYK.get(c.k);return m&&{m,sh:c.sh||0,st:c.st||null,ck:c.ck||0,lv:c.lv,nat:c.nat,ab:abByName(c.ab),i:c.i,ev:c.ev,iv:c.iv,mv:c.mv.map(n=>{const x=MV[MVN[norm(n)]];return x?{n:x.n,t:x.t,c:x.c}:{n,t:0,c:0}}),real:1,r:''}};
 /* ---------- what changed since the previous save ---------- */
 function svDiff(A,B){if(!A||!A.party||!A.party.length||!B)return null;if((A.name||'')!==(B.name||'')||(A.tid!=null&&B.tid!=null&&A.tid!==B.tid))return null;
@@ -76,7 +76,7 @@ if(pid&&(A.box||[]).length<800&&(B.box||[]).length<800){const nb=new Set(all(B).
 if(A.wins&&B.wins){const o=new Set(A.wins),nw=B.wins.filter(x=>!o.has(x)),S=new Set(nw);D.tw=nw.length;D.bt=BOSS.filter(b=>b.v.some(x=>S.has(x[2]))).map(b=>b.title)}
 if(A.bag&&B.bag){const t=new Set(A.bag.tm),it=new Set(A.bag.it);D.tm=[...new Set(B.bag.tm.filter(x=>!t.has(x)))];D.it=[...new Set(B.bag.it.filter(x=>!it.has(x)&&itSt(x)<99))]}else{D.tm=[];D.it=[]}
 return D}
-let TMMV=null;function tmMove(k){if(!TMMV){TMMV=new Map();for(const m of MONS){const r=m.raw||[];for(let i=0;i<r.length;i+=2){const c=r[i+1];if(c>100&&c<300){const t=tmKey({tm:c});if(!TMMV.has(t)&&MV[r[i]])TMMV.set(t,MV[r[i]].n)}}}}return TMMV.get(k)}
+let TMMV=null;function tmMove(k){if(!TMMV){TMMV=new Map();for(const m of MONS){const r=m.raw||[];for(let i=0;i<r.length;i+=2){const c=r[i+1];if(c>=G.tm.base){const t=tmKey({tm:c});if(!TMMV.has(t)&&MV[r[i]])TMMV.set(t,MV[r[i]].n)}}}}return TMMV.get(k)}
 function dfH(D){if(!D)return '';if(!D.v&&D.nw&&D.gone){D=Object.assign({},D);const nw=D.nw.slice(),gone=D.gone.slice(),lf=(D.lf||[]).slice(),par=new Set(((MINE&&MINE.party)||[]).map(c=>c.k));for(let i=nw.length-1;i>=0;i--){const j=gone.indexOf(nw[i]);if(j<0)continue;const k=nw[i];nw.splice(i,1);gone.splice(j,1);const l=lf.indexOf(k);if(l>=0&&par.has(k))lf.splice(l,1)}D.nw=nw;D.gone=gone;D.lf=lf}const nm=k=>{const m=BYK.get(k);return m?LP(m.n):k},T=h=>h?tr('dfTime',h[0],h[1]):'?',grp=a=>{const c=new Map();a.forEach(k=>c.set(k,(c.get(k)||0)+1));const L=[...c].map(([k,n])=>nm(k)+(n>1?' ×'+n:''));return L.length>12?L.slice(0,12).join(', ')+', '+tr('dfMore',L.length-12):L.join(', ')};
 const hd=tr('dfHd',new Date(D.from).toLocaleDateString(LOC(),{day:'numeric',month:'short'}),T(D.h0),T(D.h1));
 if(D.older)return `<details class="dfc" id="dfc" open><summary>📈 <b>${E(hd)}</b></summary><p class="sm mu">${E(tr('dfOld'))}</p></details>`;
@@ -94,7 +94,9 @@ if(D.tm.length)row('💿',tr('dfT'),D.tm.map(k=>{const n=tmMove(k);return n?k+' 
 if(D.it.length)row('🎒',tr('dfI'),D.it.map(LI).join(', '));
 return `<details class="dfc" id="dfc"${LS.g('dfo',0)===D.from?'':' open'}><summary>📈 <b>${E(hd)}</b></summary>${L.length?`<ul class="dfl">${L.join('')}</ul>`:`<p class="sm mu">${E(tr('dfNone'))}</p>`}</details>`}
 /* TMs and HMs are named from their item number (G.save.tmItems), so a wrong name in the item table can't hide one */
-function tmName(id){for(const [a,p,f,l] of G.save.tmItems||[])if(id>=a&&id<=a+l-f)return p+String(f+id-a).padStart(2,'0');return null}
+function tmName(id){for(const [a,p,f,l] of G.save.tmItems||[])if(id>=a&&id<=a+l-f)return p+String(f+id-a).padStart(2,'0');const r=romIt(id);return r&&/^(TM|HM)\d+$/.test(r)?r:null}
+/* the hack's own items (and TMs) after the original ones are named from the ROM, when it has been added */
+const romIt=id=>(typeof SPR!=='undefined'&&SPR.N&&SPR.N[id])||null,itNm=(D,id)=>(D&&D.it[id])||romIt(id);
 /* names an earlier guide stored wrongly (item 356 was read as "Lift Key"; it is TM29) */
 function itFix(a){const R=G.save.itemRename||{};return Array.isArray(a)?a.map(x=>R[x]||x):a}
 function mineFix(M){if(!M)return M;if(M.bag){M.bag.tm=itFix(M.bag.tm);M.bag.it=itFix(M.bag.it)}const D=M.diff;if(D&&D.it){const it=itFix(D.it),tmv=it.filter(x=>/^(TM|HM)\d+$/.test(x));D.it=it.filter(x=>!tmv.includes(x));D.tm=[...new Set(itFix(D.tm||[]).concat(tmv))]}return M}

@@ -7,10 +7,10 @@
 window.GAME = {
   id: 'bb2',                       // short id; also names the practice-battle history key (bb2hist)
   name: 'Boundless Black 2',
-  version: '1.0.10',
-  build: '2026-12-12',
+  version: '1.1.0',
+  build: '2026-12-13',
   // where the data comes from; check `repo` for a newer version before every update of the guide
-  source: { docs: 'https://magickappy.github.io/boundless-black-2/docs/', repo: 'https://github.com/magickappy/boundless-black-2', commit: '64abe21', checked: '2026-12-12' },             // guide build date shown in reports
+  source: { docs: 'https://magickappy.github.io/boundless-black-2/docs/', repo: 'https://github.com/magickappy/boundless-black-2', commit: '348454c', checked: '2026-12-13' },             // guide build date shown in reports
   storage: 'b2:',                  // prefix of everything saved in the visitor's browser. Never change it for this game, or people lose their box and progress
   backupApp: 'bb2-guide',          // name written into backup codes; restores only accept this name
 
@@ -52,7 +52,9 @@ window.GAME = {
   // stage from which the Ability Patch counts as obtainable if data.json does not say
   abilityPatch: 5,
   // how data.json numbers TMs and HMs: TM01 = base+1, HM01 = hm+1
-  tm: { base: 100, hm: 230 },
+  tm: { base: 1000, hm: 2000 },
+  // move names the game had to shorten, shown in full
+  moveNames: { 'Elec. Terrain': 'Electric Terrain', PrecipiceBlades: 'Precipice Blades', FirstImpression: 'First Impression', RevelationDance: 'Revelation Dance', StompingTantrum: 'Stomping Tantrum', NaturesMadness: 'Nature\'s Madness', ParabolicCharge: 'Parabolic Charge', DoubleIronBash: 'Double Iron Bash', BurningJealousy: 'Burning Jealousy', SpringtideStorm: 'Springtide Storm', CollisionCourse: 'Collision Course' },
   // save file format the save reader understands
   // Scripted boss battles that set no trainer flag: how the save shows they're done, by ROM trainer number.
   // b = Unova badge bit, f = event flag, v = [variable, min, max], or = any of. Flags/variables from the B4Ya community guide's research.
@@ -104,7 +106,7 @@ window.GAME = {
     // Johto badges for the profile card: event flags johto.f .. johto.f + n - 1 (the hack's RGNF section)
     johto: { f: 0x3F62, n: 8 },
     // TM/HM item numbers: [first item, prefix, first number, last number]
-    tmItems: [[328, 'TM', 1, 92], [420, 'HM', 1, 6], [618, 'TM', 93, 95]],
+    tmItems: [[328, 'TM', 1, 92], [420, 'HM', 1, 6], [618, 'TM', 93, 95], [1024, 'TM', 96, 119], [1178, 'HM', 7, 7]],
     // names stored by older versions of the guide that were wrong
     itemRename: { 'Lift Key': 'TM29' },
     // beaten trainers (save research by the B4Ya community guide): one flag per ROM trainer number.
@@ -156,5 +158,5 @@ TM91:9,TM92:9,TM93:8,TM94:1,TM95:3,HM02:3,HM05:8,HM06:6},
 ["Rain","Politoed boosts Water attacks and heals Toxicroak; Ferrothorn covers the Water weaknesses.",[["Politoed",0],["Gyarados",1],["Conkeldurr",1],["Toxicroak",0],["Ferrothorn",1],["Hydreigon",1]]]],
 
   // "What's new" entries for this guide, newest first: [date, [[icon, text key, tab], ...], flag]
-  news: [['2026-12-12',[['🎒','nw34','rm']],'z'],['2026-12-12',[['🖼️','nw33','x']],'y'],['2026-12-12',[['✨','nw30','dex'],['⚔️','nw31','sim'],['🌿','nw32','areas']],'x'],['2026-12-12',[['🖼️','nw27','rm'],['🧑','nw28','trainers'],['🪪','nw29','party']],'v'],['2026-12-12',[['✅','nw25','x'],['🧮','nw26','x']],'w'],['2026-12-12',[['🎯','nw24','x']],'t'],['2026-12-12',[['📊','nw21','party'],['✨','nw22','party'],['🔁','nw23','party']],'p'],['2026-12-12',[['🎲','nw19','gear'],['⏳','nw20','team']],'r'],['2026-12-12',[['🆕','nw17','gear'],['📂','nw18','party']]],['2026-12-09',[['🥇','nw15','world'],['📜','nw16','sim'],['🤝','nw13','sim'],['🛠️','nw14','team']],'d'],['2026-12-09',[['⭐','nw10','presets'],['🥇','nw11','sim'],['📝','nw12','sim'],['👥','nw7','world'],['🧩','nw8','team'],['⚔️','nw9','sim']]],['2026-12-08',[['💎','nw1',''],['🤔','nw2','why'],['🥈','nw3','team'],['⭐','nw4','presets'],['📣','nw5','rp'],['🗾','nw6','gear']]]]
+  news: [['2026-12-13',[['🆕','nw35','trainers'],['💿','nw36','tms']]],['2026-12-12',[['🎒','nw34','rm']],'z'],['2026-12-12',[['🖼️','nw33','x']],'y'],['2026-12-12',[['✨','nw30','dex'],['⚔️','nw31','sim'],['🌿','nw32','areas']],'x'],['2026-12-12',[['🖼️','nw27','rm'],['🧑','nw28','trainers'],['🪪','nw29','party']],'v'],['2026-12-12',[['✅','nw25','x'],['🧮','nw26','x']],'w'],['2026-12-12',[['🎯','nw24','x']],'t'],['2026-12-12',[['📊','nw21','party'],['✨','nw22','party'],['🔁','nw23','party']],'p'],['2026-12-12',[['🎲','nw19','gear'],['⏳','nw20','team']],'r'],['2026-12-12',[['🆕','nw17','gear'],['📂','nw18','party']]],['2026-12-09',[['🥇','nw15','world'],['📜','nw16','sim'],['🤝','nw13','sim'],['🛠️','nw14','team']],'d'],['2026-12-09',[['⭐','nw10','presets'],['🥇','nw11','sim'],['📝','nw12','sim'],['👥','nw7','world'],['🧩','nw8','team'],['⚔️','nw9','sim']]],['2026-12-08',[['💎','nw1',''],['🤔','nw2','why'],['🥈','nw3','team'],['⭐','nw4','presets'],['📣','nw5','rp'],['🗾','nw6','gear']]]]
 };

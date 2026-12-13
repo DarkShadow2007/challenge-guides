@@ -9,7 +9,7 @@ const LOC=()=>LANG==='en'?'en-US':LANG==='pt'?'pt-BR':LANG==='ja'?'ja-JP':LANG;
 const KANA=s=>s.replace(/[\u30a1-\u30f6]/g,c=>String.fromCharCode(c.charCodeAt(0)-96)),KF=s=>KANA(String(s==null?'':s).normalize('NFKC').toLowerCase());
 const tr=(k,...a)=>{let s=(I18[LANG]&&I18[LANG][k])??(LANG==='pt-PT'&&I18.pt?I18.pt[k]:undefined)??(I18.en&&I18.en[k])??k;if(typeof s==='string'&&s.includes('{ver}'))s=s.replace('{ver}',G.version);return a.length?String(s).replace(/\{(\d)\}/g,(m,i)=>a[i]??''):s};
 let NMS={};const nm=(k,x)=>{const T=NMS[k];return (T&&T[x])||x};
-const LP=n=>nm('p',n),LM=n=>nm('m',n),LA=n=>nm('a',n),LN=n=>nm('n',n),LC=n=>nm('cl',n),LAd=(n,d)=>(NMS.ad&&NMS.ad[n])||d,LT=i=>nm('t',TY[i]);
+const LP=n=>nm('p',n),LM=n=>(NMS.m&&NMS.m[n])||(G.moveNames&&G.moveNames[n])||n,LA=n=>nm('a',n),LN=n=>nm('n',n),LC=n=>nm('cl',n),LAd=(n,d)=>(NMS.ad&&NMS.ad[n])||d,LT=i=>nm('t',TY[i]);
 const LI=n=>{if(!n)return n;const x=nm('i',n);if(x!==n)return x;const g=/^(.+) G$/.exec(n);return g&&nm('i',g[1])!==g[1]?nm('i',g[1])+' G':n};
 const LL=a=>a&&nm('l',a);const LO=a=>a&&nm('lo',a),LOs=a=>a&&LO(a).replace(/[.。]\s*$/,'');
 const LMe=x=>String(x).split(', ').map(q=>{const m=/^(.*?)( \d+)?$/.exec(q);return nm('me',m[1])+(m[2]||'')}).join(', ');

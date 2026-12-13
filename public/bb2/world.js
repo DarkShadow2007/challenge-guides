@@ -324,5 +324,5 @@ ${v.tiers.length > 1 ? `<p class="sm"><b>${E(tr('wShow'))}</b></p><div class="tb
     const ar = c.closest('details[data-warea]'); if (ar) { const sm = ar.querySelector(':scope>summary'), o = W.order.find(x => x[0] === ar.dataset.warea); if (sm && o) sm.innerHTML = areaSum(o[0], o[1]); }
     const wc = document.getElementById('wtc'); if (wc) { const R = tList(S); wc.textContent = tr(R.n === 1 ? 'wTCount1' : 'wTCount', X.nf(R.n), X.nf(R.nb)); }
   });
-  return { render, load, sub(k) { SUB = k; X.LS.s('wsub', k); }, get data() { return W; } };
+  return { render, load, sub(k, cat) { SUB = k; X.LS.s('wsub', k); if (cat) ICAT = cat; }, get data() { return W; } };
 };

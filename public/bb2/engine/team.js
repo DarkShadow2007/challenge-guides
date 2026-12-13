@@ -12,7 +12,7 @@ function bossScore(c,foes){if(!foes)return 0;let s=0;for(const f of foes){const 
 /* ---------- battle formats: double / triple / rotation / multi ---------- */
 const KS=t=>new Set(t.split(' '));
 const SPRF=KS('acid aircutter blizzard bubble captivate clangingscales coreenforcer darkvoid dazzlinggleam diamondstorm disarmingvoice electroweb eruption glaciate growl heatwave hypervoice icywind incinerate leer makeitrain matchagotcha muddywater originpulse overdrive poisongas powdersnow precipiceblades razorleaf razorwind relicsong rockslide snarl stringshot strugglebug sweetscent swift tailwhip twister venomdrench waterspout bleakwindstorm sandsearstorm springtidestorm wildboltstorm mortalspin glaciallance astralbarrage fierywrath breakingswipe burningjealousy dragonenergy thousandarrows thousandwaves landswrath cottonspore splishysplash');
-const SPRA=KS('earthquake magnitude bulldoze surf discharge explosion selfdestruct lavaplume sludgewave boomburst petalblizzard searingshot parabolicharge mindblown brutalswing synchronoise mistyexplosion corrosivegas');
+const SPRA=KS('earthquake magnitude bulldoze surf discharge explosion selfdestruct lavaplume sludgewave boomburst petalblizzard searingshot paraboliccharge mindblown brutalswing synchronoise mistyexplosion corrosivegas');
 const PROTK=KS('protect detect kingsshield spikyshield banefulbunker obstruct silktrap burningbulwark'),SPDK=KS('tailwind trickroom'),REDK=KS('followme ragepowder'),REDA=KS('lightningrod stormdrain');
 const fmtOf=t=>{const m=/^(Double|Triple|Rotation|Multi) battle/.exec(t||'');return m?m[1][0].toLowerCase():''};
 const fmtN={d:2,t:3,r:3,m:1};
@@ -102,7 +102,7 @@ const out=[];for(const k of BOX){const m=BYK.get(k);if(!m)continue;const c=real.
 const v=genSet(m,autoRole(m),{cap,egg:$('#eg').checked,foes,s:BOSS[bi]?Math.min(BOSS[bi].st,POST):ST});v.lv=cap;if(v.mv.length)out.push(v)}return out}
 function loadTM(keys,bi){TM.length=0;keys.slice(0,6).forEach(k=>TM.push({k,r:'a'}));slots();if(bi!=null&&BOSS[bi]){$('#tgt').value=String(bi);$('#tgt').dispatchEvent(new Event('change'))}tab='b';show();fillTeam();window.scrollTo(0,0)}
 function getMvS(x,cap){const o=x.o;if(o&&o.tm&&!(o.lv&&o.lv<=cap)){const key=tmKey(o);if(ownTM(key))return key+' '+tr('itOwn');if(!TMS[key])return key+(VLOC[key]?' · '+LOs(VLOC[key]):'')+' ('+stW(tmSt(key))+')'}return getMv(x,cap)}
-function sdText(team,L){return team.map(v=>`${v.m.n} @ ${v.i}\nAbility: ${v.ab.n}\nLevel: ${L}\nEVs: ${v.ev}\n${v.nat} Nature\n${v.mv.map(x=>'- '+x.n).join('\n')}`).join('\n\n')}
+function sdText(team,L){return team.map(v=>`${v.m.n} @ ${v.i}\nAbility: ${v.ab.n}\nLevel: ${L}\nEVs: ${v.ev}\n${v.nat} Nature\n${v.mv.map(x=>'- '+((G.moveNames&&G.moveNames[x.n])||x.n)).join('\n')}`).join('\n\n')}
 const EVK={HP:0,Atk:1,Def:2,SpA:3,SpD:4,Spe:5};
 const evs=t=>{const e=[0,0,0,0,0,0];String(t||'').split('/').forEach(x=>{const m=x.trim().match(/^(\d+)\s*(HP|Atk|Def|SpA|SpD|Spe)$/);if(m)e[EVK[m[2]]]=+m[1]});return e};
 const natm=(n,i)=>{const x=NATS[n];return !x?1:x[0]===i?1.1:x[1]===i?.9:1};

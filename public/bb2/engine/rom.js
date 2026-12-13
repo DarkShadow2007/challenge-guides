@@ -69,7 +69,7 @@ const u=new Uint8Array(off);let o=0;for(const x of parts){u.set(x,o);o+=x.length
 let ok=0,tried=0;for(const i of Object.values(K).filter((x,j)=>j%25===0)){tried++;try{const [a,l]=B[i];if(px96(u.subarray(a,a+l)))ok++}catch(e){}}
 if(!tried||ok<tried*0.9)throw 'rmBad';
 let IT=null;try{IT=await romItems(R)}catch(e){console.warn('item icons',e)}prog(97);
-const meta={v:2,at:Date.now(),code:R.code,name:f.name||'',n:Object.keys(K).length,miss:bad,bytes:off+(IT?IT.u.length:0),items:IT?Object.keys(IT.I).length:0};return{meta,K,B,u,I:IT&&IT.I,iu:IT&&IT.u}}
+const meta={v:3,at:Date.now(),code:R.code,name:f.name||'',n:Object.keys(K).length,miss:bad,bytes:off+(IT?IT.u.length:0),items:IT?Object.keys(IT.I).length:0};return{meta,K,B,u,I:IT&&IT.I,iu:IT&&IT.u,N:IT&&IT.N}}
 /* item icons (MRLN's numbering): the game code's icon table for the original items, the hack's own icon files after them,
    and TM discs by type. Kept by English item name, TMs as 'tm:'+type. */
 async function romItems(R){const I=RM.items;if(!I)return null;const names=txt5(narc(await R.file(RM.paths.text))[I.txt]),a9=await R.arm9(),F=narc(await R.file(RM.paths.itemIcons));
@@ -78,15 +78,16 @@ const pk=v=>{const b=new Uint8Array(v.length*2);v.forEach((x,i)=>{b[i*2]=x&255;b
 const hm=find(pk(hmId));if(hm<0)return null;const tmO=hm-92*2,tmv=i=>r16(a9,tmO+i*2);let o=tmO+101*2;o+=(4-o%4)%4;if(!(r16(a9,o+4)===2&&r16(a9,o+6)===3))o=find(pk([2,3,4,5,6,7]))-4;if(o<0)return null;
 const tab=it=>it<I.newFirst?[r16(a9,o+4*it),r16(a9,o+4*it+2)]:it<=I.newLast?[I.newIcon+2*(it-I.newFirst),I.newIcon+2*(it-I.newFirst)+1]:null;
 const out={},parts=[];let off=0;const put=(key,g,p)=>{if(out[key]||!F[g]||!F[p]||asc(F[g],0,4)!=='RGCN'||asc(F[p],0,4)!=='RLCN')return;const pl=pal16(F[p]);if(!pl)return;const fg=F[g];out[key]=[off,fg.length];parts.push(fg,pl);off+=fg.length+32};
+const N={};names.forEach((n,it)=>{if(it>=I.newFirst&&n&&n.trim()&&!/^[?？\-–]*$/.test(n.trim()))N[it]=n.trim()});
 names.forEach((n,it)=>{if(!it||!n)return;const m=/^(TM|HM)(\d+)$/.exec(n);if(m){const num=+m[2],hmI=m[1]==='HM',idx=hmI&&num<=6?92+num-1:!hmI&&num<=92?num-1:!hmI&&num<=95?98+num-93:null;if(idx==null||it>=I.newFirst)return;const mv=MV[tmv(idx)];const f=tab(it);if(mv&&f)put('tm:'+mv.t,f[0],f[1]);return}
  const f=tab(it);if(f)put(norm(n),f[0],f[1])});
-const u=new Uint8Array(off);let q=0;for(const x of parts){u.set(x,q);q+=x.length}return{I:out,u}}
+const u=new Uint8Array(off);let q=0;for(const x of parts){u.set(x,q);q+=x.length}return{I:out,u,N}}
 /* ---------- IndexedDB (one record); without it the pictures last until the page closes ---------- */
 const rmDB=()=>new Promise((res,rej)=>{try{const q=indexedDB.open(G.storage+'rom',1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)}catch(e){rej(e)}});
 async function rmPut(v){const db=await rmDB();return new Promise((res,rej)=>{const t=db.transaction('kv','readwrite');t.objectStore('kv').put(v,'spr');t.oncomplete=()=>{db.close();res()};t.onerror=t.onabort=()=>{db.close();rej(t.error)}})}
 async function rmGet(){const db=await rmDB();return new Promise((res,rej)=>{const t=db.transaction('kv','readonly'),q=t.objectStore('kv').get('spr');q.onsuccess=()=>{db.close();res(q.result||null)};q.onerror=()=>{db.close();rej(q.error)}})}
 async function rmDel(){const db=await rmDB();return new Promise(res=>{const t=db.transaction('kv','readwrite');t.objectStore('kv').delete('spr');t.oncomplete=t.onerror=()=>{db.close();res()}})}
-function sprUse(x){if(!x||!x.meta||!x.K||!x.B||!x.u)return false;SPR.u=x.u instanceof Uint8Array?x.u:new Uint8Array(x.u);SPR.B=x.B;SPR.K=x.K;SPR.meta=x.meta;SPR.I=x.I||null;SPR.iu=x.iu?(x.iu instanceof Uint8Array?x.iu:new Uint8Array(x.iu)):null;SPR.cache.clear();SPR.on=1;return true}
+function sprUse(x){if(!x||!x.meta||!x.K||!x.B||!x.u)return false;SPR.u=x.u instanceof Uint8Array?x.u:new Uint8Array(x.u);SPR.B=x.B;SPR.K=x.K;SPR.meta=x.meta;SPR.I=x.I||null;SPR.N=x.N||null;SPR.iu=x.iu?(x.iu instanceof Uint8Array?x.iu:new Uint8Array(x.iu)):null;SPR.cache.clear();SPR.on=1;return true}
 /* read the stored pictures at start-up; never holds up the page for long */
 function sprBoot(){if(!RM||!window.indexedDB)return Promise.resolve();return Promise.race([rmGet().then(x=>{if(x)sprUse(x)}).catch(()=>{}),new Promise(r=>setTimeout(r,2500))])}
 /* ---------- drawing ---------- */
@@ -119,12 +120,12 @@ new MutationObserver(ms=>{if(!SPR.on)return;for(const m of ms)for(const n of m.a
 function sprRefresh(){if(BOSS.length){bosses();boxR();sugg();bxs()}document.querySelectorAll('a.pic[data-pk]').forEach(a=>{const m=BYK.get(a.dataset.pk);if(m)a.outerHTML=pic(m,{sh:a.dataset.sh==='1'})});document.querySelectorAll('img[data-spr]').forEach(sprQ);if(WORLDX&&tab==='w')WORLDX.render()}
 /* ---------- settings ---------- */
 let RMBUSY=0;
-function rmR(m){const el=$('#rms'),x=$('#rmx');if(x)x.hidden=!SPR.on;if(el){const M=SPR.meta;el.innerHTML=SPR.on&&M?`✅ ${E(tr('rmOn',nf(M.n),(M.bytes/1048576).toFixed(1)))}${M.v<2?`<br><span class="mu">${E(tr('rmAgain'))}</span>`:M.items?` · ${E(tr('rmItems',nf(M.items)))}`:''}<span class="rmpv">${['495-0','498-0','501-0'].filter(sprHas).map(k=>`<img data-spr="${k}" alt="">`).join('')}</span>`:E(tr('rmNone'))}
+function rmR(m){const el=$('#rms'),x=$('#rmx');if(x)x.hidden=!SPR.on;if(el){const M=SPR.meta;el.innerHTML=SPR.on&&M?`✅ ${E(tr('rmOn',nf(M.n),(M.bytes/1048576).toFixed(1)))}${M.v<3?`<br><span class="mu">${E(tr(M.v<2?'rmAgain':'rmAgain3'))}</span>`:M.items?` · ${E(tr('rmItems',nf(M.items)))}`:''}<span class="rmpv">${['495-0','498-0','501-0'].filter(sprHas).map(k=>`<img data-spr="${k}" alt="">`).join('')}</span>`:E(tr('rmNone'))}
 const mm=$('#rmm');if(mm&&m!=null)mm.textContent=m}
 function rmProg(p){const b=$('#rmb');if(!b)return;b.hidden=p==null;const i=b.querySelector('i');if(i)i.style.width=(p||0)+'%'}
 async function rmLoad(f){if(!f||RMBUSY)return;RMBUSY=1;rmR(tr('rmRead'));rmProg(1);
 try{const x=await romImport(f,rmProg);sprUse(x);let kept=1;try{await rmPut(x)}catch(e){kept=0}rmProg(100);rmR(tr(kept?'rmDone':'rmTemp',nf(x.meta.n)));sprRefresh()}
 catch(e){console.warn(e);rmR(tr(typeof e==='string'&&e.startsWith('rm')?e:'rmBad'))}finally{RMBUSY=0;setTimeout(()=>rmProg(null),600);const i=$('#rmf');if(i)i.value=''}}
-async function rmOff(){try{await rmDel()}catch(e){}SPR.on=0;SPR.u=SPR.B=SPR.K=SPR.meta=SPR.I=SPR.iu=null;SPR.cache.clear();document.querySelectorAll('a.pic[data-pk]').forEach(a=>{const m=BYK.get(a.dataset.pk);if(m)a.outerHTML=pic(m)});if(BOSS.length){bosses();boxR();sugg();bxs()}if(WORLDX&&tab==='w')WORLDX.render();rmR(tr('rmGone'))}
+async function rmOff(){try{await rmDel()}catch(e){}SPR.on=0;SPR.u=SPR.B=SPR.K=SPR.meta=SPR.I=SPR.iu=SPR.N=null;SPR.cache.clear();document.querySelectorAll('a.pic[data-pk]').forEach(a=>{const m=BYK.get(a.dataset.pk);if(m)a.outerHTML=pic(m)});if(BOSS.length){bosses();boxR();sugg();bxs()}if(WORLDX&&tab==='w')WORLDX.render();rmR(tr('rmGone'))}
 document.addEventListener('change',e=>{if(e.target.id==='rmf')rmLoad(e.target.files&&e.target.files[0])});
 document.addEventListener('click',e=>{const b=e.target.closest('#rmx,[data-rmgo]');if(!b)return;if(b.id==='rmx'){rmOff();return}GEAR=1;gearR();const v=$('#rmv');if(v)setTimeout(()=>v.scrollIntoView({block:'center',behavior:'smooth'}),50)});
