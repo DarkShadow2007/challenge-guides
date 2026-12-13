@@ -283,7 +283,7 @@ if(d.bkload!=null){const n=BNOTE[+d.bkload];if(n&&n.team){const k=n.lk&&n.team.i
 if(d.bksave!=null){bkSave(+d.bksave);nxtR();return}
 if(d.mybattle){tab='s';if(SIMX)SIMX.useReal();show();window.scrollTo(0,0);return}
 if(d.myx){myToggle(d.myx);return}
-if(d.mygo){bsub('team');$('#out').scrollIntoView({behavior:'smooth',block:'start'});return}
+if(d.myuse){myUse();return}if(d.mygo){bsub('team');$('#out').scrollIntoView({behavior:'smooth',block:'start'});return}
 if(d.myforget){LS.s('mine',null);MINE=null;mineR();nxtR();if(SIMX)SIMX.render();return}
 if(d.svall&&SVR){let n=0;for(const x of SVR.party.concat(SVR.box))if(x.on&&!BOX.has(x.m.k)){BOX.add(x.m.k);n++}boxSave();boxR();SVR.msg=tr('svAddedAll',n);svRen();return}
 if(d.svteam&&SVR){const ks=[];for(const x of SVR.party)if(x.on&&!ks.includes(x.m.k)&&ks.length<6)ks.push(x.m.k);TM.length=0;const RP=MINE?mineSets('party'):[];ks.forEach(k=>{const r=RP.find(v=>v.m.k===k);TM.push({k,r:r?'g'+realRole(r):'a'})});slots();SVR.msg=tr('svTeamSet');svRen();fillTeam(0);return}
