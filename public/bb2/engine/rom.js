@@ -63,10 +63,19 @@ function pLayouts(f){const d=nitro(f,'RCMN');if(!d)return null;const k=chunk(d,'
  const M=[];for(let i=0;i<n;i++){const e=mt+i*8,rc=r16(d,e),ro=rb+r32(d,e+4),R=[];if(rc>4096||ro+rc*8>end)return null;for(let j=0;j<rc;j++){const p=ro+j*8;R.push({a:r16(d,p),x:s16(d,p+2),y:s16(d,p+4)})}M.push(R)}return M}
 /* the pieces of one picture (front or back), read once */
 function pParts(fs,fc,fa,fm,fm2){
- const sh=pSheet(fs),C=pCells(fc),N=pAnims(fa,'RNAN'),M=pLayouts(fm);if(!sh||!C||!N||!M)return null;
+ let C=pCells(fc);const sh=pSheet(fs),N=pAnims(fa,'RNAN'),M=pLayouts(fm);if(!sh||!C||!N||!M)return null;
  const ok=r=>{const a=N.A[r.a];return a&&a.fr.some(x=>x.c<C.length)};let mi=0;const T=pAnims(fm2,'RAMN');
  if(T&&T.A.length){const a=T.A[T.stay>=0?T.stay:0],c=a&&a.fr[0].c;mi=c!=null&&c<M.length?c:0}else if(M.length>1){let b=-1;M.forEach((R,i)=>{const v=R.filter(ok).length;if(v>b){b=v;mi=i}})}
  const R=M[mi].filter(ok);if(!R.length)return null;
+ /* a picture that is one still piece-grid copied straight from the sheet: show the whole picture (up to 128x128),
+    not only the part the grid covers (Talonflame's wing tip and tail) */
+ let C2=C;for(const r of R){const a=N.A[r.a],c=a.fr[0].c;if(!a.fr.every(f=>f.c===c&&!f.rot&&f.sx===4096&&f.sy===4096))continue;const L=C[c];if(!L||!L.length||L.some(o=>o.fh||o.fv))continue;
+  const dx=L[0].x-(L[0].t&31)*8,dy=L[0].y-(L[0].t>>5)*8;if(!L.some(o=>o.t===0)||!L.every(o=>o.x-(o.t&31)*8===dx&&o.y-(o.t>>5)*8===dy))continue;
+  const inside=(x,y)=>L.some(o=>{const sx=(o.t&31)*8,sy=(o.t>>5)*8;return x>=sx&&x<sx+o.w&&y>=sy&&y<sy+o.h});let out=0;
+  for(let y=0;y<Math.min(128,sh.H)&&!out;y++)for(let x=0;x<128;x++)if(sh.px[y*256+x]&&!inside(x,y)){out=1;break}
+  if(!out)continue;const G2=[];for(let gy=0;gy*32<Math.min(128,sh.H);gy++)for(let gx=0;gx<4;gx++)G2.push({x:dx+gx*32,y:dy+gy*32,w:32,h:32,t:gy*128+gx*4,pr:L[0].pr,fh:0,fv:0});
+  if(C2===C)C2=C.slice();C2[c]=G2}
+ C=C2;
  /* one idle loop: long enough for every piece's animation to come round (capped at 15 s) */
  const g=(a,b)=>b?g(b,a%b):a;let per=1,mx=1;for(const r of R){const a=N.A[r.a],d=durR(a,0,a.fr.length-1,1)+((a.pt===3||a.pt===4)?durR(a,a.fr.length-2,(a.pt===4?a.ls:0),-1):0);if(d>0){mx=Math.max(mx,d);per=per*d/g(per,d)}}if(per>900)per=mx;
  return{sh,C,N,R,per}}
@@ -83,7 +92,7 @@ function composeP(P,t,b){const G=pGlobs(P,t);if(!G.length)return null;b=b||gBox(
  for(const g of G){const o=g.o;
   if(g.id){const bx=g.ox+o.x-x0,by=g.oy+o.y-y0;for(let y=0;y<o.h;y++){const Y=by+y;if(Y<0||Y>=H)continue;for(let x=0;x<o.w;x++){const X=bx+x;if(X<0||X>=W)continue;const v=smp(o,x,y);if(v)px[Y*W+X]=v}}continue}
   const gb=gBox([g]);for(let Y=Math.max(0,gb[1]-y0-1);Y<Math.min(H,gb[3]-y0+1);Y++)for(let X=Math.max(0,gb[0]-x0-1);X<Math.min(W,gb[2]-x0+1);X++){const dx=X+x0-g.ox,dy=Y+y0-g.oy,ux=(dx*g.c+dy*g.s)/g.sx,uy=(-dx*g.s+dy*g.c)/g.sy,v=smp(o,Math.round(ux-o.x),Math.round(uy-o.y));if(v)px[Y*W+X]=v}}
- return{w:W,h:H,px}}
+ return{w:W,h:H,px,x0,y0}}
 function compose(S,fi,sf){const back=sf>=9,P=back?pParts(S[fi+11],S[fi+13],S[fi+14],S[fi+15],S[fi+16]):pParts(S[fi+sf],S[fi+4],S[fi+5],S[fi+6],S[fi+7]);return P?composeP(P,null):null}
 /* how alike two pictures are (0..1): same colours on the same spots, lined up by their top-left corner (±2 px) */
 function pxSame(a,b){const bb=m=>{let x0=1e9,y0=1e9,x1=-1,y1=-1;for(let y=0;y<m.h;y++)for(let x=0;x<m.w;x++)if(m.px[y*m.w+x]){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}return x1<0?null:[x0,y0,x1,y1]};
@@ -184,7 +193,7 @@ function sprBoot(){if(!RM||!window.indexedDB)return Promise.resolve();return Pro
 /* ---------- drawing ---------- */
 let SPCV=null;
 function sprURL(k,sh,fem,tg,bk){if(!SPR.on)return null;const ck=k+(sh?'s':'')+(fem?'f':'')+(tg?'t':'')+(bk?'b':''),c=SPR.cache.get(ck);if(c!==undefined)return c;let url=null;
-try{const i=SPR.K[k];if(i!=null){const [a,l,fl]=SPR.B[i],u=SPR.u,src=bk?pkPart(i,5):fem&&fl?u.subarray(a+l,a+l+fl):u.subarray(a,a+l),im=src&&src.length?pxImg(src):null,px=im&&im.px,IW=im?im.w:96,IH=im?im.h:96;
+try{const i=SPR.K[k];if(i!=null){const [a,l,fl]=SPR.B[i],u=SPR.u,src=bk?pkPart(i,5):fem&&fl?u.subarray(a+l,a+l+fl):u.subarray(a,a+l),im=(!(fem&&fl)&&restPose(k,bk))||(src&&src.length?pxImg(src):null),px=im&&im.px,IW=im?im.w:96,IH=im?im.h:96;
  if(px){const po=a+l+fl+(sh?32:0),C=[];for(let j=0;j<16;j++){const v=r16(u,po+j*2),r=v&31,g=(v>>5)&31,b=(v>>10)&31;C.push([(r<<3)|(r>>2),(g<<3)|(g>>2),(b<<3)|(b>>2)])}
   let x0=IW,y0=IH,x1=-1,y1=-1;for(let y=0;y<IH;y++)for(let x=0;x<IW;x++)if(px[y*IW+x]){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
   if(x1>=0){const s=Math.min(160,Math.max(x1-x0+1,y1-y0+1,tg?22:36)+2),cx=(x0+x1+1)/2,cy=(y0+y1+1)/2,ox=Math.round(cx-s/2),oy=Math.round(cy-s/2);
@@ -206,11 +215,18 @@ async function sprDbgSave(q){const msg=$('#rmdm'),d=sprDbgData(q);if(!d.mons.len
  if(!ok){try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));a.download=fn;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);ok=true}catch(e){}}
  if(msg)msg.textContent=ok?tr('rmDbgOk',d.mons.map(m=>LP(m.n)).join(', ')):tr('rmDbgFail')}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#rmdb');if(b){const i=$('#rmdn');sprDbgSave(i?i.value:'')}});
+/* the resting pose straight from the stored pieces (front: pack 0-4, back: 6-10); null when there are none */
+function partsOf(k,bk){const i=SPR.K[k];if(i==null)return null;const o=bk?6:0,f=[0,1,2,3,4].map(n=>pkPart(i,o+n));if(!f.every(Boolean))return null;try{return pParts(...f)}catch(e){return null}}
+function restPose(k,bk){const P=partsOf(k,bk);if(!P)return null;try{return composeP(P,null)}catch(e){return null}}
 const backHas=k=>sprHas(k)&&!!pkPart(SPR.K[k],5);
 const ANI={cache:new Map(),T0:performance.now(),on:0};
 /* the pieces of one Pokémon (front or back), read once; null when the ROM import has none */
 function aniParts(k,bk){const ck=k+(bk?'b':''),c=ANI.cache.get(ck);if(c!==undefined)return c;let P=null;
- try{const i=SPR.K[k];if(i!=null){const o=bk?6:0,f=[0,1,2,3,4].map(n=>pkPart(i,o+n));if(f.every(Boolean)){P=pParts(...f);if(P){const b=pBox(P);if(b&&b[2]-b[0]<=256&&b[3]-b[1]<=256){const w=b[2]-b[0],h=b[3]-b[1],s=Math.max(w,h,38)+2;P.box=[b[0]-Math.floor((s-w)/2),b[1]-Math.floor((s-h)/2),0,0];P.box[2]=P.box[0]+s;P.box[3]=P.box[1]+s;P.imgs=new Map()}else P=null}}}}catch(e){P=null}
+ try{P=partsOf(k,bk);if(P){const b=pBox(P);if(b&&b[2]-b[0]<=256&&b[3]-b[1]<=256){
+  /* the area actually drawn over the idle loop, so the moving picture is as big as the still one */
+  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;const ts=[null];for(let t=0;t<P.per;t+=Math.max(1,Math.floor(P.per/16)))ts.push(t);
+  for(const t of ts){const m=composeP(P,t,b);if(!m)continue;for(let y=0;y<m.h;y++)for(let x=0;x<m.w;x++)if(m.px[y*m.w+x]){const X=x+m.x0,Y=y+m.y0;if(X<x0)x0=X;if(X>x1)x1=X;if(Y<y0)y0=Y;if(Y>y1)y1=Y}}
+  if(x1<x0){P=null}else{const w=x1-x0+1,h=y1-y0+1,s=Math.max(w,h,36)+2;P.box=[x0-Math.floor((s-w)/2),y0-Math.floor((s-h)/2),0,0];P.box[2]=P.box[0]+s;P.box[3]=P.box[1]+s;P.imgs=new Map()}}else P=null}}catch(e){P=null}
  ANI.cache.set(ck,P);return P}
 const aniHas=(k,bk)=>sprHas(k)&&!!aniParts(k,bk);
 const aniTick=()=>Math.floor((performance.now()-ANI.T0)*60/1000);
@@ -218,14 +234,14 @@ function aniPal(k,sh){const i=SPR.K[k],[a,l,fl]=SPR.B[i],po=a+l+fl+(sh?32:0),C=[
 /* draw one canvas for the current moment of its idle loop; frames are kept once drawn */
 function aniDraw(cv,t){const k=cv.dataset.ani,bk=cv.dataset.bk==='1',sh=cv.dataset.sh==='1',P=aniParts(k,bk);
  if(!P){const im=document.createElement('img');im.className=cv.className;im.alt=cv.getAttribute('aria-label')||'';im.dataset.spr=k;if(sh)im.dataset.sh='1';if(bk&&backHas(k))im.dataset.bk='1';cv.replaceWith(im);return}
- const tt=t%P.per,sig=P.R.map(r=>fSel(P.N.A[r.a],tt)).join(',')+(sh?'s':'');if(cv._sig===sig)return;cv._sig=sig;
+ const fz=cv.dataset.fz==='1',tt=fz?null:t%P.per,sig=(fz?'rest':P.R.map(r=>fSel(P.N.A[r.a],tt)).join(','))+(sh?'s':'');if(cv._sig===sig)return;cv._sig=sig;
  let img=P.imgs.get(sig);if(!img){const m=composeP(P,tt,P.box);if(!m)return;const C=aniPal(k,sh),ctx=cv.getContext('2d');img=ctx.createImageData(m.w,m.h);const D=img.data;for(let q=0;q<m.px.length;q++){const v=m.px[q];if(v){const cc=C[v];D[q*4]=cc[0];D[q*4+1]=cc[1];D[q*4+2]=cc[2];D[q*4+3]=255}}if(P.imgs.size<240)P.imgs.set(sig,img)}
  if(cv.width!==img.width){cv.width=img.width;cv.height=img.height}cv.getContext('2d').putImageData(img,0,0)}
-function aniLoop(){const cs=document.querySelectorAll('canvas[data-ani]');if(!cs.length){ANI.on=0;return}const t=aniTick();cs.forEach(c=>aniDraw(c,t));requestAnimationFrame(aniLoop)}
+function aniLoop(){const cs=document.querySelectorAll('canvas[data-ani]:not([data-fz])');if(!cs.length){ANI.on=0;return}const t=aniTick();cs.forEach(c=>aniDraw(c,t));requestAnimationFrame(aniLoop)}
 function aniKick(){if(!ANI.on){ANI.on=1;requestAnimationFrame(aniLoop)}}
 /* the picture for a battle: moving when wanted and possible, the back view for your own side */
-function bsprTag(k,sh,alt,me,move){if(!sprHas(k))return '';const bk=me&&backHas(k)?1:0,cls='bsp'+(bk?' bksp':'');
- if(move&&!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)&&aniHas(k,bk))return `<canvas class="${cls}" data-ani="${E(k)}"${sh?' data-sh="1"':''}${bk?' data-bk="1"':''} role="img" aria-label="${E(alt||'')}"></canvas>`;
+function bsprTag(k,sh,alt,me,move,ko){if(!sprHas(k))return '';const bk=me&&backHas(k)?1:0,cls='bsp'+(bk?' bksp':'')+(ko?' ko':'');
+ if(aniHas(k,bk)){const fz=ko||!move||(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);return `<canvas class="${cls}" data-ani="${E(k)}"${sh?' data-sh="1"':''}${bk?' data-bk="1"':''}${fz?' data-fz="1"':''} role="img" aria-label="${E(alt||'')}"></canvas>`}
  if(bk){const u=sprURL(k,sh,0,0,1);if(u)return `<img class="${cls}" data-spr="${E(k)}"${sh?' data-sh="1"':''} data-bk="1" src="${u}" alt="${E(alt||'')}">`}
  return sprTag(k,sh,'bsp',alt)}
 /* item icons: key = English item name, or a TM/HM (then the disc of its move's type) */

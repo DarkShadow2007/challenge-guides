@@ -1307,7 +1307,7 @@ function monH(m, me) {
   const bs = vB(m).map((x, i) => x ? `${statN(i)} ${x > 0 ? '+' : ''}${x}` : '').filter(Boolean).join(' · '), vf = vV(m), it = vIt(m);
   const vol = [vf & 1 ? tr('v_conf') : '', vf & 2 ? LM('Leech Seed') : '', vf & 4 ? LM('Substitute') : '', vf & 8 ? LM('Taunt') : '', vf & 16 ? tr('v_chg') : '', vf & 32 ? tr('v_rech') : ''].filter(Boolean).join(' · ');
   const sd = B.sides[m.side], st = vSt(m), balls = sd.mons.map(x => `<span class="ball${vHp(x) > 0 ? '' : ' ko'}" title="${E(LP(x.n))}"></span>`).join('');
-  const im0 = X.bspr ? X.bspr(m.m.k, m.sh, LP(m.n), me, MOVE() && vHp(m) > 0) : X.spr ? X.spr(m.m.k, m.sh, 'bsp', LP(m.n)) : '', im = im0 && m.sh ? `<span class="bspw">${im0}<b class="shs">★</b></span>` : im0;
+  const im0 = X.bspr ? X.bspr(m.m.k, m.sh, LP(m.n), me, MOVE(), vHp(m) <= 0) : X.spr ? X.spr(m.m.k, m.sh, 'bsp', LP(m.n)) : '', im = im0 && m.sh ? `<span class="bspw">${im0}<b class="shs">★</b></span>` : im0;
   return `<div class="bm ${me ? 'me' : 'fo'}${im ? ' bsx' : ''}">${im}<div class="bmi"><div class="bn"><b>${E(LP(m.n))}</b> <span class="mu">${E(tr('srcLv', m.lv))}</span> ${X.tb(m.t)}${st ? `<span class="sts s-${st}">${E(stTxt(st))}</span>` : ''}<span class="balls">${balls}</span></div>${hpBar(m)}<div class="stat"><span data-hpn="${vHp(m)}" data-hpf="${HPF}" data-hpm="${m.max}" data-me="${me ? 1 : 0}">${E(hpTxt(HPF, m.max, me))}</span>${it ? ' · ' + E(LI(it)) : ''}${m.abN ? ' · ' + E(LA(m.abN)) : ''}</div>${bs || vol ? `<div class="stat">${E([bs, vol].filter(Boolean).join(' · '))}</div>` : ''}</div></div>`;
 }
 function fieldH() {
@@ -1515,7 +1515,7 @@ function monHm(m, me, front) {
   if (!m) return '';
   const hp = vHp(m), ko = hp <= 0, st = vSt(m), vf = vV(m), bs = vB(m).map((x, i) => x ? `${statN(i)} ${x > 0 ? '+' : ''}${x}` : '').filter(Boolean).join(' · ');
   const vol = [vf & 1 ? tr('v_conf') : '', vf & 4 ? LM('Substitute') : '', vf & 8 ? LM('Taunt') : '', vf & 16 ? tr('v_chg') : '', vf & 32 ? tr('v_rech') : ''].filter(Boolean).join(' · ');
-  const im0 = X.bspr ? X.bspr(m.m.k, m.sh, LP(m.n), me, MOVE() && !ko) : X.spr ? X.spr(m.m.k, m.sh, 'bsp', LP(m.n)) : '', im = im0 && m.sh ? `<span class="bspw">${im0}<b class="shs">★</b></span>` : im0;
+  const im0 = X.bspr ? X.bspr(m.m.k, m.sh, LP(m.n), me, MOVE(), ko) : X.spr ? X.spr(m.m.k, m.sh, 'bsp', LP(m.n)) : '', im = im0 && m.sh ? `<span class="bspw">${im0}<b class="shs">★</b></span>` : im0;
   return `<div class="bmc${ko ? ' ko' : ''}${front ? ' fr' : ''}${me ? ' me' : ''}">${im}${m.ally ? `<div class="ally sm">🤝 ${E(X.LTN ? X.LTN(m.ally) : m.ally)}</div>` : ''}<div class="bn"><b>${E(LP(m.n))}</b> <span class="mu sm">${E(tr('srcLv', m.lv))}</span>${st && !ko ? `<span class="sts s-${st}">${E(stTxt(st))}</span>` : ''}</div>${X.tb(m.t)}${hpBar(m)}<div class="stat">${ko ? E(tr('sKO')) : `<span data-hpn="${hp}" data-hpf="${HPF}" data-hpm="${m.max}" data-me="${me ? 1 : 0}">${E(hpTxt(HPF, m.max, me))}</span>`}</div>${!ko && (bs || vol) ? `<div class="stat">${E([bs, vol].filter(Boolean).join(' · '))}</div>` : ''}</div>`;
 }
 function rowH(s) {
