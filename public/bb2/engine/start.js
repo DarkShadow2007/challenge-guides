@@ -9,7 +9,7 @@ for(const [a,b,how] of d.edges){if(/^Holding/.test(how))continue;PREVO.add(b);if
 rdApply();
 /* a Mega is usable once its base, its stone and (not for Primals) the Key Stone are all obtainable */
 MONS.forEach(m=>{if(!m.tag||!MS[m.k]||m.av<0)return;let a=Math.max(m.av,itSt(MS[m.k]));if(m.tag!=='Primal')a=Math.max(a,itSt('Key Stone'));m.av=a>=99?-1:a});
-let ls=0;BOSS=d.bosses.map(([c,n,cap,tag,ph,v])=>{c=String(c).replace(/⒆⒇/g,'Pokémon');const st=cap in CAPST?CAPST[cap]:cap===''&&ph!=='post'&&!G.sidePhases.some(p=>p[0]===ph)?ls:POST;ls=st;const vi=v.findIndex(x=>/Challenge/.test(x[0]));return{title:c==='Pokémon Trainer'?n:c+' '+n,bc:c,bn:n,cap,tag,st,v,dv:vi<0?0:vi}}).sort((a,b)=>a.st-b.st);
+let ls=0;BOSS=d.bosses.map(([c,n,cap,tag,ph,v,w])=>{c=String(c).replace(/⒆⒇/g,'Pokémon');const st=cap in CAPST?CAPST[cap]:cap===''&&ph!=='post'&&!G.sidePhases.some(p=>p[0]===ph)?ls:POST;ls=st;const vi=v.findIndex(x=>/Challenge/.test(x[0]));return{title:c==='Pokémon Trainer'?n:c+' '+n,bc:c,bn:n,cap,tag,st,v,w:w||'',dv:vi<0?0:vi}}).sort((a,b)=>a.st-b.st);
 BOSS.forEach((b,i)=>BV[i]=dvOf(b));
 $('#stg').innerHTML=stgOpts();
 $('#avf').checked=LS.g('avf',true);$('#bxo').checked=LS.g('bxo',false);$('#dif').value=DIF;boxR();capline();tgtOpts();bosses();presets();slots();show();
