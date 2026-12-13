@@ -1391,6 +1391,9 @@ let PSEL = null, RSEL = null, MEGA = 0;
 let VIEW = null, SKIP = 0, HPF = null, SEEDNEXT = null, REPLAY = null, RW = null, AUTO = 0;
 const MOVE = () => !!X.LS.g('smove', 1), MOVEV = () => { const v = X.LS.g('smove', 1); return v === 0 || v === '0' ? 0 : v === 'slow' || v === 'fast' ? v : 1; };
 const SPD = () => { const v = X.LS.g('sspd', null); return v || (X.LS.g('sanim', 1) ? 'norm' : 'off'); }, SPF = () => ({slow:1.7, norm:1, fast:.45})[SPD()] || 1;
+const SND = () => !!(X.cryOn && X.cryOn() && X.LS.g('ssnd', 1));
+/* a Pokémon's cry when it comes out (lower when it faints), like the games */
+const cryOf = e => { if (!SND() || !B || !e || !e[2] || !e[2][0]) return; const k = e[1], t = e[2][0]; if (k !== 'lgGo' && k !== 'lgSend' && k !== 'lgFaint') return; const sd = B.sides[t.s], m = sd && sd.mons.find(x => x.n === t.n); const d = m && m.m && (m.m.d || (X.BYK && X.BYK.get(m.m.k) || {}).d); if (d) X.cry(d, k === 'lgFaint' ? .78 : 1); };
 const ANIM = () => SPD() !== 'off', HINTS = () => !!X.LS.g('shint', 1), LOGO = () => !!X.LS.g('slog', 1);
 let HPV = new WeakMap();
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -1422,12 +1425,12 @@ async function replay() {
   if (!B || B.quiet) return;
   const L = B.log, from = B.pl || 0;
   if (!RW) faintOrder(L, from);
-  if (!ANIM() && !RW) { B.pl = L.length; SKIP = 0; return; }
+  if (!ANIM() && !RW) { if (!AUTO && !SKIP) { for (let i = L.length - 1; i >= from; i--) if (L[i][1] === 'lgGo' || L[i][1] === 'lgSend') { cryOf(L[i]); break; } } B.pl = L.length; SKIP = 0; return; }
   for (let i = from; i < L.length; i++) {
     if (SKIP || !B || B.log !== L) break;
     const e = L[i]; if (!e[3]) continue;
     if (RW && RW.next) { if (e[1] !== 'lgTurn' || i === from) { VIEW = {n:i + 1, snap:e[3]}; continue; } RW.next = 0; }
-    const pv = VIEW ? VIEW.snap : (i ? L[i - 1][3] : null); VIEW = {n:i + 1, snap:e[3]}; render();
+    const pv = VIEW ? VIEW.snap : (i ? L[i - 1][3] : null); VIEW = {n:i + 1, snap:e[3]}; render(); cryOf(e);
     let dh = 0; if (pv && pv.hp) for (const s of [0, 1]) B.sides[s].mons.forEach((m, j) => { if (pv.hp[s] && e[3].hp[s]) dh = Math.max(dh, Math.abs(pv.hp[s][j] - e[3].hp[s][j]) / m.max); });
     await sleep(SPF() * (e[1] === 'lgTurn' ? 250 : e[1] === 'hit' ? 280 + Math.round(Math.min(1, dh) * 1300) : 750 + Math.round(Math.min(1, dh) * 1300)));
   }
@@ -1524,7 +1527,7 @@ function coachM(k, P) {
 }
 /* battle settings: best-move hints, HP animation */
 const segH = (ic, lab, q, cur, opts) => `<span class="spdw"><span class="mu sm">${ic} ${E(tr(lab))}</span><span class="tb sspd">${opts.map(([v, l]) => `<button data-q="${q}:${v}" class="sm${String(cur) === String(v) ? ' on' : ''}" aria-pressed="${String(cur) === String(v)}">${E(tr(l))}</button>`).join('')}</span></span>`;
-const bsetH = () => `<div class="bset">${B.fmt === 'r' ? '' : segH('⭐', 'sHintL', 'hint', HINTS() ? 1 : 0, [[0, 'sOff'], [1, 'sOn']])}${segH('🎞️', 'sSpdL', 'spd', SPD(), [['off', 'sSpd_off'], ['slow', 'sSpd_slow'], ['norm', 'sSpd_norm'], ['fast', 'sSpd_fast']])}${X.aniOn && X.aniOn() ? segH('🐾', 'sMoveL', 'move', MOVEV(), [[0, 'sOff'], ['slow', 'sSpd_slow'], [1, 'sSpd_norm'], ['fast', 'sSpd_fast']]) : ''}</div>`;
+const bsetH = () => `<div class="bset">${B.fmt === 'r' ? '' : segH('⭐', 'sHintL', 'hint', HINTS() ? 1 : 0, [[0, 'sOff'], [1, 'sOn']])}${segH('🎞️', 'sSpdL', 'spd', SPD(), [['off', 'sSpd_off'], ['slow', 'sSpd_slow'], ['norm', 'sSpd_norm'], ['fast', 'sSpd_fast']])}${X.aniOn && X.aniOn() ? segH('🐾', 'sMoveL', 'move', MOVEV(), [[0, 'sOff'], ['slow', 'sSpd_slow'], [1, 'sSpd_norm'], ['fast', 'sSpd_fast']]) : ''}${X.cryOn && X.cryOn() ? segH('🔊', 'sSndL', 'snd', SND() ? 1 : 0, [[0, 'sOff'], [1, 'sOn']]) : ''}</div>`;
 
 const megaBtn = on => `<div class="bar"><button type="button" data-q="mega" class="megab${on ? ' on' : ''}" aria-pressed="${!!on}">🧬 ${E(tr('sMegaB'))}${on ? ' ✓' : ''}</button></div>`;
 const fmtLbl = f => tr({s:'fmS', d:'fmDd', t:'fmTt', r:'fmRr', m:'fmM'}[f] || 'fmS');
@@ -1542,7 +1545,7 @@ function rowH(s) {
   return `<div class="bmh"><span class="mu sm">${E(capF(tr(s ? 'sideF' : 'sideP')))}</span>${ballsH(s)}</div><div class="bmr n${L.length}">${order.map(m => monHm(m, !s, fr && m === fr)).join('')}</div>`;
 }
 function battleHm() {
-  return `<section class="c bt" id="sbt"><h3>${E(tr('sVs', X.BT(X.BOSS[B.opp])))} <small>${E(fmtLbl(B.fmt))} · ${E(tr('lgTurn', VIEW ? B.log[VIEW.n - 1][0] || 1 : B.turn))}</small></h3>${bsetH()}${fieldH()}${rowH(1)}${sideFH(1)}${rowH(0)}${sideFH(0)}${logH()}${ctlHm()}${B.over && !VIEW ? dmgH() + reviewHm() : ''}</section>`;
+  return `<section class="c bt" id="sbt"><h3>${E(tr('sVs', X.BT(X.BOSS[B.opp])))} <small>${E(fmtLbl(B.fmt))} · ${E(tr('lgTurn', VIEW ? B.log[VIEW.n - 1][0] || 1 : B.turn))}</small></h3>${bsetH()}${fieldH()}${rowH(1)}${sideFH(1)}${rowH(0)}${sideFH(0)}${logH()}${ctlHm()}${B.over && !VIEW ? dmgH() + hpgH() + reviewHm() : ''}</section>`;
 }
 function mvBtnM(q, P, mv, ok, ppTxt, star) {
   const [t] = mtype(P, mv), foes = adjFoes(P), sp = spreadMv(mv), al = SPRA.has(mv.k) ? allies(P) : [];
@@ -1715,6 +1718,48 @@ function leadH2(L, sets) {
   if (!same && c) h += `<li>${E(tr('ldpCur', nm(cur), c.wins, L.n))}</li>`;
   return h + `</ul>${same ? '' : `<button data-q="lbest2">${E(tr('ldsUse', nm(L.ix)))}</button>`}</div>`;
 }
+/* after the battle: HP left at the end of each turn, as lines (both teams, or each Pokémon of one side) */
+let HPGV = 'team', HPG = null;
+function hpgData() {
+  const T = B.turn, at = []; let last = null, k = 0; const L = B.log;
+  for (let t = 0; t <= T; t++) { while (k < L.length && L[k][0] <= t) { if (L[k][3] && L[k][3].hp) last = L[k][3]; k++; } at.push(last); }
+  const own = s => B.sides[s].mons.map((m, j) => [m, j]).filter(([m]) => !m.ally);
+  const hpAt = (v, s, j, m) => v && v.hp && v.hp[s] && v.hp[s][j] != null ? Math.max(0, v.hp[s][j]) : m.max;
+  const team = s => { const O = own(s), mx = O.reduce((a, [m]) => a + m.max, 0) || 1; return at.map(v => O.reduce((a, [m, j]) => a + hpAt(v, s, j, m), 0) / mx); };
+  if (HPGV === 'team') return {T, ser:[{n:tr('hpgYou'), c:1, v:team(0)}, {n:tr('hpgFoe'), c:2, v:team(1)}], end:1};
+  const s = HPGV === 'foe' ? 1 : 0;
+  return {T, ser:own(s).slice(0, 6).map(([m, j], i) => ({n:LP(m.n), c:i + 1, v:at.map(v => hpAt(v, s, j, m) / m.max)})), end:0};
+}
+function hpgH() {
+  if (!B || !B.over || !B.log.length || B.turn < 1) return '';
+  const D = hpgData(), T = D.T, W = 340, H = 168, ml = 34, mr = D.end ? 74 : 10, mt = 10, mb = 24, pw = W - ml - mr, ph = H - mt - mb;
+  const x = t => ml + (T ? t / T : 0) * pw, y = p => mt + (1 - p) * ph, pc = p => Math.round(p * 100) + '%';
+  HPG = {T, ser:D.ser, ml, pw, W};
+  const grid = [0, .5, 1].map(p => `<line x1="${ml}" x2="${ml + pw}" y1="${y(p)}" y2="${y(p)}" class="hpgg"/><text x="${ml - 6}" y="${y(p) + 3.5}" text-anchor="end" class="hpgl">${pc(p)}</text>`).join('');
+  const st = Math.max(1, Math.ceil(T / 7)), ticks = []; for (let t = 0; t <= T; t += st) ticks.push(t); if (ticks[ticks.length - 1] !== T) { if (T - ticks[ticks.length - 1] < st / 2) ticks.pop(); ticks.push(T); }
+  const xt = ticks.map(t => `<text x="${x(t)}" y="${H - 8}" text-anchor="middle" class="hpgl">${t}</text>`).join('');
+  const lines = D.ser.map(S => `<path d="${S.v.map((p, t) => (t ? 'L' : 'M') + x(t).toFixed(1) + ' ' + y(p).toFixed(1)).join('')}" class="hpgp" style="stroke:var(--hs${S.c})"/>`).join('');
+  /* names at the line ends (two lines): pushed apart so they never overlap */
+  let ends = '';
+  if (D.end) { const ys = D.ser.map(S => y(S.v[T])), o = ys.map((v, i) => i).sort((a, b) => ys[a] - ys[b]), ly = ys.slice(); for (let q = 1; q < o.length; q++) if (ly[o[q]] - ly[o[q - 1]] < 13) ly[o[q]] = ly[o[q - 1]] + 13;
+    ends = D.ser.map((S, i) => `<circle cx="${x(T)}" cy="${ys[i]}" r="4" class="hpgm" style="fill:var(--hs${S.c})"/><text x="${x(T) + 9}" y="${ly[i] + 4}" class="hpge">${E(S.n)} ${pc(S.v[T])}</text>`).join(''); }
+  const legend = `<div class="hpgk sm">${D.ser.map(S => `<span><i style="background:var(--hs${S.c})"></i>${E(S.n)}</span>`).join('')}</div>`;
+  const table = `<details class="sm hpgtb"><summary>${E(tr('hpgTable'))}</summary><div class="hpgsc"><table><thead><tr><th>${E(tr('hpgTurn'))}</th>${D.ser.map(S => `<th>${E(S.n)}</th>`).join('')}</tr></thead><tbody>${Array.from({length:T + 1}, (_, t) => `<tr><th>${t}</th>${D.ser.map(S => `<td>${pc(S.v[t])}</td>`).join('')}</tr>`).join('')}</tbody></table></div></details>`;
+  return `<div class="hpg"><h4>📈 ${E(tr('hpgT'))}</h4>${segH('', 'hpgShow', 'hpg', HPGV, [['team', 'hpgTeams'], ['me', 'hpgMine'], ['foe', 'hpgTheirs']])}${legend}<div class="hpgw"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${E(tr('hpgAria', T))}">${grid}${xt}${lines}${ends}<line class="hpgx" x1="0" x2="0" y1="${mt}" y2="${mt + ph}" visibility="hidden"/><g class="hpgd"></g><rect class="hpgr" x="${ml - 6}" y="0" width="${pw + 12}" height="${H}" fill="transparent"/></svg><div class="hpgt" hidden></div></div><p class="mu sm">${E(tr('hpgNote'))}</p>${table}</div>`;
+}
+/* touch or point at the chart: the turn under the finger, with each line's HP */
+function hpgAt(ev) {
+  const r = ev.target.closest && ev.target.closest('.hpgw'); if (!r || !HPG) return; const sv = r.querySelector('svg'), bx = sv.getBoundingClientRect(), sc = bx.width / HPG.W;
+  const t = Math.max(0, Math.min(HPG.T, Math.round(((ev.clientX - bx.left) / sc - HPG.ml) / HPG.pw * HPG.T)));
+  const X0 = HPG.ml + (HPG.T ? t / HPG.T : 0) * HPG.pw, vb = sv.viewBox.baseVal, yy = p => 10 + (1 - p) * (vb.height - 34);
+  const ln = sv.querySelector('.hpgx'); ln.setAttribute('x1', X0); ln.setAttribute('x2', X0); ln.setAttribute('visibility', 'visible');
+  sv.querySelector('.hpgd').innerHTML = HPG.ser.map(S => `<circle cx="${X0}" cy="${yy(S.v[t])}" r="4.5" class="hpgm" style="fill:var(--hs${S.c})"/>`).join('');
+  const tt = r.querySelector('.hpgt'); tt.hidden = false;
+  tt.innerHTML = `<b>${E(tr('lgTurn', t))}</b>` + HPG.ser.map(S => `<div><i style="background:var(--hs${S.c})"></i>${E(S.n)} <b>${Math.round(S.v[t] * 100)}%</b></div>`).join('');
+  const px = X0 * sc, w = tt.offsetWidth; tt.style.left = Math.max(0, Math.min(bx.width - w, px > bx.width / 2 ? px - w - 10 : px + 10)) + 'px';
+}
+document.addEventListener('pointermove', hpgAt); document.addEventListener('pointerdown', hpgAt);
+document.addEventListener('pointerleave', e => { if (e.pointerType !== 'mouse') return; const r = e.target.closest && e.target.closest('.hpgw'); if (!r) return; r.querySelector('.hpgt').hidden = true; r.querySelector('.hpgx').setAttribute('visibility', 'hidden'); r.querySelector('.hpgd').innerHTML = ''; }, true);
 /* after the battle: how much each of your Pokémon dealt and took, in % of a Pokémon's HP (100% = one full HP bar) */
 function dmgH() {
   const L = B.sides[0].mons.filter(m => !m.ally && ((m.dlt || 0) > 0 || (m.tkn || 0) > 0 || m.hp < m.max));
@@ -1737,7 +1782,7 @@ function reviewH() {
 }
 function battleH() {
   if (B.fmt && B.fmt !== 's') return battleHm();
-  return `<section class="c bt" id="sbt"><h3>${E(tr('sVs', X.BT(X.BOSS[B.opp])))} <small>${E(tr('lgTurn', VIEW ? B.log[VIEW.n - 1][0] || 1 : B.turn))}</small></h3>${bsetH()}${fieldH()}${monH(vAct(1), 0)}${sideFH(1)}${monH(vAct(0), 1)}${sideFH(0)}${logH()}${ctlH()}${B.over && !VIEW ? dmgH() + reviewH() : ''}${VIEW ? '' : wiBattleH()}</section>`;
+  return `<section class="c bt" id="sbt"><h3>${E(tr('sVs', X.BT(X.BOSS[B.opp])))} <small>${E(tr('lgTurn', VIEW ? B.log[VIEW.n - 1][0] || 1 : B.turn))}</small></h3>${bsetH()}${fieldH()}${monH(vAct(1), 0)}${sideFH(1)}${monH(vAct(0), 1)}${sideFH(0)}${logH()}${ctlH()}${B.over && !VIEW ? dmgH() + hpgH() + reviewH() : ''}${VIEW ? '' : wiBattleH()}</section>`;
 }
 function fmtSetH() {
   const af = autoFmt(), cur = simFmt(), b = X.BOSS[OPP], tagF = b && X.fmtOf ? X.fmtOf(b.tag) : '';
@@ -1808,6 +1853,8 @@ document.addEventListener('click', e => {
   if (q === 'skip') { SKIP = 1; return; }
   if (q === 'auto' && B && !B.over && !BUSY) { run(playToEnd()); return; }
   if (q === 'hint') { X.LS.s('shint', +v); CBM = null; render(); return; }
+  if (q === 'hpg') { HPGV = v === 'me' || v === 'foe' ? v : 'team'; render(); return; }
+  if (q === 'snd') { X.LS.s('ssnd', +v); render(); return; }
   if (q === 'move') { X.LS.s('smove', v === 'slow' || v === 'fast' ? v : +v); if (X.aniSpeed) X.aniSpeed(); render(); return; }
   if (q === 'rw' && B && B.over) { run(rewatch()); return; }
   if (q === 'rwn') { if (RW) RW.next = 1; return; }
@@ -1841,6 +1888,25 @@ document.addEventListener('change', e => {
   else if (e.target.id === 'sld') { readSetup(); render(); }
   else if (e.target.id === 'slv' || e.target.id === 'spp' || e.target.id === 'sopr') readSetup();
 });
+/* one-on-one between two guide sets at the same level: n battles with fixed dice, both sides played by the AI */
+const mkQ = (v, lv) => mon(1, v.m, v.lv || lv, v.nat, Array.isArray(v.ev) ? v.ev : X.evs(v.ev), v.ab.n, v.i, v.mv.map(x => getMv(x.n)).filter(Boolean), PPMAX, v.iv);
+async function duel(va, vb, lvl, n) {
+  await loadFx(); n = n || 40;
+  const keepB = B, keepR = RNG, r = {n, a:0, b:0, d:0, hpA:0, hpB:0, t:0, lv:lvl};
+  try {
+    for (let i = 0; i < n; i++) {
+      RNG = mulberry(7771 + i * 7919);
+      const p = mkP(va, lvl), q = mkQ(vb, lvl);
+      B = {mr:null, sides:[side([p]), side([q])], fmt:'s', wx:'', wxT:0, tr:0, turn:0, log:[], quiet:1, autoP:1, over:0, win:0, fb:{}, opp:-1, rec:[], reps:[], luck:{crit:[0,0], miss:[0,0], para:[0,0], fl:[0,0], self:[0,0]}, dmgBy:{}, koBy:{}, sweep:{}, fsetup:{}, hazD:0, used:new Set(), actor:-1, pMiss:0, pFail:0, fUsed:null, lead:0, firsts:[p, q], review:null};
+      sendIn(0, 0, 1); sendIn(1, 0, 1); [p, q].sort((x, y) => speed(y) - speed(x)).forEach(m => m.hp > 0 && entry(m)); B.ld = [p.n]; checkEnd();
+      while (!B.over) await doTurn(chooseAI(0));
+      const ap = p.hp > 0, bq = q.hp > 0;
+      if (ap && !bq) { r.a++; r.hpA += p.hp / p.max; } else if (bq && !ap) { r.b++; r.hpB += q.hp / q.max; } else r.d++;
+      r.t += B.turn;
+    }
+  } finally { B = keepB; RNG = keepR; }
+  return r;
+}
 function matchup(v, f, lvl) {
   const keep = B, p = mkP(v, lvl), q = mkF(f);
   B = {sides:[side([p]), side([q])], wx:'', wxT:0, tr:0, turn:0, log:[], quiet:1, luck:{crit:[0,0], miss:[0,0], para:[0,0], fl:[0,0], self:[0,0]}, dmgBy:{}, koBy:{}, sweep:{}, fsetup:{}, used:new Set(), actor:-1, fb:{}};
@@ -2023,7 +2089,7 @@ async function runOpt() {
 }
 return {
   render,
-  danger, quick, leadFor, leadFor2, scores,
+  danger, quick, leadFor, leadFor2, scores, duel,
   vSync() { if (OPP >= 0 && !B) VAR = X.BV[OPP] || 0; },
   focus(bi, vi, opt) { OPP = bi; VAR = vi == null ? (X.BV[bi] || 0) : vi; SFMT = ''; B = null; RES = null; NEED = null; loadFx(); render(); if (opt) { readSetup(); runOpt(); } },
   useReal() { if (X.real().length) { SRC = 'real'; LEAD = 0; B = null; RES = null; NEED = null; loadFx(); } render(); },

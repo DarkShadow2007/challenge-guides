@@ -54,6 +54,17 @@ $('#list').innerHTML=hit.slice(0,15).map(pcard).join('')+(hit.length>15?`<p clas
 /* compare two Pokémon side by side */
 let CMP=[null,null];
 const cmpM=k=>k&&BYK.get(k);
+/* the set this guide gives a Pokémon right now (the one its card shows) */
+const cmpSet=m=>{const p=pre(m.n),sel=SR[m.k]??(p?'p0':'g'+autoRole(m)),cap=capOf(ST),egg=!!($('#eg')||{}).checked;return sel[0]=='p'?presetSet(m,+sel.slice(1),cap,{s:ST,egg}):genSet(m,+sel.slice(1),{cap,egg,s:ST})};
+/* one-on-one: both at the level cap with their guide sets, 40 battles with the battle simulator */
+const DUEL=new Map();let DUELQ=Promise.resolve();
+function cmpDuel(A,B2){const cap=capOf(ST),key=A.k+'|'+B2.k+'|'+cap+'|'+ST+'|'+(SR[A.k]||'')+'|'+(SR[B2.k]||'')+'|'+!!($('#eg')||{}).checked;if(DUEL.has(key))return Promise.resolve(DUEL.get(key));if(!SIMX||!SIMX.duel)return Promise.resolve(null);
+ const run=async()=>{if(DUEL.has(key))return DUEL.get(key);try{const sa=cmpSet(A),sb=cmpSet(B2),r=await SIMX.duel(sa,sb,cap,40);r.sa=sa;r.sb=sb;DUEL.set(key,r);return r}catch(e){console.warn('duel',e);return null}};
+ const pr=DUELQ.then(run,run);DUELQ=pr.catch(()=>null);return pr}
+function duelH(A,B2,r){if(!r)return `<p class="mu sm" id="cmpd">⏳ ${E(tr('cmpDuelRun'))}</p>`;
+ const pc=x=>Math.round(x*100),win=r.a>r.b?A:r.b>r.a?B2:null,wn=win===A?r.a:r.b,hp=win===A?r.hpA/Math.max(1,r.a):r.hpB/Math.max(1,r.b),mv=v=>v.mv.map(x=>LM(x.n)).join(', ');
+ const bar=`<div class="dbar" role="img" aria-label="${E(tr('cmpDuelBar',LP(A.n),r.a,LP(B2.n),r.b,r.n))}"><i class="da" style="width:${r.a/r.n*100}%"></i><i class="dd" style="width:${r.d/r.n*100}%"></i><i class="db" style="width:${r.b/r.n*100}%"></i></div><div class="dlab sm"><span><i class="dsw da"></i>${E(LP(A.n))} <b>${r.a}</b></span>${r.d?`<span class="mu">${E(tr('cmpDraw',r.d))}</span>`:''}<span><b>${r.b}</b> ${E(LP(B2.n))}<i class="dsw db"></i></span></div>`;
+ return `<div class="cmpd" id="cmpd"><p class="sm"><b>⚔️ ${E(tr('cmpDuelH'))}</b> <span class="mu">${E(tr('cmpDuelHow',r.lv,r.n))}</span></p>${bar}<p class="sm">${win?E(tr(wn>=r.n*.8?'cmpDuelBig':'cmpDuelWin',LP(win.n),wn,r.n,pc(hp))):E(tr('cmpDuelEven'))} <span class="mu">${E(tr('cmpDuelT',(r.t/r.n).toFixed(1)))}</span></p><details class="sm"><summary>${E(tr('cmpDuelSets'))}</summary><p>${E(LP(A.n))}: ${E(mv(r.sa))}${r.sa.i?' · @ '+E(LI(r.sa.i)):''}<br>${E(LP(B2.n))}: ${E(mv(r.sb))}${r.sb.i?' · @ '+E(LI(r.sb.i)):''}</p></details></div>`}
 function cmpPick(k){if(!CMP[0]||CMP[1]||CMP[0]===k)CMP=[k,null];else CMP[1]=k;cmpR();const el=$('#cmp');if(el)el.scrollIntoView({behavior:'smooth',block:'start'})}
 function cmpSug(){const el=$('#cmpl'),q=KF(($('#cmpq')||{}).value||'');if(!el)return;if(q.length<2){el.innerHTML='';return}
  const hit=MONS.filter(m=>mq(m,q)&&m.k!==CMP[0]).sort((a,b)=>(mp(b,q)-mp(a,q))||b.bst-a.bst).slice(0,6);
@@ -70,7 +81,8 @@ function cmpR(){const el=$('#cmp');if(!el)return;const A=cmpM(CMP[0]),B=cmpM(CMP
  const best=(x,y)=>{let r=null;for(const t of x.t){const e=dm(t,y.t);if(!r||e>r[1])r=[t,e]}return r};
  const hit=(x,y)=>{const [t,e]=best(x,y);return `<li>${E(tr(e>=2?'cmpHitS':e===0?'cmpHit0':e<1?'cmpHitW':'cmpHitN',LP(x.n),LT(t),LP(y.n)))}${e!==1&&e!==0?' <b>×'+e+'</b>':''}</li>`};
  const sp=A.s[5]===B.s[5]?tr('cmpTie',A.s[5]):tr('cmpFast',LP(A.s[5]>B.s[5]?A.n:B.n),Math.max(A.s[5],B.s[5]),Math.min(A.s[5],B.s[5]));
- el.innerHTML=head+`<table class="cmpt"><thead><tr><th></th>${[A,B].map(m=>`<th><a class="pic sp" data-pk="${E(m.k)}" href="${G.links.dex}${slug(m)}" target="_blank" rel="noopener">${sprTag(m.k,0,'','',0,1)}</a><div class="cmpn">${E(LP(m.n))}${typeof cryBtn==='function'?cryBtn(m):''}</div><div>${tb(m.t)}</div><button type="button" class="sm" data-cmpx="${m===A?'a':'b'}">${E(tr('cmpChange'))}</button></th>`).join('')}</tr></thead><tbody>${rows}<tr><th>${E(tr('cmpAb'))}</th><td class="sm">${abl(A)}</td><td class="sm">${abl(B)}</td></tr></tbody></table><ul class="cmpm sm">${hit(A,B)}${hit(B,A)}<li>⚡ ${E(sp)}</li></ul>`}
+ el.innerHTML=head+`<table class="cmpt"><thead><tr><th></th>${[A,B].map(m=>`<th><a class="pic sp" data-pk="${E(m.k)}" href="${G.links.dex}${slug(m)}" target="_blank" rel="noopener">${sprTag(m.k,0,'','',0,1)}</a><div class="cmpn">${E(LP(m.n))}${typeof cryBtn==='function'?cryBtn(m):''}</div><div>${tb(m.t)}</div><button type="button" class="sm" data-cmpx="${m===A?'a':'b'}">${E(tr('cmpChange'))}</button></th>`).join('')}</tr></thead><tbody>${rows}<tr><th>${E(tr('cmpAb'))}</th><td class="sm">${abl(A)}</td><td class="sm">${abl(B)}</td></tr></tbody></table><ul class="cmpm sm">${hit(A,B)}${hit(B,A)}<li>⚡ ${E(sp)}</li></ul>${duelH(A,B,null)}`;
+ cmpDuel(A,B).then(r=>{const d=$('#cmpd');if(d&&CMP[0]===A.k&&CMP[1]===B.k)d.outerHTML=r?duelH(A,B,r):''})}
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-cmp],[data-cmpk],[data-cmpx]');if(!t)return;e.preventDefault();
  if(t.dataset.cmp){cmpPick(t.dataset.cmp);return}
  if(t.dataset.cmpk){CMP[1]=t.dataset.cmpk;cmpR();return}

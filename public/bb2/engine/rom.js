@@ -261,8 +261,11 @@ function partsOf(k,bk){const i=SPR.K[k];if(i==null)return null;const o=bk?6:0,f=
 function restPose(k,bk){const P=partsOf(k,bk);if(!P)return null;try{return composeP(P,null)}catch(e){return null}}
 let ACX=null;
 const cryHas=dex=>!!(SPR.on&&SPR.cry&&SPR.cry.M&&SPR.cry.M[dex]);
-function cryPlay(dex){const e=SPR.cry&&SPR.cry.M[dex];if(!e)return false;try{ACX=ACX||new (window.AudioContext||window.webkitAudioContext)();if(ACX.state==='suspended')ACX.resume();
- const smp=waveDecode(e[2],SPR.cry.u.subarray(e[0],e[0]+e[1]));if(!smp.length)return false;const b=ACX.createBuffer(1,smp.length,e[3]);b.getChannelData(0).set(smp);const src=ACX.createBufferSource(),g=ACX.createGain();g.gain.value=.8;src.buffer=b;src.connect(g);g.connect(ACX.destination);src.start();return true}catch(err){console.warn('cry',err);return false}}
+const cryWake=()=>{if(!SPR.on||!SPR.cry)return;try{ACX=ACX||new (window.AudioContext||window.webkitAudioContext)();if(ACX.state==='suspended')ACX.resume()}catch(e){}};
+/* phones only let a page make sound after a tap: get the sound ready on any tap */
+document.addEventListener('pointerdown',cryWake,true);
+function cryPlay(dex,rate){const e=SPR.cry&&SPR.cry.M[dex];if(!e)return false;try{ACX=ACX||new (window.AudioContext||window.webkitAudioContext)();if(ACX.state==='suspended')ACX.resume();
+ const smp=waveDecode(e[2],SPR.cry.u.subarray(e[0],e[0]+e[1]));if(!smp.length)return false;const b=ACX.createBuffer(1,smp.length,e[3]);b.getChannelData(0).set(smp);const src=ACX.createBufferSource(),g=ACX.createGain();g.gain.value=.8;src.buffer=b;if(rate&&rate!==1)src.playbackRate.value=rate;src.connect(g);g.connect(ACX.destination);src.start();return true}catch(err){console.warn('cry',err);return false}}
 const cryBtn=m=>m&&cryHas(m.d)?`<button type="button" class="cryb" data-cry="${m.d}" aria-label="${E(tr('cryA',LP(m.n)))}" title="${E(tr('cryA',LP(m.n)))}">🔊</button>`:'';
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-cry]');if(b){e.preventDefault();e.stopPropagation();cryPlay(+b.dataset.cry)}},true);
 /* a NARC in the ROM read piece by piece: member count, sizes, one member */
@@ -333,9 +336,19 @@ let RMBUSY=0;
 function rmR(m){const el=$('#rms'),x=$('#rmx'),dbg=$('#rmd');if(x)x.hidden=!SPR.on;if(dbg)dbg.hidden=!(SPR.on&&SPR.meta&&SPR.meta.v>=5);if(el){const M=SPR.meta;el.innerHTML=SPR.on&&M?`✅ ${E(tr('rmOn',nf(M.n),(M.bytes/1048576).toFixed(1)))}${M.v<6?`<br><span class="mu">${E(tr(M.v<2?'rmAgain':M.v<3?'rmAgain3':M.v<4?'rmAgain4':M.v<5?'rmAgain5':'rmAgain6'))}</span>`:(M.items?` · ${E(tr('rmItems',nf(M.items)))}`:'')+` · ${E(tr(M.pose?'rmPoseOn':'rmPoseOff'))}`+(M.cries?` · ${E(tr('rmCries',nf(M.cries)))}`:M.v>=6&&M.pose!=null?` · ${E(tr('rmNoCries'))}`:'')}<span class="rmpv">${['495-0','498-0','501-0'].filter(sprHas).map(k=>`<img data-spr="${k}" alt="">`).join('')}</span>`:E(tr('rmNone'))}
 const mm=$('#rmm');if(mm&&m!=null)mm.textContent=m}
 function rmProg(p){const b=$('#rmb');if(!b)return;b.hidden=p==null;const i=b.querySelector('i');if(i)i.style.width=(p||0)+'%'}
-async function rmLoad(f){if(!f||RMBUSY)return;RMBUSY=1;rmR(tr('rmRead'));rmProg(1);
+let RMLASTF=null,RMPICK=0;
+async function rmLoad(f){if(!f||RMBUSY)return;RMBUSY=1;RMLASTF=f;ANI.cache.clear();LASTR=null;rmR(tr('rmRead'));rmProg(1);
 try{const x=await romImport(f,rmProg);sprUse(x);let kept=1;try{await rmPut(x)}catch(e){kept=0}rmProg(100);rmR(tr(kept?'rmDone':'rmTemp',nf(x.meta.n)));sprRefresh()}
-catch(e){console.warn(e);rmR(tr(typeof e==='string'&&e.startsWith('rm')?e:'rmBad'))}finally{RMBUSY=0;setTimeout(()=>rmProg(null),600);const i=$('#rmf');if(i)i.value=''}}
-async function rmOff(){try{await rmDel()}catch(e){}SPR.on=0;SPR.u=SPR.B=SPR.K=SPR.meta=SPR.I=SPR.iu=SPR.N=null;SPR.cache.clear();document.querySelectorAll('a.pic[data-pk]').forEach(a=>{const m=BYK.get(a.dataset.pk);if(m)a.outerHTML=pic(m)});if(BOSS.length){bosses();boxR();sugg();bxs()}if(WORLDX&&tab==='w')WORLDX.render();rmR(tr('rmGone'))}
-document.addEventListener('change',e=>{if(e.target.id==='rmf')rmLoad(e.target.files&&e.target.files[0])});
+catch(e){console.warn(e);const rk=typeof e==='string'&&e.startsWith('rm');rmR(tr(rk?e:'rmBad')+(rk?'':` (${String(e&&e.name||e).slice(0,40)})`))}finally{RMBUSY=0;setTimeout(()=>rmProg(null),600);rmReset()}}
+/* a fresh, empty picker: picking the same file again always counts as a new pick */
+function rmReset(){const i=$('#rmf');if(!i)return;try{i.value=''}catch(e){}if(i.value||(i.files&&i.files.length)){const n=i.cloneNode();i.replaceWith(n)}}
+async function rmOff(){try{await rmDel()}catch(e){}SPR.on=0;SPR.u=SPR.B=SPR.K=SPR.meta=SPR.I=SPR.iu=SPR.N=SPR.cry=null;SPR.cache.clear();ANI.cache.clear();LASTR=null;RMLASTF=null;RMBUSY=0;rmReset();
+ const safe=f=>{try{f()}catch(e){console.warn(e)}};safe(()=>document.querySelectorAll('a.pic[data-pk]').forEach(a=>{const m=BYK.get(a.dataset.pk);if(m)a.outerHTML=pic(m)}));if(BOSS.length){safe(bosses);safe(boxR);safe(sugg);safe(bxs)}if(WORLDX&&tab==='w')safe(()=>WORLDX.render());rmR(tr('rmGone'))}
+/* the file picker: phones don't always send 'change' (same file again, or the app's own picker), so also look when the page comes back */
+const rmPicked=i=>{const f=i&&i.files&&i.files[0];if(f&&f!==RMLASTF)rmLoad(f)};
+document.addEventListener('change',e=>{if(e.target.id==='rmf')rmPicked(e.target)});
+document.addEventListener('input',e=>{if(e.target.id==='rmf')rmPicked(e.target)});
+document.addEventListener('click',e=>{if(e.target.id!=='rmf')return;RMPICK=Date.now();if(!RMBUSY)try{e.target.value=''}catch(err){}},true);
+const rmBack=()=>{if(!RMPICK||Date.now()-RMPICK>600000||RMBUSY)return;let n=0;const t=setInterval(()=>{const i=$('#rmf');if(RMBUSY||++n>12){clearInterval(t);return}if(i&&i.files&&i.files[0]&&i.files[0]!==RMLASTF){clearInterval(t);RMPICK=0;rmPicked(i)}},250)};
+window.addEventListener('focus',rmBack);document.addEventListener('visibilitychange',()=>{if(!document.hidden)rmBack()});
 document.addEventListener('click',e=>{const b=e.target.closest('#rmx,[data-rmgo]');if(!b)return;if(b.id==='rmx'){rmOff();return}GEAR=1;gearR();const v=$('#rmv');if(v)setTimeout(()=>v.scrollIntoView({block:'center',behavior:'smooth'}),50)});
