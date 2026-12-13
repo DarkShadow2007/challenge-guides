@@ -137,8 +137,8 @@ SVR={bw,warn:svWarn(S),st:S.starter,party:pRec.map(c=>({m:BYK.get(c.k),lv:c.lv,s
    2) it holds its Mega Stone: a set for the Mega, which it will be in battle;
    3) otherwise a set for it as it is */
 function myMega(v){if(!v.i)return null;return MONS.find(x=>x.d===v.m.d&&x.tag&&MS[x.k]===v.i)||null}
-function myRec(v,cap){const T=BUILT&&LASTT?LASTT.all.find(x=>x.m&&x.m.d===v.m.d):null;if(T)return diffSug(v,T,cap);
-const tk=TM.find(x=>spOf(x.k)===v.m.d),fm=tk?BYK.get(tk.k):myMega(v),w=fm&&fm.k!==v.m.k?Object.assign({},v,{m:fm}):v;return diffSug(v,genSet(w.m,realRole(w),{cap,egg:$('#eg').checked,s:ST,know:new Set(v.mv.map(x=>MVN[norm(x.n)]).filter(x=>x!=null))}),cap)}
+function myRec(v,cap){const mg=myMega(v),T=BUILT&&LASTT?LASTT.all.find(x=>x.m&&x.m.d===v.m.d):null;if(T&&(!mg||T.m.k===mg.k))return diffSug(v,T,cap);
+const tk=mg?null:TM.find(x=>spOf(x.k)===v.m.d),fm=mg||(tk?BYK.get(tk.k):null),w=fm&&fm.k!==v.m.k?Object.assign({},v,{m:fm}):v;return diffSug(v,genSet(w.m,realRole(w),{cap,egg:$('#eg').checked,s:ST,know:new Set(v.mv.map(x=>MVN[norm(x.n)]).filter(x=>x!=null))}),cap)}
 /* which current moves to give up for suggested ones: the ones the suggested set doesn't use, weakest first */
 function dropOrder(v,rec){const want=new Set(rec.mv.map(x=>norm(x.n))),val=x=>{const M=MV[MVN[norm(x.n)]];if(!M)return -1;if(!M.c)return isSetup(M.k)||REC.includes(M.k)||HZ.includes(M.k)?60:10;return sc(M,v.m,null)};return v.mv.filter(x=>!want.has(norm(x.n))).sort((a,b)=>val(a)-val(b))}
 function diffSug(v,rec,cap){const sug=[],shop=[],have=new Set(v.mv.map(x=>norm(x.n))),drop=dropOrder(v,rec);let free=Math.max(0,4-v.mv.length);
@@ -171,8 +171,10 @@ return `<div class="tb mgsw"><span class="sm mu">${E(tr('mgSwL'))}</span>${L.map
 function myForm(pk,fk){const d=spOf(pk),y=window.scrollY,back=()=>{bsub('party');mineR();mpSync();window.scrollTo(0,y)};
 if(BUILT&&LASTT){const i=LASTT.all.findIndex(v=>v.m.d===d);if(i>=0){teamForm(i,fk);back();return}}
 if(mpDef())myUse();const i=TM.findIndex(x=>spOf(x.k)===d);if(i<0)return;TM[i].k=fk;slots();if(BUILT)fillTeam(1,{keep:1});back()}
-function myCard(v,cap,r){r=r||myRec(v,cap);const sug=r.sug;
-return `<div class="my" data-mk="${E(v.m.k)}"><button type="button" class="trm myx" data-myx="${E(v.m.k)}" aria-label="${E(tr('trm',LP(v.m.n)))}" title="${E(tr('trm',LP(v.m.n)))}">✕</button><p class="myo sm" hidden>${E(tr('mpOut'))}</p><div class="hd">${pic(v.m,{sh:v.sh})}<div><h3>${E(LP(v.m.n))}${v.sh?` <span title="${E(tr('shiny'))}">✨</span>`:''} <span class="mu">${E(tr('srcLv',v.lv))}</span></h3>${tb(v.m.t)}</div></div><p class="stat">${E(LN(v.nat))} · ${E(LA(v.ab.n))}${v.i?' · '+E(LI(v.i)):''}<br>${v.mv.map(x=>E(LM(x.n))).join(' / ')}</p>${myFormH(v)}${statH(v)}${upH(v,cap,r.rec)}${sug.length?`<p class="mu sm"><b>${E(tr('mySug'))}</b></p><ul class="sug">${sug.map(x=>`<li>${E(x)}</li>`).join('')}</ul>`:`<p class="ok sm">${E(tr('myGood'))}</p>`}</div>`}
+function myCard(v,cap,r){r=r||myRec(v,cap);const sug=r.sug,mg=myMega(v),mv=mg?Object.assign({},v,{m:mg,ab:AB[mg.a[0]]||v.ab,st:stats(mg,v.lv,v.nat,v.ev,v.iv).map((x,i)=>i?x:(v.st?v.st[0]:x))}):null,
+H=x=>`<div class="hd">${pic(x.m,{sh:v.sh})}<div><h3>${E(LP(x.m.n))}${v.sh?` <span title="${E(tr('shiny'))}">✨</span>`:''} <span class="mu">${E(tr('srcLv',v.lv))}</span></h3>${tb(x.m.t)}</div></div><p class="stat">${E(LN(v.nat))} · ${E(LA(x.ab.n))}${v.i?' · '+E(LI(v.i)):''}<br>${v.mv.map(y=>E(LM(y.n))).join(' / ')}</p>`,
+Top=mg?`<div data-mgv="n">${H(v)}</div><div data-mgv="m" hidden>${H(mv)}</div>${mgvSw(v.m,mg)}<div data-mgv="n">${statH(v)}</div><div data-mgv="m" hidden>${statH(mv)}</div>`:H(v)+statH(v);
+return `<div class="my" data-mk="${E(v.m.k)}"><button type="button" class="trm myx" data-myx="${E(v.m.k)}" aria-label="${E(tr('trm',LP(v.m.n)))}" title="${E(tr('trm',LP(v.m.n)))}">✕</button><p class="myo sm" hidden>${E(tr('mpOut'))}</p>${Top}${upH(v,cap,r.rec)}${sug.length?`<p class="mu sm"><b>${E(tr('mySug'))}</b></p><ul class="sug">${sug.map(x=>`<li>${E(x)}</li>`).join('')}</ul>`:`<p class="ok sm">${E(tr('myGood'))}</p>`}</div>`}
 function shopH(P,R){const M=new Map();P.forEach((v,i)=>R[i].shop.forEach(x=>{const y=M.get(x.k);if(y){if(!y.f.includes(LP(v.m.n)))y.f.push(LP(v.m.n))}else M.set(x.k,Object.assign({f:[LP(v.m.n)]},x))}));
 const L=[...M.values()].sort((a,b)=>(SHOP[a.k]?1:0)-(SHOP[b.k]?1:0));
 if(!L.length)return `<details class="shop"><summary>🛒 ${E(tr('shT'))}</summary><p class="mu sm">${E(tr('shDone'))}</p></details>`;

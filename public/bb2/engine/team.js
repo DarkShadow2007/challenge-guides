@@ -4,7 +4,10 @@ const ivA=x=>x==null||x===''?null:Array.isArray(x)?x:[x,x,x,x,x,x];
 /* Pokémon you already have (box, save party) and everything they evolve into, incl. their Megas */
 function ownSet(){const o=new Set(),add=k=>{if(!k||o.has(k))return;o.add(k);(KIDS.get(k)||[]).forEach(add)};BOX.forEach(add);try{(MINE?mineSets('party'):[]).forEach(v=>add(v.m.k))}catch(e){}MONS.forEach(m=>{if(m.tag&&MONS.some(x=>x.d===m.d&&!x.tag&&o.has(x.k)))o.add(m.k)});return o}
 function megaOk(m,s,avOnly){if(!m.tag||!MS[m.k])return false;if(!avOnly)return true;if(!canIt('Key Stone',s)||!canIt(MS[m.k],s))return false;return MONS.some(x=>x.d===m.d&&!x.tag&&availAt(x,s))}
-function pool(s,avOnly,leg,used){return MONS.filter(m=>(!m.tag||megaOk(m,s,avOnly))&&!(m.d===25&&!m.k.endsWith('-0'))&&!used.has(m.d)&&(leg||!isLeg(m))&&(m.tag?true:avOnly?availAt(m,s)&&!(KIDS.get(m.k)||[]).some(c=>{const x=BYK.get(c);return x&&availAt(x,s)}):!m.nfe&&m.bst>=420))}
+/* species whose party Pokémon holds its Mega Stone: only their Mega is a candidate */
+function heldMegaM(){const o=new Map();try{if(MINE)mineSets('party').forEach(v=>{const mg=myMega(v);if(mg)o.set(v.m.d,mg.k)})}catch(e){}return o}
+function heldMegaD(){return new Set(heldMegaM().keys())}
+function pool(s,avOnly,leg,used){const HM=heldMegaD();return MONS.filter(m=>!(HM.has(m.d)&&!m.tag)&&(!m.tag||megaOk(m,s,avOnly)||HM.has(m.d))&&!(m.d===25&&!m.k.endsWith('-0'))&&!used.has(m.d)&&(leg||!isLeg(m))&&(m.tag?true:avOnly?availAt(m,s)&&!(KIDS.get(m.k)||[]).some(c=>{const x=BYK.get(c);return x&&availAt(x,s)}):!m.nfe&&m.bst>=420))}
 const D2=[1.8,1.8,2.6,2.6,2.2],fit=(c,r)=>{const b=c.s;return[b[1]+b[5]/2,b[3]+b[5]/2,b[0]+b[2]+b[4]/3,b[0]+b[4]+b[2]/3,b[5]+(b[0]+b[2]+b[4])/3][r]/D2[r]};
 const prof=m=>TY.map((x,i)=>dm(i,m.t));
 function foeAtk(f){const ts=f.mv.map(x=>MV[x]).filter(x=>x&&x.c).map(x=>x.t);return ts.length?[...new Set(ts)]:f.t}
@@ -157,7 +160,7 @@ if(A[i].st[5]===fast){sc+=8;R.push(tr('ldFast'))}
 const su=v.mv.find(y=>isSetup(norm(y.n))||['shiftgear','bellydrum','workup','growth'].includes(norm(y.n)));if(su)sc-=20;if(dm(TI.Rock,v.m.t,v.ab.n)>=4)sc+=6;return{i,sc,R,su}});
 const b=S.slice().sort((p,q)=>q.sc-p.sc)[0],k=S.filter(x=>x.su&&x.i!==b.i)[0];
 return{i:b.i,h:`<section class="c ldb"><h3>${E(tr('ldT'))}</h3><p><b>${E(tr('ldGen',LP(all[b.i].m.n)))}</b> ${E((b.R.length?b.R.slice(0,2):[tr('ldNone')]).join('; '))}.</p>${k?`<p class="mu">${E(tr('ldKeep',LP(all[k.i].m.n),LM(k.su.n)))}</p>`:''}${btn('sPracticeG')}</section>`}}
-function fillTeam(ns,opt){opt=opt||{};const o=$('#out');
+function fillTeam(ns,opt){{const HM=heldMegaM();TM.forEach(x=>{const b=BYK.get(x.k),mk=b&&!b.tag?HM.get(b.d):null;if(mk)x.k=mk})}opt=opt||{};const o=$('#out');
 if(!TM.length&&$('#tgt').value===''){o.innerHTML=`<p class="mu">${E(tr('needOne'))}</p>`;return}
 const bi=$('#tgt').value===''?-1:+$('#tgt').value,boss=bi>=0?BOSS[bi]:null,foes=boss?bossFoes(bi,BV[bi]):null,s=boss?boss.st:ST,cap=capOf(s),egg=$('#eg').checked;
 const fx=TM.map(x=>{const m=BYK.get(x.k),p=pre(m.n),pi=x.r[0]=='p'?+x.r.slice(1):-1;return{m,pi,ri:pi>=0?evRole(p[1][pi]):x.r=='a'?autoRole(m):+x.r.slice(1),rs:pi>=0?'preset':x.r=='a'?'auto':'user'}});
@@ -188,7 +191,11 @@ function teamRegen(){if(!LASTT)return;const keep=LASTT.all.filter(v=>LOCKS.has(v
    Shown when the Mega Stone can be had at this point, or your party Pokémon already holds it. The set is rebuilt for
    the form chosen, so the normal form gets its own best item instead of the stone. */
 function mgForms(m){const ms=MONS.filter(x=>x.d===m.d&&x.tag&&MS[x.k]);if(!ms.length)return null;const base=MONS.find(x=>x.d===m.d&&!x.tag&&x.k.endsWith('-0'))||MONS.find(x=>x.d===m.d&&!x.tag);return base?[base,...ms]:null}
-function mgSwH(v,ctx){const F=mgForms(v.m);if(!F)return '';const s=ctx&&ctx.s!=null?ctx.s:ST,hold=v._real&&v._real.i,ok=x=>!x.tag||x.k===v.m.k||hold===MS[x.k]||(canIt('Key Stone',s)&&canIt(MS[x.k],s)),L=F.filter(ok);if(L.length<2)return '';
+function mgBase(m){return MONS.find(x=>x.d===m.d&&!x.tag&&x.k.endsWith('-0'))||MONS.find(x=>x.d===m.d&&!x.tag)||null}
+const mgvSw=(nm,mm)=>`<div class="tb mgsw"><span class="sm mu">${E(tr('mgShow'))}</span><button type="button" data-mgvt="n" class="on" aria-pressed="true">${E(LP(nm.n))}</button><button type="button" data-mgvt="m" aria-pressed="false">🧬 ${E(LP(mm.n))}</button></div>`;
+/* Team tab card of a Mega: the normal-form view (with your Pokémon's real ability, if it's yours) */
+function mgNormalV(v){const b=mgBase(v.m);if(!b)return null;const ra=v._real&&v._real.ab&&v._real.ab.n,a=ra?abByName(ra):AB[b.a[0]];return Object.assign({},v,{m:b,ab:a||v.ab})}
+function mgSwOld(v,ctx){const F=mgForms(v.m);if(!F)return '';const s=ctx&&ctx.s!=null?ctx.s:ST,hold=v._real&&v._real.i,ok=x=>!x.tag||x.k===v.m.k||hold===MS[x.k]||(canIt('Key Stone',s)&&canIt(MS[x.k],s)),L=F.filter(ok);if(L.length<2)return '';
 const oth=(LASTT?LASTT.all:[]).find((x,j)=>j!==v._i&&x.m&&x.m.tag&&MS[x.m.k]);
 return `<div class="tb mgsw"><span class="sm mu">${E(tr('mgSwL'))}</span>${L.map(x=>`<button type="button" data-mgsw="${v._i}|${E(x.k)}" class="${x.k===v.m.k?'on':''}" aria-pressed="${x.k===v.m.k}">${x.tag?'🧬 ':''}${E(LP(x.n))}</button>`).join('')}</div>${oth?`<p class="sm warn">⚠️ ${E(tr('mcOne',LP(oth.m.n)))}</p>`:''}${mgCmpH(v,ctx,L)}`}
 /* Mega vs normal on the card: what changes, and how each form (with its own set) does against the boss:
@@ -205,6 +212,7 @@ const pick=(x,y,hi)=>hi?(x>y?[bt(x+'%'),y+'%']:y>x?[x+'%',bt(y+'%')]:[x+'%',y+'%
 h+=`<tr><th colspan="3" class="mcb">${E(tr('mcVs',bi!==''&&bi!=null&&+bi>=0&&BOSS[+bi]?BT(BOSS[+bi]):'—'))}</th></tr>`;
 h+=row(tr('mcHit'),...pick(a.hit,b.hit,1))+row(tr('mcKo'),`${a.ko}/${n}`,`${b.ko}/${n}`)+row(tr('mcTake'),...pick(a.take,b.take,0))+row(tr('mcSpd'),`${a.fast}/${n}`,`${b.fast}/${n}`)}
 return `<details class="mgcmp"><summary class="sm">📊 ${E(tr('mcT'))}</summary><table class="sm"><thead><tr><th></th><th>${E(LP(N.n))}</th><th>🧬 ${E(LP(M.n))}</th></tr></thead><tbody>${h}</tbody></table></details>`}catch(e){return ''}}
+function mgOneH(v){const oth=(LASTT?LASTT.all:[]).find((x,j)=>j!==v._i&&x.m&&x.m.tag&&MS[x.m.k]);return oth?`<p class="sm warn">⚠️ ${E(tr('mcOne',LP(oth.m.n)))}</p>`:''}
 function teamForm(i,k){if(!LASTT||!LASTT.all[i]||!BYK.get(k))return;const old=LASTT.all[i];if(old.m.k===k)return;const list=LASTT.all.slice();
 list[i]={m:BYK.get(k),_r:/^p/.test(old._r||'')?'a':old._r,_g:old._g,_alt:old._alt,_tr:old._tr,_pt:old._pt};if(LOCKS.has(old.m.k)){LOCKS.delete(old.m.k);LOCKS.add(k)}lkSave();toTM(list);const y=window.scrollY;fillTeam(1,{keep:1,swap:1});window.scrollTo(0,y)}
 function teamSwap(i,k){if(!LASTT||!LASTT.all[i]||!BYK.get(k))return;const old=LASTT.all[i],list=LASTT.all.slice();
