@@ -77,7 +77,7 @@ window.WORLD = function (X) {
   const fromSave = (t, S) => tIds(t).some(i => (S || bsets()).w.has(i));
   const beaten = (t, S) => { S = S || bsets(); return tIds(t).some(i => S.w.has(i) || S.m.has(i) || S.b.has(i)); };
   const isBoss = (t, S) => tIds(t).some(i => (S || bsets()).B.has(i));
-  const trName = t => { const tn = X.LTN ? X.LTN(t.n, t.c) : t.n; return t.c === 'Pokémon Trainer' ? (t.n === 'Rival' ? X.LC('Rival') : tn) : X.LC(t.c) + ' ' + tn; };
+  const trName = t => { const tn = X.LTN ? X.LTN(t.n, t.c) : t.n; if (t.c === t.n) return tn; return t.c === 'Pokémon Trainer' ? (t.n === 'Rival' ? X.LC('Rival') : tn) : X.LC(t.c) + ' ' + tn; };
   function trSum(t, id, S) {
     S = S || bsets();
     const nm = trName(t), ids = tIds(t), bt = beaten(t, S), sv = fromSave(t, S);
