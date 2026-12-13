@@ -43,7 +43,7 @@ const autoFmt = () => { const b = X.BOSS[OPP]; const f = b && X.fmtOf ? X.fmtOf(
 const simFmt = () => SFMT || autoFmt();
 let B = null, TEAM = null, OPP = -1, VAR = 0, LVL = 50, LEAD = 0, PPMAX = 0, SRC = 'gen', OPT = null, OPREAL = 1, NEED = null, BUSY = 0, RES = null, PROG = '';
 const FAILK = new Set(['lgFail','lgImm','lgAlready','lgMaxUp','lgMaxDn','lgNoTgt','lgFullHP','lgNoCh','lgTauntB']);
-const snapV = () => ({act:B.sides.map(sd => sd.act ? sd.act.slice() : null), hp:B.sides.map(sd => sd.mons.map(m => m.hp)), s:B.sides.map(sd => sd.mons.map(m => m.s)), b:B.sides.map(sd => sd.mons.map(m => m.b.slice())), v:B.sides.map(sd => sd.mons.map(m => (m.conf ? 1 : 0) | (m.seed ? 2 : 0) | (m.sub ? 4 : 0) | (m.taunt ? 8 : 0) | (m.chg ? 16 : 0) | (m.rech ? 32 : 0))), it:B.sides.map(sd => sd.mons.map(m => m.it)), a:B.sides.map(sd => sd.a)});
+const snapV = () => ({act:B.sides.map(sd => sd.act ? sd.act.slice() : null), hp:B.sides.map(sd => sd.mons.map(m => m.hp)), s:B.sides.map(sd => sd.mons.map(m => m.s)), b:B.sides.map(sd => sd.mons.map(m => m.b.slice())), v:B.sides.map(sd => sd.mons.map(m => (m.conf ? 1 : 0) | (m.seed ? 2 : 0) | (m.sub ? 4 : 0) | (m.taunt ? 8 : 0) | (m.chg ? 16 : 0) | (m.rech ? 32 : 0))), it:B.sides.map(sd => sd.mons.map(m => m.it)), a:B.sides.map(sd => sd.a), f:{wx:B.wx, wxT:B.wxT, tr:B.tr, s:B.sides.map(sd => ({tw:sd.tw, scr:Object.assign({}, sd.scr), haz:Object.assign({}, sd.haz)}))}});
 /* a silent step after each hit of a multi-hit move, so the HP bar drains hit by hit */
 const hitStep = () => { if (!B || B.quiet) return; const v = snapV(); if (v) B.log.push([B.turn, 'hit', [], v]); };
 const log = (k, ...a) => { if (!B) return; if (B.actor === 0 && FAILK.has(k)) B.pFail = 1; if (!B.quiet) B.log.push([B.turn, k, a, snapV()]); };
@@ -264,6 +264,7 @@ function est(A, D, mv) {
 function heal(m, x) { if (m.hp <= 0 || m.hp >= m.max) return 0; const h = Math.min(m.max - m.hp, Math.max(1, Math.floor(x))); m.hp += h; return h; }
 function hurt(m, d, by) {
   if (m.hp <= 0) return 0; d = Math.min(m.hp, Math.max(1, Math.floor(d))); m.hp -= d;
+  if (!B.quiet) { m.tkn = (m.tkn || 0) + d / m.max * 100; if (by && by.side !== m.side && by.hp !== undefined) by.dlt = (by.dlt || 0) + d / m.max * 100; }
   if (by && by.side !== m.side) m.lastBy = by;
   if (m.hp <= 0) faint(m); else pinch(m);
   return d;
@@ -595,6 +596,7 @@ async function attack(A, D, mv, ctx) {
     const dd = Math.min(d, D.hp);
     total += dd; done++;
     D.hp -= dd; if (D.side !== A.side) D.lastBy = A;
+    if (!B.quiet) { D.tkn = (D.tkn || 0) + dd / D.max * 100; if (D.side !== A.side) A.dlt = (A.dlt || 0) + dd / D.max * 100; }
     if (n > 1) hitStep();
     if (crit) { log('lgCrit'); B.luck.crit[A.side]++; }
     if (fl & 1) cHits++;
@@ -904,7 +906,7 @@ function pickSwitch(s, slot) {
   return best;
 }
 const ask = (s, slot) => (s === 1 || B.autoP || (B.fmt === 'm' && slot === 1)) ? Promise.resolve(pickSwitch(s, slot)) : new Promise(res => { const ctx = B.fmt === 's' || !B.fmt ? repSnap() : null, done = i => { if (ctx) { ctx.ch = i; B.reps.push(ctx); } if (B.picks) B.picks.push(i); res(i); };
-  if (REPLAY) { const i = REPLAY.picks[REPLAY.i++]; done(i != null && B.sides[0].mons[i] && B.sides[0].mons[i].hp > 0 ? i : pickSwitch(s, slot)); return; }
+  if (REPLAY || AUTO) { const i = REPLAY ? REPLAY.picks[REPLAY.i++] : null; done(i != null && B.sides[0].mons[i] && B.sides[0].mons[i].hp > 0 ? i : withDice(() => pickSwitch(s, slot))); return; }
   holdView(); replay().then(() => { NEED = {slot, res:done}; render(); }); });
 
 
@@ -1021,6 +1023,17 @@ function actDec1(c, P) {
 }
 function actDec(c) { const sd = B.sides[0]; if (c.t === 'M') return c.L.map((x, k) => actDec1(x, sd.mons[sd.act[k]])); return actDec1(c, B.fmt === 'r' && c.rot != null ? sd.mons[sd.act[c.rot]] : act(0)); }
 /* the AI choosing for you uses its own dice, so rebuilt battles stay the same */
+function withDice(f) { const keep = RNG; try { RNG = Math.random; return f(); } finally { RNG = keep; } }
+async function playToEnd() {
+  AUTO = 1; PSEL = null; RSEL = null; NEED = null; MEGA = 0;
+  try {
+    for (let i = 0; i < 400 && B && !B.over; i++) {
+      const sd = B.sides[0], a = pickAI(0), mk = (x, P) => x && x.type === 'move' ? Object.assign(x, {ai:1, mega:P && canMega(P) ? 1 : 0}) : x;
+      await doTurn(Array.isArray(a) ? a.map((x, k) => mk(x, sd.mons[sd.act[k]])) : mk(a, B.fmt === 'r' && a.rot != null ? sd.mons[sd.act[a.rot]] : act(0)));
+    }
+  } finally { AUTO = 0; }
+  if (B) { faintOrder(B.log, B.pl || 0); B.pl = B.log.length; HPV = new WeakMap(); }
+}
 function pickAI(s, i) { const keep = RNG; try { RNG = Math.random; const a = chooseAI(s); return i == null ? a : a[i]; } finally { RNG = keep; } }
 async function doTurn(pAct) {
   if (B.acts && !B.quiet) B.acts.push(actEnc(pAct));
@@ -1310,22 +1323,26 @@ function monH(m, me) {
   const im0 = X.bspr ? X.bspr(m.m.k, m.sh, LP(m.n), me, MOVE(), vHp(m) <= 0) : X.spr ? X.spr(m.m.k, m.sh, 'bsp', LP(m.n)) : '', im = im0 && m.sh ? `<span class="bspw">${im0}<b class="shs">★</b></span>` : im0;
   return `<div class="bm ${me ? 'me' : 'fo'}${im ? ' bsx' : ''}">${im}<div class="bmi"><div class="bn"><b>${E(LP(m.n))}</b> <span class="mu">${E(tr('srcLv', m.lv))}</span> ${X.tb(m.t)}${st ? `<span class="sts s-${st}">${E(stTxt(st))}</span>` : ''}<span class="balls">${balls}</span></div>${hpBar(m)}<div class="stat"><span data-hpn="${vHp(m)}" data-hpf="${HPF}" data-hpm="${m.max}" data-me="${me ? 1 : 0}">${E(hpTxt(HPF, m.max, me))}</span>${it ? ' · ' + E(LI(it)) : ''}${m.abN ? ' · ' + E(LA(m.abN)) : ''}</div>${bs || vol ? `<div class="stat">${E([bs, vol].filter(Boolean).join(' · '))}</div>` : ''}</div></div>`;
 }
+/* weather, Trick Room, screens and hazards as small icons, as shown (they follow the messages during playback) */
+const vF = () => VIEW && VIEW.snap.f ? VIEW.snap.f : {wx:B.wx, wxT:B.wxT, tr:B.tr, s:B.sides.map(sd => ({tw:sd.tw, scr:sd.scr, haz:sd.haz}))};
+const fch = (ic, txt, n, ttl) => `<span class="fch" title="${E(ttl || txt)}">${ic} ${E(txt)}${n ? ` <b>${E(String(n))}</b>` : ''}</span>`;
 function fieldH() {
-  const c = [];
-  if (B.wx) c.push(tr('w_' + B.wx) + ' (' + B.wxT + ')');
-  if (B.tr) c.push(LM('Trick Room') + ' (' + B.tr + ')');
-  for (const s of [0, 1]) {
-    const sd = B.sides[s], p = [];
-    if (sd.tw) p.push(LM('Tailwind'));
-    for (const [k, n] of [['reflect','Reflect'], ['lightscreen','Light Screen'], ['auroraveil','Aurora Veil']]) if (sd.scr[k]) p.push(LM(n));
-    if (sd.haz.sr) p.push(LM('Stealth Rock'));
-    if (sd.haz.sp) p.push(LM('Spikes') + ' ×' + sd.haz.sp);
-    if (sd.haz.ts) p.push(LM('Toxic Spikes') + (sd.haz.ts > 1 ? ' ×2' : ''));
-    if (sd.haz.web) p.push(LM('Sticky Web'));
-    if (p.length) c.push(capF(tr(s ? 'sideF' : 'sideP')) + ': ' + p.join(', '));
-  }
-  return c.length ? `<p class="fld">${E(c.join(' · '))}</p>` : '';
+  const f = vF(), c = [];
+  if (f.wx) c.push(fch({sun:'☀️', rain:'🌧️', sand:'🏜️', hail:'🌨️'}[f.wx] || '🌤️', tr('w_' + f.wx), f.wxT, tr('fTurns', tr('w_' + f.wx), f.wxT)));
+  if (f.tr) c.push(fch('🔀', LM('Trick Room'), f.tr, tr('fTurns', LM('Trick Room'), f.tr)));
+  return c.length ? `<div class="fld">${c.join('')}</div>` : '';
 }
+function sideFH(s) {
+  const f = vF().s[s], c = []; if (!f) return '';
+  if (f.tw) c.push(fch('🌬️', LM('Tailwind'), f.tw, tr('fTurns', LM('Tailwind'), f.tw)));
+  for (const [k, n, ic] of [['reflect', 'Reflect', '🛡️'], ['lightscreen', 'Light Screen', '✨'], ['auroraveil', 'Aurora Veil', '🌌']]) if (f.scr[k]) c.push(fch(ic, LM(n), f.scr[k], tr('fTurns', LM(n), f.scr[k])));
+  if (f.haz.sr) c.push(fch('🪨', LM('Stealth Rock')));
+  if (f.haz.sp) c.push(fch('📌', LM('Spikes'), '×' + f.haz.sp));
+  if (f.haz.ts) c.push(fch('☠️', LM('Toxic Spikes'), f.haz.ts > 1 ? '×2' : ''));
+  if (f.haz.web) c.push(fch('🕸️', LM('Sticky Web')));
+  return c.length ? `<div class="fld sf" aria-label="${E(capF(tr(s ? 'sideF' : 'sideP')))}">${c.join('')}</div>` : '';
+}
+
 function logH() {
   const LG = (VIEW ? B.log.slice(0, VIEW.n) : B.log).filter(e => e[1] !== 'hit'); if (!LG.length) return '';
   const last = LG[LG.length - 1][0], cur = LG.filter(e => e[0] === last && e[1] !== 'lgTurn'), old = LG.filter(e => e[0] !== last || e[1] === 'lgTurn');
@@ -1364,13 +1381,13 @@ function ctlH() {
   };
   const mvs = us.length === 1 && us[0].k === 'struggle' ? btn('st', us[0], 1, tr('sNoPPLeft')) : P.mv.map((mv, i) => btn('mv:' + i, mv, u.has(mv.k) && P.pp[i] > 0, tr('sPP', P.pp[i], P.ppm[i]))).join('');
   const bn = bench(0);
-  return `${rtN}${HINTS() ? coachP(CB) + advMega(P, F) : ''}${canMega(P) ? megaBtn(MEGA) : ''}<div class="mvg">${mvs}</div>${bn.length ? `<p class="mu sm">${E(tr('sSwitch'))}</p><div class="bar">${bh(bn)}</div>` : ''}<div class="bar"><button data-q="ai">${E(tr('sAutoT'))}</button><button data-q="close">${E(tr('sGiveUp'))}</button></div>`;
+  return `${rtN}${HINTS() ? coachP(CB) + advMega(P, F) : ''}${canMega(P) ? megaBtn(MEGA) : ''}<div class="mvg">${mvs}</div>${bn.length ? `<p class="mu sm">${E(tr('sSwitch'))}</p><div class="bar">${bh(bn)}</div>` : ''}<div class="bar"><button data-q="ai">${E(tr('sAutoT'))}</button><button data-q="auto">⏩ ${E(tr('sToEnd'))}</button><button data-q="close">${E(tr('sGiveUp'))}</button></div>`;
 }
 /* ---------- doubles / triples / rotation screen ---------- */
 let PSEL = null, RSEL = null, MEGA = 0;
 /* turn playback (single battles): the turn's messages appear one by one and HP bars drain at game speed.
    VIEW = what is shown right now (lines and HP); PLAYED = log lines already shown; settings: animation on/off, log open, hints */
-let VIEW = null, SKIP = 0, HPF = null, SEEDNEXT = null, REPLAY = null, RW = null;
+let VIEW = null, SKIP = 0, HPF = null, SEEDNEXT = null, REPLAY = null, RW = null, AUTO = 0;
 const MOVE = () => !!X.LS.g('smove', 1);
 const SPD = () => { const v = X.LS.g('sspd', null); return v || (X.LS.g('sanim', 1) ? 'norm' : 'off'); }, SPF = () => ({slow:1.7, norm:1, fast:.45})[SPD()] || 1;
 const ANIM = () => SPD() !== 'off', HINTS = () => !!X.LS.g('shint', 1), LOGO = () => !!X.LS.g('slog', 1);
@@ -1524,7 +1541,7 @@ function rowH(s) {
   return `<div class="bmh"><span class="mu sm">${E(capF(tr(s ? 'sideF' : 'sideP')))}</span>${ballsH(s)}</div><div class="bmr n${L.length}">${order.map(m => monHm(m, !s, fr && m === fr)).join('')}</div>`;
 }
 function battleHm() {
-  return `<section class="c bt" id="sbt"><h3>${E(tr('sVs', X.BT(X.BOSS[B.opp])))} <small>${E(fmtLbl(B.fmt))} · ${E(tr('lgTurn', VIEW ? B.log[VIEW.n - 1][0] || 1 : B.turn))}</small></h3>${bsetH()}${rowH(1)}${rowH(0)}${VIEW ? '' : fieldH()}${logH()}${ctlHm()}${B.over && !VIEW ? reviewHm() : ''}</section>`;
+  return `<section class="c bt" id="sbt"><h3>${E(tr('sVs', X.BT(X.BOSS[B.opp])))} <small>${E(fmtLbl(B.fmt))} · ${E(tr('lgTurn', VIEW ? B.log[VIEW.n - 1][0] || 1 : B.turn))}</small></h3>${bsetH()}${fieldH()}${rowH(1)}${sideFH(1)}${rowH(0)}${sideFH(0)}${logH()}${ctlHm()}${B.over && !VIEW ? dmgH() + reviewHm() : ''}</section>`;
 }
 function mvBtnM(q, P, mv, ok, ppTxt, star) {
   const [t] = mtype(P, mv), foes = adjFoes(P), sp = spreadMv(mv), al = SPRA.has(mv.k) ? allies(P) : [];
@@ -1556,7 +1573,7 @@ function ctlHm() {
   if (BUSY && !NEED) return `<p class="mu">…</p>`;
   const sd = B.sides[0];
   if (NEED) { const gone = NEED.slot != null ? sd.mons[sd.act[NEED.slot]] : act(0); return `<p><b>${E(tr('sChooseFor', LP(gone.n)))}</b></p><div class="bar">${bench(0, NEED.slot).map(i => swBtn(i, 'sw')).join('')}</div><div class="bar"><button data-q="close">${E(tr('sGiveUp'))}</button></div>`; }
-  const foot = `<div class="bar"><button data-q="ai">${E(tr('sAutoT'))}</button><button data-q="close">${E(tr('sGiveUp'))}</button></div>`;
+  const foot = `<div class="bar"><button data-q="ai">${E(tr('sAutoT'))}</button><button data-q="auto">⏩ ${E(tr('sToEnd'))}</button><button data-q="close">${E(tr('sGiveUp'))}</button></div>`;
   if (B.fmt === 'r') {
     const fr = act(0); if (fr.rech || fr.chg) return `<div class="bar"><button class="on" data-q="go">${E(tr('sCont'))}</button></div>`;
     if (RSEL == null || !sd.mons[sd.act[RSEL]] || sd.mons[sd.act[RSEL]].hp <= 0) RSEL = sd.act.indexOf(sd.a);
@@ -1697,6 +1714,15 @@ function leadH2(L, sets) {
   if (!same && c) h += `<li>${E(tr('ldpCur', nm(cur), c.wins, L.n))}</li>`;
   return h + `</ul>${same ? '' : `<button data-q="lbest2">${E(tr('ldsUse', nm(L.ix)))}</button>`}</div>`;
 }
+/* after the battle: how much each of your Pokémon dealt and took, in % of a Pokémon's HP (100% = one full HP bar) */
+function dmgH() {
+  const L = B.sides[0].mons.filter(m => !m.ally && ((m.dlt || 0) > 0 || (m.tkn || 0) > 0 || m.hp < m.max));
+  if (!L.length) return '';
+  const mx = Math.max(100, ...L.map(m => Math.max(m.dlt || 0, m.tkn || 0)));
+  const pc = v => nf(Math.round(v)) + '%', bar = (v, c, lab) => `<div class="dmr" title="${E(lab)}"><span class="dmk"><span class="dmb ${c}" style="width:${(v / mx * 100).toFixed(1)}%"></span></span><span class="dmv">${pc(v)}</span></div>`;
+  const rows = L.map(m => `<div class="dmrow" role="row"><div class="dmn" role="rowheader">${E(LP(m.n))}${m.hp <= 0 ? ' <span class="mu">✝</span>' : ''}</div><div role="cell">${bar(m.dlt || 0, 'dmd', tr('dmDealtT', LP(m.n), pc(m.dlt || 0)))}${bar(m.tkn || 0, 'dmt', tr('dmTakenT', LP(m.n), pc(m.tkn || 0)))}</div></div>`).join('');
+  return `<div class="dmg"><h4>📊 ${E(tr('dmT'))}</h4><p class="mu sm dmleg"><span><i class="dmd"></i>${E(tr('dmDealt'))}</span><span><i class="dmt"></i>${E(tr('dmTaken'))}</span> · ${E(tr('dmNote'))}</p><div role="table" aria-label="${E(tr('dmT'))}">${rows}</div></div>`;
+}
 function reviewH() {
   const R = B.review; if (!R) return '';
   const rt = B.acts && B.seed != null, li = x => `<li>${E(capF(tr(x.k, ...x.a.map(tok))))}${rt && x.t ? ` <button data-q="rt:${x.t}" class="sm rtb">↩ ${E(tr('rtTry', x.t))}</button>` : ''}</li>`;
@@ -1709,7 +1735,7 @@ function reviewH() {
 }
 function battleH() {
   if (B.fmt && B.fmt !== 's') return battleHm();
-  return `<section class="c bt" id="sbt"><h3>${E(tr('sVs', X.BT(X.BOSS[B.opp])))} <small>${E(tr('lgTurn', VIEW ? B.log[VIEW.n - 1][0] || 1 : B.turn))}</small></h3>${bsetH()}${monH(vAct(1), 0)}${monH(vAct(0), 1)}${VIEW ? '' : fieldH()}${logH()}${ctlH()}${B.over && !VIEW ? reviewH() : ''}${VIEW ? '' : wiBattleH()}</section>`;
+  return `<section class="c bt" id="sbt"><h3>${E(tr('sVs', X.BT(X.BOSS[B.opp])))} <small>${E(tr('lgTurn', VIEW ? B.log[VIEW.n - 1][0] || 1 : B.turn))}</small></h3>${bsetH()}${fieldH()}${monH(vAct(1), 0)}${sideFH(1)}${monH(vAct(0), 1)}${sideFH(0)}${logH()}${ctlH()}${B.over && !VIEW ? dmgH() + reviewH() : ''}${VIEW ? '' : wiBattleH()}</section>`;
 }
 function fmtSetH() {
   const af = autoFmt(), cur = simFmt(), b = X.BOSS[OPP], tagF = b && X.fmtOf ? X.fmtOf(b.tag) : '';
@@ -1778,6 +1804,7 @@ document.addEventListener('click', e => {
   if (q === 'opt') { readSetup(); runOpt(); return; }
   if (q === 'wi') { const i = +v; if (B && !B.quiet && !B.over) WIB = WIB === i ? null : i; else WI = WI === i ? null : i; render(); return; }
   if (q === 'skip') { SKIP = 1; return; }
+  if (q === 'auto' && B && !B.over && !BUSY) { run(playToEnd()); return; }
   if (q === 'hint') { X.LS.s('shint', +v); CBM = null; render(); return; }
   if (q === 'move') { X.LS.s('smove', +v); render(); return; }
   if (q === 'rw' && B && B.over) { run(rewatch()); return; }

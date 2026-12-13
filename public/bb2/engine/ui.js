@@ -36,7 +36,7 @@ const opts=(p?p[1].map((r,j)=>['p'+j,tr('preset',SNM(r[0]))]):[]).concat(RL.map(
 const abl=[...m.a.map(id=>AB[id]),m.h&&!m.tag?Object.assign({h:1},AB[m.h]):null].filter(Boolean);
 return `<article class="c">${hd(m,E(tr('bst',m.bst))+dexMark(m))}<p class="stat">${m.s.map((x,i)=>E(tr('s'+i))+' '+x).join(' · ')}</p><p class="stat">${abl.map(a=>`<b>${E(LA(a.n))}</b>${a.h?E(tr('hidden')):''}: ${E(LAd(a.n,a.d))}`).join('<br>')}</p><p class="stat">${where(m)}${MS[m.k]?'<br>💎 '+E(megaTx(m)):''}${evoTxt(m,ST)?'<br>'+E(evoTxt(m,ST)):''}</p>${shinyH(m)}${encH(m)}<div class="tb">${opts.map(x=>`<button data-sr="${E(m.k)}|${x[0]}" class="${x[0]==sel?'on':''}">${E(x[1])}</button>`).join('')}<button data-add="${E(m.k)}" data-go="1">${E(tr('teamBtn'))}</button><button data-bxt="${E(m.k)}" class="${BOX.has(m.k)?'on':''}">${E(BOX.has(m.k)?tr('inBox'):tr('toBox'))}</button></div>${setH(v)}${tmH(v)}<p class="why">${E(tr('usable',cap))}</p>${explain(v,{cap,egg:$('#eg').checked})}</article>`}
 /* normal and shiny picture side by side when the pictures come from the ROM, else a link to PokémonDB's sprites */
-function shinyH(m){const a=sprTag(m.k,0,'',LP(m.n)),b=a&&sprTag(m.k,1,'',tr('shS'));
+function shinyH(m){const a=sprTag(m.k,0,'',LP(m.n),0,1),b=a&&sprTag(m.k,1,'',tr('shS'),0,1);
 if(a&&b)return `<div class="shw"><figure>${a}<figcaption>${E(tr('shN'))}</figcaption></figure><figure>${b}<figcaption>✨ ${E(tr('shS'))}</figcaption></figure><p class="stat">${E(tr('shinyOdds'))}</p></div>`;
 return `<p class="stat">✨ <a href="https://pokemondb.net/sprites/${slug(m)}" target="_blank" rel="noopener">${E(tr('shinyL'))}</a> · ${E(tr('shinyOdds'))}</p>`}
 /* Pokédex filter: only Pokémon your save's Pokédex hasn't caught */

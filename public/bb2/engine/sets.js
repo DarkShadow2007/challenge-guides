@@ -5,7 +5,7 @@ const tb=ts=>ts.map(t=>`<span class="ty" style="background:${TC[t]};color:${TW.h
 const slug=m=>{const b=BASE.get(m.d)||m;return encodeURIComponent(b.n.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[.'’:]/g,'').replace(/♀/g,'-f').replace(/♂/g,'-m').trim().replace(/\s+/g,'-'))};
 /* the Pokémon's picture from the player's ROM (engine/rom.js), else its type colours and Pokédex number */
 const pic=(m,o)=>{const a=TC[m.t[0]],b=TC[m.t[1]??m.t[0]],sh=o&&o.sh?1:0,at=`data-pk="${E(m.k)}"${sh?' data-sh="1"':''} href="${G.links.dex}${slug(m)}" aria-label="${E(tr('picAria',LP(m.n)))}"`;
-const st=sh?`<b class="shs" title="${E(tr('shiny'))}">★</b>`:'',im=sprTag(m.k,sh);if(im)return `<a class="pic sp" ${at} style="--a:${a};--b:${b}">${im}${st}</a>`;
+const st=sh?`<b class="shs" title="${E(tr('shiny'))}">★</b>`:'',im=sprTag(m.k,sh,'','',0,1);if(im)return `<a class="pic sp" ${at} style="--a:${a};--b:${b}">${im}${st}</a>`;
 return `<a class="pic" ${at} style="background:linear-gradient(135deg,${a} 50%,${b} 50%)"><span>#${m.d}</span><i>↗</i>${st}</a>`};
 const mgI=m=>m&&m.tag&&MS[m.k]?` <span class="mgb" role="img" aria-label="${E(tr(m.tag==='Primal'?'mgPA':'mgA'))}" title="${E(tr(m.tag==='Primal'?'mgPA':'mgA'))}">💎</span>`:'';
 function megaTx(m){const st=MS[m.k];if(!m.tag||!st)return '';let t=tr('mgNeed',LI(st),itWhereTxt(st)||'—');if(m.tag!=='Primal'&&!ownIt('Key Stone')&&itSt('Key Stone')>=ST)t+=' '+tr('mgKey',LI('Key Stone'),itWhereTxt('Key Stone')||'—');return t.replace(/\.\./g,'.')}
