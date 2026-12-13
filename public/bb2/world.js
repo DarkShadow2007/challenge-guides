@@ -77,7 +77,7 @@ window.WORLD = function (X) {
   const fromSave = (t, S) => tIds(t).some(i => (S || bsets()).w.has(i));
   const beaten = (t, S) => { S = S || bsets(); return tIds(t).some(i => S.w.has(i) || S.m.has(i) || S.b.has(i)); };
   const isBoss = (t, S) => tIds(t).some(i => (S || bsets()).B.has(i));
-  const trName = t => { const tn = X.LTN ? X.LTN(t.n) : t.n; return t.c === 'Pokémon Trainer' ? (t.n === 'Rival' ? X.LC('Rival') : tn) : X.LC(t.c) + ' ' + tn; };
+  const trName = t => { const tn = X.LTN ? X.LTN(t.n, t.c) : t.n; return t.c === 'Pokémon Trainer' ? (t.n === 'Rival' ? X.LC('Rival') : tn) : X.LC(t.c) + ' ' + tn; };
   function trSum(t, id, S) {
     S = S || bsets();
     const nm = trName(t), ids = tIds(t), bt = beaten(t, S), sv = fromSave(t, S);
@@ -86,7 +86,7 @@ window.WORLD = function (X) {
     const lab = tr(sv ? 'wBeat' : 'wTick', nm);
     const strip = team.map(p => { const m = X.BYK.get(p[0]), n = m ? X.LP(m.n) : p[1];
       return `<span class="tsm">${m && X.sprHas(m.k) ? `<img data-spr="${E(m.k)}" alt="${E(n)}" title="${E(n)}">` : `<i style="background:${m ? X.TC[m.t[0]] : '#999'}"></i>${E(n)}`}<small>${X.lvA(p)}</small></span>`; }).join('');
-    return `<span class="tcs">${ids.length ? `<input type="checkbox" class="tck" data-wbeat="${E(id || '')}"${bt ? ' checked' : ''}${sv ? ' disabled' : ''} aria-label="${E(lab)}" title="${E(lab)}">` : ''}<span class="tcm"><b>${E(nm)}</b>${isBoss(t, S) ? ` <span class="bchip">${E(tr('wBoss'))}</span>` : ''}${bits ? `<br><span class="mu sm">${E(bits)}</span>` : ''}${strip ? `<span class="tstrip">${strip}</span>` : ''}</span></span>`;
+    return `<span class="tcs">${ids.length ? `<input type="checkbox" class="tck" data-wbeat="${E(id || '')}"${bt ? ' checked' : ''}${sv ? ' disabled' : ''} aria-label="${E(lab)}" title="${E(lab)}">` : ''}<span class="tcm"><b>${E(nm)}</b>${isBoss(t, S) ? ` <span class="bchip">${E(tr('wBoss'))}</span>` : ''}${t.chg && X.updChip ? X.updChip(t.chg) : ''}${bits ? `<br><span class="mu sm">${E(bits)}</span>` : ''}${strip ? `<span class="tstrip">${strip}</span>` : ''}</span></span>`;
   }
   function trBody(t, id) {
     const vi = VT[id] ?? defVi(t);
@@ -95,6 +95,7 @@ window.WORLD = function (X) {
     let h = '';
     if (t.v.some(x => x[1].some(p => p[0]))) h += `<div class="tb"><button type="button" class="on" data-wbat="${E(id)}">⚔️ ${E(tr('wBat'))}</button></div>`;
     if (t.v.length > 1) h += `<div class="tb">${t.v.map((x, j) => `<button type="button" data-wvt="${E(id)}|${j}" class="${j === vi ? 'on' : ''}">${E(X.LV(x[0]) || '#' + (j + 1))}</button>`).join('')}</div>`;
+    if (t.chg && X.updH) h += X.updH(t.chg, Math.min(vi, t.v.length - 1));
     if (t.note) h += `<p class="mu sm">${E(t.note)}</p>`;
     if (t.tag && X.fmtH && v) h += X.fmtH(t.tag, v[1].map(p => { const m = X.BYK.get(p[0]); return { m, n: p[1], lv: X.lvA(p), ab: p[3], it: p[4], mv: p[5], nat: p[6], iv: p[8] == null || p[8] === '' ? null : Array.isArray(p[8]) ? p[8] : [0, 0, 0, 0, 0, 0].map(() => p[8]), ev: p[9] || null, t: m ? m.t : [] }; }), null, t, {t, vi: Math.min(vi, t.v.length - 1)});
     if (v && v[2] && X.calcH) h += X.calcH(v[2]);
@@ -115,7 +116,7 @@ window.WORLD = function (X) {
     if (!q) return true;
     if (low(n).includes(q) || low(X.LL(n)).includes(q)) return true;
     const a = W.A.get(n);
-    if (a && a.tr.some(t => low(t.n + ' ' + t.c + ' ' + X.LC(t.c)).includes(q) || t.v.some(v => v[1].some(p => low(p[1]).includes(q) || low(X.LP(p[1])).includes(q))))) return true;
+    if (a && a.tr.some(t => low(t.n + ' ' + t.c + ' ' + X.LC(t.c) + ' ' + (X.LTN ? X.LTN(t.n, t.c) : '')).includes(q) || t.v.some(v => v[1].some(p => low(p[1]).includes(q) || low(X.LP(p[1])).includes(q))))) return true;
     return wildFor(n).some(e => { const m = X.BYK.get(e[0]); return m && (low(m.n).includes(q) || low(X.LP(m.n)).includes(q)); });
   }
   function wildFor(n) { const L = W.WILD.get(base(n)) || []; if (!n.includes(':')) return L; const f = L.filter(e => e[1] === n || e[1].startsWith(n)); return f.length ? f : L; }
@@ -156,7 +157,7 @@ window.WORLD = function (X) {
   // ---------- trainers: every trainer by area, with filters and beaten ticks ----------
   function tText(a, t) {
     const L = X.lang(); if (t._ql === L) return t._q;
-    const ns = [t.n, t.c, X.LC(t.c), X.LTN ? X.LTN(t.n) : '', a.n, X.LL(a.n)];
+    const ns = [t.n, t.c, X.LC(t.c), X.LTN ? X.LTN(t.n, t.c) : '', a.n, X.LL(a.n)];
     for (const v of t.v) for (const p of v[1]) { const m = X.BYK.get(p[0]); ns.push(p[1], m ? X.LP(m.n) : '', p[3] || '', p[3] ? X.LAb(p[3]) : '', p[4] || '', p[4] ? X.LI(p[4]) : ''); for (const id of p[5] || []) { const n = X.mvN(id); if (n) ns.push(n, X.LM(n)); } }
     t._q = low(ns.join(' | ')); t._ql = L; return t._q;
   }
