@@ -125,11 +125,14 @@ const file=async pth=>{const i=paths[pth];if(i==null)throw 'rmLayout';const s=r3
 const arm9=async()=>{const d=await rd(r32(h,0x20),r32(h,0x2C));return blz(d)||d};
 const range=async(pth,o2,n)=>{const i=paths[pth];if(i==null)return null;const s=r32(fat,i*8),e=r32(fat,i*8+4);if(e<s||e>f.size||o2>=e-s)return null;return rd(s+o2,Math.min(n,e-s-o2))};
 const head=async(pth,n)=>{const i=paths[pth];if(i==null)return null;const s=r32(fat,i*8),e=r32(fat,i*8+4);if(e<s||e>f.size)return null;return{size:e-s,d:await rd(s,Math.min(n,e-s))}};
-return{code,paths,file,arm9,head,range,size:f.size}}
+const loc=pth=>{const i=paths[pth];if(i==null)return null;const s=r32(fat,i*8),e=r32(fat,i*8+4);return e>=s&&e<=f.size?[s,e]:null};
+return{code,paths,file,arm9,head,range,loc,size:f.size}}
 /* a short list of the ROM's files (path, size, first bytes, NARC member count), kept with the pictures:
    the hack's own animation frames for its newer sprites live somewhere in here */
-async function romInv(R,nSpr){const out=[];for(const p of Object.keys(R.paths).sort()){try{const h=await R.head(p,32);if(!h)continue;const d=h.d,mg=d.length>=4?String.fromCharCode(...d.subarray(0,4)).replace(/[^\x20-\x7e]/g,'.'):'';out.push([p,h.size,mg,mg==='NARC'&&d.length>=0x1c?r16(d,0x18):0])}catch(e){}if(out.length>4000)break}return{spr:nSpr,files:out}}
+async function romInv(R,nSpr){const out=[],L=Object.keys(R.paths).map(p=>[p,R.loc(p)]).filter(x=>x[1]).sort((a,b)=>a[1][0]-b[1][0]);for(const [p,[s0,e0]] of L){if(e0-s0<1048576){out.push([p,e0-s0,'',0]);continue}try{const h=await R.head(p,32);if(!h)continue;const d=h.d,mg=d.length>=4?String.fromCharCode(...d.subarray(0,4)).replace(/[^\x20-\x7e]/g,'.'):'';out.push([p,h.size,mg,mg==='NARC'&&d.length>=0x1c?r16(d,0x18):0])}catch(e){}if(out.length>4000)break}out.sort((a,b)=>a[0]<b[0]?-1:1);return{spr:nSpr,files:out}}
 /* ---------- cries: the ROM's sound archive (SDAT) holds one wave archive per Pokémon, named WAVE_ARC_PV### (### = Pokédex number) ---------- */
+function chunkRd(R,p,CH){CH=CH||16777216;const L=R.loc(p);if(!L)return async()=>null;const size=L[1]-L[0];let c0=-1,cb=null;
+ return async(o,n)=>{if(o<0||n<=0||o+n>size)return null;if(cb&&o>=c0&&o+n<=c0+cb.length)return cb.subarray(o-c0,o-c0+n);if(n>CH)return R.range(p,o,n);cb=await R.range(p,o,Math.min(CH,size-o));c0=o;return cb?cb.subarray(0,n):null}}
 async function sdatCries(rd){const h=await rd(0,0x40);if(!h||h.length<0x40||asc(h,0,4)!=='SDAT')return null;
  const so=r32(h,0x10),ss=r32(h,0x14),io=r32(h,0x18),is=r32(h,0x1c),fo=r32(h,0x20),fz=r32(h,0x24);if(!io||!fo||is>8e6||fz>8e6||ss>8e6)return null;
  const ib=await rd(io,is),fb=await rd(fo,fz);if(!ib||!fb||asc(ib,0,4)!=='INFO'||asc(fb,0,4)!=='FAT ')return null;
@@ -137,8 +140,8 @@ async function sdatCries(rd){const h=await rd(0,0x40);if(!h||h.length<0x40||asc(
  /* names of the wave archives (if the symbol block is there) */
  const names=[];if(so&&ss){const sb=await rd(so,ss);if(sb&&asc(sb,0,4)==='SYMB'){const rs=r32(sb,8+3*4),n=rs+4<=sb.length?r32(sb,rs):0;for(let i=0;i<n&&i<8000;i++){const no=r32(sb,rs+4+i*4);let t='';if(no){let p=no;while(p<sb.length&&sb[p]&&t.length<40)t+=String.fromCharCode(sb[p++])}names.push(t)}}}
  const pv=new Map();let first=-1;for(let i=0;i<names.length;i++){const m=/^WAVE_ARC_PV(\d+)$/.exec(names[i]);if(m){const n=+m[1];if(!pv.has(n))pv.set(n,i);if(n===1&&first<0)first=i}}
- const swar=async i=>{if(i<0||i>=nI)return null;const eo=r32(ib,recI+4+i*4);if(!eo||eo+2>ib.length)return null;const e=12+r16(ib,eo)*16;if(e+8>fb.length)return null;const o=r32(fb,e),n=r32(fb,e+4);return n&&n<4e6?rd(o,n):null};
- return{pv,first,count:nI,names,swar}}
+ const loc=i=>{if(i<0||i>=nI)return null;const eo=r32(ib,recI+4+i*4);if(!eo||eo+2>ib.length)return null;const e=12+r16(ib,eo)*16;if(e+8>fb.length)return null;const o=r32(fb,e),n=r32(fb,e+4);return n&&n<4e6?[o,n]:null};
+ return{pv,first,count:nI,names,loc,rd}}
 /* first sample of a wave archive: [type 0 PCM8 / 1 PCM16 / 2 IMA-ADPCM, sample rate, data] */
 function swarWave(w){if(!w||w.length<0x3c||asc(w,0,4)!=='SWAR'||asc(w,0x10,4)!=='DATA')return null;const n=r32(w,0x38);if(!n||n>64)return null;const o=r32(w,0x3c);if(!o||o+12>w.length)return null;
  const type=w[o],rate=r16(w,o+2),lo=r16(w,o+6),ll=r32(w,o+8),len=Math.min(w.length-o-12,(lo+ll)*4);if(type>2||!rate||len<=0)return null;return{type,rate,data:w.subarray(o+12,o+12+len)}}
@@ -151,11 +154,13 @@ function waveDecode(type,data){if(type===0){const o=new Float32Array(data.length
  for(let i=4;i<data.length;i++)for(const nib of [data[i]&15,data[i]>>4]){const st=IMA_STEP[ix];let df=st>>3;if(nib&1)df+=st>>2;if(nib&2)df+=st>>1;if(nib&4)df+=st;pr+=nib&8?-df:df;if(pr>32767)pr=32767;if(pr<-32768)pr=-32768;ix+=IMA_IDX[nib];if(ix<0)ix=0;if(ix>88)ix=88;o[k++]=pr/32768}
  return o}
 /* all cries, by Pokédex number: kept as the ROM's own samples (small); null when the archive can't be read */
-async function romCries(R,prog){const p=Object.keys(R.paths).find(x=>/\.sdat$/i.test(x));if(!p)return null;const A=await sdatCries((o,n)=>R.range(p,o,n));if(!A||!A.pv.size)return null;
- const parts=[],M={};let off=0;const add=async(dex,i)=>{const w=swarWave(await A.swar(i));if(!w||w.data.length>400000)return;M[dex]=[off,w.data.length,w.type,w.rate];parts.push(w.data);off+=w.data.length};
- let c=0;for(const [n,i] of A.pv){await add(n,i);if(prog&&!(++c%64))prog(c/(A.pv.size+100))}
- /* the hack's newer Pokémon: wave archives with no name of their own, right after the original ones, in Pokédex order */
- if(A.first>=0)for(let dex=650;dex<=1200;dex++){if(M[dex])continue;const i=A.first+dex-1;if(i>=A.count)break;if(A.names[i])continue;await add(dex,i)}
+async function romCries(R,prog){const p=Object.keys(R.paths).find(x=>/\.sdat$/i.test(x));if(!p)return null;const T0=Date.now(),A=await sdatCries(chunkRd(R,p));if(!A||!A.pv.size)return null;
+ /* which wave archive is whose: named ones, then the hack's newer Pokémon in the unnamed slots right after the original ones, in Pokédex order */
+ const want=new Map();for(const [n,i] of A.pv)want.set(n,i);
+ if(A.first>=0)for(let dex=650;dex<=1200;dex++){if(want.has(dex))continue;const i=A.first+dex-1;if(i>=A.count)break;if(A.names[i])continue;want.set(dex,i)}
+ const L=[];for(const [dex,i] of want){const l=A.loc(i);if(l)L.push([dex,l[0],l[1]])}L.sort((a,b)=>a[1]-b[1]);
+ const parts=[],M={};let off=0,c=0;
+ for(const [dex,o,n] of L){if(Date.now()-T0>60000){console.warn('cries: too slow, stopped');break}const w=swarWave(await A.rd(o,n));if(prog&&!(++c%32))prog(c/L.length);if(!w||w.data.length>400000)continue;M[dex]=[off,w.data.length,w.type,w.rate];parts.push(w.data.slice());off+=w.data.length}
  /* check: a few cries decode to something that sounds (not silent, 0.2-6 s) */
  const u=new Uint8Array(off);let o=0;for(const x of parts){u.set(x,o);o+=x.length}
  let good=0,seen=0;for(const dex of [1,4,7,25,150,249,384,493,494,649]){const e=M[dex];if(!e)continue;seen++;const s2=waveDecode(e[2],u.subarray(e[0],e[0]+e[1])),sec=s2.length/e[3];let pk=0;for(let i=0;i<s2.length;i+=7)pk=Math.max(pk,Math.abs(s2[i]));if(sec>.15&&sec<8&&pk>.05)good++}
@@ -189,7 +194,7 @@ async function romImport(f,prog){prog=prog||(()=>{});if(!RM)throw 'rmLayout';if(
 const R=await romOpen(f);prog(5);
 const PR=narc(await R.file(RM.paths.personal));if(PR.length<RM.minPersonal)throw 'rmVanilla';
 const P=PR.map(r=>({fi:r.length>0x1d?r16(r,0x1c):0,fs:r.length>0x1f?r16(r,0x1e):0,fc:r.length>0x20?r[0x20]:0}));prog(15);
-const S=narc(await R.file(RM.paths.sprites));prog(60);const FB=formBlocks(P,S.length),g=RM.gfx;
+let S=narc(await R.file(RM.paths.sprites));prog(60);const FB=formBlocks(P,S.length),g=RM.gfx;
 /* the battle pose is used only if, for the original Pokémon, it comes out like their still pictures */
 /* the battle pose (and back view) is used only if, for the original Pokémon, it comes out like their still pictures */
 const chk=(f,sf)=>{const sc=[];for(let sp=3;sp<=649&&sc.length<45;sp+=14){const b=gfxBlock(sp);if(b==null)continue;const fi=spFile(b);let v=0;try{const st=px96(S[fi+f]),cm=compose(S,fi,sf);if(st&&cm)v=pxSame({w:96,h:96,px:st},cm)}catch(e){}sc.push(v)}sc.sort((a,b)=>a-b);return sc.length?sc[sc.length>>1]:0};
@@ -207,10 +212,10 @@ const u=new Uint8Array(off);let o=0;for(const x of parts){u.set(x,o);o+=x.length
 /* check the pictures really decode before keeping them */
 let ok=0,tried=0;for(const i of Object.values(K).filter((x,j)=>j%25===0)){tried++;try{const [a,l]=B[i];if(pxImg(u.subarray(a,a+l)))ok++}catch(e){}}
 if(!tried||ok<tried*0.9)throw 'rmBad';
+const nS=S.length;S=null;parts.length=0;
 let IT=null;try{IT=await romItems(R)}catch(e){console.warn('item icons',e)}prog(95);
 let CR=null;try{CR=await romCries(R,x=>prog(95+Math.min(3,x*3)))}catch(e){console.warn('cries',e)}prog(98);LASTR={R,f};
-const inv=await romInv(R,S.length);
-const meta={v:6,inv,cries:CR?Object.keys(CR.M).length:0,cryB:CR?CR.u.length:0,pose:POSE?1:0,ps:Math.round(pose*100),poseB:POSEB?1:0,psB:Math.round(poseB*100),at:Date.now(),code:R.code,name:f.name||'',n:Object.keys(K).length,miss:bad,bytes:off+(IT?IT.u.length:0),items:IT?Object.keys(IT.I).length:0};return{meta,K,B,u,I:IT&&IT.I,iu:IT&&IT.u,N:IT&&IT.N,cry:CR}}
+const meta={v:6,nSpr:nS,cries:CR?Object.keys(CR.M).length:0,cryB:CR?CR.u.length:0,pose:POSE?1:0,ps:Math.round(pose*100),poseB:POSEB?1:0,psB:Math.round(poseB*100),at:Date.now(),code:R.code,name:f.name||'',n:Object.keys(K).length,miss:bad,bytes:off+(IT?IT.u.length:0),items:IT?Object.keys(IT.I).length:0};return{meta,K,B,u,I:IT&&IT.I,iu:IT&&IT.u,N:IT&&IT.N,cry:CR}}
 /* item icons (MRLN's numbering): the game code's icon table for the original items, the hack's own icon files after them,
    and TM discs by type. Kept by English item name, TMs as 'tm:'+type. */
 async function romItems(R){const I=RM.items;if(!I)return null;const names=txt5(narc(await R.file(RM.paths.text))[I.txt]),a9=await R.arm9(),F=narc(await R.file(RM.paths.itemIcons));
