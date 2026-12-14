@@ -281,7 +281,13 @@ function bsub(k){if(!['team','party','box','presets','shop'].includes(k))k='team
 function bsCnt(){const b=$('#bsbn');if(b)b.textContent=BOX.size?String(BOX.size):'';const s=$('#bssn');if(s){const a=[...document.querySelectorAll('#shopv input[data-shop]')],n=a.filter(x=>!x.checked).length;s.textContent=a.length?String(n):''}}
 /* ---------- settings sheet ---------- */
 const WIDE=window.matchMedia('(min-width:1000px)');try{WIDE.addEventListener('change',()=>show())}catch(e){}
-let GEAR=0;function gsvR(){const el=$('#gsvs');if(el)el.textContent=MINE?tr('mySub',MINE.name||'—',new Date(MINE.at).toLocaleDateString(LOC(),{day:'numeric',month:'short',year:'numeric'})).replace(/^\p{Ll}/u,c=>c.toUpperCase()):tr('gsvNone')}
+let GEAR=0;function gsvR(){const x=$('#svx');if(x)x.hidden=!MINE;const el=$('#gsvs');if(el)el.textContent=MINE?tr('mySub',MINE.name||'—',new Date(MINE.at).toLocaleDateString(LOC(),{day:'numeric',month:'short',year:'numeric'})).replace(/^\p{Ll}/u,c=>c.toUpperCase()):tr('gsvNone')}
+/* remove the save from this browser (like the pictures): party, boxes, bag and trainer card go; progress and beaten bosses it set stay unless you reset them too */
+function svOff(){const had=!!MINE;try{localStorage.removeItem(G.storage+'mine');localStorage.removeItem(G.storage+'dfo')}catch(e){}MINE=null;SVR=null;try{svRen();mineR();nxtR()}catch(e){console.warn(e)}gsvR();if(SIMX)SIMX.render();if(WORLDX&&tab==='w')WORLDX.render();
+ const m=$('#svxm');if(!m)return;const nb=Object.keys(BEAT).filter(k=>BEAT[k]).length;
+ m.innerHTML=had?E(tr('svGone'))+(ST||nb?` ${E(tr('svKept',STG[ST]))} <button type="button" id="svrs">${E(tr('svReset'))}</button>`:''):''}
+function svReset(){setStage(0);BEAT={};LS.s('beat',BEAT);try{bkSync();nxtR()}catch(e){console.warn(e)}if(SIMX)SIMX.render();const m=$('#svxm');if(m)m.textContent=tr('svResetDone')}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#svx,#svrs');if(!b)return;if(b.id==='svx')svOff();else svReset()});
 function gearR(){gsvR();const sh=$('#gsheet'),b=$('#gear');if(!sh||!b)return;sh.hidden=!GEAR;b.setAttribute('aria-expanded',GEAR?'true':'false');b.classList.toggle('on',!!GEAR)}
 /* the World tab is drawn when you switch to it (and by the code that changes its data), not on every show() */
 let WTAB='';
@@ -322,7 +328,7 @@ if(d.bksave!=null){bkSave(+d.bksave);nxtR();return}
 if(d.mybattle){tab='s';if(SIMX)SIMX.useReal();show();window.scrollTo(0,0);return}
 if(d.myx){myToggle(d.myx);return}
 if(d.myuse){myUse();return}if(d.mygo){bsub('team');$('#out').scrollIntoView({behavior:'smooth',block:'start'});return}
-if(d.myforget){LS.s('mine',null);MINE=null;mineR();nxtR();if(SIMX)SIMX.render();return}
+if(d.myforget){svOff();return}
 if(d.svall&&SVR){let n=0;for(const x of SVR.party.concat(SVR.box))if(x.on&&!BOX.has(x.m.k)){BOX.add(x.m.k);n++}boxSave();boxR();SVR.msg=tr('svAddedAll',n);svRen();return}
 if(d.svteam&&SVR){const ks=[];for(const x of SVR.party)if(x.on&&!ks.includes(x.m.k)&&ks.length<6)ks.push(x.m.k);TM.length=0;const RP=MINE?mineSets('party'):[];ks.forEach(k=>{const r=RP.find(v=>v.m.k===k);TM.push({k,r:r?'g'+realRole(r):'a'})});slots();SVR.msg=tr('svTeamSet');svRen();fillTeam(0);return}
 if(d.shx!=null&&SHR&&SHR.list){const x=SHR.list[+d.shx];if(x)x.on=!x.on;shotR();return}
