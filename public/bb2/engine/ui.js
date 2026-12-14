@@ -282,12 +282,11 @@ function bsCnt(){const b=$('#bsbn');if(b)b.textContent=BOX.size?String(BOX.size)
 /* ---------- settings sheet ---------- */
 const WIDE=window.matchMedia('(min-width:1000px)');try{WIDE.addEventListener('change',()=>show())}catch(e){}
 let GEAR=0;function gsvR(){const x=$('#svx');if(x)x.hidden=!MINE;const el=$('#gsvs');if(el)el.textContent=MINE?tr('mySub',MINE.name||'—',new Date(MINE.at).toLocaleDateString(LOC(),{day:'numeric',month:'short',year:'numeric'})).replace(/^\p{Ll}/u,c=>c.toUpperCase()):tr('gsvNone')}
-/* remove the save from this browser (like the pictures): party, boxes, bag and trainer card go; progress and beaten bosses it set stay unless you reset them too */
-function svOff(){const had=!!MINE;try{localStorage.removeItem(G.storage+'mine');localStorage.removeItem(G.storage+'dfo')}catch(e){}MINE=null;SVR=null;try{svRen();mineR();nxtR()}catch(e){console.warn(e)}gsvR();if(SIMX)SIMX.render();if(WORLDX&&tab==='w')WORLDX.render();
- const m=$('#svxm');if(!m)return;const nb=Object.keys(BEAT).filter(k=>BEAT[k]).length;
- m.innerHTML=had?E(tr('svGone'))+(ST||nb?` ${E(tr('svKept',STG[ST]))} <button type="button" id="svrs">${E(tr('svReset'))}</button>`:''):''}
-function svReset(){setStage(0);BEAT={};LS.s('beat',BEAT);try{bkSync();nxtR()}catch(e){console.warn(e)}if(SIMX)SIMX.render();const m=$('#svxm');if(m)m.textContent=tr('svResetDone')}
-document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#svx,#svrs');if(!b)return;if(b.id==='svx')svOff();else svReset()});
+/* remove the save from this browser (like the pictures): party, boxes, bag and trainer card go, and the progress and beaten bosses with them */
+function svOff(){const had=!!MINE;try{localStorage.removeItem(G.storage+'mine');localStorage.removeItem(G.storage+'dfo')}catch(e){}MINE=null;SVR=null;
+ setStage(0);BEAT={};LS.s('beat',BEAT);try{svRen();mineR();bkSync();nxtR()}catch(e){console.warn(e)}gsvR();if(SIMX)SIMX.render();if(WORLDX&&tab==='w')WORLDX.render();
+ const m=$('#svxm');if(m)m.textContent=had?tr('svGone2'):''}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#svx');if(b)svOff()});
 function gearR(){gsvR();const sh=$('#gsheet'),b=$('#gear');if(!sh||!b)return;sh.hidden=!GEAR;b.setAttribute('aria-expanded',GEAR?'true':'false');b.classList.toggle('on',!!GEAR)}
 /* the World tab is drawn when you switch to it (and by the code that changes its data), not on every show() */
 let WTAB='';
