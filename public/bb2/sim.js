@@ -1170,10 +1170,11 @@ function snap(pAct) {
   const P = act(0), F = act(1), forced = !!(P.rech || P.chg);
   const fo = usable(F).filter(mv => mv.c).map(mv => ({mv, e:est(F, P, mv)}));
   const fMax = fo.reduce((a, b) => b.e.max > (a ? a.e.max : -1) ? b : a, null), fMin = fo.reduce((a, b) => b.e.min > (a ? a.e.min : -1) ? b : a, null);
-  const opts = usable(P).map(mv => ({mv, e:est(P, F, mv), pr:prio(P, mv), sc:score(P, F, mv)}));
+  const opts = usable(P).map(mv => ({mv, e:est(P, F, mv), pr:prio(P, mv), sc:score(P, F, mv), wn:mv.c ? null : whyNot(P, F, mv)}));
   const bn = bench(0).map(i => { const m = B.sides[0].mons[i], take = {}; for (const mv of usable(F)) if (mv.c) take[mv.k] = est(F, m, mv); return {i, m, hp:m.hp, take, off:bestEst(m, F), fast:faster(m, F)}; });
   const ch = pAct.type === 'move' ? opts.find(o => o.mv === pAct.mv) || {mv:pAct.mv, e:est(P, F, pAct.mv), pr:prio(P, pAct.mv), sc:score(P, F, pAct.mv)} : null;
-  return {fo, t:B.turn + 1, ai:!!pAct.ai, forced, sw:pAct.type === 'switch' ? pAct.to : null, P, F, pHp:P.hp, fHp:F.hp, pf:faster(P, F), fMax, fMin, opts, ch, bn, why:ch && !ch.mv.c ? whyNot(P, F, ch.mv) : null, sashed:(P.it === 'Focus Sash' || P.ab === 'sturdy') && P.hp === P.max};
+  const fl = foeLikely(F, P).map(mv => mv.k); let hint = null; { const keep = RNG; RNG = Math.random; try { const c = coach(P, F); hint = c ? {mi:c.mi, sw:c.sw} : null; } catch (e) { hint = null; } finally { RNG = keep; } }
+  return {fo, fl, hint, t:B.turn + 1, ai:!!pAct.ai, forced, sw:pAct.type === 'switch' ? pAct.to : null, P, F, pHp:P.hp, fHp:F.hp, pf:faster(P, F), fMax, fMin, opts, ch, bn, why:ch && !ch.mv.c ? whyNot(P, F, ch.mv) : null, sashed:(P.it === 'Focus Sash' || P.ab === 'sturdy') && P.hp === P.max};
 }
 function finish(r) { r.pFaint = r.P.hp <= 0 && r.P.koT === B.turn; r.fFaint = r.F.hp <= 0; r.fUsed = B.fUsed; r.pMiss = B.pMiss; r.pFail = B.pFail; }
 function repSnap() {
@@ -1223,7 +1224,7 @@ function review() {
       const b = r.bn.find(x => x.i === r.sw), u = r.fUsed;
       if (safe) { add(2, r.t, 'rvSwKO', r.t, M(P), V(safe.mv), M(F)); continue; }
       if (b && u && u.c && b.take[u.k]) {
-        const tk = b.take[u.k], alt = r.bn.filter(x => x !== b && x.take[u.k] && x.take[u.k].max < x.hp * .25).sort((x, y) => x.take[u.k].max / x.hp - y.take[u.k].max / y.hp)[0];
+        const FL = r.fl || [u.k], tk = b.take[u.k], alt = r.bn.filter(x => x !== b && x.take[u.k] && FL.every(k => !x.take[k] || x.take[k].max < x.hp * .25)).sort((x, y) => x.take[u.k].max / x.hp - y.take[u.k].max / y.hp)[0];
         if (tk.max >= b.hp * .5 && alt) add(1.8 + (b.m.koT === r.t ? 1 : 0), r.t, 'rvSwitch', r.t, N(b.m), PR(tk, b.m.max), V(u), N(alt.m), PR(alt.take[u.k], alt.m.max));
         else if (tk.max < b.m.max * .2) good.push({w:1, k:'rvGoodSw', a:[r.t, N(b.m), PR(tk, b.m.max), V(u)]});
       }
@@ -1232,19 +1233,23 @@ function review() {
     if (!ch) continue;
     const chKO = sureKO(ch, r.fHp);
     if (safe && chKO) { koTaken++; continue; }
+    const noBetter = !r.bn.length && !r.opts.some(o => o.mv !== ch.mv && (o.mv.c ? o.e.max > 0 : !o.wn));
     if (ch.mv.c && !ch.e.max) {
+      if (noBetter) continue;
       if (bestDmg) add(3, r.t, 'rvImm', r.t, V(ch.mv), M(F), V(bestDmg.mv), PR(bestDmg.e, F.max)); else add(3, r.t, 'rvImm1', r.t, V(ch.mv), M(F));
       continue;
     }
     if (safe && !chKO) { add(3 + (r.pFaint ? 1 : 0), r.t, r.pFaint ? 'rvMissKO2' : 'rvMissKO', r.t, V(safe.mv), M(F), PR(safe.e, F.max), V(ch.mv), Math.round(r.fHp / F.max * 100), N(P)); continue; }
     const ue = r.fUsed && r.fUsed.c ? r.fo.find(x => x.mv === r.fUsed) : null;
-    if (ue && ue.e.min >= r.pHp && !r.sashed && r.pFaint && !(chKO && first(ch))) {
-      const u = r.fUsed, alt = r.bn.filter(x => x.take[u.k] && x.take[u.k].max < x.hp * .6).sort((x, y) => x.take[u.k].max / x.hp - y.take[u.k].max / y.hp)[0];
-      if (alt) { add(r.pHp / P.max >= .3 ? 2.5 : 1.2, r.t, 'rvStay', r.t, M(F), N(P), V(u), PR(ue.e, P.max), N(alt.m), PR(alt.take[u.k], alt.m.max), Math.max(1, Math.round(r.pHp / P.max * 100))); continue; }
+    if (ue && ue.e.min >= r.pHp && !r.sashed && r.pFaint && !(chKO && first(ch)) && (!r.fl || r.fl.includes(ue.mv.k))) {
+      const u = r.fUsed, FL = r.fl || [u.k], safeV = x => FL.every(k => !x.take[k] || x.take[k].max < x.hp * .65) && x.take[u.k];
+      const alt = r.bn.filter(safeV).sort((x, y) => x.take[u.k].max / x.hp - y.take[u.k].max / y.hp)[0];
+      const hinted = r.hint && r.hint.mi != null && ch && P.mv[r.hint.mi] === ch.mv;
+      if (alt) { add(r.pHp / P.max >= .3 ? 2.5 : 1.2, r.t, hinted ? 'rvStayH' : 'rvStay', r.t, M(F), N(P), V(u), PR(ue.e, P.max), N(alt.m), PR(alt.take[u.k], alt.m.max), Math.max(1, Math.round(r.pHp / P.max * 100)), V(ch.mv)); continue; }
     }
     const f = fx(ch.mv);
     if (!ch.mv.c && f[11] && f[10].some(x => x[1] > 0) && r.fMax && r.fMax.e.max >= r.pHp) { add(2 + (r.pFaint ? 1 : 0), r.t, 'rvSetup', r.t, V(ch.mv), M(F), N(P), V(r.fMax.mv), PR(r.fMax.e, P.max)); continue; }
-    if (!ch.mv.c && r.pFail && r.why) { add(1.5, r.t, 'rvUseless', r.t, V(ch.mv), {rs:r.why}); continue; }
+    if (!ch.mv.c && r.pFail && r.why && !noBetter) { add(1.5, r.t, 'rvUseless', r.t, V(ch.mv), {rs:r.why}); continue; }
     if (r.pMiss && ch.mv.a < 100) {
       const alt = r.opts.filter(o => o !== ch && o.mv.c && o.e.acc >= .99 && (sureKO(o, r.fHp) || o.e.avg >= ch.e.avg * .75)).sort((a, b) => b.e.avg - a.e.avg)[0];
       if (alt) { add(1 + (r.pFaint ? .5 : 0), r.t, 'rvAcc', r.t, V(ch.mv), ch.mv.a, V(alt.mv), PR(alt.e, F.max)); continue; }
@@ -1470,6 +1475,13 @@ function hpAnim() {
   })));
 }
 /* ---------- best move this turn (single battles): the same checks the after-battle review uses ---------- */
+/* the moves the opponent's AI can pick against the Pokémon in front of it: it takes the best score plus up to 8 random points,
+   so anything within 8 of the top is possible. It picks before it sees a switch, so a Pokémon you switch in takes one of these */
+function foeLikely(F, P) { const o = usable(F).map(mv => ({mv, v:score(F, P, mv)})); if (!o.length) return []; const top = Math.max(...o.map(x => x.v)); return o.filter(x => x.v >= top - 8).map(x => x.mv); }
+/* the worst a switch-in takes (share of its HP) from those moves; the move and its damage */
+function swTake(F, m, L) { let w = null; for (const mv of L) { if (!mv.c) continue; const e = est(F, m, mv); if (!w || e.max > w.e.max) w = {mv, e}; } return w ? {mv:w.mv, e:w.e, t:w.e.max / Math.max(1, m.hp)} : {mv:null, e:null, t:0}; }
+/* the best Pokémon to switch in against F: one that barely gets hurt by the moves F may use comes first, then how hard it hits back */
+function pickSw(F, FL, maxT) { let sw = null; for (const i of bench(0)) { const m = B.sides[0].mons[i], tk = swTake(F, m, FL), oo = bestEst(m, F), sc = -tk.t + .3 * Math.min(1, oo.avg / F.hp) + (tk.t < .25 ? 10 : 0); if (tk.t < maxT && (!sw || sc > sw.sc)) sw = {i, m, dd:tk.e || bestEst(F, m), oo, sc, t:tk.t}; } return sw; }
 function coach(P, F) {
   if (!P || !F || P.hp <= 0 || F.hp <= 0 || P.rech || P.chg) return null;
   const u = new Set(usable(P).map(x => x.k));
@@ -1477,8 +1489,8 @@ function coach(P, F) {
   if (!opts.length) return null;
   const pc = x => Math.round(Math.min(1, x) * 100) + '%', rg = (e, mx) => { const a = pc(e.min / mx), b = pc(e.max / mx); return a === b ? a : a + '–' + b; };
   const fast = faster(P, F), first = o => o.pr > 0 || (o.pr === 0 && fast);
-  const fo = usable(F).filter(mv => mv.c).map(mv => ({mv, e:est(F, P, mv)}));
-  const fMax = fo.reduce((a, b) => !a || b.e.max > a.e.max ? b : a, null), fMin = fo.reduce((a, b) => !a || b.e.min > a.e.min ? b : a, null);
+  const fo = usable(F).filter(mv => mv.c).map(mv => ({mv, e:est(F, P, mv)})), FL = foeLikely(F, P), foL = fo.filter(x => FL.includes(x.mv));
+  const fMax = fo.reduce((a, b) => !a || b.e.max > a.e.max ? b : a, null), fMin = foL.reduce((a, b) => !a || b.e.min > a.e.min ? b : a, null);
   const pSafe = !fMax || fMax.e.max < P.hp, sash = (P.it === 'Focus Sash' || P.ab === 'sturdy') && P.hp === P.max;
   const dmg = opts.filter(o => o.mv.c && o.e.max > 0), bestDmg = dmg.slice().sort((a, b) => b.e.avg * b.e.acc - a.e.avg * a.e.acc || b.pr - a.pr)[0];
   /* 1. a KO that lands before the foe can hit back */
@@ -1486,18 +1498,23 @@ function coach(P, F) {
   if (ko) return {mi:ko.i, t:tr(ko.e.acc >= .99 ? 'cbKO' : 'cbKOa', LM(ko.mv.n), LP(F.n), Math.round(ko.e.acc * 100))};
   /* 2. the foe KOs you this turn for sure */
   if (fMin && fMin.e.min >= P.hp && !sash) {
-    const race = fast ? dmg.filter(o => o.pr >= 0 && o.e.max >= F.hp && o.e.acc >= .7).sort((a, b) => (b.e.max - b.e.min ? (b.e.max - F.hp) / (b.e.max - b.e.min) : 1) * b.e.acc - (a.e.max - a.e.min ? (a.e.max - F.hp) / (a.e.max - a.e.min) : 1) * a.e.acc)[0] : null;
-    if (race) return {mi:race.i, t:tr('cbRace', LM(race.mv.n), LP(F.n), rg(race.e, F.max))};
-    let sw = null;
-    for (const i of bench(0)) {
-      const m = B.sides[0].mons[i], dd = bestEst(F, m), oo = bestEst(m, F), take = dd.max / m.hp, sc = -take + .3 * Math.min(1, oo.avg / F.hp);
-      if (take < .65 && (!sw || sc > sw.sc)) sw = {i, m, dd, oo, sc};
-    }
+    /* a chance to knock it out first (you move first); worth it over a safe switch only when it usually works */
+    const kp = o => (o.e.max - o.e.min ? Math.min(1, (o.e.max - F.hp) / (o.e.max - o.e.min)) : 1) * o.e.acc;
+    const race = fast ? dmg.filter(o => o.pr >= 0 && o.e.max >= F.hp && o.e.acc >= .7).sort((a, b) => kp(b) - kp(a))[0] : null;
+    if (race && kp(race) >= .6) return {mi:race.i, t:tr('cbRace', LM(race.mv.n), LP(F.n), rg(race.e, F.max))};
+    const sw = pickSw(F, FL, .65);
     if (sw) return {sw:sw.i, t:tr('advSw', LP(F.n), LP(P.n), LM(fMin.mv.n), LP(sw.m.n), rg(sw.dd, sw.m.max), rg(sw.oo, F.max))};
+    if (race) return {mi:race.i, t:tr('cbRace', LM(race.mv.n), LP(F.n), rg(race.e, F.max))};
     if (bestDmg) return {mi:bestDmg.i, t:tr('advNo', LP(F.n), LP(P.n), LM(fMin.mv.n), LM(bestDmg.mv.n))};
   }
-  /* 3. otherwise the strongest play by the auto-battle's scoring; for attacks, the hardest-hitting one */
-  const top = opts.slice().sort((a, b) => b.sc - a.sc)[0];
+  /* nothing this Pokémon has can hurt or hinder the foe (immune, hazards already full, ...): bring in someone who can */
+  const useful = opts.filter(o => o.mv.c ? o.e.max > 0 : !whyNot(P, F, o.mv));
+  if (!useful.length) { const b = bench(0).length ? pickSw(F, FL, Infinity) : null; if (b) return {sw:b.i, t:tr('cbStuck', LP(P.n), LP(F.n), LP(b.m.n))}; const any = opts.slice().sort((a, b) => b.sc - a.sc)[0]; return {mi:any.i, t:tr('cbStuck0', LP(P.n), LP(F.n))}; }
+  /* 3. hazards on your side, a move that clears them, the foe can't knock you out this turn and you still have Pokémon to switch in */
+  const hz = B.sides[0].haz && Object.values(B.sides[0].haz).some(v => v > 0), spin = opts.find(o => SPIN.includes(o.mv.k));
+  if (hz && spin && pSafe && bench(0).length && !whyNot(P, F, spin.mv)) return {mi:spin.i, t:tr('cbSpin', LM(spin.mv.n))};
+  /* 4. otherwise the strongest play by the auto-battle's scoring (leaving out moves that can't work here); for attacks, the hardest-hitting one */
+  const top = (opts.filter(o => o.mv.c || !whyNot(P, F, o.mv)).length ? opts.filter(o => o.mv.c || !whyNot(P, F, o.mv)) : opts).slice().sort((a, b) => b.sc - a.sc)[0];
   if (top.mv.c && bestDmg) return {mi:bestDmg.i, t:tr('cbDmg', LM(bestDmg.mv.n), rg(bestDmg.e, F.max), LP(F.n))};
   return {mi:top.i, t:tr(pSafe ? 'cbStSafe' : 'cbSt', LM(top.mv.n), LP(F.n))};
 }
@@ -2094,6 +2111,6 @@ return {
   focus(bi, vi, opt) { OPP = bi; VAR = vi == null ? (X.BV[bi] || 0) : vi; SFMT = ''; B = null; RES = null; NEED = null; loadFx(); render(); if (opt) { readSetup(); runOpt(); } },
   useReal() { if (X.real().length) { SRC = 'real'; LEAD = 0; B = null; RES = null; NEED = null; loadFx(); } render(); },
   setTeam(all, PL, bi, lead, def, keep) { if (keep && TEAM) { TEAM = {all, PL, bi, lead}; return; } TEAM = {all, PL, bi, lead}; SRC = 'gen'; OPP = bi >= 0 ? bi : def; VAR = X.BV[OPP] || 0; LVL = Math.max(1, Math.min(100, PL)); LEAD = lead; B = null; RES = null; NEED = null; loadFx(); },
-  _test: {seed(n) { RNG = n == null ? Math.random : mulberry(n); }, get B() { return B; }, est, calc, critChance, newBattle, doTurn, chooseAI, autoRun, act, field, adjFoes, allies, pickTargets, setFmt(f) { SFMT = f; }, setOpp(i, v) { OPP = i; VAR = v; SFMT = ''; }}
+  _test: {seed(n) { RNG = n == null ? Math.random : mulberry(n); }, get B() { return B; }, review, coach, foeLikely, est, calc, critChance, newBattle, doTurn, chooseAI, autoRun, act, field, adjFoes, allies, pickTargets, setFmt(f) { SFMT = f; }, setOpp(i, v) { OPP = i; VAR = v; SFMT = ''; }}
 };
 };
