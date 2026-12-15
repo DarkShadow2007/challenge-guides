@@ -402,6 +402,7 @@ function sendIn(s, i, quietAb, slot) {
   if (slot == null) slot = Math.max(0, sd.act.indexOf(sd.a));
   sd.act[slot] = i; sd.a = i; const m = sd.mons[i];
   m.fresh = 1; m.moved = 0; m.loaf = 0;
+  if (s && m.seenAt == null) m.seenAt = B.log.length;
   log(s ? 'lgSend' : 'lgGo', N(m));
   if (sd.hw) { sd.hw = 0; m.hp = m.max; m.s = ''; log('lgHW', M(m)); }
   megaCheck(m);
@@ -1008,6 +1009,7 @@ async function replace() {
     for (const s of [0, 1]) {
       if (act(s).hp > 0 || !alive(B.sides[s]).length) continue;
       const to = await ask(s); sendIn(s, to, 1); any = 1;
+      if (s === 1 && B.reps && B.reps.length) { const c = B.reps[B.reps.length - 1]; if (c.dko && !c.F && c.t === B.turn) { c.F = act(1); c.vs = c.opts.map(o => ({i:o.i, off:bestEst(o.m, c.F), def:bestEst(c.F, o.m)})); } }
     }
     if (!any) break;
   }
@@ -1197,7 +1199,7 @@ function snap(pAct) {
 }
 function finish(r) { r.pFaint = r.P.hp <= 0 && r.P.koT === B.turn; r.fFaint = r.F.hp <= 0; r.fUsed = B.fUsed; r.pMiss = B.pMiss; r.pFail = B.pFail; }
 function repSnap() {
-  const F = act(1); if (!F || F.hp <= 0) return null;
+  const F = act(1); if (!F || F.hp <= 0) { const fb = dkoFoes(); return fb.length && bench(0).length ? {t:B.turn, dko:1, F:null, opts:dkoScores(undefined, fb)} : null; }
   return {t:B.turn, F, opts:bench(0).map(i => { const m = B.sides[0].mons[i]; return {i, m, sc:swScore(m, F), off:bestEst(m, F), def:bestEst(F, m), dealt:B.dmgBy['0:' + m.n] || 0}; })};
 }
 function whyNot(P, F, mv) {
@@ -1277,6 +1279,13 @@ function review() {
       && (bestDmg.e.avg * bestDmg.e.acc - ch.e.avg * ch.e.acc) / F.max >= .2) add(1.2, r.t, 'rvWeak', r.t, V(ch.mv), PR(ch.e, F.max), M(F), V(bestDmg.mv), PR(bestDmg.e, F.max));
   }
   for (const c of B.reps) {
+    if (c.dko) {
+      const chosen = c.opts.find(o => o.i === c.ch), best = c.opts[0], F = c.F;
+      if (!chosen || !best || !F || best === chosen || best.sc - chosen.sc < 30) continue;
+      const m = chosen.m, quick = m.koT && m.koT <= c.t + 1 && (B.dmgBy['0:' + m.n] || 0) - chosen.dealt < 35, v = (c.vs || []).find(x => x.i === best.i);
+      if (quick && v) add(2, c.t, 'rvDko', c.t, N(m), M(F), N(best.m), PR(v.def, best.m.max), PR(v.off, F.max));
+      continue;
+    }
     const chosen = c.opts.find(o => o.i === c.ch), best = c.opts.slice().sort((a, b) => b.sc - a.sc)[0];
     if (!chosen || !best || best === chosen || best.sc - chosen.sc < 30) continue;
     const m = chosen.m, quick = m.koT && m.koT <= c.t + 1 && (B.dmgBy['0:' + m.n] || 0) - chosen.dealt < 35;
@@ -1547,11 +1556,15 @@ function coachRep(F) {
 }
 /* both fainted at once: you pick first and the opponent picks after seeing yours (its AI sends in what does best against it).
    Safest pick: the one that does best against that reply, and still holds up against anything else they have left */
+function dkoScores(slot, fb) {
+  return bench(0, slot).map(i => { const m = B.sides[0].mons[i], r = fb.slice().sort((a, b) => swScore(b, m) - swScore(a, m))[0], worst = Math.min(...fb.map(f => swScore(m, f)));
+    return {i, m, r, worst, sc:.6 * swScore(m, r) + .4 * worst, dealt:B.dmgBy['0:' + m.n] || 0}; }).sort((a, b) => b.sc - a.sc);
+}
+const dkoFoes = () => alive(B.sides[1]).filter(m => !B.sides[1].act.some(i => B.sides[1].mons[i] === m && m.hp > 0));
 function coachRep2(slot) {
-  const fb = alive(B.sides[1]).filter(m => !B.sides[1].act.some(i => B.sides[1].mons[i] === m && m.hp > 0)); if (!fb.length) return null;
+  const fb = dkoFoes(); if (!fb.length) return null;
   const pc = x => Math.round(Math.min(1, x) * 100) + '%', rg = (e, mx) => { const a = pc(e.min / mx), b = pc(e.max / mx); return a === b ? a : a + '–' + b; };
-  const L = bench(0, slot).map(i => { const m = B.sides[0].mons[i], r = fb.slice().sort((a, b) => swScore(b, m) - swScore(a, m))[0], worst = Math.min(...fb.map(f => swScore(m, f)));
-    return {i, m, r, worst, sc:.6 * swScore(m, r) + .4 * worst}; }).sort((a, b) => b.sc - a.sc), c = L[0];
+  const L = dkoScores(slot, fb), c = L[0];
   if (!c) return null;
   const all = fb.length > 1 && L.every(x => x.worst <= c.worst);
   return {sw:c.i, t:tr('cbRep2', LP(c.m.n), LP(c.r.n), rg(bestEst(c.r, c.m), c.m.max), rg(bestEst(c.m, c.r), c.r.max)) + (all ? ' ' + tr('cbRep2W') : '')};
@@ -1604,6 +1617,29 @@ const bsetH = () => `<div class="bset">${segH('⭐', 'sHintL', 'hint', HINTS() ?
 
 const megaBtn = on => `<div class="bar"><button type="button" data-q="mega" class="megab${on ? ' on' : ''}" aria-pressed="${!!on}">🧬 ${E(tr('sMegaB'))}${on ? ' ✓' : ''}</button></div>`;
 const fmtLbl = f => tr({s:'fmS', d:'fmDd', t:'fmTt', r:'fmRr', m:'fmM'}[f] || 'fmS');
+/* who the opponent sends in if the one in front faints: its AI picks what does best against your Pokémon at that moment,
+   so this looks at your HP as it will likely be then (lower if it hits you first); a close second choice is named too */
+function nextFoe() {
+  const P = act(0), F = act(1); if (!P || !F || P.hp <= 0) return null;
+  let hp = P.hp; const L = foeLikely(F, P).filter(mv => mv.c), top = L.map(mv => ({mv, e:est(F, P, mv)})).sort((a, b) => score(F, P, b.mv) - score(F, P, a.mv))[0];
+  if (top && faster(F, P)) hp = Math.max(1, Math.round(P.hp - top.e.avg));
+  /* the move you'll likely use (the ⭐ one, else your strongest) can lower your own stats, e.g. Draco Meteor */
+  let mv = null; try { const c = coach(P, F); if (c && c.mi != null) mv = P.mv[c.mi]; } catch (e) {}
+  if (!mv) { let b = -1; for (const x of usable(P)) { if (!x.c) continue; const e = est(P, F, x), v = e.avg * e.acc; if (v > b) { b = v; mv = x; } } }
+  const keep = P.hp, kb = P.b.slice(); P.hp = hp;
+  if (mv && mv.k) { const f = fx(mv); if (f[11] && f[10].length && (!f[9] || f[9] >= 100)) for (const [i, c] of f[10]) P.b[i] = Math.max(-6, Math.min(6, P.b[i] + c)); }
+  let r;
+  try { r = bench(1).map(i => ({m:B.sides[1].mons[i], v:swScore(B.sides[1].mons[i], P)})).sort((a, b) => b.v - a.v); } finally { P.hp = keep; P.b = kb; }
+  if (!r.length) return null; return {m:r[0].m, alt:r[1] && r[0].v - r[1].v < 15 ? r[1].m : null};
+}
+function leftH() {
+  const sd = B.sides[1], fr = vAct(1), seen = m => m.seenAt != null && (!VIEW || m.seenAt < VIEW.n);
+  const chips = sd.mons.map(m => { const hp = vHp(m), ko = hp <= 0, on = sd.act && sd.act.some(i => sd.mons[i] === m) && !ko && (m === fr || B.fmt && B.fmt !== 's');
+    return seen(m) ? `<span class="tlc${ko ? ' ko' : ''}${on ? ' on' : ''}">${E(LP(m.n))}${ko ? ' ✝' : ` ${nf(Math.round(hp / m.max * 100))}%`}</span>` : `<span class="tlc unk" title="${E(tr('tlUnk'))}">?</span>`; }).join('');
+  let nx = '';
+  if (!VIEW && !B.over && !NEED && HINTS() && (!B.fmt || B.fmt === 's')) { const F = act(1); if (F && F.hp > 0 && bench(1).length) { const p = nextFoe(); if (p) nx = `<p class="mu sm tln">👀 ${E(p.alt ? tr('tlNext2', LP(F.n), X.BT(X.BOSS[B.opp]), LP(p.m.n), LP(p.alt.n)) : tr('tlNext', LP(F.n), X.BT(X.BOSS[B.opp]), LP(p.m.n)))}</p>`; } }
+  return `<div class="tl sm"><span class="mu">${E(tr('tlT'))}</span> ${chips}</div>${nx}`;
+}
 function ballsH(s) { return `<span class="balls">${B.sides[s].mons.map(x => `<span class="ball${vHp(x) > 0 ? '' : ' ko'}" title="${E(LP(x.n))}"></span>`).join('')}</span>`; }
 function monHm(m, me, front) {
   if (!m) return '';
@@ -1618,7 +1654,7 @@ function rowH(s) {
   return `<div class="bmh"><span class="mu sm">${E(capF(tr(s ? 'sideF' : 'sideP')))}</span>${ballsH(s)}</div><div class="bmr n${L.length}">${order.map(m => monHm(m, !s, fr && m === fr)).join('')}</div>`;
 }
 function battleHm() {
-  return `<section class="c bt" id="sbt"><h3>${E(tr('sVs', X.BT(X.BOSS[B.opp])))} <small>${E(fmtLbl(B.fmt))} · ${E(tr('lgTurn', VIEW ? B.log[VIEW.n - 1][0] || 1 : B.turn))}</small></h3>${bsetH()}${fieldH()}${rowH(1)}${sideFH(1)}${rowH(0)}${sideFH(0)}${logH()}${ctlHm()}${B.over && !VIEW ? dmgH() + hpgH() + reviewHm() + nextH() : ''}</section>`;
+  return `<section class="c bt" id="sbt"><h3>${E(tr('sVs', X.BT(X.BOSS[B.opp])))} <small>${E(fmtLbl(B.fmt))} · ${E(tr('lgTurn', VIEW ? B.log[VIEW.n - 1][0] || 1 : B.turn))}</small></h3>${bsetH()}${fieldH()}${rowH(1)}${sideFH(1)}${leftH()}${rowH(0)}${sideFH(0)}${logH()}${ctlHm()}${B.over && !VIEW ? dmgH() + hpgH() + reviewHm() + nextH() : ''}</section>`;
 }
 function mvBtnM(q, P, mv, ok, ppTxt, star) {
   const [t] = mtype(P, mv), foes = adjFoes(P), sp = spreadMv(mv), al = SPRA.has(mv.k) ? allies(P) : [];
@@ -1855,7 +1891,7 @@ function reviewH() {
 }
 function battleH() {
   if (B.fmt && B.fmt !== 's') return battleHm();
-  return `<section class="c bt" id="sbt"><h3>${E(tr('sVs', X.BT(X.BOSS[B.opp])))} <small>${E(tr('lgTurn', VIEW ? B.log[VIEW.n - 1][0] || 1 : B.turn))}</small></h3>${bsetH()}${fieldH()}${monH(vAct(1), 0)}${sideFH(1)}${monH(vAct(0), 1)}${sideFH(0)}${logH()}${ctlH()}${B.over && !VIEW ? dmgH() + hpgH() + reviewH() + nextH() : ''}${VIEW ? '' : wiBattleH()}</section>`;
+  return `<section class="c bt" id="sbt"><h3>${E(tr('sVs', X.BT(X.BOSS[B.opp])))} <small>${E(tr('lgTurn', VIEW ? B.log[VIEW.n - 1][0] || 1 : B.turn))}</small></h3>${bsetH()}${fieldH()}${monH(vAct(1), 0)}${sideFH(1)}${leftH()}${monH(vAct(0), 1)}${sideFH(0)}${logH()}${ctlH()}${B.over && !VIEW ? dmgH() + hpgH() + reviewH() + nextH() : ''}${VIEW ? '' : wiBattleH()}</section>`;
 }
 function fmtSetH() {
   const af = autoFmt(), cur = simFmt(), b = X.BOSS[OPP], tagF = b && X.fmtOf ? X.fmtOf(b.tag) : '';
