@@ -1110,6 +1110,25 @@ async function turnMulti(pAct) {
 }
 const LT0 = t => X.TY[t];
 
+/* ---------- tested teams: for every boss, a team the simulator tested (no save, Pokémon you can have by then, level cap) ---------- */
+let TT = null;
+function ttLoad() { if (TT) return; TT = {}; try { fetch('tested.json').then(r => r.ok ? r.json() : null).then(d => { if (d && d.T) { TT = d.T; render(); if (X.ttReady) X.ttReady(); } }).catch(() => {}); } catch (e) {} }
+function testedFor(bi, vi) {
+  ttLoad(); const e = TT && TT[bi + ':' + (vi || 0)], b = X.BOSS[bi]; if (!e || !b || e.bn !== b.bn) return null;
+  if (!e.S) e.S = e.sets.map(v => { const m = X.BYK.get(v.k); return m ? {m, mv:v.mv.map(n => ({n})), nat:v.nat, ev:v.ev, ab:{n:v.ab}, i:v.i, iv:v.iv, lv:v.lv, r:v.r, role:v.role, tested:1} : null; });
+  if (e.S.some(x => !x)) return null;
+  return {sets:e.S, lead:e.lead, wr:e.wr, base:e.base, fmt:e.fmt, def:e.def || []};
+}
+const sameTeam = (a, b) => a.length === b.length && a.every(v => b.some(w => w.m.k === v.m.k));
+function ttSetupH(sets) {
+  const t = OPP >= 0 ? testedFor(OPP, VAR) : null; if (!t) return ''; const pc = w => Math.round(w * 100);
+  if (SRC === 'opt' && OPT && OPT.tested) return `<p class="adv">🏆 ${E(tr('ttUsing', pc(t.wr)))}</p>`;
+  if (sameTeam(t.sets, sets)) return `<p class="adv">🏆 ${E(tr('ttSame', pc(t.wr)))}</p>`;
+  const isDef = t.def.length === sets.length && sets.every(v => t.def.includes(v.m.k));
+  if (isDef && t.wr < t.base + .05) return `<p class="adv">🏆 ${E(tr('ttGuide', pc(t.base)))}</p>`;
+  return `<div class="adv"><p>🏆 ${E(isDef ? tr('ttTeam2', pc(t.wr), pc(t.base)) : tr('ttTeam', pc(t.wr)))} ${t.sets.map(v => E(LP(v.m.n))).join(', ')}.</p><div class="bar"><button class="on" data-q="ttuse">${E(tr('opUse'))}</button></div></div>`;
+}
+function ttUse(bi, vi) { const t = testedFor(bi, vi); if (!t) return; OPT = {sets:t.sets, lead:t.lead, wr:t.wr, opp:bi, vr:vi || 0, base:null, tested:1}; SRC = 'opt'; LEAD = t.lead; OPP = bi; VAR = vi || 0; B = null; RES = null; NEED = null; NX = null; VIEW = null; loadFx(); render(); window.scrollTo(0, 0); }
 const teamSets = () => SRC === 'real' ? X.real() : SRC === 'opt' && OPT ? OPT.sets : TEAM ? TEAM.all : [];
 async function newBattle(quiet, autoP, sets, lead) {
   await loadFx();
@@ -1527,6 +1546,32 @@ function coachRep(F) {
   return {sw:best.i, t:tr('cbRep', LP(best.m.n), rg(bestEst(F, best.m), best.m.max), LP(F.n), rg(bestEst(best.m, F), F.max))};
 }
 const coachP = c => c ? `<p class="adv cb">⭐ ${E(c.t)}</p>` : '';
+/* doubles / triples / rotation: the best Pokémon to send in after one fainted, against every foe on the field */
+function coachRepM(slot) {
+  if (!B || !HINTS()) return null;
+  const foes = B.sides[1].act.map(i => B.sides[1].mons[i]).filter(F => F && F.hp > 0); if (!foes.length) return null;
+  const c = bench(0, slot).map(i => ({i, m:B.sides[0].mons[i]})).map(o => Object.assign(o, {sc:foes.reduce((a, F) => a + swScore(o.m, F), 0) / foes.length})).sort((a, b) => b.sc - a.sc)[0];
+  if (!c) return null;
+  const pc = x => Math.round(Math.min(1, x) * 100) + '%', worst = foes.map(F => ({F, e:bestEst(F, c.m)})).sort((a, b) => b.e.max - a.e.max)[0], hit = foes.map(F => ({F, e:bestEst(c.m, F)})).sort((a, b) => b.e.max / b.F.max - a.e.max / a.F.max)[0];
+  return {sw:c.i, t:tr('cbRepM', LP(c.m.n), foes.map(F => LP(F.n)).join(', '), pc(worst.e.max / c.m.max), LP(worst.F.n), pc(hit.e.max / hit.F.max), LP(hit.F.n))};
+}
+/* rotation: which of your three to rotate to the front, and which move (what the AI would do, without touching the battle's dice) */
+let CBRo = null;
+function coachRot() {
+  if (!B || B.over || B.fmt !== 'r' || !HINTS() || NEED) return null;
+  const key = B.turn + ':' + B.log.length;
+  if (!CBRo || CBRo.key !== key) { const keep = RNG; let a = null; try { RNG = () => .5; a = pickAI(0); } catch (e) { a = null; } finally { RNG = keep; } CBRo = {key, a}; }
+  const a = CBRo.a, sd = B.sides[0], F = act(1); if (!a || !F) return null;
+  const pc = x => Math.round(Math.min(1, x) * 100) + '%', rg = (e, mx) => { const lo = pc(e.min / mx), hi = pc(e.max / mx); return lo === hi ? lo : lo + '–' + hi; };
+  if (a.type === 'switch') return {sw:a.to, t:tr('cbRotSw', LP(sd.mons[a.to].n), LP(F.n))};
+  if (a.type !== 'move' || !a.mv) return null;
+  const k = a.rot != null ? a.rot : sd.act.indexOf(sd.a), P = sd.mons[sd.act[k]]; if (!P) return null;
+  const mi = P.mv.findIndex(x => x.k === a.mv.k), mv = a.mv, front = k === sd.act.indexOf(sd.a);
+  let t;
+  if (mv.c) { const e = est(P, F, mv); t = e.min >= F.hp && e.acc >= .99 ? tr('cbKO', LM(mv.n), LP(F.n)) : tr('cbDmg', LM(mv.n), rg(e, F.max), LP(F.n)); }
+  else t = tr('cbStM', LM(mv.n));
+  return {rot:k, mi, t:front ? t : tr('cbRot', LP(P.n)) + ' ' + t};
+}
 /* doubles / triples: what the AI would do with each of your Pokémon, worked out once per turn without touching the battle's dice */
 let CBM = null;
 function coachM(k, P) {
@@ -1544,7 +1589,7 @@ function coachM(k, P) {
 }
 /* battle settings: best-move hints, HP animation */
 const segH = (ic, lab, q, cur, opts) => `<span class="spdw"><span class="mu sm">${ic} ${E(tr(lab))}</span><span class="tb sspd">${opts.map(([v, l]) => `<button data-q="${q}:${v}" class="sm${String(cur) === String(v) ? ' on' : ''}" aria-pressed="${String(cur) === String(v)}">${E(tr(l))}</button>`).join('')}</span></span>`;
-const bsetH = () => `<div class="bset">${B.fmt === 'r' ? '' : segH('⭐', 'sHintL', 'hint', HINTS() ? 1 : 0, [[0, 'sOff'], [1, 'sOn']])}${segH('🎞️', 'sSpdL', 'spd', SPD(), [['off', 'sSpd_off'], ['slow', 'sSpd_slow'], ['norm', 'sSpd_norm'], ['fast', 'sSpd_fast']])}${X.aniOn && X.aniOn() ? segH('🐾', 'sMoveL', 'move', MOVEV(), [[0, 'sOff'], ['slow', 'sSpd_slow'], [1, 'sSpd_norm'], ['fast', 'sSpd_fast']]) : ''}${X.cryOn && X.cryOn() ? segH('🔊', 'sSndL', 'snd', SND() ? 1 : 0, [[0, 'sOff'], [1, 'sOn']]) : ''}</div>`;
+const bsetH = () => `<div class="bset">${segH('⭐', 'sHintL', 'hint', HINTS() ? 1 : 0, [[0, 'sOff'], [1, 'sOn']])}${segH('🎞️', 'sSpdL', 'spd', SPD(), [['off', 'sSpd_off'], ['slow', 'sSpd_slow'], ['norm', 'sSpd_norm'], ['fast', 'sSpd_fast']])}${X.aniOn && X.aniOn() ? segH('🐾', 'sMoveL', 'move', MOVEV(), [[0, 'sOff'], ['slow', 'sSpd_slow'], [1, 'sSpd_norm'], ['fast', 'sSpd_fast']]) : ''}${X.cryOn && X.cryOn() ? segH('🔊', 'sSndL', 'snd', SND() ? 1 : 0, [[0, 'sOff'], [1, 'sOn']]) : ''}</div>`;
 
 const megaBtn = on => `<div class="bar"><button type="button" data-q="mega" class="megab${on ? ' on' : ''}" aria-pressed="${!!on}">🧬 ${E(tr('sMegaB'))}${on ? ' ✓' : ''}</button></div>`;
 const fmtLbl = f => tr({s:'fmS', d:'fmDd', t:'fmTt', r:'fmRr', m:'fmM'}[f] || 'fmS');
@@ -1562,7 +1607,7 @@ function rowH(s) {
   return `<div class="bmh"><span class="mu sm">${E(capF(tr(s ? 'sideF' : 'sideP')))}</span>${ballsH(s)}</div><div class="bmr n${L.length}">${order.map(m => monHm(m, !s, fr && m === fr)).join('')}</div>`;
 }
 function battleHm() {
-  return `<section class="c bt" id="sbt"><h3>${E(tr('sVs', X.BT(X.BOSS[B.opp])))} <small>${E(fmtLbl(B.fmt))} · ${E(tr('lgTurn', VIEW ? B.log[VIEW.n - 1][0] || 1 : B.turn))}</small></h3>${bsetH()}${fieldH()}${rowH(1)}${sideFH(1)}${rowH(0)}${sideFH(0)}${logH()}${ctlHm()}${B.over && !VIEW ? dmgH() + hpgH() + reviewHm() : ''}</section>`;
+  return `<section class="c bt" id="sbt"><h3>${E(tr('sVs', X.BT(X.BOSS[B.opp])))} <small>${E(fmtLbl(B.fmt))} · ${E(tr('lgTurn', VIEW ? B.log[VIEW.n - 1][0] || 1 : B.turn))}</small></h3>${bsetH()}${fieldH()}${rowH(1)}${sideFH(1)}${rowH(0)}${sideFH(0)}${logH()}${ctlHm()}${B.over && !VIEW ? dmgH() + hpgH() + reviewHm() + nextH() : ''}</section>`;
 }
 function mvBtnM(q, P, mv, ok, ppTxt, star) {
   const [t] = mtype(P, mv), foes = adjFoes(P), sp = spreadMv(mv), al = SPRA.has(mv.k) ? allies(P) : [];
@@ -1576,7 +1621,7 @@ function mvBtnM(q, P, mv, ok, ppTxt, star) {
   const warn = al.some(x => effOf(P, x, mv, t) > 0) ? tr('sHitsAlly', al.filter(x => effOf(P, x, mv, t) > 0).map(x => LP(x.n)).join(', ')) : '';
   return `<button data-q="${q}" class="mvb${star ? ' best' : ''}"${ok ? '' : ' disabled'}><span class="dot" style="background:${X.TC[t]}"></span><span class="mvn">${star ? '⭐ ' : ''}${E(LM(mv.n))}</span><small>${E(d)}${mv.a < 100 && mv.c ? ' · ' + E(tr('sAccS', mv.a)) : ''}</small>${ppTxt ? `<small>${E(ppTxt)}</small>` : ''}${warn ? `<small class="bad">⚠️ ${E(warn)}</small>` : ''}</button>`;
 }
-const swBtn = (i, q) => { const m = B.sides[0].mons[i]; return `<button data-q="${q}:${i}" class="swb">${E(LP(m.n))} <small>${nf(Math.round(m.hp / m.max * 100))}%${m.s ? ' · ' + E(stTxt(m.s)) : ''}</small></button>`; };
+const swBtn = (i, q, star) => { const m = B.sides[0].mons[i]; return `<button data-q="${q}:${i}" class="swb${star ? ' best' : ''}">${star ? '⭐ ' : ''}${E(LP(m.n))} <small>${nf(Math.round(m.hp / m.max * 100))}%${m.s ? ' · ' + E(stTxt(m.s)) : ''}</small></button>`; };
 function pselNext() {
   const sd = B.sides[0];
   while (PSEL.k < sd.act.length) {
@@ -1593,16 +1638,16 @@ function ctlHm() {
   if (B.over || VIEW) return ctlH();
   if (BUSY && !NEED) return `<p class="mu">…</p>`;
   const sd = B.sides[0];
-  if (NEED) { const gone = NEED.slot != null ? sd.mons[sd.act[NEED.slot]] : act(0); return `<p><b>${E(tr('sChooseFor', LP(gone.n)))}</b></p><div class="bar">${bench(0, NEED.slot).map(i => swBtn(i, 'sw')).join('')}</div><div class="bar"><button data-q="close">${E(tr('sGiveUp'))}</button></div>`; }
+  if (NEED) { const gone = NEED.slot != null ? sd.mons[sd.act[NEED.slot]] : act(0), CR = coachRepM(NEED.slot); return `<p><b>${E(tr('sChooseFor', LP(gone.n)))}</b></p>${coachP(CR)}<div class="bar">${bench(0, NEED.slot).map(i => swBtn(i, 'sw', CR && CR.sw === i)).join('')}</div><div class="bar"><button data-q="close">${E(tr('sGiveUp'))}</button></div>`; }
   const foot = `<div class="bar"><button data-q="ai">${E(tr('sAutoT'))}</button><button data-q="auto">⏩ ${E(tr('sToEnd'))}</button><button data-q="close">${E(tr('sGiveUp'))}</button></div>`;
   if (B.fmt === 'r') {
     const fr = act(0); if (fr.rech || fr.chg) return `<div class="bar"><button class="on" data-q="go">${E(tr('sCont'))}</button></div>`;
     if (RSEL == null || !sd.mons[sd.act[RSEL]] || sd.mons[sd.act[RSEL]].hp <= 0) RSEL = sd.act.indexOf(sd.a);
-    const P = sd.mons[sd.act[RSEL]], us = usable(P), u = new Set(us.map(x => x.k));
-    const rot = sd.act.map((i, k) => { const m = sd.mons[i]; return m.hp > 0 ? `<button data-q="rot:${k}" class="${k === RSEL ? 'on' : ''}">${k === sd.act.indexOf(sd.a) ? '★ ' : '🔄 '}${E(LP(m.n))}</button>` : ''; }).join('');
-    const mvs = us.length === 1 && us[0].k === 'struggle' ? mvBtnM('st', P, us[0], 1, tr('sNoPPLeft')) : P.mv.map((mv, i) => mvBtnM('mv:' + i, P, mv, u.has(mv.k) && P.pp[i] > 0, tr('sPP', P.pp[i], P.ppm[i]))).join('');
+    const P = sd.mons[sd.act[RSEL]], us = usable(P), u = new Set(us.map(x => x.k)), CR = coachRot();
+    const rot = sd.act.map((i, k) => { const m = sd.mons[i], st = CR && CR.rot === k; return m.hp > 0 ? `<button data-q="rot:${k}" class="${k === RSEL ? 'on' : ''}${st ? ' best' : ''}">${st ? '⭐ ' : ''}${k === sd.act.indexOf(sd.a) ? '★ ' : '🔄 '}${E(LP(m.n))}</button>` : ''; }).join('');
+    const mvs = us.length === 1 && us[0].k === 'struggle' ? mvBtnM('st', P, us[0], 1, tr('sNoPPLeft')) : P.mv.map((mv, i) => mvBtnM('mv:' + i, P, mv, u.has(mv.k) && P.pp[i] > 0, tr('sPP', P.pp[i], P.ppm[i]), CR && CR.rot === RSEL && CR.mi === i)).join('');
     const bn = bench(0);
-    return `${rtNoteH()}<p class="mu sm">${E(tr('sRotP'))}</p><div class="tb">${rot}</div><p><b>${E(tr('sWhat', LP(P.n)))}</b></p><div class="mvg">${mvs}</div>${bn.length ? `<p class="mu sm">${E(tr('sSwitch'))}</p><div class="bar">${bn.map(i => swBtn(i, 'sw')).join('')}</div>` : ''}${foot}`;
+    return `${rtNoteH()}${coachP(CR)}<p class="mu sm">${E(tr('sRotP'))}</p><div class="tb">${rot}</div><p><b>${E(tr('sWhat', LP(P.n)))}</b></p><div class="mvg">${mvs}</div>${bn.length ? `<p class="mu sm">${E(tr('sSwitch'))}</p><div class="bar">${bn.map(i => swBtn(i, 'sw', CR && CR.sw === i)).join('')}</div>` : ''}${foot}`;
   }
   if (!PSEL) PSEL = {k:0, acts:[], mv:null};
   if (pselNext()) return `<p class="mu">…</p>`;
@@ -1792,14 +1837,14 @@ function reviewH() {
   const rt = B.acts && B.seed != null, li = x => `<li>${E(capF(tr(x.k, ...x.a.map(tok))))}${rt && x.t ? ` <button data-q="rt:${x.t}" class="sm rtb">↩ ${E(tr('rtTry', x.t))}</button>` : ''}</li>`;
   let h = `<section class="rv" id="srv"><h3>${E(tr('rvT'))}</h3><p>${E(tr('rvSum', ...R.sum))}</p>`;
   if (!R.jN) h += `<p class="mu">${E(tr('rvAllAi'))}</p>`;
-  else h += `<h4>${E(tr('rvBad'))}</h4>` + (R.bad.length ? `<ol class="rvl">${R.bad.map(li).join('')}</ol>${R.more ? `<p class="mu sm">${E(tr('rvMore', R.more))}</p>` : ''}` : `<p>${E(tr(B.win ? 'rvClean' : 'rvCleanL'))}</p>`);
+  else h += `<h4>${E(tr('rvBad'))}</h4>` + (R.bad.length ? `<ol class="rvl">${R.bad.map(li).join('')}</ol>${R.more ? `<p class="mu sm">${E(tr('rvMore', R.more))}</p>` : ''}` : `<p>${E(B.win ? tr('rvClean') : cleanLossT())}</p>`);
   if (R.good.length) h += `<h4>${E(tr('rvGood'))}</h4><ul class="rvl">${R.good.map(li).join('')}</ul>`;
   h += `<h4>${E(tr('rvTips'))}</h4><ul class="rvl">${R.tips.map(li).join('')}<li>${E(tr('rvLuck', ...R.luck.a))}${R.luck.bad ? ' ' + E(tr('rvBadLuck')) : ''}</li>${R.aiN ? `<li>${E(tr('rvAiN', R.aiN))}</li>` : ''}</ul></section>`;
   return h;
 }
 function battleH() {
   if (B.fmt && B.fmt !== 's') return battleHm();
-  return `<section class="c bt" id="sbt"><h3>${E(tr('sVs', X.BT(X.BOSS[B.opp])))} <small>${E(tr('lgTurn', VIEW ? B.log[VIEW.n - 1][0] || 1 : B.turn))}</small></h3>${bsetH()}${fieldH()}${monH(vAct(1), 0)}${sideFH(1)}${monH(vAct(0), 1)}${sideFH(0)}${logH()}${ctlH()}${B.over && !VIEW ? dmgH() + hpgH() + reviewH() : ''}${VIEW ? '' : wiBattleH()}</section>`;
+  return `<section class="c bt" id="sbt"><h3>${E(tr('sVs', X.BT(X.BOSS[B.opp])))} <small>${E(tr('lgTurn', VIEW ? B.log[VIEW.n - 1][0] || 1 : B.turn))}</small></h3>${bsetH()}${fieldH()}${monH(vAct(1), 0)}${sideFH(1)}${monH(vAct(0), 1)}${sideFH(0)}${logH()}${ctlH()}${B.over && !VIEW ? dmgH() + hpgH() + reviewH() + nextH() : ''}${VIEW ? '' : wiBattleH()}</section>`;
 }
 function fmtSetH() {
   const af = autoFmt(), cur = simFmt(), b = X.BOSS[OPP], tagF = b && X.fmtOf ? X.fmtOf(b.tag) : '';
@@ -1821,11 +1866,68 @@ function setupH() {
 <label for="sbo"><b>${E(tr('sOpp'))}</b></label><select id="sbo">${opts}</select>${vs}${fmtSetH()}${src}
 ${simFmt() !== 's' ? `<div class="sg">${lvBox}</div>${leadChipsH(sets)}${LAUTO2 && LAUTO2.key === teamKey() ? leadH2(LAUTO2, sets) : ''}` : `<div class="sg">${lvBox}<label><b>${E(tr('sLead'))}</b><select id="sld"${PROG ? ' disabled' : ''}>${lead}</select></label></div>${SRC !== 'gen' && LAUTO && LAUTO.key === teamKey() && LAUTO.k >= 0 ? leadH(LAUTO, sets) : ''}`}${PROG ? '' : wiSetupH()}
 <label class="chk"><input type="checkbox" id="spp"${PPMAX ? ' checked' : ''}> ${E(tr('sPPMax', LI('PP Max')))}</label>
-${SRC !== 'real' && X.avWarn ? X.avWarn(sets.map(v => v.m), OPP) : ''}${diff ? `<p class="mu sm">${E(tr('sDiff'))}</p>` : ''}<p class="mu sm">${E(tr('sCritInfo', LI('Scope Lens'), LI('Razor Claw'), LA('Super Luck'), LM('Focus Energy')))}</p>${mega ? `<p class="mu sm">${E(tr('sMega'))}</p>` : ''}
+${ttSetupH(sets)}${SRC !== 'real' && X.avWarn ? X.avWarn(sets.map(v => v.m), OPP) : ''}${diff ? `<p class="mu sm">${E(tr('sDiff'))}</p>` : ''}<p class="mu sm">${E(tr('sCritInfo', LI('Scope Lens'), LI('Razor Claw'), LA('Super Luck'), LM('Focus Energy')))}</p>${mega ? `<p class="mu sm">${E(tr('sMega'))}</p>` : ''}
 <div class="bar"><button class="on" data-q="start"${PROG || !sets.length ? ' disabled' : ''}>${E(tr('sStart'))}</button><button data-q="auto"${PROG || !sets.length ? ' disabled' : ''}>${E(tr('sAuto100'))}</button></div>
 <h3 class="oph">${E(tr('opT'))}</h3><p class="mu sm">${E(tr('opP'))}</p>${X.hasMine() ? `<label class="chk"><input type="checkbox" id="sopr"${OPREAL ? ' checked' : ''}> ${E(tr('opReal'))}</label>` : ''}
 ${bn >= 3 ? `<div class="bar"><button data-q="opt"${PROG ? ' disabled' : ''}>🏆 ${E(tr('opBtn', bn))}</button></div>` : `<p class="mu sm">${E(tr('opNeed'))}</p>`}
 ${PROG ? `<p class="mu" role="status">${E(PROG)}</p>` : ''}</section>`;
+}
+/* ---------- after a battle: test every lead with the AI playing both sides; build a stronger team from what happened ---------- */
+let NX = null;
+const nxKey = () => teamSets().map(v => v.m.k).join(',') + '|' + OPP + '|' + VAR + '|' + LVL;
+/* the foes that hurt you most in this battle count more when picking a new team */
+function nxWeights(b) { const foes = X.bossFoes(OPP, VAR).filter(f => f.m); return foes.map(f => { const n = f.m.n, ko = b ? (b.koBy['1:' + n] || 0) + (b.koBy['1:' + LP(n)] || 0) : 0; return 1 + .75 * ko + (b && b.sweep && b.sweep[n] ? .5 : 0); }); }
+async function nxRun() {
+  const sets = teamSets(), keepB = B, keepR = RNG, key = nxKey(); if (!sets.length) return;
+  NX = {b:keepB, key, busy:1, i:0, n:sets.length, L:[], won:!!(keepB && keepB.win), lead:Math.min(LEAD, sets.length - 1), W:nxWeights(keepB)}; render();
+  for (let k = 0; k < sets.length; k++) {
+    let w = 0; try { w = await evalTeam(sets, k, 40, 4242); } catch (e) { console.warn(e); } finally { B = keepB; RNG = keepR; }
+    if (!NX || NX.key !== key) return; NX.L.push({k, w}); NX.i = k + 1; render(); await new Promise(r => setTimeout(r, 0)); B = keepB;
+  }
+  NX.busy = 0; render();
+}
+async function nxOpt() {
+  if (!NX || NX.obusy) return; const keepB = B, keepR = RNG, cur = teamSets(), lvl = X.capFor(OPP);
+  let pool = []; try { if (X.real().length) pool = X.pool(OPP, true); else if (X.boxN() >= 6) pool = X.pool(OPP, false); if (pool.length < 6) pool = X.availPool(OPP); } catch (e) { console.warn(e); }
+  for (const v of cur) if (!pool.some(x => x.m.k === v.m.k)) pool.push(v);
+  const start = cur.map(v => pool.findIndex(x => x.m.k === v.m.k));
+  NX.obusy = 1; NX.op = [0, 1]; render();
+  try {
+    const r = await optimize(pool, lvl, (a, b) => { if (NX) NX.op = [a, b]; const el = document.getElementById('nxp'); if (el) el.textContent = tr('ntBuilding', Math.round(a / b * 100)); B = keepB; }, NX.W, 12, start, {N:16, passes:2});
+    if (r && NX) { NX.opt = Object.assign(r, {opp:OPP, vr:VAR}); OPT = Object.assign({}, r, {opp:OPP, vr:VAR, base:NX.best ? NX.best.w : null}); }
+  } catch (e) { console.warn(e); } finally { B = keepB; RNG = keepR; if (NX) NX.obusy = 0; }
+  render(); const x = document.getElementById('nxo'); if (x) x.scrollIntoView({block:'center', behavior:'smooth'});
+}
+/* no mistakes but lost: what the lead test (below) says to change */
+function cleanLossT() {
+  if (!NX || NX.b !== B || NX.busy || !NX.L.length) return tr('rvCleanW');
+  const sets = teamSets(), L = NX.L.slice().sort((a, b) => b.w - a.w), best = L[0], cur = NX.L.find(x => x.k === NX.lead) || best, pc = w => Math.round(w * 100), nm = k => sets[k] ? LP(sets[k].m.n) : '?';
+  if (best.w < .5) return tr('rvCleanT', pc(best.w));
+  if (best.k !== cur.k && best.w >= cur.w + .1) return tr('rvCleanLd', nm(best.k), pc(best.w), nm(cur.k), pc(cur.w));
+  return tr('rvCleanLk', pc(best.w), nm(best.k));
+}
+function nextH() {
+  if (!B || !B.over || VIEW || REPLAY || RW) return '';
+  if (!NX || NX.b !== B) { if (!PROG) setTimeout(() => { if (B && B.over && (!NX || NX.b !== B)) nxRun(); }, 0); return `<section class="c ntry"><h3>🧪 ${E(tr('ntT'))}</h3><p class="mu sm" role="status">${E(tr('ntTest', 0, teamSets().length))}</p></section>`; }
+  const sets = teamSets(), pc = w => Math.round(w * 100);
+  if (NX.busy) return `<section class="c ntry"><h3>🧪 ${E(tr('ntT'))}</h3><p class="mu sm" role="status">${E(tr('ntTest', NX.i, NX.n))}</p></section>`;
+  const L = NX.L.slice().sort((a, b) => b.w - a.w), best = L[0], cur = NX.L.find(x => x.k === NX.lead) || best; NX.best = best;
+  const nm = k => sets[k] ? LP(sets[k].m.n) : '?';
+  let h = `<p>${E(tr('ntCur', nm(cur.k), pc(cur.w)))}</p><div class="tb ntl">${L.map(x => `<span class="pill${x === best ? ' on' : ''}">${x === best ? '★ ' : ''}${E(nm(x.k))} ${pc(x.w)}%</span>`).join('')}</div>`;
+  const better = best.k !== cur.k && best.w >= cur.w + .1;
+  if (better) h += `<p>👉 ${E(tr('ntLead', nm(best.k), pc(best.w)))}</p><div class="bar"><button class="on" data-q="nxlead:${best.k}">↩ ${E(tr('ntAgain', nm(best.k)))}</button></div>`;
+  if (best.w < .5) h += `<p>${E(tr(NX.won ? 'ntLuck' : 'ntWeak', pc(best.w)))}</p>`;
+  else if (!better) h += `<p>${E(tr(NX.won ? 'ntGood' : 'ntOk', nm(best.k), pc(best.w)))}</p>`;
+  const tt = testedFor(OPP, VAR);
+  if (tt && tt.wr >= best.w + .1 && !sameTeam(tt.sets, sets)) h += `<div class="nto"><p><b>🏆 ${E(tr('ttBetter', pc(tt.wr), pc(best.w)))}</b></p><div class="tb">${tt.sets.map((v, i) => `<span class="pill">${i === tt.lead ? '★ ' : ''}${E(LP(v.m.n))}</span>`).join('')}</div><div class="bar"><button class="on" data-q="ttuse">${E(tr('opUse'))}</button><button data-q="ttload">${E(tr('opLoad'))}</button></div><p class="mu sm">${E(tr('ttNote', 200))}</p></div>`;
+  if (best.w < .5 && !NX.opt && !NX.obusy && !NX.auto && !(tt && tt.wr >= .7 && tt.wr >= best.w + .1)) { NX.auto = 1; setTimeout(() => { if (NX && NX.b === B && !NX.opt && !NX.obusy) nxOpt(); }, 0); }
+  if (best.w < .8) {
+    if (NX.obusy) h += `<p class="mu sm" role="status" id="nxp">${E(tr('ntBuilding', NX.op ? Math.round(NX.op[0] / NX.op[1] * 100) : 0))}</p>`;
+    else if (!NX.opt) h += `<div class="bar"><button class="${best.w < .5 ? 'on' : ''}" data-q="nxopt">🧪 ${E(tr('ntBuild'))}</button></div><p class="mu sm">${E(tr('ntBuildP'))}</p>`;
+  }
+  if (NX.opt) { const o = NX.opt, gain = o.wr - best.w;
+    h += `<div id="nxo" class="nto"><p><b>${E(tr(gain > .05 ? 'ntNew' : 'ntSame', pc(o.wr), pc(best.w)))}</b></p><div class="tb">${o.sets.map((v, i) => `<span class="pill">${i === o.lead ? '★ ' : ''}${E(LP(v.m.n))}</span>`).join('')}</div><p class="mu sm">${E(tr('opLead', LP(o.sets[o.lead].m.n)))}</p>${gain > .05 ? `<div class="bar"><button class="on" data-q="optuse">${E(tr('opUse'))}</button><button data-q="optload">${E(tr('opLoad'))}</button></div>` : ''}</div>`; }
+  return `<section class="c ntry"><h3>🧪 ${E(tr('ntT'))}</h3>${h}<p class="mu sm">${E(tr('ntNote'))}</p></section>`;
 }
 function optH() {
   const o = OPT; if (!o) return '';
@@ -1883,6 +1985,10 @@ document.addEventListener('click', e => {
   if (q === 'lbest' && LAUTO) { LEAD = LAUTO.k; LMAN = ''; render(); return; }
   if (q === 'lbest2' && LAUTO2 && LAUTO2.ix) { LEADM = {key:teamKey(), ix:LAUTO2.ix.slice(), man:0}; render(); return; }
   if (q === 'ldm') { readSetup(); const sets = teamSets(), n = Math.min(simFmt() === 'm' ? 1 : FN[simFmt()] || 1, sets.length), ix = curLead(sets), i = +v, p = ix.indexOf(i); if (p >= 0) ix.splice(p, 1); else if (ix.length < n) ix.push(i); else ix[ix.length - 1] = i; LEADM = {key:teamKey(), ix, man:1}; render(); return; }
+  if (q === 'nxopt') { nxOpt(); return; }
+  if (q === 'ttuse') { ttUse(OPP, VAR); return; }
+  if (q === 'ttload') { const t = testedFor(OPP, VAR); if (t) X.loadTM(t.sets.map(v => v.m.k), OPP); return; }
+  if (q === 'nxlead') { LEAD = Math.max(0, Math.min(teamSets().length - 1, +v || 0)); RES = null; NEED = null; VIEW = null; SKIP = 0; PSEL = null; RSEL = null; NX = null; run(newBattle(0, 0)).then(() => { const x = document.getElementById('sbt'); if (x) x.scrollIntoView({block:'start'}); }); return; }
   if (q === 'optuse' && OPT) { SRC = 'opt'; LEAD = OPT.lead; OPP = OPT.opp; VAR = OPT.vr; RES = null; render(); window.scrollTo(0, 0); return; }
   if (q === 'optload' && OPT) { X.loadTM(OPT.sets.map(v => v.m.k), OPT.opp); return; }
   if (!teamSets().length && (q === 'start' || q === 'auto')) return;
@@ -2037,12 +2143,12 @@ async function evalTeam(sets, lead, n, seed, sc) {
   }
   B = null; return sc ? (w + 0.02 * h + 0.004 * dl) / n : w / n;
 }
-function greedy(pool, foes, lvl) {
-  const S = pool.map(v => foes.map(f => matchup(v, f, lvl)));
-  const tot = S.map(r => r.reduce((a, b) => a + Math.max(-80, Math.min(160, b)), 0) / r.length);
+function greedy(pool, foes, lvl, W) {
+  const S = pool.map(v => foes.map(f => matchup(v, f, lvl))), w = foes.map((f, j) => W && W[j] > 0 ? W[j] : 1), ws = w.reduce((a, b) => a + b, 0);
+  const tot = S.map(r => r.reduce((a, b, j) => a + w[j] * Math.max(-80, Math.min(160, b)), 0) / ws);
   const order = pool.map((v, i) => i).sort((a, b) => tot[b] - tot[a]);
-  const mega = i => !!X.MS[pool[i].m.k];
-  const ok = (t, s, c) => !t.includes(c) && !t.some((j, k) => k !== s && pool[j].m.k === pool[c].m.k) && !(mega(c) && t.some((j, k) => k !== s && mega(j)));
+  const mega = i => !!(pool[i].m.tag || X.MS[pool[i].m.k]), sp = i => pool[i].m.d || pool[i].m.k;
+  const ok = (t, s, c) => !t.includes(c) && !t.some((j, k) => k !== s && sp(j) === sp(c)) && !(mega(c) && t.some((j, k) => k !== s && mega(j)));
   const team = [];
   for (const i of order) { if (team.length >= 6) break; if (ok(team, team.length, i)) team.push(i); }
   const lead = t => t.reduce((b, i, k) => S[i][0] > S[t[b]][0] ? k : b, 0);
@@ -2067,15 +2173,18 @@ async function danger(sets, bi, vi, lvl) {
     })}; });
   } finally { B = keep; }
 }
-async function optimize(pool, lvl, prog) {
+async function optimize(pool, lvl, prog, W, nc, start, cfg) {
+  cfg = cfg || {};
   await loadFx();
   const foes = X.bossFoes(OPP, VAR).filter(f => f.m); if (!pool.length || !foes.length) return null;
-  const {S, order, ok, team, lead} = greedy(pool, foes, lvl);
-  const N = 40, SEED = 1234, ev = t => evalTeam(t.map(i => pool[i]), lead(t), N, SEED, 1);
+  const {S, order, ok, team, lead} = greedy(pool, foes, lvl, W);
+  const N = cfg.N || 40, SEED = 1234, ev = t => evalTeam(t.map(i => pool[i]), lead(t), N, SEED, 1);
   let best = team.slice(), bw = await ev(best); const gw = bw;
-  const cand = order.filter(i => !best.includes(i)).slice(0, 14), total = 3 * best.length * cand.length + 1;
+  /* a team you already have may be the better starting point */
+  if (start && start.length === best.length && start.every(i => i >= 0)) { const sw = await ev(start); if (sw > bw) { best = start.slice(); bw = sw; } }
+  const cand = order.filter(i => !best.includes(i)).slice(0, nc || 14), total = (cfg.passes || 3) * best.length * cand.length + 1;
   let step = 0;
-  for (let pass = 0; pass < 3; pass++) {
+  for (let pass = 0; pass < (cfg.passes || 3); pass++) {
     let imp = false;
     for (let s = 0; s < best.length; s++) for (const c of cand) {
       step++; if (step % 3 === 0) { prog(step, total); await new Promise(r => setTimeout(r, 0)); }
@@ -2106,11 +2215,11 @@ async function runOpt() {
 }
 return {
   render,
-  danger, quick, leadFor, leadFor2, scores, duel,
+  danger, quick, leadFor, leadFor2, scores, duel, testedFor, ttUse,
   vSync() { if (OPP >= 0 && !B) VAR = X.BV[OPP] || 0; },
   focus(bi, vi, opt) { OPP = bi; VAR = vi == null ? (X.BV[bi] || 0) : vi; SFMT = ''; B = null; RES = null; NEED = null; loadFx(); render(); if (opt) { readSetup(); runOpt(); } },
   useReal() { if (X.real().length) { SRC = 'real'; LEAD = 0; B = null; RES = null; NEED = null; loadFx(); } render(); },
   setTeam(all, PL, bi, lead, def, keep) { if (keep && TEAM) { TEAM = {all, PL, bi, lead}; return; } TEAM = {all, PL, bi, lead}; SRC = 'gen'; OPP = bi >= 0 ? bi : def; VAR = X.BV[OPP] || 0; LVL = Math.max(1, Math.min(100, PL)); LEAD = lead; B = null; RES = null; NEED = null; loadFx(); },
-  _test: {seed(n) { RNG = n == null ? Math.random : mulberry(n); }, get B() { return B; }, review, coach, foeLikely, est, calc, critChance, newBattle, doTurn, chooseAI, autoRun, act, field, adjFoes, allies, pickTargets, setFmt(f) { SFMT = f; }, setOpp(i, v) { OPP = i; VAR = v; SFMT = ''; }}
+  _test: {seed(n) { RNG = n == null ? Math.random : mulberry(n); }, get B() { return B; }, evalTeam, optimize, teamSets, review, coach, foeLikely, est, calc, critChance, newBattle, doTurn, chooseAI, autoRun, act, field, adjFoes, allies, pickTargets, setFmt(f) { SFMT = f; }, setOpp(i, v) { OPP = i; VAR = v; SFMT = ''; }}
 };
 };
