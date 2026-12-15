@@ -1381,7 +1381,7 @@ function ctlH() {
   if (VIEW) return RW ? `<div class="bar"><button data-q="rwn">⏭ ${E(tr('rwNext'))}</button><button data-q="skip">⏹ ${E(tr('rwStop'))}</button></div>` : `<div class="bar"><button data-q="skip">⏩ ${E(tr('sSkip'))}</button><button data-q="close">${E(tr('sGiveUp'))}</button></div>`;
   if (B.over) return `<div class="res ${B.win ? 'w' : 'l'}"><b>${E(tr(B.win ? 'sWin' : 'sLose'))}</b> ${E(tr('sLeftNow', alive(B.sides[0]).filter(m => !m.ally).length, B.turn))}</div>${histRecH(X.BOSS[B.opp])}${B.acts && B.seed != null && B.turn > 1 ? `<div class="bar rtpick"><label for="rtsel" class="sm">↩ ${E(tr('rtFrom'))}</label><select id="rtsel">${Array.from({length:B.turn}, (_, i) => `<option value="${i + 1}"${i + 1 === B.turn ? ' selected' : ''}>${E(tr('lgTurn', i + 1))}</option>`).join('')}</select><button data-q="rtgo">${E(tr('rtGo'))}</button></div>` : ''}<div class="bar">${B.review ? `<button data-q="rvgo">📋 ${E(tr('sRvGo'))}</button>` : ''}<button data-q="rw">🎬 ${E(tr('rwBtn'))}</button><button class="on" data-q="start">${E(tr('sAgain'))}</button><button data-q="close">${E(tr('sClose'))}</button></div>`;
   if (BUSY && !NEED) return `<p class="mu">…</p>`;
-  const CB = !HINTS() ? null : NEED ? coachRep(F) : coach(P, F), rtN = B.retryT && B.turn + 1 === B.retryT && !NEED ? `<p class="adv rtn">↩ ${E(tr(B.retryOk ? 'rtNote' : 'rtDiff', B.retryT))}</p>` : '';
+  const CB = !HINTS() ? null : NEED ? (F && F.hp > 0 ? coachRep(F) : coachRep2()) : coach(P, F), rtN = B.retryT && B.turn + 1 === B.retryT && !NEED ? `<p class="adv rtn">↩ ${E(tr(B.retryOk ? 'rtNote' : 'rtDiff', B.retryT))}</p>` : '';
   const bh = idx => idx.map(i => { const m = B.sides[0].mons[i], st = CB && CB.sw === i; return `<button data-q="sw:${i}" class="swb${st ? ' best' : ''}">${st ? '⭐ ' : ''}${E(LP(m.n))} <small>${nf(Math.round(m.hp / m.max * 100))}%${m.s ? ' · ' + E(stTxt(m.s)) : ''}</small></button>`; }).join('');
   if (NEED) return `<p><b>${E(tr('sChoose'))}</b></p>${coachP(CB)}<div class="bar">${bh(bench(0))}</div><div class="bar"><button data-q="close">${E(tr('sGiveUp'))}</button></div>`;
   if (P.rech || P.chg) return `<div class="bar"><button class="on" data-q="go">${E(tr('sCont'))}</button></div>`;
@@ -1545,11 +1545,22 @@ function coachRep(F) {
   if (!best) return null;
   return {sw:best.i, t:tr('cbRep', LP(best.m.n), rg(bestEst(F, best.m), best.m.max), LP(F.n), rg(bestEst(best.m, F), F.max))};
 }
+/* both fainted at once: you pick first and the opponent picks after seeing yours (its AI sends in what does best against it).
+   Safest pick: the one that does best against that reply, and still holds up against anything else they have left */
+function coachRep2(slot) {
+  const fb = alive(B.sides[1]).filter(m => !B.sides[1].act.some(i => B.sides[1].mons[i] === m && m.hp > 0)); if (!fb.length) return null;
+  const pc = x => Math.round(Math.min(1, x) * 100) + '%', rg = (e, mx) => { const a = pc(e.min / mx), b = pc(e.max / mx); return a === b ? a : a + '–' + b; };
+  const L = bench(0, slot).map(i => { const m = B.sides[0].mons[i], r = fb.slice().sort((a, b) => swScore(b, m) - swScore(a, m))[0], worst = Math.min(...fb.map(f => swScore(m, f)));
+    return {i, m, r, worst, sc:.6 * swScore(m, r) + .4 * worst}; }).sort((a, b) => b.sc - a.sc), c = L[0];
+  if (!c) return null;
+  const all = fb.length > 1 && L.every(x => x.worst <= c.worst);
+  return {sw:c.i, t:tr('cbRep2', LP(c.m.n), LP(c.r.n), rg(bestEst(c.r, c.m), c.m.max), rg(bestEst(c.m, c.r), c.r.max)) + (all ? ' ' + tr('cbRep2W') : '')};
+}
 const coachP = c => c ? `<p class="adv cb">⭐ ${E(c.t)}</p>` : '';
 /* doubles / triples / rotation: the best Pokémon to send in after one fainted, against every foe on the field */
 function coachRepM(slot) {
   if (!B || !HINTS()) return null;
-  const foes = B.sides[1].act.map(i => B.sides[1].mons[i]).filter(F => F && F.hp > 0); if (!foes.length) return null;
+  let foes = B.sides[1].act.map(i => B.sides[1].mons[i]).filter(F => F && F.hp > 0); if (!foes.length) foes = alive(B.sides[1]); if (!foes.length) return null;
   const c = bench(0, slot).map(i => ({i, m:B.sides[0].mons[i]})).map(o => Object.assign(o, {sc:foes.reduce((a, F) => a + swScore(o.m, F), 0) / foes.length})).sort((a, b) => b.sc - a.sc)[0];
   if (!c) return null;
   const pc = x => Math.round(Math.min(1, x) * 100) + '%', worst = foes.map(F => ({F, e:bestEst(F, c.m)})).sort((a, b) => b.e.max - a.e.max)[0], hit = foes.map(F => ({F, e:bestEst(c.m, F)})).sort((a, b) => b.e.max / b.F.max - a.e.max / a.F.max)[0];
@@ -2220,6 +2231,6 @@ return {
   focus(bi, vi, opt) { OPP = bi; VAR = vi == null ? (X.BV[bi] || 0) : vi; SFMT = ''; B = null; RES = null; NEED = null; loadFx(); render(); if (opt) { readSetup(); runOpt(); } },
   useReal() { if (X.real().length) { SRC = 'real'; LEAD = 0; B = null; RES = null; NEED = null; loadFx(); } render(); },
   setTeam(all, PL, bi, lead, def, keep) { if (keep && TEAM) { TEAM = {all, PL, bi, lead}; return; } TEAM = {all, PL, bi, lead}; SRC = 'gen'; OPP = bi >= 0 ? bi : def; VAR = X.BV[OPP] || 0; LVL = Math.max(1, Math.min(100, PL)); LEAD = lead; B = null; RES = null; NEED = null; loadFx(); },
-  _test: {seed(n) { RNG = n == null ? Math.random : mulberry(n); }, get B() { return B; }, evalTeam, optimize, teamSets, review, coach, foeLikely, est, calc, critChance, newBattle, doTurn, chooseAI, autoRun, act, field, adjFoes, allies, pickTargets, setFmt(f) { SFMT = f; }, setOpp(i, v) { OPP = i; VAR = v; SFMT = ''; }}
+  _test: {seed(n) { RNG = n == null ? Math.random : mulberry(n); }, get B() { return B; }, evalTeam, optimize, teamSets, review, coach, coachRep2, pickSwitch, foeLikely, est, calc, critChance, newBattle, doTurn, chooseAI, autoRun, act, field, adjFoes, allies, pickTargets, setFmt(f) { SFMT = f; }, setOpp(i, v) { OPP = i; VAR = v; SFMT = ''; }}
 };
 };
