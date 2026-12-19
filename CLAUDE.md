@@ -1,0 +1,40 @@
+# CLAUDE.md: Challenge Guides (Boundless Black 2)
+
+## What this is
+A guide site for the ROM hack **Pokémon Boundless Black 2** (challenge mode). It covers recommended sets, natures, abilities and teams per Pokémon, a team builder, boss and trainer info, and a battle simulator with hints and a review. The engine is meant to become the base for guides to other ROM hacks and the main-series games later.
+
+## Where it lives
+- **This repo is the main version.** The guide is in `public/bb2/`. Cloudflare Workers deploys `main` automatically to https://challenge-guides.ds27.workers.dev/bb2/.
+- **When a task is done and checked, commit and push straight to `main`**, so the site updates. I'm on my phone and can't easily review branches. Sign commits as "Claude" <noreply@anthropic.com>.
+- There is also an older copy as a Claude artifact ("Boundless Black 2 · Challenge Set Guide"). It is only brought up to date in a claude.ai chat when I ask. Don't try to update it from here.
+
+## Before any work
+- Check whether the hack has a newer version: read the latest commit of https://github.com/magickappy/boundless-black-2 (the guide is on v1.1.0). If there is a newer one, tell me and update the guide's data to it first.
+
+## Hard rules
+- Never put my real name or any account email anywhere public (site, commits, files).
+- Never ask for, upload or send the ROM. Save files and the guide's own sprite exports are fine.
+- No live Claude calls inside the site.
+- Everything suggested (Pokémon, moves, abilities, items) must be obtainable at the player's current progress in the hack. Use the hack's own data and type chart, not competitive/VGC sets.
+- A Pokémon holding its Mega Stone is always meant to Mega Evolve in battle.
+- New UI text needs translations for all languages: en, de, fr, es, it, pt, pt-PT, fil, ja. Use official move/Pokémon names from the `names-*.json` files.
+- Add a news entry in `game-bb2.js` for each user-facing update.
+
+## Key files (`public/bb2/`)
+- `sim.js`: battle simulator, AI, hints (quick ⭐ + tested play-outs), battle review
+- `engine/*.js`: core, team builder, ROM/sprite/cry reading, UI, sets, randomizer
+- `data.json`, `fx.json` (move effects), `tested.json` (precomputed boss teams)
+- `i18n*.js`: translations; `game-bb2.js`: game config and news
+
+## How to work (keep usage low)
+- **Testing**: small changes get a *quick check* only (syntax check plus one short test). Do the full test runs (many battles, every format) only for big simulator or AI changes, or when I ask.
+- Don't re-read big files when you only need a part; search for the bit you need.
+- Fix bugs right away; don't list them as ideas.
+- Keep replies short. I read on my phone.
+
+## End of every update
+End with a few short ideas (features, UI, anything) I can pick from by number. I'll add my own too.
+
+## About me
+- I use the Claude app on an Android phone and have no PC. Don't suggest PC-only tools.
+- Time zone: Europe/Berlin.
