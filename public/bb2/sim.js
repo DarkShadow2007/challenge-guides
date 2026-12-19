@@ -1302,7 +1302,7 @@ function review() {
   }
   for (const c of B.reps) {
     if (c.sim && c.sim.length > 1) {
-      const pick = c.sim.find(o => o.i === c.ch), best = c.sim[0];
+      const pick = c.sim.find(o => o.i === c.ch), best = c.sim.find(o => !o.out) || c.sim[0];
       if (pick && best && pick !== best && best.w / best.n - pick.w / pick.n >= .15) { const nm = o => LP(B.sides[0].mons[o.i].n); add(2, c.t, 'rvSimRep', c.t, nm(pick), pcw(pick), nm(best), pcw(best)); sug({rep:best.i}); }
       continue;
     }
@@ -1596,11 +1596,21 @@ function coach(P, F) {
   if (top.mv.c && bestDmg) return {mi:bestDmg.i, t:tr('cbDmg', LM(bestDmg.mv.n), rg(bestDmg.e, F.max), LP(F.n))};
   return {mi:top.i, t:tr(pSafe ? 'cbStSafe' : 'cbSt', LM(top.mv.n), LP(F.n))};
 }
+/* would the quick ⭐ switch this Pokémon right back out once it is sent in after a faint? Then it only takes a hit for nothing:
+   the one it would switch to should come in instead (singles; a copy of the battle, nothing changes) */
+function repOut(i, slot) {
+  if (B.fmt && B.fmt !== 's') return false;
+  const keepB = B, keepR = RNG; let out = false;
+  try { B = simCopy(); RNG = mulberry(4242 + i); sendIn(0, i, 1, slot); replRest(); const P = act(0), F = act(1);
+    if (!B.over && P && F && P.hp > 0 && F.hp > 0) { const c = coach(P, F); out = !!(c && c.sw != null); } }
+  catch (e) { out = false; } finally { B = keepB; RNG = keepR; }
+  return out;
+}
 /* who to send in after a faint */
 function coachRep(F) {
   if (!F || F.hp <= 0) return null;
   const pc = x => Math.round(Math.min(1, x) * 100) + '%', rg = (e, mx) => { const a = pc(e.min / mx), b = pc(e.max / mx); return a === b ? a : a + '–' + b; };
-  const best = bench(0).map(i => ({i, m:B.sides[0].mons[i]})).map(o => Object.assign(o, {sc:swScore(o.m, F)})).sort((a, b) => b.sc - a.sc)[0];
+  const L = bench(0).map(i => ({i, m:B.sides[0].mons[i]})).map(o => Object.assign(o, {sc:swScore(o.m, F)})).sort((a, b) => b.sc - a.sc), best = L.find(o => !repOut(o.i)) || L[0];
   if (!best) return null;
   return {sw:best.i, t:tr('cbRep', LP(best.m.n), rg(bestEst(F, best.m), best.m.max), LP(F.n), rg(bestEst(best.m, F), F.max))};
 }
@@ -1705,6 +1715,7 @@ function sameOpt(o, q) {
 /* the ⭐ after testing: the quick pick stays unless another option does clearly better (10 points more wins; when everything wins or
    everything loses, clearly more HP left or damage done), so close calls don't jump around on play-out luck */
 function simPick(R, q) {
+  if (R.some(o => o.out) && R.some(o => !o.out)) R = R.filter(o => !o.out);
   if (R.some(o => o.sw != null && swLoop(o.sw)) && R.some(o => o.sw == null || !swLoop(o.sw))) R = R.filter(o => o.sw == null || !swLoop(o.sw));
   const b = R[0], qo = q ? R.find(o => sameOpt(o, q)) : null;
   if (!qo || qo === b) return {o:b, kept:0};
@@ -1716,13 +1727,13 @@ async function repSimRun() {
   const key = repSimKey(), base = B; if (!key) return;
   const slot = NEED.slot, cands = bench(0, slot), M = !!(B.fmt && B.fmt !== 's'), N1 = M ? 12 : 16, N2 = M ? 24 : 32, seed = 2024 + base.turn * 31 + (slot || 0) * 101;
   const quick = REPSIM && REPSIM.key === key ? REPSIM.q : null;
-  const me = REPSIM = {key, busy:1, i:0, n:cands.length * N1 + Math.min(3, cands.length) * N2, R:cands.map(i => ({i, w:0, n:0, s:0})), q:quick};
+  const me = REPSIM = {key, busy:1, i:0, n:cands.length * N1 + Math.min(3, cands.length) * N2, R:cands.map(i => ({i, w:0, n:0, s:0, out:repOut(i, slot) ? 1 : 0})), q:quick};
   const step = async (o, n, k0) => { const r = await rollRep(base, o.i, slot, n, seed, k0); if (!r || B !== base || repSimKey() !== key || REPSIM !== me) { if (REPSIM === me) REPSIM = null; return false; } o.w += r.w; o.n += r.n; o.s += r.s; o.sc = o.s / o.n; me.i += n; simProg('rsp', 'repTest', me.i, me.n); return true; };
   const T0 = Date.now();
   for (const o of me.R) if (!(await step(o, N1, 0))) return;
-  if (cands.length > 1 && Date.now() - T0 < 4000) { const ext = me.R.slice().sort(simSort).slice(0, 2), qo = me.R.find(o => sameOpt(o, quick)); if (qo && !ext.includes(qo)) ext.push(qo); for (const o of ext) if (!(await step(o, N2, N1))) return; }
+  if (cands.length > 1 && Date.now() - T0 < 4000) { const ext = (me.R.some(o => !o.out) ? me.R.filter(o => !o.out) : me.R).slice().sort(simSort).slice(0, 2), qo = me.R.find(o => sameOpt(o, quick)); if (qo && !ext.includes(qo)) ext.push(qo); for (const o of ext) if (!(await step(o, N2, N1))) return; }
   me.busy = 0; me.R.sort(simSort);
-  const rows = me.R.map(x => ({i:x.i, w:x.w, n:x.n, sc:x.sc}));
+  const rows = me.R.map(x => ({i:x.i, w:x.w, n:x.n, sc:x.sc, out:x.out}));
   (base.simC = base.simC || {})[key] = rows; (base.repSim = base.repSim || {})[M ? base.turn + ':' + slot : base.turn] = rows;
   render();
 }
