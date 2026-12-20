@@ -739,14 +739,20 @@ async function rrMeta(n, onp) {
 }
 window.CHAMPX = {rrMeta:async (f, n) => { FMT = f; pushTeam(); return rrMeta(n, (a, b) => { if (a % 20 === 0) console.log('rr', a, b); }); }};
 function totmH() {
-  const t = TOTM && TOTM[FMT] && TOTM[FMT].top; if (!t) return '';
-  const L = oppList(), i = L.findIndex(o => o.id === t.id && o.mons.length === t.mons.length && o.mons.every((m, j) => m.k === t.mons[j])); if (i < 0) return '';
-  const o = L[i], nm = id => { const x = L.find(q => q.id === id); return x ? x.n : null; }, ls = a => a.map(([id, w]) => nm(id) && `${nm(id)} (${w}%)`).filter(Boolean).join(', ');
-  const mo = TOTM.month ? new Date(TOTM.month + '-15').toLocaleDateString(LOC(), {month:'long', year:'numeric'}) : '';
-  const mv = t.mvp && BYK.has(t.mvp[0]) ? t.mvp : null;
-  return `<details class="c totm" open><summary><b>👑 ${E(tr('chTmT'))}</b>${mo ? ` <span class="mu sm">${E(mo)}</span>` : ''}</summary><p class="sm"><b>${E(o.n)}</b></p><div class="pkr sm2">${o.mons.map(m => `<span class="pk br">${spr(m.k, 0, 'ps', '')}<small>${E(LP(BYK.get(m.k).n))}</small></span>`).join('')}</div>
+  if (!TOTM) return '';
+  const one = f => {
+    const t = TOTM[f] && TOTM[f].top; if (!t) return '';
+    const keep = FMT; FMT = f; let L; try { L = oppList(); } finally { FMT = keep; }
+    const i = L.findIndex(o => o.id === t.id && o.mons.length === t.mons.length && o.mons.every((m, j) => m.k === t.mons[j])); if (i < 0) return '';
+    const o = L[i], nm = id => { const x = L.find(q => q.id === id); return x ? x.n : null; }, ls = a => a.map(([id, w]) => nm(id) && `${nm(id)} (${w}%)`).filter(Boolean).join(', ');
+    const mv = t.mvp && BYK.has(t.mvp[0]) ? t.mvp : null;
+    return `<div class="tmf"><h3>${f === 'd' ? '👥' : '👤'} ${E(tr(f === 'd' ? 'chFmtD' : 'chFmtS'))}</h3><p class="sm"><b>${E(o.n)}</b></p><div class="pkr sm2">${o.mons.map(m => `<span class="pk br">${spr(m.k, 0, 'ps', '')}<small>${E(LP(BYK.get(m.k).n))}</small></span>`).join('')}</div>
 <p class="sm">${E(tr('chTmP', t.w, nf(t.g)))}</p><ul class="cl sm"><li>💪 ${E(tr('chTmBest', ls(t.best)))}</li><li>⚠️ ${E(tr('chTmWorst', ls(t.worst)))}</li>${mv ? `<li>⭐ ${E(tr('chTmMvp', LP(BYK.get(mv[0]).n), mv[1], mv[2]))}</li>` : ''}</ul>
-<div class="bar"><button data-c="tmeta:${i}" class="on">📥 ${E(tr('chTmUse'))}</button><button data-c="tvs:${i}">⚔️ ${E(tr('chTmVs'))}</button></div></details>`;
+<div class="bar"><button data-c="tmuse:${f}|${i}" class="on">📥 ${E(tr('chTmUse'))}</button><button data-c="tmvs:${f}|${i}">⚔️ ${E(tr('chTmVs'))}</button></div></div>`;
+  };
+  const h = [FMT, FMT === 'd' ? 's' : 'd'].map(one).join(''); if (!h) return '';
+  const mo = TOTM.month ? new Date(TOTM.month + '-15').toLocaleDateString(LOC(), {month:'long', year:'numeric'}) : '';
+  return `<details class="c totm" open><summary><b>👑 ${E(tr('chTmT'))}</b>${mo ? ` <span class="mu sm">${E(mo)}</span>` : ''}</summary>${h}</details>`;
 }
 
 /* ---------- battle replays as links: both teams as they battled, the seed, your actions; the same seed plays the same battle ---------- */
@@ -926,7 +932,7 @@ document.addEventListener('pointermove', wcMove); document.addEventListener('poi
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-c]'); if (!b) return;
   const [q, v, w, x] = b.dataset.c.split(':');
-  if ((JOB || (MT && MT.run)) && ['fmt', 'br', 'brbest', 'padd', 'pdel', 'add', 'addset', 'set', 'up', 'del', 'clear', 'imp', 'tload', 'tmeta', 'useopp', 'ba', 'mtest', 'tvs', 'mopp', 'edit', 'fixok', 'wiok', 'shload', 'ctr', 'ctgo', 'fix', 'share', 'tsave', 'mrate', 'lnew', 'lgo', 'tload', 'tdel', 'dgo', 'rpgo', 'wgo'].includes(q)) return;
+  if ((JOB || (MT && MT.run)) && ['fmt', 'br', 'brbest', 'padd', 'pdel', 'add', 'addset', 'set', 'up', 'del', 'clear', 'imp', 'tload', 'tmeta', 'useopp', 'tmuse', 'tmvs', 'ba', 'mtest', 'tvs', 'mopp', 'edit', 'fixok', 'wiok', 'shload', 'ctr', 'ctgo', 'fix', 'share', 'tsave', 'mrate', 'lnew', 'lgo', 'tload', 'tdel', 'dgo', 'rpgo', 'wgo'].includes(q)) return;
   if (q === 'fix') { b.disabled = true; b.textContent = '…'; setTimeout(() => { FIX = fixTeam(); rerender(); }, 30); return; }
   if (q === 'fixok') { if (!FIX || FIX.none || THR.key !== FIX.key) return; keepTeam(); TEAM[FIX.i] = clone(FIX.t); BRING = {s:[], d:[]}; FIX = null; TOPMSG = tr('chFixDone'); save(); rerender(); TOPMSG = ''; window.scrollTo(0, 0); return; }
   if (q === 'wiok') { const a = WI.a, n = wiTeam(a); if (n) { TEAM[a] = Object.assign(n, {r:''}); WI = {a:-1, it:null, nat:null}; save(); rerender(); } return; }
@@ -982,6 +988,9 @@ document.addEventListener('click', e => {
   if (q === 'tload') { const o = SAVED[+v]; if (!o) return; const t = clone(o.t); const kept = loadTeam(t); MYMSG = tr('chLoaded', o.n) + (kept ? ' ' + tr('chKept') : ''); save(); rerender(); return; }
   if (q === 'tdel') { if (b.dataset.sure) { SAVED.splice(+v, 1); MYMSG = ''; save(); rerender(); } else { b.dataset.sure = 1; b.textContent = tr('chSure'); } return; }
   if (q === 'tmeta' || q === 'useopp') { const o = oppList()[q === 'useopp' ? OPP : +v]; if (!o) return; const kept = loadTeam(o.mons); MYMSG = tr('chLoaded', o.n) + (kept ? ' ' + tr('chKept') : ''); if (q === 'useopp') { pushTeam(); SIMX.render(); const m = $('#cum'); if (m) m.textContent = MYMSG; } else rerender(); return; }
+  if (q === 'tmuse' || q === 'tmvs') { if (SIMX && SIMX.live) return; const [f, i] = v.split('|'); if (!/^[ds]$/.test(f)) return; FMT = f; OPP = 0; const o = oppList()[+i]; if (!o) { rerender(); return; }
+    if (q === 'tmvs') { OPP = +i; save(); TAB = 'battle'; LS.s('tab', TAB); show(); window.scrollTo(0, 0); return; }
+    const kept = loadTeam(o.mons); MYMSG = tr('chLoaded', o.n) + (kept ? ' ' + tr('chKept') : ''); save(); rerender(); window.scrollTo(0, 0); return; }
   if (q === 'tvs') { OPP = +v; TAB = 'battle'; LS.s('tab', TAB); show(); window.scrollTo(0, 0); return; }
 });
 document.addEventListener('input', e => {
