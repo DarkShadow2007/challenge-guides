@@ -63,9 +63,9 @@ const spSum = sp => sp.reduce((a, b) => a + (+b || 0), 0);
 /* ---------- opponents: archetype teams for the format, plus teams you paste ---------- */
 /* a team's short name: its first Pokémon and its Mega (or its first two) */
 const core = L => { const mg = L.find(t => BYK.get(t.k).tag), P = mg && mg !== L[0] ? [L[0], mg] : L.slice(0, 2); return P.map(t => LP(BYK.get(t.k).n)).join(' + '); };
-const oppList = () => ARCH[FMT].map(t => ({id:t.id, g:t.g || 'a', n:t.g === 'u' ? tr('chMetaU', core(t.mons)) : t.g === 'x' ? (t.n || core(t.mons)) : tr('chA_' + t.id), a:t.a, tag:t.tag, mons:t.mons})).concat(OPPS.filter(o => o.f === FMT).map(o => ({id:'own', g:'own', n:o.n, mons:o.mons, own:1}))).concat(RPL ? [{id:'rpl', g:'rpl', n:'📺 ' + RPL.n, mons:RPL.fo, own:1, rpl:1}] : []);
+const oppList = () => ARCH[FMT].map(t => ({id:t.id, g:t.g || 'a', n:t.g === 'u' ? tr('chMetaU', core(t.mons)) : t.g === 'x' ? (t.n || core(t.mons)) : tr('chA_' + t.id), a:t.a, tag:t.tag, mons:t.mons})).concat(OPPS.filter(o => o.f === FMT).map(o => ({id:'own', g:'own', n:o.n, mons:o.mons, own:1}))).concat(LAD && LAD.hard && LAD.f === FMT && LAD.cx ? LAD.cx.map((m, j) => ({id:'hc' + j, g:'hc', n:tr('chHcN', j + 1, core(m)), mons:m})) : []).concat(RPL ? [{id:'rpl', g:'rpl', n:'📺 ' + RPL.n, mons:RPL.fo, own:1, rpl:1}] : []);
 const oppDesc = o => o.own ? tr('chOwnT') : o.g === 'u' ? tr('chMetaUD', nf(USE[FMT].n)) : o.g === 'x' ? (o.a ? tr('chMetaXDa', o.a, o.tag) : tr('chMetaXD', o.tag)) : tr('chAD_' + o.id);
-const oppSel = (L, id, cur) => { const G2 = [['u', 'chGrpU'], ['x', 'chGrpX'], ['a', 'chGrpA'], ['own', 'chGrpOwn']]; return `<select id="${id}">${G2.map(([g, l]) => { const o = L.map((x, i) => [x, i]).filter(([x]) => x.g === g); return o.length ? `<optgroup label="${E(tr(l))}">${o.map(([x, i]) => `<option value="${i}"${i === cur ? ' selected' : ''}>${x.own ? '📋 ' : ''}${rateOf(i) != null ? rateIc(rateOf(i)) + ' ' : ''}${E(x.n)}${rateOf(i) != null ? ' · ' + rateOf(i) + '%' : ''}</option>`).join('')}</optgroup>` : ''; }).join('')}</select>`; };
+const oppSel = (L, id, cur) => { const G2 = [['u', 'chGrpU'], ['x', 'chGrpX'], ['a', 'chGrpA'], ['own', 'chGrpOwn'], ['hc', 'chLadHard'], ['rpl', 'chRpT']]; return `<select id="${id}">${G2.map(([g, l]) => { const o = L.map((x, i) => [x, i]).filter(([x]) => x.g === g); return o.length ? `<optgroup label="${E(tr(l))}">${o.map(([x, i]) => `<option value="${i}"${i === cur ? ' selected' : ''}>${x.own ? '📋 ' : ''}${rateOf(i) != null ? rateIc(rateOf(i)) + ' ' : ''}${E(x.n)}${rateOf(i) != null ? ' · ' + rateOf(i) + '%' : ''}</option>`).join('')}</optgroup>` : ''; }).join('')}</select>`; };
 const MULTI_N = {s:1, d:2};
 /* team preview: each side brings its best N against the other side's six (by the simulator's one-on-one matchup score); one Mega at most */
 function bringBest(mine, theirs, asFoe) {
@@ -112,7 +112,7 @@ const X = {
   real:() => [], hasMine:() => false, boxN:() => 0, defBoss:() => 0, capFor:() => G.level, pool:() => [], availPool:() => [], ttReady() {}, avWarn:() => '', loadTM() {}, ldWhy:() => '',
   aniSpeed() {}, cry() {}, cryOn:() => false, aniOn:() => false,
   oppH, pickH,
-  onEnd(e) { const o = oppList()[e.opp], p = preview(); if (o && !o.rpl) LASTB = {opp:e.opp, me:bringIx().map(i => TEAM[i]), fo:(p.foe.length ? p.foe : o.mons.map((x, i) => i).slice(0, N())).map(i => o.mons[i])}; ladEnd(e); dailyEnd(e); }, endH(opp, win) { return endH(opp, win); }
+  onEnd(e) { const o = oppList()[e.opp], p = preview(); if (o && !o.rpl) LASTB = {opp:e.opp, me:bringIx().map(i => TEAM[i]), fo:(p.foe.length ? p.foe : o.mons.map((x, i) => i).slice(0, N())).map(i => o.mons[i])}; ladEnd(e); dailyEnd(e); logEnd(e); }, endH(opp, win) { return endH(opp, win); }
 };
 
 /* ---------- battle tab: the simulator's setup with Champions' opponent choice and team preview ---------- */
@@ -121,7 +121,7 @@ function oppH() {
   const p = preview(), foeShow = o ? o.mons.map((t, i) => `<span class="pk${p.foe.includes(i) ? ' br' : ''}" title="${E(LP(BYK.get(t.k).n))}">${spr(t.k, 0, 'ps', LP(BYK.get(t.k).n))}<small>${E(LP(BYK.get(t.k).n))}</small></span>`).join('') : '';
   return `${rplInH()}<p class="mu sm"><b>${E(tr('fmtL'))}</b></p><div class="tb">${['d', 's'].map(f => `<button data-c="fmt:${f}" class="${FMT === f ? 'on' : ''}" aria-pressed="${FMT === f}">${E(tr(f === 'd' ? 'chFmtD' : 'chFmtS'))}</button>`).join('')}</div>
 <label for="cop"><b>${E(tr('chOpp'))}</b></label>${oppSel(L, 'cop', OPP)}
-${rateSum()}${o ? `${rateOf(OPP) != null ? `<p class="sm"><b>${rateIc(rateOf(OPP))} ${E(rateTx(rateOf(OPP)))}</b>${rateOf(OPP) < 60 && troubleTx(OPP) ? ` <span class="mu">· ${E(troubleTx(OPP))}</span>` : ''}</p>` : ''}<p class="mu sm">${E(oppDesc(o))}</p><div class="pkr">${foeShow}</div>${TEAM.length ? `<p class="mu sm">${E(tr('chFoeBring', N()))}</p>` : ''}<div class="bar"><button data-c="useopp" class="sm">📥 ${E(tr('chUseTeam'))}</button></div>${ctrH(OPP)}<p class="mu sm" id="cum" role="status"></p>${leadsH(o)}` : ''}${dailyH()}${mtH()}${ladH()}
+${rateSum()}${o ? `${rateOf(OPP) != null ? `<p class="sm"><b>${rateIc(rateOf(OPP))} ${E(rateTx(rateOf(OPP)))}</b>${rateOf(OPP) < 60 && troubleTx(OPP) ? ` <span class="mu">· ${E(troubleTx(OPP))}</span>` : ''}</p>` : ''}<p class="mu sm">${E(oppDesc(o))}</p><div class="pkr">${foeShow}</div>${TEAM.length ? `<p class="mu sm">${E(tr('chFoeBring', N()))}</p>` : ''}<div class="bar"><button data-c="useopp" class="sm">📥 ${E(tr('chUseTeam'))}</button></div>${ctrH(OPP)}<p class="mu sm" id="cum" role="status"></p>${leadsH(o)}` : ''}${dailyH()}${mtH()}${ladH()}${statsH()}${achH()}
 <details class="cpaste"><summary>📋 ${E(tr('chPaste'))}</summary><p class="mu sm">${E(tr('chPasteP'))}</p><input id="cpn" type="text" placeholder="${E(tr('chPasteN'))}"><textarea id="cpt" rows="6" spellcheck="false"></textarea><div class="bar"><button data-c="padd">${E(tr('chPasteAdd'))}</button>${o && o.own ? `<button data-c="pdel">${E(tr('chPasteDel'))}</button>` : ''}</div><p class="mu sm" id="cpm" role="status"></p></details>`;
 }
 function leadsH(o) {
@@ -329,7 +329,7 @@ function calcResults(q) {
 }
 
 /* ---------- news ---------- */
-const newsH = () => `<section class="c"><h2>${E(tr('chNewsT'))}</h2>${G.news.map(([d, L]) => L.map(([ic, k]) => `<div class="nw"><p class="mu sm">${E(new Date(d).toLocaleDateString(LOC(), {day:'numeric', month:'long', year:'numeric'}))}</p><p><b>${ic} ${E(tr(k + 'T'))}</b></p><p>${E(tr(k + 'P'))}</p></div>`).join('')).join('')}
+const newsH = () => `<section class="c"><div class="bar"><button data-c="tour" class="sm">🧭 ${E(tr('chTourGo'))}</button></div><h2>${E(tr('chNewsT'))}</h2>${G.news.map(([d, L]) => L.map(([ic, k]) => `<div class="nw"><p class="mu sm">${E(new Date(d).toLocaleDateString(LOC(), {day:'numeric', month:'long', year:'numeric'}))}</p><p><b>${ic} ${E(tr(k + 'T'))}</b></p><p>${E(tr(k + 'P'))}</p></div>`).join('')).join('')}
 <p class="mu sm">${E(tr('chSrc', G.version))}</p>${USE.d.n ? `<p class="mu sm">${E(tr('chUseSrc', nf(USE.d.n), nf(USE.s.n), USRC.date || ''))}</p>` : ''}</section>`;
 
 /* ---------- page ---------- */
@@ -544,9 +544,9 @@ function rateShow() {
 const CTN = 8, CTN2 = 24;
 let CTR = LS.g('ctr', {}), CT = null;
 const ctrId = i => { const o = oppList()[i]; return o ? FMT + '|' + (USRC.date || '') + '|' + JSON.stringify(o.mons.map(t => t.k)) : ''; };
-function counterBuild(o) {
+function counterBuild(o, ban) {
   const F = o.mons, team = [], items = new Set(), cur = F.map(() => -100), mus = {};
-  const cand = USE[FMT].top.slice(0, 80).map(x => x[0]).filter(k => BYK.has(k) && ((SETS[k] || {})[FMT] || []).length);
+  const cand = USE[FMT].top.slice(0, 80).map(x => x[0]).filter(k => BYK.has(k) && ((SETS[k] || {})[FMT] || []).length && !(ban && ban.has(k)));
   const rowOf = t => mus[t.k + t.it] || (mus[t.k + t.it] = F.map(f => mu1(t, f)));
   while (team.length < 6) {
     let best = null;
@@ -616,27 +616,42 @@ const scOf = o => o.sc && o.sc[FMT] && o.sc[FMT].d === (USRC.date || '') ? o.sc[
 /* ---------- ladder: the most used and shared teams one after another, your record kept ---------- */
 let LAD = LS.g('lad', null);
 const ladOn = () => LAD && LAD.f === FMT && LAD.i < LAD.order.length;
-function ladStart() { const L = oppList().map((o, i) => [o, i]).filter(([o]) => o.g === 'u' || o.g === 'x').map(x => x[1]); for (let a = L.length - 1; a > 0; a--) { const b = Math.floor(Math.random() * (a + 1)); [L[a], L[b]] = [L[b], L[a]]; } LAD = {f:FMT, order:L, i:0, w:0, l:0, st:0, best:0}; LS.s('lad', LAD); OPP = L[0]; }
+/* ladder entries are opponent ids (older saved ladders: list positions); a hard ladder adds teams built against yours (ids hc0…) */
+const ladIx = x => typeof x === 'number' ? x : oppList().findIndex(o => o.id === x);
+const ladCur = () => LAD ? ladIx(LAD.order[LAD.i]) : -1;
+const ladName = j => (oppList()[ladIx(LAD.order[j])] || {}).n || '?';
+function ladStart(hard) {
+  const M = oppList().filter(o => o.g === 'u' || o.g === 'x');
+  if (!hard) { const L = M.map(o => o.id); for (let a = L.length - 1; a > 0; a--) { const b = Math.floor(Math.random() * (a + 1)); [L[a], L[b]] = [L[b], L[a]]; } LAD = {f:FMT, order:L, i:0, w:0, l:0, st:0, best:0}; }
+  else {
+    const all = oppList(), rk = M.map(o => [o, rateOf(all.indexOf(o))]).sort((a, b) => (a[1] ?? 50) - (b[1] ?? 50) || Math.random() - .5).slice(0, 5).map(x => x[0].id);
+    const cx = [], ban = new Set(); for (let j = 0; j < 5; j++) { const t = counterBuild({mons:TEAM}, ban); if (t.length < 6) break; cx.push(t); t.slice(0, 2).forEach(x => ban.add(x.k)); }
+    const L = []; for (let j = 0; j < 5; j++) { if (rk[j]) L.push(rk[j]); if (cx[j]) L.push('hc' + j); }
+    LAD = {f:FMT, order:L, i:0, w:0, l:0, st:0, best:0, hard:1, cx};
+  }
+  LS.s('lad', LAD); OPP = Math.max(0, ladCur());
+}
 function ladEnd(e) {
-  if (!LAD || LAD.f !== FMT || e.auto || LAD.i >= LAD.order.length || e.opp !== LAD.order[LAD.i]) return;
+  if (!LAD || LAD.f !== FMT || e.auto || LAD.i >= LAD.order.length || e.opp !== ladCur()) return;
   if (e.win) { LAD.w++; LAD.st = Math.max(0, LAD.st) + 1; LAD.best = Math.max(LAD.best, LAD.st); } else { LAD.l++; LAD.st = Math.min(0, LAD.st) - 1; }
-  rankAdd(e.win, LAD.st);
+  rankAdd(e.win, LAD.st, LAD.hard);
   LAD.i++; LS.s('lad', LAD);
 }
 const ladRec = () => tr('chLadRec', LAD.w, LAD.l, LAD.i ? Math.round(LAD.w / LAD.i * 100) + '%' : '—');
+const ladDone = () => `<p class="sm"><b>🏁 ${E(tr('chLadDone', LAD.w, LAD.l, Math.round(LAD.w / LAD.order.length * 100) + '%', LAD.best))}</b></p>`;
 function ladH() {
   if (!TEAM.length) return '';
-  const L = oppList(), on = ladOn(), done = LAD && LAD.f === FMT && LAD.i >= LAD.order.length;
-  return `<details class="c lad"${on || done ? ' open' : ''}><summary><b>🪜 ${E(tr('chLadT'))}</b> ${rankOf(LADR.pts)[1]}</summary><p class="mu sm">${E(tr('chLadP'))}</p>${rankH()}
-${on ? `<p class="sm"><b>${E(ladRec())}</b>${LAD.st > 1 ? ' · 🔥 ' + E(tr('chLadStreak', LAD.st)) : ''}</p><p class="sm">${E(tr('chLadNext', LAD.i + 1, LAD.order.length, (L[LAD.order[LAD.i]] || {}).n || '?'))}</p><div class="bar"><button data-c="lgo" class="on">⚔️ ${E(tr('chLadGo'))}</button><button data-c="lnew" class="sm">↺ ${E(tr('chLadNew'))}</button></div>`
-  : done ? `<p class="sm"><b>🏁 ${E(tr('chLadDone', LAD.w, LAD.l, Math.round(LAD.w / LAD.order.length * 100) + '%', LAD.best))}</b></p><div class="bar"><button data-c="lnew" class="on">↺ ${E(tr('chLadNew'))}</button></div>`
-  : `<div class="bar"><button data-c="lnew" class="on">▶ ${E(tr('chLadStart'))}</button></div>`}</details>`;
+  const on = ladOn(), done = LAD && LAD.f === FMT && LAD.i >= LAD.order.length;
+  const starts = `<button data-c="lnew" class="${on ? 'sm' : 'on'}">${on ? '↺ ' + E(tr('chLadNew')) : '▶ ' + E(tr('chLadStart'))}</button><button data-c="lnew:1" class="sm">💀 ${E(tr('chLadHard'))}</button>`;
+  return `<details class="c lad"${on || done ? ' open' : ''}><summary><b>🪜 ${E(tr('chLadT'))}</b> ${rankOf(LADR.pts)[1]}</summary><p class="mu sm">${E(tr('chLadP'))} ${E(tr('chLadHardP'))}</p>${rankH()}
+${on ? `${LAD.hard ? `<p class="sm">💀 <b>${E(tr('chLadHard'))}</b></p>` : ''}<p class="sm"><b>${E(ladRec())}</b>${LAD.st > 1 ? ' · 🔥 ' + E(tr('chLadStreak', LAD.st)) : ''}</p><p class="sm">${E(tr('chLadNext', LAD.i + 1, LAD.order.length, ladName(LAD.i)))}</p><div class="bar"><button data-c="lgo" class="on">⚔️ ${E(tr('chLadGo'))}</button>${starts}</div>`
+  : `${done ? ladDone() : ''}<div class="bar">${starts}</div>`}</details>`;
 }
 /* on the battle's result screen: the ladder record and the next opponent */
 function ladEndH(opp) {
-  if (!LAD || LAD.f !== FMT || !LAD.i || LAD.order[LAD.i - 1] !== opp) return '';
-  const L = oppList(), on = LAD.i < LAD.order.length;
-  return `<div class="adv">${rankH()}<p class="sm">🪜 <b>${E(ladRec())}</b>${LAD.st > 1 ? ' · 🔥 ' + E(tr('chLadStreak', LAD.st)) : ''}</p>${on ? `<p class="sm">${E(tr('chLadNext', LAD.i + 1, LAD.order.length, (L[LAD.order[LAD.i]] || {}).n || '?'))}</p><div class="bar"><button data-c="lgo" class="on">⚔️ ${E(tr('chLadGo'))}</button></div>` : `<p class="sm"><b>🏁 ${E(tr('chLadDone', LAD.w, LAD.l, Math.round(LAD.w / LAD.order.length * 100) + '%', LAD.best))}</b></p>`}</div>`;
+  if (!LAD || LAD.f !== FMT || !LAD.i || ladIx(LAD.order[LAD.i - 1]) !== opp) return '';
+  const on = LAD.i < LAD.order.length;
+  return `<div class="adv">${rankH()}<p class="sm">🪜 <b>${E(ladRec())}</b>${LAD.st > 1 ? ' · 🔥 ' + E(tr('chLadStreak', LAD.st)) : ''}</p>${on ? `<p class="sm">${E(tr('chLadNext', LAD.i + 1, LAD.order.length, ladName(LAD.i)))}</p><div class="bar"><button data-c="lgo" class="on">⚔️ ${E(tr('chLadGo'))}</button></div>` : ladDone()}</div>`;
 }
 /* ---------- ladder ranks: points kept across ladders (win +20, +5 more from 3 wins in a row; loss −10) ---------- */
 const RANKS = [[0, '⚪', 'chRk1'], [100, '🔵', 'chRk2'], [250, '🟡', 'chRk3'], [500, '🟣', 'chRk4']];
@@ -646,7 +661,7 @@ function rankH() {
   const r = rankOf(LADR.pts), nx = RANKS.find(x => x[0] > LADR.pts);
   return `<p class="sm">${r[1]} <b>${E(tr(r[2]))}</b> · ${E(tr('chRkPts', LADR.pts))}${nx ? ` <span class="mu">· ${E(tr('chRkNext', nx[0] - LADR.pts, tr(nx[2])))}</span>` : ''}</p>${LADR.up ? `<p class="sm"><b>🎉 ${E(tr('chRkUp', tr(LADR.up)))}</b></p>` : ''}`;
 }
-function rankAdd(win, st) { const before = rankOf(LADR.pts); LADR.pts = Math.max(0, LADR.pts + (win ? 20 + (st >= 3 ? 5 : 0) : -10)); const after = rankOf(LADR.pts); LADR.up = after[0] > before[0] ? after[2] : ''; LS.s('ladr', LADR); }
+function rankAdd(win, st, hard) { const before = rankOf(LADR.pts); LADR.pts = Math.max(0, LADR.pts + (win ? (hard ? 30 : 20) + (st >= 3 ? 5 : 0) : -10)); const after = rankOf(LADR.pts); LADR.up = after[0] > before[0] ? after[2] : ''; LS.s('ladr', LADR); }
 
 /* ---------- daily challenge: one opponent a day (the same for everyone), your tries, wins and best win kept ---------- */
 let DLY = LS.g('daily', {});
@@ -700,8 +715,82 @@ function rplInH() {
 function endH(opp, win) {
   if (SIMX.rpl || RPL) return `<div class="adv"><p class="sm">📺 ${E(tr('chRpWatch'))}</p><div class="bar"><button data-c="rplx" class="on">✖ ${E(tr('chRpExit'))}</button></div></div>`;
   const dl = opp === dailyOpp() && DLY[dKey()] ? `<div class="adv"><p class="sm">📅 <b>${E(tr('chDayRec', DLY[dKey()].w, DLY[dKey()].n))}</b>${DLY[dKey()].best ? ' · 🏆 ' + E(dailyTx(DLY[dKey()])) : ''}</p></div>` : '';
-  return `${ladEndH(opp)}${dl}${!win && oppList()[opp] && !oppList()[opp].own ? `<div class="adv"><p class="sm">${E(tr('chLostCtr'))}</p>${ctrH(opp)}</div>` : ''}<div class="bar"><button data-c="rpshare" class="sm">🔗 ${E(tr('chRpShare'))}</button></div><p class="mu sm" id="crpm" role="status"></p>`;
+  return `${newAchH()}${ladEndH(opp)}${dl}${!win && oppList()[opp] && !oppList()[opp].own ? `<div class="adv"><p class="sm">${E(tr('chLostCtr'))}</p>${ctrH(opp)}</div>` : ''}<div class="bar"><button data-c="rpshare" class="sm">🔗 ${E(tr('chRpShare'))}</button></div><p class="mu sm" id="crpm" role="status"></p>`;
 }
+/* ---------- your battles (live ones you played), for stats and achievements ---------- */
+let BLOG = LS.g('blog', []), BEAT = LS.g('beat', {d:[], s:[]}), ACH = LS.g('ach', {}), NEWACH = [];
+const nameKey = n => { for (const t of TEAM) { const m = BYK.get(t.k); if (m.n === n || baseOf(m).n === n) return t.k; } return null; };
+function logEnd(e) {
+  NEWACH = []; const o = oppList()[e.opp]; if (!o || e.auto || o.rpl) return;
+  const ix = bringIx(), me = ix.map(i => TEAM[i].k), L = Array.isArray(e.lead) ? e.lead : [e.lead];
+  const r = {d:Date.now(), f:FMT, w:e.win ? 1 : 0, t:e.turn, k:e.left, n:me.length, me, ld:L.map(i => me[i]).filter(Boolean), ko:(e.ko || []).map(([n, v]) => [nameKey(n), v]).filter(x => x[0]), o:o.n, hard:rateOf(e.opp) != null && rateOf(e.opp) < 40 ? 1 : 0};
+  BLOG.unshift(r); BLOG = BLOG.slice(0, 400); LS.s('blog', BLOG);
+  if (e.win && !o.own && (o.g === 'u' || o.g === 'x')) { const B = BEAT[FMT] || (BEAT[FMT] = []); if (!B.includes(o.n)) { B.push(o.n); LS.s('beat', BEAT); } }
+  achCheck(r);
+}
+
+/* ---------- achievements ---------- */
+const metaNames = g => ARCH[FMT].filter(t => t.g === g).map(t => g === 'u' ? tr('chMetaU', core(t.mons)) : (t.n || core(t.mons)));
+const ACHS = [
+  ['win1', '🎉', r => BLOG.some(x => x.w)],
+  ['flaw', '💯', r => BLOG.some(x => x.w && x.k >= x.n)],
+  ['fast', '⚡', r => BLOG.some(x => x.w && x.t <= 3)],
+  ['hard', '🐉', r => BLOG.some(x => x.w && x.hard)],
+  ['allu', '🗺️', () => { const N = metaNames('u'); return N.length && N.every(n => (BEAT[FMT] || []).includes(n)); }, () => [metaNames('u').filter(n => (BEAT[FMT] || []).includes(n)).length, metaNames('u').length]],
+  ['allx', '🌍', () => { const N = metaNames('x'); return N.length && N.every(n => (BEAT[FMT] || []).includes(n)); }, () => [metaNames('x').filter(n => (BEAT[FMT] || []).includes(n)).length, metaNames('x').length]],
+  ['rk2', '🔵', () => LADR.pts >= 100], ['rk3', '🟡', () => LADR.pts >= 250], ['rk4', '🟣', () => LADR.pts >= 500],
+  ['st5', '🔥', () => LAD && LAD.best >= 5],
+  ['lad', '🏁', () => LAD && LAD.i >= LAD.order.length && LAD.order.length > 0],
+  ['ladh', '💀', () => LAD && LAD.hard && LAD.i >= LAD.order.length && LAD.w > LAD.l],
+  ['day', '📅', () => Object.values(DLY).some(d => d.w)], ['day7', '📆', () => dayStreak() >= 7],
+  ['share', '🔗', () => !!ACH.share]
+];
+function achCheck() { for (const [id, , ok] of ACHS) if (!ACH[id] && ok()) { ACH[id] = today(); NEWACH.push(id); } LS.s('ach', ACH); }
+const achGive = id => { if (!ACH[id]) { ACH[id] = today(); NEWACH.push(id); LS.s('ach', ACH); } };
+function achH() {
+  const n = ACHS.filter(([id]) => ACH[id]).length;
+  return `<details class="c ach"><summary><b>🏅 ${E(tr('chAchT'))} (${n}/${ACHS.length})</b></summary><ul class="cl">${ACHS.map(([id, ic, , pr]) => { const on = !!ACH[id], p = !on && pr ? pr() : null; return `<li class="${on ? '' : 'mu'}">${on ? ic : '🔒'} <b>${E(tr('chAc_' + id))}</b><br><small>${E(tr('chAcD_' + id))}${p && p[1] ? ` · ${p[0]}/${p[1]}` : ''}</small></li>`; }).join('')}</ul></details>`;
+}
+const newAchH = () => { if (!NEWACH.length) return ''; const L = NEWACH; return `<div class="adv"><p class="sm">${L.map(id => `🏅 <b>${E(tr('chAchNew', tr('chAc_' + id)))}</b>`).join('<br>')}</p></div>`; };
+
+/* ---------- my stats: from the battles you played (this format) ---------- */
+function statsH() {
+  const L = BLOG.filter(r => r.f === FMT); if (!L.length) return '';
+  const w = L.filter(r => r.w).length, pc = (a, b) => Math.round(a / b * 100) + '%';
+  const P = {}, LD = {}; for (const r of L) { for (const k of r.me) { const x = P[k] || (P[k] = {n:0, w:0, ko:0}); x.n++; x.w += r.w; } for (const [k, v] of r.ko) if (P[k]) P[k].ko += v; if (r.ld.length) { const id = r.ld.slice().sort().join('+'), x = LD[id] || (LD[id] = {ks:r.ld, n:0, w:0}); x.n++; x.w += r.w; } }
+  const pl = Object.entries(P).filter(([k]) => BYK.has(k)).sort((a, b) => b[1].n - a[1].n || b[1].w - a[1].w).slice(0, 12), ll = Object.values(LD).filter(x => x.ks.every(k => BYK.has(k))).sort((a, b) => b.n - a.n || b.w - a.w).slice(0, 8);
+  const last = L.slice(0, 10).map(r => r.w ? '✅' : '❌').join('');
+  return `<details class="c sts"><summary><b>📈 ${E(tr('chStT'))}</b></summary><p class="sm"><b>${E(tr('chStAll', w, L.length - w, pc(w, L.length)))}</b></p><p class="sm">${E(tr('chStLast'))} ${last}</p>
+<h3>${E(tr('chStMon'))}</h3><table class="mstt"><thead><tr><th></th><th>${E(tr('chStN'))}</th><th>${E(tr('chStW'))}</th><th>KO</th></tr></thead><tbody>${pl.map(([k, x]) => `<tr><th>${E(LP(BYK.get(k).n))}</th><td>${x.n}</td><td>${pc(x.w, x.n)}</td><td>${x.ko}</td></tr>`).join('')}</tbody></table>
+<h3>${E(tr('chStLead'))}</h3><table class="mstt"><thead><tr><th></th><th>${E(tr('chStN'))}</th><th>${E(tr('chStW'))}</th></tr></thead><tbody>${ll.map(x => `<tr><th>${E(x.ks.map(k => LP(BYK.get(k).n)).join(' + '))}</th><td>${x.n}</td><td>${pc(x.w, x.n)}</td></tr>`).join('')}</tbody></table>
+<div class="bar"><button data-c="stclr" class="sm">✖ ${E(tr('chStClr'))}</button></div></details>`;
+}
+
+/* ---------- guided tour: a few steps over the tabs, once on the first visit, again from News ---------- */
+let TOURI = -1;
+const TSTEPS = [
+  {k:'hi'}, {k:'team', tab:'team', el:() => $('#nav [data-c="tab:team"]')}, {k:'meta', tab:'team', el:() => $('#p-team details:last-of-type') && [...$$('#p-team details')].find(d => d.querySelector('summary') && d.querySelector('summary').textContent.includes('🏆'))},
+  {k:'dex', tab:'dex', el:() => $('#nav [data-c="tab:dex"]')}, {k:'bat', tab:'battle', el:() => $('#nav [data-c="tab:battle"]')}, {k:'calc', tab:'calc', el:() => $('#nav [data-c="tab:calc"]')}, {k:'end'}
+];
+function tourGo(i) {
+  if (i < 0 || i >= TSTEPS.length) return tourEnd();
+  TOURI = i; const s = TSTEPS[i], root = $('#tour');
+  if (s.tab && TAB !== s.tab) { TAB = s.tab; LS.s('tab', TAB); show(); }
+  root.hidden = false; root.classList.toggle('tw', !s.el);
+  const bb = root.querySelector('.tbub'), last = i === TSTEPS.length - 1;
+  bb.innerHTML = `<button type="button" class="tx" data-tu="x" aria-label="${E(tr('tuSkip'))}">✕</button><h2>${E(tr('chTu_' + s.k + 'T'))}</h2><p>${E(tr('chTu_' + s.k + 'P'))}</p><div class="tnav"><span class="tdots">${TSTEPS.map((x, j) => `<i class="${j === i ? 'on' : ''}"></i>`).join('')}</span><span class="sp"></span>${i ? `<button type="button" data-tu="b">${E(tr('tuBack'))}</button>` : `<button type="button" class="tsk" data-tu="x">${E(tr('tuSkip'))}</button>`}<button type="button" class="on" data-tu="n">${E(tr(last ? 'tuEnd' : i ? 'tuNext' : 'tuGo'))}</button></div>`;
+  const t = s.el && s.el(); if (t && getComputedStyle(t).position !== 'fixed') t.scrollIntoView({block:'center'});
+  requestAnimationFrame(tourPos);
+}
+function tourPos() {
+  if (TOURI < 0) return; const s = TSTEPS[TOURI], root = $('#tour'), sp = root.querySelector('.tsp'), bb = root.querySelector('.tbub'), vw = document.documentElement.clientWidth, vh = innerHeight, m = 8, t = s.el && s.el();
+  bb.style.maxHeight = (vh - 2 * m) + 'px'; const bw = bb.offsetWidth, bh = bb.offsetHeight;
+  if (!t) { sp.style.display = 'none'; bb.style.left = Math.max(m, (vw - bw) / 2) + 'px'; bb.style.top = Math.max(m, (vh - bh) / 2) + 'px'; return; }
+  const r = t.getBoundingClientRect(), p = 6, R = {l:Math.max(3, r.left - p), t:Math.max(3, r.top - p), r:Math.min(vw - 3, r.right + p), b:Math.min(vh - 3, r.bottom + p)};
+  sp.style.display = ''; Object.assign(sp.style, {left:R.l + 'px', top:R.t + 'px', width:(R.r - R.l) + 'px', height:(R.b - R.t) + 'px'});
+  const below = R.b + 12 + bh <= vh - m; bb.style.left = Math.min(Math.max(m, (R.l + R.r) / 2 - bw / 2), vw - bw - m) + 'px'; bb.style.top = (below ? R.b + 12 : Math.max(m, R.t - 12 - bh)) + 'px';
+}
+function tourEnd() { TOURI = -1; LS.s('tour', 1); const root = $('#tour'); if (root) root.hidden = true; }
 function show() {
   document.documentElement.lang = LANG;
   $('#ttl').textContent = tr('chTitle'); $('#sub').textContent = tr('chSub', G.version);
@@ -737,14 +826,16 @@ document.addEventListener('click', e => {
   if (q === 'ctr') { const B0 = SIMX._test.B; if (B0 && !B0.quiet && B0.over) { OPP = +v; pushTeam(); SIMX.render(); } findCounter(+v); return; }
   if (q === 'dgo') { const i = dailyOpp(); if (i < 0 || SIMX.live) return; OPP = i; pushTeam(); SIMX.render(); const st = document.querySelector('#sv [data-q="start"]'); if (st) st.click(); return; }
   if (q === 'dshare') { const d = DLY[dKey()], o = oppList()[dailyOpp()]; if (!d || !d.best || !o) return; const txt = tr('chDayTxt', today(), o.n, dailyTx(d), d.w, d.n) + ' ' + location.origin + location.pathname; if (navigator.share) navigator.share({text:txt}).catch(() => {}); else { try { navigator.clipboard.writeText(txt).then(() => { const m = $('#cdm'); if (m) m.textContent = tr('chShCopied'); }); } catch (e) {} } return; }
-  if (q === 'rpshare') { const u = replayUrl(SIMX._test.B ? SIMX._test.B.opp : OPP); if (!u) return; if (navigator.share) navigator.share({title:tr('chRpT'), url:u}).catch(() => {}); else { try { navigator.clipboard.writeText(u).then(() => { const m = $('#crpm'); if (m) m.textContent = tr('chShCopied'); }); } catch (e) { const m = $('#crpm'); if (m) m.textContent = u; } } return; }
+  if (q === 'rpshare') { const u = replayUrl(SIMX._test.B ? SIMX._test.B.opp : OPP); if (!u) return; achGive('share'); if (navigator.share) navigator.share({title:tr('chRpT'), url:u}).catch(() => {}); else { try { navigator.clipboard.writeText(u).then(() => { const m = $('#crpm'); if (m) m.textContent = tr('chShCopied'); }); } catch (e) { const m = $('#crpm'); if (m) m.textContent = u; } } return; }
   if (q === 'rpgo') { playRpl(); return; }
   if (q === 'rpno') { RPLIN = null; clearHash(); SIMX.render(); return; }
   if (q === 'rplx') { rplExit(); return; }
+  if (q === 'stclr') { if (b.dataset.sure) { BLOG = BLOG.filter(r => r.f !== FMT); LS.s('blog', BLOG); SIMX.render(); } else { b.dataset.sure = 1; b.textContent = tr('chSure'); } return; }
+  if (q === 'tour') { tourGo(0); return; }
   if (q === 'mrate') { rateMine(); return; }
   if (q === 'mrstop') { if (MR) MR.stop = 1; return; }
-  if (q === 'lnew') { if (SIMX.live) return; ladStart(); pushTeam(); SIMX.render(); return; }
-  if (q === 'lgo') { if (!ladOn()) return; OPP = LAD.order[LAD.i]; pushTeam(); SIMX.render(); const st = document.querySelector('#sv [data-q="start"]'); if (st) st.click(); return; }
+  if (q === 'lnew') { if (SIMX.live) return; if (v) { b.disabled = true; b.textContent = '…'; } setTimeout(() => { ladStart(!!v); pushTeam(); SIMX.render(); }, 20); return; }
+  if (q === 'lgo') { if (!ladOn() || ladCur() < 0) return; OPP = ladCur(); pushTeam(); SIMX.render(); const st = document.querySelector('#sv [data-q="start"]'); if (st) st.click(); return; }
   if (q === 'ctgo') { const c = CTR[ctrId(+v)]; if (!c) return; const kept = loadTeam(c.mons); OPP = +v; MYMSG = tr('chCtrLoaded', c.n) + (kept ? ' ' + tr('chKept') : ''); TAB = 'battle'; LS.s('tab', TAB); show(); window.scrollTo(0, 0); const m = $('#cum'); if (m) m.textContent = MYMSG; return; }
   if (q === 'mtest') { if (SIMX && !SIMX.live && TEAM.length) metaTest(); return; }
   if (q === 'mstop') { if (MT) MT.stop = 1; return; }
@@ -812,7 +903,9 @@ async function boot() {
   SETS = s.sets; ARCH = s.teams; if (s.usage) USE = s.usage; USRC = s.usageSrc || {};
   TEAM = TEAM.filter(t => BYK.has(t.k)); readShare(); readReplay();
   if (window.SIM) { SIMX = window.SIM(X); window.SIMX = SIMX; await SIMX.load(); }
+  const tro = $('#tour'); if (tro) { tro.addEventListener('click', e => { const b = e.target.closest('[data-tu]'); if (!b) return; const k = b.dataset.tu; if (k === 'x') tourEnd(); else if (k === 'n') tourGo(TOURI + 1); else if (k === 'b') tourGo(TOURI - 1); }); addEventListener('resize', () => requestAnimationFrame(tourPos)); addEventListener('scroll', () => requestAnimationFrame(tourPos), {passive:true}); }
   document.body.classList.add("ready"); const st = $("#st"); if (st) st.hidden = true; show();
+  if (!LS.g('tour', 0) && !navigator.webdriver && !RPLIN && !SHARED) setTimeout(() => tourGo(0), 500);
 }
 boot().catch(e => { console.error(e); const el = $('#st'); if (el) el.textContent = 'Error: ' + e.message; });
 })();

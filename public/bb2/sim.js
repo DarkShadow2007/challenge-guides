@@ -972,7 +972,7 @@ function histRec() {
   if (M && M.partner && M.fo) { e.o = M.fo; e.p = M.partner.n; }
   L.unshift(e);
   histSet(L);
-  if (X.onEnd) try { X.onEnd({opp:B.opp, win:B.win, auto:B.autoP, turn:B.turn, left:e.k}); } catch (er) { console.warn(er); }
+  if (X.onEnd) try { X.onEnd({opp:B.opp, win:B.win, auto:B.autoP, turn:B.turn, left:e.k, lead:B.lead, ko:Object.entries(B.koBy).filter(([k]) => k[0] === '0').map(([k, v]) => [k.slice(2), v])}); } catch (er) { console.warn(er); }
 }
 const hName = h => h.o ? h.o.map(x => X.BT(x)).join(' + ') : X.BT({bc:h.bc, bn:h.bn});
 const hSame = (h, b) => !!b && h.bc === (b.bc || '') && h.bn === (b.bn || '') && h.c === (b.cap || '');
