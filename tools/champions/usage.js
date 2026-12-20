@@ -40,6 +40,12 @@ for (const [fmt, file] of [['d', 'stats_gen9championsvgc2026.json'], ['s', 'stat
   const J = JSON.parse(fs.readFileSync(DL + '/' + file)), P = J.pokemon;
   const list = Object.entries(P).filter(([s]) => keyOf[norm(s)] && MON[keyOf[norm(s)]]).sort((a, b) => b[1].usage.weighted - a[1].usage.weighted);
   usage[fmt] = {n:J.battles, top:list.slice(0, 100).map(([s, p]) => [keyOf[norm(s)], Math.round(p.usage.weighted * 1000) / 10, Math.round(((p.lead || {}).weighted || 0) * 1000) / 10])};
+  // teammates (share of its teams that also have the other Pokémon) for the top 100
+  const K = s => keyOf[norm(s)], ok = s => K(s) && MON[K(s)];
+  usage[fmt].tm = {};
+  for (const [s, p] of list.slice(0, 100)) {
+    usage[fmt].tm[K(s)] = top(p.teammates).filter(([c]) => ok(c) && P[c]).slice(0, 12).map(([c, v]) => [K(c), Math.round(v * 1000) / 1000]);
+  }
   // "Most used" set first in each Pokémon's list (for Pokémon on at least 0.5% of teams)
   for (const [s, p] of list) {
     if (p.usage.weighted < .005) continue;

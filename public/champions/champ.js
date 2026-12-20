@@ -120,7 +120,7 @@ function oppH() {
   const p = preview(), foeShow = o ? o.mons.map((t, i) => `<span class="pk${p.foe.includes(i) ? ' br' : ''}" title="${E(LP(BYK.get(t.k).n))}">${spr(t.k, 0, 'ps', LP(BYK.get(t.k).n))}<small>${E(LP(BYK.get(t.k).n))}</small></span>`).join('') : '';
   return `<p class="mu sm"><b>${E(tr('fmtL'))}</b></p><div class="tb">${['d', 's'].map(f => `<button data-c="fmt:${f}" class="${FMT === f ? 'on' : ''}" aria-pressed="${FMT === f}">${E(tr(f === 'd' ? 'chFmtD' : 'chFmtS'))}</button>`).join('')}</div>
 <label for="cop"><b>${E(tr('chOpp'))}</b></label>${oppSel(L, 'cop', OPP)}
-${o ? `<p class="mu sm">${E(oppDesc(o))}</p><div class="pkr">${foeShow}</div>${TEAM.length ? `<p class="mu sm">${E(tr('chFoeBring', N()))}</p>` : ''}<div class="bar"><button data-c="useopp" class="sm">📥 ${E(tr('chUseTeam'))}</button></div><p class="mu sm" id="cum" role="status"></p>${leadsH(o)}` : ''}
+${o ? `<p class="mu sm">${E(oppDesc(o))}</p><div class="pkr">${foeShow}</div>${TEAM.length ? `<p class="mu sm">${E(tr('chFoeBring', N()))}</p>` : ''}<div class="bar"><button data-c="useopp" class="sm">📥 ${E(tr('chUseTeam'))}</button></div><p class="mu sm" id="cum" role="status"></p>${leadsH(o)}` : ''}${mtH()}
 <details class="cpaste"><summary>📋 ${E(tr('chPaste'))}</summary><p class="mu sm">${E(tr('chPasteP'))}</p><input id="cpn" type="text" placeholder="${E(tr('chPasteN'))}"><textarea id="cpt" rows="6" spellcheck="false"></textarea><div class="bar"><button data-c="padd">${E(tr('chPasteAdd'))}</button>${o && o.own ? `<button data-c="pdel">${E(tr('chPasteDel'))}</button>` : ''}</div><p class="mu sm" id="cpm" role="status"></p></details>`;
 }
 function leadsH(o) {
@@ -174,21 +174,22 @@ const spLine = sp => sp.map((v, i) => v ? `${v} ${STN[i]}` : '').filter(Boolean)
 function teamH() {
   const dup = new Set(), seen = new Set(); TEAM.forEach(t => { if (t.it && seen.has(t.it)) dup.add(t.it); seen.add(t.it); });
   const megas = TEAM.filter(t => BYK.get(t.k).tag).length;
+  const THRV = threats();
   const cards = TEAM.map((t, i) => {
     const m = BYK.get(t.k), S = (SETS[t.k] || {})[FMT] || [];
     const chips = S.length > 1 ? `<div class="tb">${S.map((s, j) => `<button data-c="set:${i}:${j}" class="sm${t.r === s.r ? ' on' : ''}">${E(tr('chSetN', j + 1))} · ${E(roleL(s.r))}</button>`).join('')}</div>` : '';
     return `<div class="c tm"><div class="hd">${spr(t.k, 0, 'tsp', LP(m.n))}<div><h3>${E(LP(m.n))}</h3><div>${tb(m.t)}</div></div></div>
 <p class="sm">${t.it ? `<b>${E(LI(t.it))}</b>${dup.has(t.it) ? ` <span class="warn">⚠ ${E(tr('chDupIt'))}</span>` : ''} · ` : ''}${E(LA(t.ab))} · ${E(t.nat)} · ${E(spLine(t.sp))}${spSum(t.sp) > G.sp.total ? ` <span class="warn">⚠ ${E(tr('chSpOver', spSum(t.sp), G.sp.total))}</span>` : ''}</p>
-<ul class="mvl">${t.mv.map(n => { const v = MV[MVN[norm(n)]]; return `<li>${v ? `<span class="cdot" style="background:${TC[v.t]}"></span>` : ''}${E(LM(n))}</li>`; }).join('')}</ul>${t.r ? `<p class="mu sm">${E(tr('chRole', roleL(t.r)))}</p>` : ''}${chips}
+<ul class="mvl">${t.mv.map(n => { const v = MV[MVN[norm(n)]]; return `<li>${v ? `<span class="cdot" style="background:${TC[v.t]}"></span>` : ''}${E(LM(n))}</li>`; }).join('')}</ul>${t.r ? `<p class="mu sm">${E(tr('chRole', roleL(t.r)))}</p>` : ''}${THRV ? ctrLine(THRV.per[i] || []) : ''}${chips}
 <div class="bar"><button data-c="edit:${i}" class="sm">✏️ ${E(tr('chEdit'))}</button>${i ? `<button data-c="up:${i}" class="sm">⬆️</button>` : ''}<button data-c="del:${i}" class="sm">✖ ${E(tr('chRemove'))}</button></div>${EDIT === i ? editH(i) : ''}</div>`;
   }).join('');
-  return `<section class="c"><h2>${E(tr('chTeamT'))}</h2><p class="mu sm">${E(tr('chTeamP', G.level, G.sp.total, G.sp.max))}</p>${megas > 1 ? `<p class="mu sm">🧬 ${E(tr('chMegaOne'))}</p>` : ''}</section>
+  return `<section class="c"><h2>${E(tr('chTeamT'))}</h2><p class="mu sm">${E(tr('chTeamP', G.level, G.sp.total, G.sp.max))}</p>${megas > 1 ? `<p class="mu sm">🧬 ${E(tr('chMegaOne'))}</p>` : ''}${TOPMSG ? `<p class="adv" role="status">✅ ${E(TOPMSG)}</p>` : ''}</section>
 ${cards}${TEAM.length < 6 ? `<section class="c"><label for="cadd"><b>${E(tr('chAdd', TEAM.length + 1))}</b></label><input id="cadd" type="search" autocomplete="off" placeholder="${E(tr('chSearch'))}"><div id="caddr" class="res"></div></section>` : ''}
-${myH()}${metaH()}
+${repH()}${baH()}${myH()}${metaH()}
 <details class="c"><summary><b>📤 ${E(tr('chIO'))}</b></summary><p class="mu sm">${E(tr('chIOP'))}</p><textarea id="cio" rows="10" spellcheck="false">${E(toText(TEAM))}</textarea><div class="bar"><button data-c="imp">${E(tr('chImport'))}</button><button data-c="copy">${E(tr('chCopy'))}</button>${TEAM.length ? `<button data-c="clear">${E(tr('chClear'))}</button>` : ''}</div><p class="mu sm" id="ciom" role="status"></p></details>`;
 }
 /* My teams: teams saved in this browser */
-let MYMSG = '';
+let MYMSG = '', TOPMSG = '';
 function myH() {
   return `<details class="c"${SAVED.length || MYMSG ? ' open' : ''}><summary><b>💾 ${E(tr('chMyT'))} (${SAVED.length})</b></summary><p class="mu sm">${E(tr('chMyP'))}</p>
 <div class="sg"><input id="csn" type="text" maxlength="40" placeholder="${E(tr('chSaveN'))}"><button data-c="tsave" class="sm"${TEAM.length ? '' : ' disabled'}>${E(tr('chSaveAs'))}</button></div>${MYMSG ? `<p class="mu sm" role="status">${E(MYMSG)}</p>` : ''}
@@ -242,7 +243,7 @@ function dexCard(m) {
   const setL = f => (S[f] || []).map((s, j) => `<div class="set"><p><b>${E(roleL(s.r))}${s.u ? ' · ' + s.u + '%' : ''}</b> <small class="mu">${E(LI(s.it))} · ${E(LA(s.ab))} · ${E(s.nat)} · ${E(spLine(s.sp))}</small></p><p class="sm">${s.mv.map(n => E(LM(n))).join(' · ')}</p>${TEAM.length < 6 ? `<button data-c="addset:${m.k}:${f}:${j}" class="sm">➕ ${E(tr('chAddSet'))}</button>` : ''}</div>`).join('') || `<p class="mu sm">${E(tr('chNoSet'))}</p>`;
   return `<div class="c dexc">${spr(m.k, 0, 'tsp', LP(m.n))}<div class="sbs">${bars}<p class="mu sm">${E(tr('chBst', m.bst))}${MS[m.k] ? ' · 🧬 ' + E(LI(MS[m.k])) : ''}</p></div>
 ${['d', 's'].map(f => { const u = useOf(m.k, f); return u ? `<p class="sm">📈 ${E(tr(f === 'd' ? 'chUseD' : 'chUseS', u[1] + '%', u[2] + '%'))}</p>` : ''; }).join('')}
-<h3>${E(tr('chAbilities'))}</h3><ul class="abl">${abl}</ul>
+${ctrLine(dexCtr(m.k))}<h3>${E(tr('chAbilities'))}</h3><ul class="abl">${abl}</ul>
 <h3>${E(tr('chSetsD'))}</h3>${setL('d')}<h3>${E(tr('chSetsS'))}</h3>${setL('s')}
 <details><summary>${E(tr('chMovesL', learn(m).length))}</summary><p class="sm">${learn(m).map(x => `<span class="mvc"><span class="cdot" style="background:${TC[x.t]}"></span>${E(LM(x.n))}</span>`).join(' ')}</p></details></div>`;
 }
@@ -299,6 +300,108 @@ const newsH = () => `<section class="c"><h2>${E(tr('chNewsT'))}</h2>${G.news.map
 
 /* ---------- page ---------- */
 const TABS = [['team', '🧩', 'chTabTeam'], ['dex', '📖', 'chTabDex'], ['battle', '⚔️', 'chTabBattle'], ['calc', '🧮', 'chTabCalc'], ['news', '📰', 'chTabNews']];
+/* ---------- meta threats: the 40 most used Pokémon on their most used set, 1-on-1 against yours (+ = good for you) ---------- */
+const metaFoes = (f, n) => USE[f].top.slice(0, n || 40).map(x => { const st = setOf(x[0], f); return st && BYK.has(x[0]) ? fromSet(x[0], st) : null; }).filter(Boolean);
+const mu1 = (t, f) => { try { return SIMX.matchup(simSet(t), foeOf(f)); } catch (e) { return 0; } };
+let THR = {key:''}, DXC = {};
+function threats() {
+  if (!SIMX || !TEAM.length || !USE[FMT].top.length) return null;
+  const key = FMT + JSON.stringify(TEAM); if (THR.key === key) return THR;
+  const F = metaFoes(FMT), M = TEAM.map(t => F.map(f => mu1(t, f)));
+  const foes = F.map((f, j) => { let bi = 0; M.forEach((r, i) => { if (r[j] > M[bi][j]) bi = i; }); return {k:f.k, best:bi, v:M[bi][j], lose:M.filter(r => r[j] < 0).length}; });
+  const top = foes.slice().sort((a, b) => a.v - b.v || b.lose - a.lose).slice(0, 6);
+  const per = M.map(r => r.map((v, j) => [F[j].k, v]).filter(x => x[1] < 0).sort((a, b) => a[1] - b[1]).slice(0, 3).map(x => x[0]));
+  return (THR = {key, top, per});
+}
+/* a Pokédex entry's counters: the popular Pokémon its first set loses to 1-on-1 */
+function dexCtr(k) {
+  if (!SIMX || !USE[FMT].top.length) return [];
+  const id = FMT + k; if (DXC[id]) return DXC[id];
+  const st = setOf(k, FMT); if (!st) return (DXC[id] = []);
+  const t = fromSet(k, st), d = BYK.get(k).d;
+  return (DXC[id] = metaFoes(FMT).filter(f => BYK.get(f.k).d !== d).map(f => [f.k, mu1(t, f)]).filter(x => x[1] < 0).sort((a, b) => a[1] - b[1]).slice(0, 5).map(x => x[0]));
+}
+const ctrLine = L => L.length ? `<p class="sm">⚠ ${E(tr('chCtr', L.map(k => LP(BYK.get(k).n)).join(', ')))}</p>` : '';
+
+/* ---------- team report: shared weaknesses, the tools the team has, its biggest threats ---------- */
+const abNow = t => { const m = BYK.get(t.k); return m.tag ? (abOf(m)[0] || {n:t.ab}).n : t.ab; };
+const TOOLS = {
+  spd:{m:['tailwind', 'trickroom', 'icywind', 'electroweb', 'thunderwave', 'nuzzle', 'glare', 'scaryface', 'rocktomb', 'bulldoze', 'lowsweep', 'stickyweb']},
+  fake:{m:['fakeout'], d:1}, intim:{a:['intimidate']},
+  prot:{m:['protect', 'detect', 'spikyshield', 'kingsshield', 'banefulbunker', 'silktrap', 'burningbulwark', 'obstruct'], d:1},
+  redir:{m:['followme', 'ragepowder'], a:['lightningrod', 'stormdrain'], d:1},
+  wx:{m:['sunnyday', 'raindance', 'sandstorm', 'snowscape', 'chillyreception'], a:['drought', 'drizzle', 'sandstream', 'snowwarning', 'orichalcumpulse']},
+  ter:{m:['electricterrain', 'psychicterrain', 'grassyterrain', 'mistyterrain'], a:['electricsurge', 'psychicsurge', 'grassysurge', 'mistysurge', 'hadronengine']},
+  spread:{sp:1, d:1}, haz:{m:['stealthrock', 'spikes', 'toxicspikes', 'stickyweb'], s:1}, rem:{m:['rapidspin', 'defog', 'mortalspin', 'tidyup', 'courtchange'], s:1}
+};
+const TOOLN = {spd:() => tr('chSpdC'), fake:() => LM('Fake Out'), intim:() => LA('Intimidate'), prot:() => LM('Protect'), redir:() => tr('chRedir'), wx:() => tr('chWxL'), ter:() => tr('chTerL'), spread:() => tr('chSpreadL'), haz:() => tr('chHaz'), rem:() => tr('chHazRem')};
+const SPREAD = new Set(['allAdjacentFoes', 'allAdjacent']);
+function repH() {
+  if (!TEAM.length) return '';
+  const wk = TY.map((x, a) => { const c = [0, 0, 0]; TEAM.forEach(t => { const v = dm(a, BYK.get(t.k).t, abNow(t)); if (v > 1) c[0]++; else if (v === 0) c[2]++; else if (v < 1) c[1]++; }); return [a, c]; });
+  const bad = wk.filter(([a, c]) => c[0] >= 3 || (c[0] >= 2 && c[0] > c[1] + c[2]));
+  const rows = wk.map(([a, c]) => `<tr${bad.some(b => b[0] === a) ? ' class="bad"' : ''}><th>${tb([a])}</th><td>${c[0] || '·'}</td><td>${c[1] || '·'}</td><td>${c[2] || '·'}</td></tr>`).join('');
+  const has = (t, o) => { const mv = t.mv.map(norm); if (o.sp) return t.mv.some(n => { const v = MV[MVN[norm(n)]]; return v && v.p > 0 && SPREAD.has(v.tg); }); return (o.m || []).some(k => mv.includes(k)) || (o.a || []).some(k => norm(abNow(t)) === k || norm(t.ab) === k); };
+  const tools = Object.entries(TOOLS).filter(([k, o]) => FMT === 'd' ? !o.s : !o.d).map(([k, o]) => { const W = TEAM.filter(t => has(t, o)); return `<li><b>${E(TOOLN[k]())}</b>: ${W.length ? E(W.map(t => LP(BYK.get(t.k).n)).join(', ')) : `<span class="mu">${E(tr('chNoOne'))}</span>`}</li>`; }).join('');
+  const T = threats();
+  const thr = T ? `<h3>${E(tr('chThrT'))}</h3><p class="mu sm">${E(tr('chThrP'))}</p><ul class="cl thr">${T.top.map(x => `<li>${spr(x.k, 0, 'ps', '')}<b>${E(LP(BYK.get(x.k).n))}</b> <small class="mu">${E(x.v < 0 ? tr('chThrNo') : tr('chThrA', LP(BYK.get(TEAM[x.best].k).n)))}</small></li>`).join('')}</ul>` : '';
+  return `<details class="c rep"><summary><b>📊 ${E(tr('chRepT'))}</b></summary>
+<h3>${E(tr('chWkT'))}</h3>${bad.length ? `<p class="sm">⚠ ${E(tr('chWkBad'))} ${tb(bad.map(b => b[0]))}</p>` : `<p class="mu sm">${E(tr('chWkOk'))}</p>`}
+<details><summary class="sm">${E(tr('chWkAll'))}</summary><table class="mstt wkt"><thead><tr><th></th><th>${E(tr('chWk'))}</th><th>${E(tr('chRs'))}</th><th>${E(tr('chIm'))}</th></tr></thead><tbody>${rows}</tbody></table></details>
+<h3>${E(tr('chToolsT'))}</h3><ul class="cl">${tools}</ul>${thr}</details>`;
+}
+
+/* ---------- build around a Pokémon: add whoever people pair it with most (usage teammates), one Mega, item clause, one weather ---------- */
+const WXA = {drought:'s', drizzle:'r', sandstream:'a', snowwarning:'h', orichalcumpulse:'s'};
+function buildAround(k0) {
+  const f = FMT, TM = USE[f].tm || {}, items = new Set(), team = [];
+  const tryAdd = k => {
+    const m = BYK.get(k); if (!m || team.some(t => BYK.get(t.k).d === m.d) || (m.tag && team.some(t => BYK.get(t.k).tag))) return false;
+    const S = SETS[k] || {}, L = (S[f] || []).concat(S[f === 'd' ? 's' : 'd'] || []); if (!L.length) return false;
+    const wx = new Set(team.map(t => WXA[norm(t.ab)]).filter(Boolean));
+    const st = L.find(s => !(s.it && items.has(s.it)) && !(WXA[norm(s.ab)] && wx.size && !wx.has(WXA[norm(s.ab)]))); if (!st) return false;
+    team.push(fromSet(k, st)); if (st.it) items.add(st.it); return true;
+  };
+  if (!tryAdd(k0)) team.push(fromSet(k0, null));
+  while (team.length < 6) {
+    const sc = {}; team.forEach(t => (TM[t.k] || []).forEach(([c, v]) => { sc[c] = (sc[c] || 0) + v; }));
+    const C = Object.entries(sc).sort((a, b) => b[1] - a[1]).map(x => x[0]).concat(USE[f].top.map(x => x[0]));
+    if (!C.some(tryAdd)) break;
+  }
+  return team;
+}
+function baH() {
+  return `<details class="c"${BAQ ? ' open' : ''}><summary><b>🛠️ ${E(tr('chBaT'))}</b></summary><p class="mu sm">${E(tr('chBaP'))}</p><input id="cba" type="search" autocomplete="off" placeholder="${E(tr('chSearch'))}" value="${E(BAQ)}"><div id="cbar" class="res">${baRes(BAQ)}</div></details>`;
+}
+let BAQ = '';
+function baRes(q) {
+  const v = norm(q); if (!v) return '';
+  return MONS.filter(m => (norm(m.n).includes(v) || norm(LP(m.n)).includes(v)) && SETS[m.k]).sort((a, b) => useRank(a.k, FMT) - useRank(b.k, FMT)).slice(0, 8).map(m => `<button data-c="ba:${m.k}" class="rr">${spr(m.k, 0, 'ps', '')}<span>${E(LP(m.n))}</span> ${tb(m.t)}</button>`).join('');
+}
+
+/* ---------- test against the whole meta: quick battles against every usage and shared team of this format ---------- */
+const MTN = 50;
+let MT = null;
+async function metaTest() {
+  const L = oppList().map((o, i) => [o, i]).filter(([o]) => o.g === 'u' || o.g === 'x'), keep = OPP;
+  MT = {run:1, i:0, n:L.length, res:[], f:FMT, cur:''};
+  try {
+    for (const [o, i] of L) {
+      if (MT.stop) break;
+      OPP = i; MT.cur = o.n; pushTeam(); SIMX.render();
+      const r = await SIMX._test.autoRun(MTN);
+      MT.res.push({i, n:o.n, w:Math.round(r.w / r.n * 100)}); MT.i++;
+    }
+  } finally { OPP = keep; MT.run = 0; MT.res.sort((a, b) => a.w - b.w); pushTeam(); SIMX.render(); }
+}
+function mtH() {
+  if (!TEAM.length) return '';
+  const R = MT && MT.f === FMT ? MT : null;
+  const avg = R && R.res.length ? Math.round(R.res.reduce((a, b) => a + b.w, 0) / R.res.length) : 0;
+  return `<details class="c mtst"${R ? ' open' : ''}><summary><b>🧪 ${E(tr('chMtT'))}</b></summary><p class="mu sm">${E(tr('chMtP', MTN))}</p>
+${R && R.run ? `<p class="sm" role="status">${E(tr('chMtProg', R.i + 1, R.n, R.cur))}</p><span class="pbar"><i style="width:${Math.round(R.i / R.n * 100)}%"></i></span><div class="bar"><button data-c="mstop" class="sm">⏹ ${E(tr('chMtStop'))}</button></div>`
+  : `<div class="bar"><button data-c="mtest" class="on">▶ ${E(tr('chMtGo'))}</button></div>${R && R.res.length ? `<p class="sm"><b>${E(tr('chMtRes', avg + '%'))}</b></p><ul class="cl">${R.res.map(x => `<li><b>${x.w}%</b> ${E(x.n)} <button data-c="mopp:${x.i}" class="sm">⚔️ ${E(tr('chFight'))}</button></li>`).join('')}</ul>` : ''}`}</details>`;
+}
 function show() {
   document.documentElement.lang = LANG;
   $('#ttl').textContent = tr('chTitle'); $('#sub').textContent = tr('chSub', G.version);
@@ -321,6 +424,11 @@ function addMon(k, st) { if (TEAM.length >= 6) return; TEAM.push(fromSet(k, st |
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-c]'); if (!b) return;
   const [q, v, w, x] = b.dataset.c.split(':');
+  if (MT && MT.run && ['fmt', 'br', 'brbest', 'padd', 'pdel', 'add', 'addset', 'set', 'up', 'del', 'clear', 'imp', 'tload', 'tmeta', 'useopp', 'ba', 'mtest', 'tvs', 'mopp', 'edit'].includes(q)) return;
+  if (q === 'mtest') { if (SIMX && !SIMX.live && TEAM.length) metaTest(); return; }
+  if (q === 'mstop') { if (MT) MT.stop = 1; return; }
+  if (q === 'mopp') { OPP = +v; pushTeam(); SIMX.render(); window.scrollTo(0, 0); return; }
+  if (q === 'ba') { const team = buildAround(v), kept = loadTeam(team); MYMSG = tr('chBuilt', LP(BYK.get(v).n)) + (kept ? ' ' + tr('chKept') : ''); BAQ = ''; TOPMSG = MYMSG; rerender(); TOPMSG = ''; window.scrollTo(0, 0); return; }
   if (q === 'tab') { TAB = v; LS.s('tab', v); show(); window.scrollTo(0, 0); return; }
   if (q === 'fmt') { if (SIMX && SIMX.live) return; FMT = v; OPP = 0; save(); if (TAB === 'battle') { pushTeam(); SIMX.render(); } else rerender(); return; }
   if (q === 'br') { const i = +v, cur = bringIx(); const p = cur.indexOf(i); if (p >= 0) cur.splice(p, 1); else { if (cur.length >= N()) cur.shift(); cur.push(i); } BRING[FMT] = cur; save(); pushTeam(); SIMX.render(); return; }
@@ -354,11 +462,13 @@ document.addEventListener('input', e => {
   const t = e.target;
   if (t.id === 'cadd') addResults(t.value);
   else if (t.id === 'cdd') calcResults(t.value);
+  else if (t.id === 'cba') { BAQ = t.value; const r = $('#cbar'); if (r) r.innerHTML = baRes(BAQ); }
   else if (t.id === 'cdq') { DQ = t.value; rerender(1); }
 });
 document.addEventListener('change', e => {
   const t = e.target;
   if (t.id === 'lang') { LANG = t.value; LS.s('lang', LANG); loadNames().then(() => { DEX = DEX; MONS.forEach(m => m.L = null); show(); }); return; }
+  if (MT && MT.run && (t.id === 'cop' || t.dataset.e)) return;
   if (t.id === 'cop') { OPP = +t.value; pushTeam(); SIMX.render(); return; }
   if (t.dataset.e && EDIT >= 0) {
     const T = TEAM[EDIT], [k, j] = t.dataset.e.split(':');
@@ -369,7 +479,7 @@ document.addEventListener('change', e => {
   }
 });
 async function boot() {
-  $('#lang').innerHTML = LANGS.map(l => `<option value="${l}">${{en:'English', de:'Deutsch', fr:'Français', es:'Español', it:'Italiano', pt:'Português (Brasil)', 'pt-PT':'Português (Portugal)', fil:'Filipino', ja:'日本語'}[l]}</option>`).join('');
+  $('#lang').innerHTML = LANGS.map(l => `<option value="${l}">${{en:'🇬🇧 English', de:'🇩🇪 Deutsch', fr:'🇫🇷 Français', es:'🇪🇸 Español', it:'🇮🇹 Italiano', pt:'🇧🇷 Português (Brasil)', 'pt-PT':'🇵🇹 Português (Portugal)', fil:'🇵🇭 Filipino', ja:'🇯🇵 日本語'}[l]}</option>`).join('');
   const [d, s] = await Promise.all([fetch(G.files.data).then(r => r.json()), fetch(G.files.sets).then(r => r.json()), loadNames()]);
   TY = d.types; TC = d.colours; TY.forEach((x, i) => TI[x] = i); MS = d.megastones; ITEMS = d.items;
   EF = TY.map(a => TY.map(x => CHART[a][0].includes(x) ? 2 : CHART[a][1].includes(x) ? .5 : CHART[a][2].includes(x) ? 0 : 1));
