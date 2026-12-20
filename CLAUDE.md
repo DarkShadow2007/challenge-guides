@@ -35,6 +35,7 @@ A guide site for the ROM hack **Pokémon Boundless Black 2** (challenge mode). I
 
 ## End of every update
 End with a few short ideas (features, UI, anything) I can pick from by number. I'll add my own too.
+Also give the links every time: the website (https://challenge-guides.ds27.workers.dev/, plus /champions/ or /bb2/ for the project worked on) and the Claude guide artifact (https://claude.ai/artifact/79T1zsVoNSGY1DC3NcHFr9).
 
 ## About me
 - I use the Claude app on an Android phone and have no PC. Don't suggest PC-only tools.

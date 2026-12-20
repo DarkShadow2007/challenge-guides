@@ -972,6 +972,7 @@ function histRec() {
   if (M && M.partner && M.fo) { e.o = M.fo; e.p = M.partner.n; }
   L.unshift(e);
   histSet(L);
+  if (X.onEnd) try { X.onEnd({opp:B.opp, win:B.win, auto:B.autoP}); } catch (er) { console.warn(er); }
 }
 const hName = h => h.o ? h.o.map(x => X.BT(x)).join(' + ') : X.BT({bc:h.bc, bn:h.bn});
 const hSame = (h, b) => !!b && h.bc === (b.bc || '') && h.bn === (b.bn || '') && h.c === (b.cap || '');
@@ -1229,13 +1230,14 @@ async function newBattle(quiet, autoP, sets, lead) {
 }
 /* lead (optional): a fixed lead for every battle (an index, or an array of indices in doubles) */
 async function autoRun(n, lead) {
-  const res = {n, w:0, left:0, fb:{}, turns:0};
+  const res = {n, w:0, left:0, fb:{}, turns:0, ko:{}};
   for (let i = 0; i < n; i++) {
     await newBattle(1, 1, undefined, lead);
     while (!B.over) await doTurn(chooseAI(0));
     if (B.win) { res.w++; res.left += alive(B.sides[0]).filter(m => !m.ally).length; }
     res.turns += B.turn;
     for (const [k, v] of Object.entries(B.fb)) res.fb[k] = (res.fb[k] || 0) + v;
+    for (const [k, v] of Object.entries(B.koBy)) if (k[0] === '1') res.ko[k.slice(2)] = (res.ko[k.slice(2)] || 0) + v;
     if (i % 10 === 9) { PROG = tr('sProg', i + 1, n); render(); await new Promise(r => setTimeout(r, 0)); }
   }
   B = null; PROG = ''; return res;
@@ -1466,7 +1468,7 @@ function logH() {
 function ctlH() {
   const P = act(0), F = act(1);
   if (VIEW) return RW ? `<div class="bar"><button data-q="rwn">⏭ ${E(tr('rwNext'))}</button><button data-q="skip">⏹ ${E(tr('rwStop'))}</button></div>` : `<div class="bar"><button data-q="skip">⏩ ${E(tr('sSkip'))}</button><button data-q="close">${E(tr('sGiveUp'))}</button></div>`;
-  if (B.over) return `<div class="res ${B.win ? 'w' : 'l'}"><b>${E(tr(B.win ? 'sWin' : 'sLose'))}</b> ${E(tr('sLeftNow', alive(B.sides[0]).filter(m => !m.ally).length, B.turn))}</div>${histRecH(X.BOSS[B.opp])}${B.acts && B.seed != null && B.turn > 1 ? `<div class="bar rtpick"><label for="rtsel" class="sm">↩ ${E(tr('rtFrom'))}</label><select id="rtsel">${Array.from({length:B.turn}, (_, i) => `<option value="${i + 1}"${i + 1 === B.turn ? ' selected' : ''}>${E(tr('lgTurn', i + 1))}</option>`).join('')}</select><button data-q="rtgo">${E(tr('rtGo'))}</button></div>` : ''}<div class="bar">${B.review ? `<button data-q="rvgo">📋 ${E(tr('sRvGo'))}</button>` : ''}<button data-q="rw">🎬 ${E(tr('rwBtn'))}</button><button class="on" data-q="start">${E(tr('sAgain'))}</button><button data-q="close">${E(tr('sClose'))}</button></div>`;
+  if (B.over) return `<div class="res ${B.win ? 'w' : 'l'}"><b>${E(tr(B.win ? 'sWin' : 'sLose'))}</b> ${E(tr('sLeftNow', alive(B.sides[0]).filter(m => !m.ally).length, B.turn))}</div>${histRecH(X.BOSS[B.opp])}${X.endH ? X.endH(B.opp, B.win) : ''}${B.acts && B.seed != null && B.turn > 1 ? `<div class="bar rtpick"><label for="rtsel" class="sm">↩ ${E(tr('rtFrom'))}</label><select id="rtsel">${Array.from({length:B.turn}, (_, i) => `<option value="${i + 1}"${i + 1 === B.turn ? ' selected' : ''}>${E(tr('lgTurn', i + 1))}</option>`).join('')}</select><button data-q="rtgo">${E(tr('rtGo'))}</button></div>` : ''}<div class="bar">${B.review ? `<button data-q="rvgo">📋 ${E(tr('sRvGo'))}</button>` : ''}<button data-q="rw">🎬 ${E(tr('rwBtn'))}</button><button class="on" data-q="start">${E(tr('sAgain'))}</button><button data-q="close">${E(tr('sClose'))}</button></div>`;
   if (BUSY && !NEED) return `<p class="mu">…</p>`;
   const CB = rtAdv() || (!HINTS() ? null : NEED ? repHint(F && F.hp > 0 ? coachRep(F) : coachRep2()) : actHint(coach(P, F))), rtN = B.retryT && B.turn + 1 === B.retryT && !NEED ? `<p class="adv rtn">↩ ${E(tr(!B.retryOk ? 'rtDiff' : RTA && RTA.t === B.retryT && RTA.rep != null ? 'rtNoteS' : 'rtNote', B.retryT))}</p>` : '';
   const bh = idx => idx.map(i => { const m = B.sides[0].mons[i], st = CB && CB.sw === i; return `<button data-q="sw:${i}" class="swb${st ? ' best' : ''}">${st ? '⭐ ' : ''}${E(LP(m.n))} <small>${nf(Math.round(m.hp / m.max * 100))}%${m.s ? ' · ' + E(stTxt(m.s)) : ''}</small></button>`; }).join('');
