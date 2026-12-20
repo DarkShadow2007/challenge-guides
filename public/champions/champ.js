@@ -65,7 +65,7 @@ const spSum = sp => sp.reduce((a, b) => a + (+b || 0), 0);
 const core = L => { const mg = L.find(t => BYK.get(t.k).tag), P = mg && mg !== L[0] ? [L[0], mg] : L.slice(0, 2); return P.map(t => LP(BYK.get(t.k).n)).join(' + '); };
 const oppList = () => ARCH[FMT].map(t => ({id:t.id, g:t.g || 'a', n:t.g === 'u' ? tr('chMetaU', core(t.mons)) : t.g === 'x' ? (t.n || core(t.mons)) : tr('chA_' + t.id), a:t.a, tag:t.tag, mons:t.mons})).concat(OPPS.filter(o => o.f === FMT).map(o => ({id:'own', g:'own', n:o.n, mons:o.mons, own:1})));
 const oppDesc = o => o.own ? tr('chOwnT') : o.g === 'u' ? tr('chMetaUD', nf(USE[FMT].n)) : o.g === 'x' ? (o.a ? tr('chMetaXDa', o.a, o.tag) : tr('chMetaXD', o.tag)) : tr('chAD_' + o.id);
-const oppSel = (L, id, cur) => { const G2 = [['u', 'chGrpU'], ['x', 'chGrpX'], ['a', 'chGrpA'], ['own', 'chGrpOwn']]; return `<select id="${id}">${G2.map(([g, l]) => { const o = L.map((x, i) => [x, i]).filter(([x]) => x.g === g); return o.length ? `<optgroup label="${E(tr(l))}">${o.map(([x, i]) => `<option value="${i}"${i === cur ? ' selected' : ''}>${x.own ? '📋 ' : ''}${E(x.n)}</option>`).join('')}</optgroup>` : ''; }).join('')}</select>`; };
+const oppSel = (L, id, cur) => { const G2 = [['u', 'chGrpU'], ['x', 'chGrpX'], ['a', 'chGrpA'], ['own', 'chGrpOwn']]; return `<select id="${id}">${G2.map(([g, l]) => { const o = L.map((x, i) => [x, i]).filter(([x]) => x.g === g); return o.length ? `<optgroup label="${E(tr(l))}">${o.map(([x, i]) => `<option value="${i}"${i === cur ? ' selected' : ''}>${x.own ? '📋 ' : ''}${rateOf(i) != null ? rateIc(rateOf(i)) + ' ' : ''}${E(x.n)}${rateOf(i) != null ? ' · ' + rateOf(i) + '%' : ''}</option>`).join('')}</optgroup>` : ''; }).join('')}</select>`; };
 const MULTI_N = {s:1, d:2};
 /* team preview: each side brings its best N against the other side's six (by the simulator's one-on-one matchup score); one Mega at most */
 function bringBest(mine, theirs, asFoe) {
@@ -120,7 +120,7 @@ function oppH() {
   const p = preview(), foeShow = o ? o.mons.map((t, i) => `<span class="pk${p.foe.includes(i) ? ' br' : ''}" title="${E(LP(BYK.get(t.k).n))}">${spr(t.k, 0, 'ps', LP(BYK.get(t.k).n))}<small>${E(LP(BYK.get(t.k).n))}</small></span>`).join('') : '';
   return `<p class="mu sm"><b>${E(tr('fmtL'))}</b></p><div class="tb">${['d', 's'].map(f => `<button data-c="fmt:${f}" class="${FMT === f ? 'on' : ''}" aria-pressed="${FMT === f}">${E(tr(f === 'd' ? 'chFmtD' : 'chFmtS'))}</button>`).join('')}</div>
 <label for="cop"><b>${E(tr('chOpp'))}</b></label>${oppSel(L, 'cop', OPP)}
-${o ? `<p class="mu sm">${E(oppDesc(o))}</p><div class="pkr">${foeShow}</div>${TEAM.length ? `<p class="mu sm">${E(tr('chFoeBring', N()))}</p>` : ''}<div class="bar"><button data-c="useopp" class="sm">📥 ${E(tr('chUseTeam'))}</button></div><p class="mu sm" id="cum" role="status"></p>${leadsH(o)}` : ''}${mtH()}
+${rateSum()}${o ? `${rateOf(OPP) != null ? `<p class="sm"><b>${rateIc(rateOf(OPP))} ${E(rateTx(rateOf(OPP)))}</b></p>` : ''}<p class="mu sm">${E(oppDesc(o))}</p><div class="pkr">${foeShow}</div>${TEAM.length ? `<p class="mu sm">${E(tr('chFoeBring', N()))}</p>` : ''}<div class="bar"><button data-c="useopp" class="sm">📥 ${E(tr('chUseTeam'))}</button></div>${ctrH(OPP)}<p class="mu sm" id="cum" role="status"></p>${leadsH(o)}` : ''}${mtH()}
 <details class="cpaste"><summary>📋 ${E(tr('chPaste'))}</summary><p class="mu sm">${E(tr('chPasteP'))}</p><input id="cpn" type="text" placeholder="${E(tr('chPasteN'))}"><textarea id="cpt" rows="6" spellcheck="false"></textarea><div class="bar"><button data-c="padd">${E(tr('chPasteAdd'))}</button>${o && o.own ? `<button data-c="pdel">${E(tr('chPasteDel'))}</button>` : ''}</div><p class="mu sm" id="cpm" role="status"></p></details>`;
 }
 function leadsH(o) {
@@ -213,10 +213,14 @@ function myH() {
 <ul class="cl">${SAVED.map((o, i) => `<li><b>${E(o.n)}</b> <small class="mu">${E(o.t.map(t => LP((BYK.get(t.k) || {n:'?'}).n)).join(', '))}</small><div class="bar"><button data-c="tload:${i}" class="sm">📂 ${E(tr('chLoad'))}</button><button data-c="tdel:${i}" class="sm">✖ ${E(tr('chRemove'))}</button></div></li>`).join('')}</ul></details>`;
 }
 /* Meta teams: the most used teams, teams shared on Smogon and the team styles, ready to load and test */
+function metaListH() {
+  const L = oppList().filter(o => !o.own);
+  return `<div id="metal">${TEAM.length ? rateSum().replace(/data-c="mopp:/g, 'data-c="tvs:') : ''}${[['u', 'chGrpU'], ['x', 'chGrpX'], ['a', 'chGrpA']].map(([g, l]) => { const T = L.map((o, i) => [o, i]).filter(([o]) => o.g === g); return T.length ? `<h3>${E(tr(l))}</h3><ul class="cl">${T.map(([o, i]) => `<li><b>${E(o.n)}</b>${rateOf(i) != null ? ` <small class="rtl">${rateIc(rateOf(i))} ${E(rateTx(rateOf(i)))}</small>` : ''}<div class="pkr sm2">${o.mons.map(t => `<span class="pk br">${spr(t.k, 0, 'ps', '')}<small>${E(LP(BYK.get(t.k).n))}</small></span>`).join('')}</div><div class="bar"><button data-c="tmeta:${i}" class="sm">📥 ${E(tr('chUseTeam'))}</button><button data-c="tvs:${i}" class="sm">⚔️ ${E(tr('chFight'))}</button></div>${ctrH(i)}</li>`).join('')}</ul>` : ''; }).join('')}</div>`;
+}
 function metaH() {
   const L = oppList().filter(o => !o.own);
   return `<details class="c"><summary><b>🏆 ${E(tr('chMetaT'))}</b></summary><p class="mu sm">${E(tr('chMetaP'))}</p><div class="tb">${['d', 's'].map(f => `<button data-c="fmt:${f}" class="sm${FMT === f ? ' on' : ''}">${E(tr(f === 'd' ? 'chFmtD' : 'chFmtS'))}</button>`).join('')}</div>
-${[['u', 'chGrpU'], ['x', 'chGrpX'], ['a', 'chGrpA']].map(([g, l]) => { const T = L.map((o, i) => [o, i]).filter(([o]) => o.g === g); return T.length ? `<h3>${E(tr(l))}</h3><ul class="cl">${T.map(([o, i]) => `<li><b>${E(o.n)}</b><div class="pkr sm2">${o.mons.map(t => `<span class="pk br">${spr(t.k, 0, 'ps', '')}<small>${E(LP(BYK.get(t.k).n))}</small></span>`).join('')}</div><div class="bar"><button data-c="tmeta:${i}" class="sm">📥 ${E(tr('chUseTeam'))}</button><button data-c="tvs:${i}" class="sm">⚔️ ${E(tr('chFight'))}</button></div></li>`).join('')}</ul>` : ''; }).join('')}</details>`;
+${metaListH()}</details>`;
 }
 const roleL = r => { const k = 'chR_' + norm(r); const s = tr(k); return s === k ? r : s; };
 function editH(i) {
@@ -457,6 +461,7 @@ function quickLead() {
 }
 async function metaTest() {
   const L = oppList().map((o, i) => [o, i]).filter(([o]) => o.g === 'u' || o.g === 'x'), keep = OPP;
+  if (JOB) return; JOB = 1; while (RATING && SIMX._test.B) await sleep(20);
   MT = {run:1, i:0, n:L.length, res:[], f:FMT, cur:'', ld:MTLD, agg:{}};
   try {
     for (const [o, i] of L) {
@@ -472,9 +477,9 @@ async function metaTest() {
           const A = MT.agg[id] || (MT.agg[id] = {ks, w:0, n:0}); A.w += w; A.n++;
         }
       }
-      MT.res.push(row); MT.i++;
+      MT.res.push(row); MT.i++; { const k = teamKey(); if (RATE.key !== k) RATE = {key:k, r:{}}; RATE.r[i] = {w:Math.round(row.w * MTN / 100), n:MTN}; LS.s('rate', RATE); }
     }
-  } finally { OPP = keep; MT.run = 0; MT.res.sort((a, b) => a.w - b.w); pushTeam(); SIMX.render(); }
+  } finally { JOB = 0; OPP = keep; MT.run = 0; MT.res.sort((a, b) => a.w - b.w); pushTeam(); SIMX.render(); }
 }
 function mtH() {
   if (!TEAM.length) return '';
@@ -489,6 +494,97 @@ function ldBest(R) {
   const A = Object.values(R.agg || {}).filter(a => a.n >= Math.max(2, R.res.length / 3)).map(a => Object.assign({avg:Math.round(a.w / a.n)}, a)).sort((a, b) => b.avg - a.avg).slice(0, 3);
   return A.length ? `<p class="sm"><b>${E(tr('chMtBestL'))}</b></p><ul class="cl">${A.map(a => `<li>${E(ldN(a.ks))}: <b>${a.avg}%</b> <small class="mu">(${E(tr('chMtLdN', a.n))})</small></li>`).join('')}</ul>` : '';
 }
+/* ---------- matchup ratings: quick battles (in small steps, in the background) of your team against every opponent of this format ---------- */
+const RTN = 16, RTC = 4, sleep = ms => new Promise(r => setTimeout(r, ms));
+let RATE = LS.g('rate', {key:'', r:{}}), RATING = 0, JOB = 0;
+const teamKey = () => FMT + '|' + JSON.stringify(TEAM.map(t => [t.k, t.mv, t.it, t.ab, t.nat, t.sp])) + '|' + JSON.stringify(BRING[FMT] || []) + '|' + (USRC.date || '');
+const simFree = () => SIMX && !JOB && !SIMX._test.B && !SIMX.busy;
+/* one step: a few battles against opponent i, then the battle setup is put back exactly as it was */
+async function battlesVs(i, n, lead) { const keep = OPP; OPP = i; pushTeam(); try { return await SIMX._test.autoRun(n, lead === undefined ? quickLead() : lead); } finally { OPP = keep; pushTeam(); } }
+async function rateAll() {
+  if (RATING || !SIMX || !TEAM.length) return; RATING = 1;
+  try {
+    for (;;) {
+      const key = teamKey(); if (RATE.key !== key) RATE = {key, r:{}};
+      const L = oppList(), todo = L.map((o, i) => i).filter(i => !(RATE.r[i] && RATE.r[i].n >= RTN));
+      if (!todo.length || !TEAM.length) break;
+      if (!simFree()) { await sleep(800); continue; }
+      const i = todo[0], q = await battlesVs(i, RTC), r = RATE.r[i] || (RATE.r[i] = {w:0, n:0});
+      if (RATE.key !== key) continue;
+      r.w += q.w; r.n += q.n;
+      if (r.n >= RTN) { LS.s('rate', RATE); rateShow(); }
+      await sleep(30);
+    }
+  } finally { RATING = 0; }
+}
+/* the labels: from the matchup ratings (and the longer test vs the whole meta when it ran for this team) */
+const rateOf = i => { const r = RATE.key === teamKey() && RATE.r[i]; return r && r.n >= RTN ? Math.round(r.w / r.n * 100) : null; };
+const rateIc = w => w == null ? '' : w >= 60 ? '👍' : w >= 40 ? '⚖️' : '⚠️';
+const rateTx = w => w == null ? '' : tr(w >= 60 ? 'chRtGood' : w >= 40 ? 'chRtEven' : 'chRtHard', w + '%');
+function rateSum() {
+  if (!TEAM.length) return '';
+  const L = oppList(), R = L.map((o, i) => [i, rateOf(i)]), done = R.filter(x => x[1] != null);
+  if (done.length < L.length) return `<p class="mu sm rts" aria-live="polite">⏳ ${E(tr('chRtProg', done.length, L.length))}</p>`;
+  const g = R.filter(x => x[1] >= 60).sort((a, b) => b[1] - a[1]).slice(0, 4), h = R.filter(x => x[1] < 40).sort((a, b) => a[1] - b[1]).slice(0, 4);
+  const bt = ([i, w]) => `<button data-c="mopp:${i}" class="sm">${rateIc(w)} ${E(L[i].n)} · ${w}%</button>`;
+  return `<div class="rts"><p class="mu sm">${E(tr('chRtP', RTN))}</p>${g.length ? `<p class="sm"><b>👍 ${E(tr('chRtGoodL'))}</b></p><div class="tb">${g.map(bt).join('')}</div>` : ''}${h.length ? `<p class="sm"><b>⚠️ ${E(tr('chRtHardL'))}</b></p><div class="tb">${h.map(bt).join('')}</div>` : ''}</div>`;
+}
+/* while ratings run only the progress line changes; the lists and labels redraw once, when all are done */
+function rateShow() {
+  const L = oppList(), done = L.filter((o, i) => rateOf(i) != null).length;
+  if (done < L.length) { $$('.rts').forEach(el => { el.textContent = '⏳ ' + tr('chRtProg', done, L.length); }); return; }
+  const f = document.activeElement, typing = f && /^(INPUT|TEXTAREA|SELECT)$/.test(f.tagName) && f.type !== 'checkbox';
+  if (typing || JOB) { setTimeout(rateShow, 1500); return; }
+  if (TAB === 'battle' && SIMX && !SIMX.live && !SIMX.busy) SIMX.render();
+  else if (TAB === 'team') { const el = $('#metal'); if (el) { const y = window.scrollY; el.outerHTML = metaListH(); window.scrollTo(0, y); } }
+}
+
+/* ---------- counter team: the team (from the meta teams, plus two built to beat it) that wins most against one opponent ---------- */
+const CTN = 8, CTN2 = 24;
+let CTR = LS.g('ctr', {}), CT = null;
+const ctrId = i => { const o = oppList()[i]; return o ? FMT + '|' + (USRC.date || '') + '|' + JSON.stringify(o.mons.map(t => t.k)) : ''; };
+function counterBuild(o) {
+  const F = o.mons, team = [], items = new Set(), cur = F.map(() => -100), mus = {};
+  const cand = USE[FMT].top.slice(0, 80).map(x => x[0]).filter(k => BYK.has(k) && ((SETS[k] || {})[FMT] || []).length);
+  const rowOf = t => mus[t.k + t.it] || (mus[t.k + t.it] = F.map(f => mu1(t, f)));
+  while (team.length < 6) {
+    let best = null;
+    for (const k of cand) {
+      const m = BYK.get(k); if (team.some(t => BYK.get(t.k).d === m.d) || (m.tag && team.some(t => BYK.get(t.k).tag))) continue;
+      const wx = new Set(team.map(t => WXA[norm(t.ab)]).filter(Boolean)), st = SETS[k][FMT].find(z => !(z.it && items.has(z.it)) && !(WXA[norm(z.ab)] && wx.size && !wx.has(WXA[norm(z.ab)]))); if (!st) continue;
+      const t = fromSet(k, st), row = rowOf(t), sc = row.reduce((s, v, j) => s + Math.min(80, Math.max(cur[j], v)) - Math.min(80, cur[j]), 0) + row.reduce((a, b) => a + b, 0) * .05;
+      if (!best || sc > best.sc) best = {sc, t, row};
+    }
+    if (!best) break;
+    team.push(best.t); if (best.t.it) items.add(best.t.it); best.row.forEach((v, j) => { cur[j] = Math.max(cur[j], v); });
+  }
+  return team;
+}
+async function findCounter(i) {
+  const o = oppList()[i]; if (!o || JOB || !SIMX || SIMX.live || SIMX.busy) return;
+  JOB = 1; while (SIMX._test.B) { await sleep(30); if (SIMX.live) { JOB = 0; return; } }
+  const id = ctrId(i), keepT = TEAM, keepB = BRING, keepO = OPP;
+  const C = oppList().map((x, j) => ({n:x.n, mons:x.mons, j})).filter(x => x.j !== i && JSON.stringify(x.mons.map(t => t.k)) !== JSON.stringify(o.mons.map(t => t.k)));
+  const g1 = counterBuild(o), top = g1[0] ? g1[0].k : null;
+  if (g1.length === 6) C.push({n:tr('chCtrTeam', core(g1)), mons:g1, gen:1});
+  if (top) { const g2 = buildAround(top); if (g2.length === 6) C.push({n:tr('chCtrTeam', core(g2)), mons:g2, gen:1}); }
+  CT = {i, id, p:0, n:C.length + 3}; ctShow();
+  const test = async (c, n) => { TEAM = c.mons; BRING = {s:[], d:[]}; PREV = {key:'', foe:[], best:[]}; try { const q = await battlesVs(i, n); c.w = (c.w || 0) + q.w; c.t = (c.t || 0) + q.n; } finally { TEAM = keepT; BRING = keepB; PREV = {key:'', foe:[], best:[]}; } };
+  try {
+    for (const c of C) { await test(c, CTN); CT.p++; ctShow(); await sleep(20); }
+    const best3 = C.slice().sort((a, b) => b.w / b.t - a.w / a.t).slice(0, 3);
+    for (const c of best3) { for (let k = 0; k < CTN2 / 8; k++) { await test(c, 8); await sleep(15); } CT.p++; ctShow(); }
+    const b = best3.sort((a, b) => b.w / b.t - a.w / a.t)[0];
+    if (b) { CTR[id] = {n:b.n, mons:clone(b.mons), w:Math.round(b.w / b.t * 100), gen:b.gen || 0}; const ks = Object.keys(CTR); if (ks.length > 40) delete CTR[ks[0]]; LS.s('ctr', CTR); }
+  } finally { TEAM = keepT; BRING = keepB; OPP = keepO; PREV = {key:'', foe:[], best:[]}; CT = null; JOB = 0; pushTeam(); ctShow(1); }
+}
+function ctShow(fin) { if (TAB === 'team') rerender(); else if (TAB === 'battle' && SIMX && !SIMX.live) SIMX.render(); }
+function ctrH(i) {
+  const c = CTR[ctrId(i)];
+  if (CT && CT.i === i) return `<p class="sm" role="status">🛡️ ${E(tr('chCtrProg', Math.round(CT.p / CT.n * 100) + '%'))}</p><span class="pbar"><i style="width:${Math.round(CT.p / CT.n * 100)}%"></i></span>`;
+  if (!c) return `<button data-c="ctr:${i}" class="sm"${JOB ? ' disabled' : ''}>🛡️ ${E(tr('chCtrGo'))}</button>`;
+  return `<div class="ctr"><p class="sm">🛡️ <b>${E(tr('chCtrIs', c.n, c.w + '%'))}</b></p><div class="pkr sm2">${c.mons.map(t => `<span class="pk br">${spr(t.k, 0, 'ps', '')}<small>${E(LP(BYK.get(t.k).n))}</small></span>`).join('')}</div><div class="bar"><button data-c="ctgo:${i}" class="sm on">⚔️ ${E(tr('chCtrUse'))}</button></div></div>`;
+}
 function show() {
   document.documentElement.lang = LANG;
   $('#ttl').textContent = tr('chTitle'); $('#sub').textContent = tr('chSub', G.version);
@@ -501,6 +597,7 @@ function show() {
   if (TAB === 'calc') $('#p-calc').innerHTML = calcH();
   if (TAB === 'news') $('#p-news').innerHTML = newsH();
   if (TAB === 'battle' && SIMX && !SIMX.live) { pushTeam(); SIMX.render(); }
+  if (SIMX && TEAM.length) setTimeout(rateAll, 300);
 }
 function rerender(keepFocus) {
   const y = window.scrollY, f = document.activeElement, id = f && f.id, pos = f && f.selectionStart;
@@ -511,7 +608,7 @@ function addMon(k, st) { if (TEAM.length >= 6) return; TEAM.push(fromSet(k, st |
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-c]'); if (!b) return;
   const [q, v, w, x] = b.dataset.c.split(':');
-  if (MT && MT.run && ['fmt', 'br', 'brbest', 'padd', 'pdel', 'add', 'addset', 'set', 'up', 'del', 'clear', 'imp', 'tload', 'tmeta', 'useopp', 'ba', 'mtest', 'tvs', 'mopp', 'edit', 'fixok', 'wiok', 'shload'].includes(q)) return;
+  if ((JOB || (MT && MT.run)) && ['fmt', 'br', 'brbest', 'padd', 'pdel', 'add', 'addset', 'set', 'up', 'del', 'clear', 'imp', 'tload', 'tmeta', 'useopp', 'ba', 'mtest', 'tvs', 'mopp', 'edit', 'fixok', 'wiok', 'shload', 'ctr', 'ctgo', 'fix', 'share', 'tsave'].includes(q)) return;
   if (q === 'fix') { b.disabled = true; b.textContent = '…'; setTimeout(() => { FIX = fixTeam(); rerender(); }, 30); return; }
   if (q === 'fixok') { if (!FIX || FIX.none || THR.key !== FIX.key) return; keepTeam(); TEAM[FIX.i] = clone(FIX.t); BRING = {s:[], d:[]}; FIX = null; TOPMSG = tr('chFixDone'); save(); rerender(); TOPMSG = ''; window.scrollTo(0, 0); return; }
   if (q === 'wiok') { const a = WI.a, n = wiTeam(a); if (n) { TEAM[a] = Object.assign(n, {r:''}); WI = {a:-1, it:null, nat:null}; save(); rerender(); } return; }
@@ -520,6 +617,8 @@ document.addEventListener('click', e => {
     if (navigator.share) navigator.share({title:tr('chTitle'), text:core(TEAM), url:u}).catch(() => {}); else { try { navigator.clipboard.writeText(u).then(() => done(tr('chShCopied')), () => done(u)); } catch (e) { done(u); } } return; }
   if (q === 'shload') { if (!SHARED) return; FMT = SHARED.f; const kept = loadTeam(SHARED.t); TOPMSG = tr('chShDone') + (kept ? ' ' + tr('chKept') : ''); SHARED = null; clearHash(); save(); rerender(); TOPMSG = ''; window.scrollTo(0, 0); return; }
   if (q === 'shno') { SHARED = null; clearHash(); rerender(); return; }
+  if (q === 'ctr') { findCounter(+v); return; }
+  if (q === 'ctgo') { const c = CTR[ctrId(+v)]; if (!c) return; const kept = loadTeam(c.mons); OPP = +v; MYMSG = tr('chCtrLoaded', c.n) + (kept ? ' ' + tr('chKept') : ''); TAB = 'battle'; LS.s('tab', TAB); show(); window.scrollTo(0, 0); const m = $('#cum'); if (m) m.textContent = MYMSG; return; }
   if (q === 'mtest') { if (SIMX && !SIMX.live && TEAM.length) metaTest(); return; }
   if (q === 'mstop') { if (MT) MT.stop = 1; return; }
   if (q === 'mopp') { OPP = +v; pushTeam(); SIMX.render(); window.scrollTo(0, 0); return; }
@@ -563,7 +662,7 @@ document.addEventListener('input', e => {
 document.addEventListener('change', e => {
   const t = e.target;
   if (t.id === 'lang') { LANG = t.value; LS.s('lang', LANG); loadNames().then(() => { DEX = DEX; MONS.forEach(m => m.L = null); show(); }); return; }
-  if (MT && MT.run && (t.id === 'cop' || t.dataset.e)) return;
+  if ((JOB || (MT && MT.run)) && (t.id === 'cop' || t.dataset.e)) return;
   if (t.id === 'mtl') { MTLD = t.checked ? 1 : 0; LS.s('mtl', MTLD); return; }
   if (t.id === 'wit' || t.id === 'wnat') { const a = Math.min(CALC.a, TEAM.length - 1); if (WI.a !== a) WI = {a, it:null, nat:null}; if (t.id === 'wit') WI.it = t.value === TEAM[a].it ? null : t.value; else WI.nat = t.value === TEAM[a].nat ? null : t.value; rerender(); return; }
   if (t.id === 'cop') { OPP = +t.value; pushTeam(); SIMX.render(); return; }
