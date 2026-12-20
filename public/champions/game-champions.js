@@ -1,0 +1,24 @@
+/* GAME PACK: Pokémon Champions.
+   The battle simulator (../bb2/sim.js) is shared with the Boundless Black 2 guide and reads this as window.GAME.
+   Data comes from Pokémon Showdown's Champions files (data/mods/champions and its random-battle sets), turned into
+   data.json / fx.json / sets.json by the converter; pictures are PokéAPI's sprites. Before an update, check Showdown for a
+   newer regulation (config/formats.ts: "[Gen 9 Champions] VGC ..."). */
+window.GAME = {
+  id: 'champions',
+  name: 'Pokémon Champions',
+  version: 'Reg M-D',
+  build: '2026-12-20',
+  source: { repo: 'https://github.com/smogon/pokemon-showdown', path: 'data/mods/champions', format: '[Gen 9 Champions] VGC 2026 Reg M-D', checked: '2026-12-20' },
+  storage: 'ch:',                  // prefix of everything saved in the visitor's browser. Never change it, or people lose their team
+  files: { data: 'data.json', fx: 'fx.json', sets: 'sets.json', names: '../bb2/names-' },
+  sprite: id => 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/' + id + '.png',
+  spriteBack: id => 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/back/' + id + '.png',
+  links: { showdown: 'https://play.pokemonshowdown.com/' },
+  // battle rules for the shared simulator (see sim.js): Champions' status changes, Snow, terrains, its own PP
+  rules: { par: 1 / 8, slp: [2, 3, 3], frz: { thaw: .25, max: 3 }, snow: 1, terrain: 1, ppFixed: 1, noNext: 1, noTested: 1 },
+  level: 50,
+  sp: { total: 66, max: 32 },      // stat points: at most 32 in one stat, 66 in all
+  bring: { s: 3, d: 4 },           // team preview: bring 6, pick 3 (singles) or 4 (doubles)
+  // newest first: [date, [[icon, text key]]]
+  news: [['2026-12-20', [['🏆', 'chNw1']]]]
+};
