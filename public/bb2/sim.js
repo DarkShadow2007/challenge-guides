@@ -1227,10 +1227,11 @@ async function newBattle(quiet, autoP, sets, lead) {
   checkEnd();
   return B;
 }
-async function autoRun(n) {
+/* lead (optional): a fixed lead for every battle (an index, or an array of indices in doubles) */
+async function autoRun(n, lead) {
   const res = {n, w:0, left:0, fb:{}, turns:0};
   for (let i = 0; i < n; i++) {
-    await newBattle(1, 1);
+    await newBattle(1, 1, undefined, lead);
     while (!B.over) await doTurn(chooseAI(0));
     if (B.win) { res.w++; res.left += alive(B.sides[0]).filter(m => !m.ally).length; }
     res.turns += B.turn;
