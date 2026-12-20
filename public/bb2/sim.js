@@ -967,12 +967,12 @@ const HK = window.GAME.id + 'hist'; let HOPEN = 0, HCLR = 0;
 const histGet = () => { try { const v = JSON.parse(localStorage.getItem(HK) || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; } };
 const histSet = L => { try { localStorage.setItem(HK, JSON.stringify(L.slice(0, 50))); } catch (e) {} };
 function histRec() {
-  if (!B || B.quiet || B.hr) return; B.hr = 1;
+  if (!B || B.quiet || B.hr || REPLAY) return; B.hr = 1;
   const b = X.BOSS[B.opp] || {}, L = histGet(), M = multiI(), e = {d:Date.now(), bc:b.bc || '', bn:b.bn || '', c:b.cap || '', f:B.fmt || 's', w:B.win ? 1 : 0, t:B.turn, l:B.ld || [], k:alive(B.sides[0]).filter(m => !m.ally).length, a:B.autoP ? 1 : 0};
   if (M && M.partner && M.fo) { e.o = M.fo; e.p = M.partner.n; }
   L.unshift(e);
   histSet(L);
-  if (X.onEnd) try { X.onEnd({opp:B.opp, win:B.win, auto:B.autoP}); } catch (er) { console.warn(er); }
+  if (X.onEnd) try { X.onEnd({opp:B.opp, win:B.win, auto:B.autoP, turn:B.turn, left:e.k}); } catch (er) { console.warn(er); }
 }
 const hName = h => h.o ? h.o.map(x => X.BT(x)).join(' + ') : X.BT({bc:h.bc, bn:h.bn});
 const hSame = (h, b) => !!b && h.bc === (b.bc || '') && h.bn === (b.bn || '') && h.c === (b.cap || '');
@@ -2637,7 +2637,14 @@ return {
   vSync() { if (OPP >= 0 && !B) VAR = X.BV[OPP] || 0; },
   /* for a game pack's own setup screen: the battle format (s, d, t, r) and whether a battle is on screen */
   setFmt(f) { SFMT = f || ''; if (!(B && !B.quiet)) { B = null; RES = null; NEED = null; } },
-  calcVs(v, f, o) { return calcVs(v, f, 50, o); }, stats:(v, f) => { const p = mkP(v, 50); return p.st; }, matchup(v, f) { return matchup(v, f, 50); }, load: loadFx,
+  calcVs(v, f, o) { return calcVs(v, f, 50, o); },
+  /* a finished battle as data (seed, your actions and switch picks, lead) and playing it back: the same seed gives the same battle */
+  replayData() { return B && !B.quiet && B.over && B.acts && B.seed != null ? {s:B.seed, a:B.acts, p:B.picks, l:B.lead, w:B.win, t:B.turn} : null; },
+  async playReplay(d) { RES = null; NEED = null; VIEW = null; SKIP = 0; BUSY = 1; REPLAY = {picks:(d.p || []).slice(), i:0}; SEEDNEXT = d.s >>> 0;
+    try { await newBattle(0, 0, undefined, d.l); for (const c of d.a || []) { if (B.over) break; await doTurn(actDec(c)); } } finally { REPLAY = null; }
+    try { faintOrder(B.log, 0); B.rpl = 1; B.hr = 1; HPV = new WeakMap(); B.pl = B.log.length; if (B.over) await rewatch(); } finally { BUSY = 0; render(); }
+    return B.over ? {w:B.win, t:B.turn} : null; },
+  get rpl() { return !!(B && B.rpl); }, stats:(v, f) => { const p = mkP(v, 50); return p.st; }, matchup(v, f) { return matchup(v, f, 50); }, load: loadFx,
   get fmt() { return simFmt(); }, get live() { return !!(B && !B.quiet); }, get busy() { return !!(PROG || BUSY); },
   focus(bi, vi, opt) { OPP = bi; VAR = vi == null ? (X.BV[bi] || 0) : vi; SFMT = ''; B = null; RES = null; NEED = null; loadFx(); render(); if (opt) { readSetup(); runOpt(); } },
   useReal() { if (X.real().length) { SRC = 'real'; LEAD = 0; B = null; RES = null; NEED = null; loadFx(); } render(); },
