@@ -86,7 +86,7 @@ window.WORLD = function (X) {
     const lab = tr(sv ? 'wBeat' : 'wTick', nm);
     const strip = team.map(p => { const m = X.BYK.get(p[0]), n = m ? X.LP(m.n) : p[1];
       return `<span class="tsm">${m && X.sprHas(m.k) ? `<img data-spr="${E(m.k)}" alt="${E(n)}" title="${E(n)}">` : `<i style="background:${m ? X.TC[m.t[0]] : '#999'}"></i>${E(n)}`}<small>${X.lvA(p)}</small></span>`; }).join('');
-    return `<span class="tcs">${ids.length ? `<input type="checkbox" class="tck" data-wbeat="${E(id || '')}"${bt ? ' checked' : ''}${sv ? ' disabled' : ''} aria-label="${E(lab)}" title="${E(lab)}">` : ''}<span class="tcm"><b>${E(nm)}</b>${isBoss(t, S) ? ` <span class="bchip">${E(tr('wBoss'))}</span>` : ''}${t.chg && X.updChip ? X.updChip(t.chg) : ''}${bits ? `<br><span class="mu sm">${E(bits)}</span>` : ''}${strip ? `<span class="tstrip">${strip}</span>` : ''}</span></span>`;
+    return `<span class="tcs">${ids.length ? `<input type="checkbox" class="tck" data-wbeat="${E(id || '')}"${bt ? ' checked' : ''}${sv ? ' disabled' : ''} aria-label="${E(lab)}" title="${E(lab)}">` : ''}${X.trPicH ? X.trPicH(t.p) : ''}<span class="tcm"><b>${E(nm)}</b>${isBoss(t, S) ? ` <span class="bchip">${E(tr('wBoss'))}</span>` : ''}${t.chg && X.updChip ? X.updChip(t.chg) : ''}${bits ? `<br><span class="mu sm">${E(bits)}</span>` : ''}${strip ? `<span class="tstrip">${strip}</span>` : ''}</span></span>`;
   }
   function trBody(t, id) {
     const vi = VT[id] ?? defVi(t);

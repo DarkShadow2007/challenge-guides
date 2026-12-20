@@ -271,3 +271,18 @@ Object.assign(window.I18N["fil"]=window.I18N["fil"]||{},{"lgSnow": "Nagsimulang 
   };
   for (const l in T) Object.assign(window.I18N[l] = window.I18N[l] || {}, T[l]);
 })();
+/* Trainer pictures (2026-12-20). */
+(function () {
+  const T = {
+    en: {trCred:'Trainer pictures are shown from the hack’s own documentation site (Boundless Black 2 by magickappy).', nw59T:'Trainers have their pictures', nw59P:'Every trainer, Gym Leader and boss now shows their picture: in the Bosses list, in the Trainers view and at the top of practice battles. The pictures come from the hack’s own documentation site.'},
+    de: {trCred:'Trainerbilder werden von der Dokumentationsseite des Hacks angezeigt (Boundless Black 2 von magickappy).', nw59T:'Trainer haben jetzt Bilder', nw59P:'Jeder Trainer, Arenaleiter und Boss zeigt jetzt sein Bild: in der Boss-Liste, in der Trainer-Ansicht und oben im Übungskampf. Die Bilder kommen von der Dokumentationsseite des Hacks.'},
+    fr: {trCred:'Les images des dresseurs viennent du site de documentation du hack (Boundless Black 2 par magickappy).', nw59T:'Les dresseurs ont leur image', nw59P:'Chaque dresseur, Champion d’Arène et boss affiche maintenant son image : dans la liste des boss, dans la vue Dresseurs et en haut des combats d’entraînement. Les images viennent du site de documentation du hack.'},
+    es: {trCred:'Las imágenes de los entrenadores se muestran desde la web de documentación del hack (Boundless Black 2 de magickappy).', nw59T:'Los entrenadores tienen su imagen', nw59P:'Cada entrenador, Líder de Gimnasio y jefe muestra ahora su imagen: en la lista de jefes, en la vista de Entrenadores y arriba en los combates de práctica. Las imágenes vienen de la web de documentación del hack.'},
+    it: {trCred:'Le immagini degli allenatori sono mostrate dal sito di documentazione dell’hack (Boundless Black 2 di magickappy).', nw59T:'Gli allenatori hanno la loro immagine', nw59P:'Ogni allenatore, Capopalestra e boss ora mostra la sua immagine: nell’elenco dei boss, nella vista Allenatori e in cima alle lotte di prova. Le immagini vengono dal sito di documentazione dell’hack.'},
+    pt: {trCred:'As imagens dos treinadores são mostradas do site de documentação do hack (Boundless Black 2 de magickappy).', nw59T:'Os treinadores têm sua imagem', nw59P:'Cada treinador, Líder de Ginásio e chefe agora mostra sua imagem: na lista de chefes, na visão de Treinadores e no topo das batalhas de treino. As imagens vêm do site de documentação do hack.'},
+    'pt-PT': {trCred:'As imagens dos treinadores são mostradas a partir do site de documentação do hack (Boundless Black 2 de magickappy).', nw59T:'Os treinadores têm a sua imagem', nw59P:'Cada treinador, Líder de Ginásio e chefe mostra agora a sua imagem: na lista de chefes, na vista de Treinadores e no topo dos combates de treino. As imagens vêm do site de documentação do hack.'},
+    fil: {trCred:'Ang mga larawan ng trainer ay ipinapakita mula sa sariling documentation site ng hack (Boundless Black 2 ni magickappy).', nw59T:'May larawan na ang mga trainer', nw59P:'Bawat trainer, Gym Leader at boss ay may larawan na: sa listahan ng mga boss, sa Trainers view at sa itaas ng practice battle. Galing ang mga larawan sa sariling documentation site ng hack.'},
+    ja: {trCred:'トレーナーの画像は、ハック公式のドキュメントサイト（magickappy 作 Boundless Black 2）から表示しています。', nw59T:'トレーナーに画像が付きました', nw59P:'すべてのトレーナー、ジムリーダー、ボスに画像が付きました：ボス一覧、トレーナー表示、練習バトルの上部。画像はハック公式のドキュメントサイトから表示しています。'}
+  };
+  for (const l in T) Object.assign(window.I18N[l] = window.I18N[l] || {}, T[l]);
+})();
