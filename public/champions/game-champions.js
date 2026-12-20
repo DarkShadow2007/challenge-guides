@@ -20,5 +20,5 @@ window.GAME = {
   sp: { total: 66, max: 32 },      // stat points: at most 32 in one stat, 66 in all
   bring: { s: 3, d: 4 },           // team preview: bring 6, pick 3 (singles) or 4 (doubles)
   // newest first: [date, [[icon, text key]]]
-  news: [['2026-12-20', [['🏆', 'chNw1']]]]
+  news: [['2026-12-20', [['📈', 'chNw2'], ['🏆', 'chNw1']]]]
 };

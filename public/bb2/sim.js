@@ -1194,8 +1194,11 @@ async function newBattle(quiet, autoP, sets, lead) {
   if (X.foeLead) foes = X.foeLead(foes, quiet ? FLN++ : seed);
   const L0 = Array.isArray(lead) ? lead.filter(i => i < sets.length) : [lead], order = [...L0, ...sets.map((v, i) => i).filter(i => !L0.includes(i))];
   let me = order.map(i => mkP(sets[i], LVL));
-  // a real battle: your Megas start in their normal form, holding the Mega Stone, ready for 🧬 Mega Evolve
-  if (!quiet) me.forEach((m, j) => {
+  // a real battle: your Megas start in their normal form, holding the Mega Stone, ready for 🧬 Mega Evolve;
+  // a quick test battle keeps only the first Mega in its Mega form (one Mega per battle)
+  const mg1 = quiet ? me.findIndex(m => X.MS[m.m.k]) : -1;
+  me.forEach((m, j) => {
+    if (j === mg1) return;
     const st0 = X.MS[m.m.k]; if (!st0) return;
     const all = [...X.BYK.values()], base = all.find(x => x.d === m.m.d && !x.tag && x.k.endsWith('-0')) || all.find(x => x.d === m.m.d && !x.tag); if (!base) return;
     const v = sets[order[j]], ra = v && v._real && v._real.ab && v._real.ab.n, a = ra ? {n:ra} : X.AB[base.a[0]];
@@ -1209,6 +1212,7 @@ async function newBattle(quiet, autoP, sets, lead) {
   const fmt = simFmt(), n = FN[fmt] || 1;
   B = {msim:!quiet && fmt !== 's' ? [] : null, mr:!quiet && fmt !== 's' ? {ally:{}, fo:[0, 0], blk:0, prot:0, redir:{}, waste:0, spr:{}, intim:0, spd:[]} : null, sides:[side(me), side(foes)], fmt, wx:'', wxT:0, tr:0, turn:0, log:[], quiet, autoP, over:0, win:0, fb:{}, opp:OPP, rec:[], reps:[], luck:{crit:[0,0], miss:[0,0], para:[0,0], fl:[0,0], self:[0,0]}, dmgBy:{}, koBy:{}, sweep:{}, fsetup:{}, hazD:0, used:new Set(), actor:-1, pMiss:0, pFail:0, fUsed:null, lead, firsts:[me[0], foes[0]], review:null};
   if (quiet && me.some(m => X.MS[m.m.k])) B.sides[0].mega = 1;
+  if (foes.some(m => m.m && m.m.tag === 'Mega' && X.MS[m.m.k])) B.sides[1].mega = 1;
   if (!quiet) { B.seed = seed; B.acts = []; B.picks = []; }
   MEGA = 0;
   log('lgVs', {bt:OPP});
@@ -2437,10 +2441,14 @@ function matchup(v, f, lvl) {
     return Math.min(off.avg / q.max, 1.2) * 100 - Math.min(def.avg / p.max, 1.2) * 70 + (fast ? 15 : 0) + (win ? 60 : 0) + (dies && !win ? -50 : 0); } finally { B = keep; }
 }
 /* damage both ways between one of your sets and a foe (share of HP, min–max), for a game pack's damage calc */
-function calcVs(v, f, lvl) {
+/* o (optional): wx/ter = weather and terrain, spread = spread moves hit two foes (×0.75), hh/int = Helping Hand / Intimidate (bit 1 = your side, bit 2 = theirs) */
+function calcVs(v, f, lvl, o) {
+  o = o || {};
   const keep = B, p = mkP(v, lvl || LVL), q = mkF(f);
-  B = {sides:[side([p]), side([q])], wx:'', wxT:0, ter:'', terT:0, tr:0, turn:0, log:[], quiet:1, luck:{crit:[0,0], miss:[0,0], para:[0,0], fl:[0,0], self:[0,0]}, dmgBy:{}, koBy:{}, sweep:{}, fsetup:{}, used:new Set(), actor:-1, fb:{}};
-  const L = (A, D) => A.mv.map(mv => { if (!mv.c) return {n:mv.n, t:mtype(A, mv)[0], st:1}; const e = est(A, D, mv); return {n:mv.n, t:mtype(A, mv)[0], min:e.min / D.max, max:e.max / D.max, acc:e.acc, ko:e.min >= D.hp ? 1 : e.max >= D.hp ? .5 : 0}; });
+  B = {sides:[side([p]), side([q])], fmt:o.spread ? 'd' : '', wx:o.wx || '', wxT:o.wx ? 5 : 0, ter:o.ter || '', terT:o.ter ? 5 : 0, tr:0, turn:0, log:[], quiet:1, luck:{crit:[0,0], miss:[0,0], para:[0,0], fl:[0,0], self:[0,0]}, dmgBy:{}, koBy:{}, sweep:{}, fsetup:{}, used:new Set(), actor:-1, fb:{}};
+  if (o.hh & 1) p.hh = 1; if (o.hh & 2) q.hh = 1;
+  if (o.int & 1) p.b[1] = Math.max(-6, p.b[1] - 1); if (o.int & 2) q.b[1] = Math.max(-6, q.b[1] - 1);
+  const L = (A, D) => A.mv.map(mv => { if (!mv.c) return {n:mv.n, t:mtype(A, mv)[0], st:1}; const e = est(A, D, mv), sp = o.spread && spreadMv(mv) ? .75 : 1, lo = Math.floor(e.min * sp), hi = Math.floor(e.max * sp); return {n:mv.n, t:mtype(A, mv)[0], min:lo / D.max, max:hi / D.max, acc:e.acc, ko:lo >= D.hp ? 1 : hi >= D.hp ? .5 : 0, sp:sp < 1}; });
   try { return {mine:L(p, q), theirs:L(q, p), sp:[speed(p), speed(q)], hp:[p.max, q.max]}; } finally { B = keep; }
 }
 let LAUTO = null, LCALC = '', LMAN = '';
@@ -2626,7 +2634,7 @@ return {
   vSync() { if (OPP >= 0 && !B) VAR = X.BV[OPP] || 0; },
   /* for a game pack's own setup screen: the battle format (s, d, t, r) and whether a battle is on screen */
   setFmt(f) { SFMT = f || ''; if (!(B && !B.quiet)) { B = null; RES = null; NEED = null; } },
-  calcVs(v, f) { return calcVs(v, f, 50); }, matchup(v, f) { return matchup(v, f, 50); }, load: loadFx,
+  calcVs(v, f, o) { return calcVs(v, f, 50, o); }, stats:(v, f) => { const p = mkP(v, 50); return p.st; }, matchup(v, f) { return matchup(v, f, 50); }, load: loadFx,
   get fmt() { return simFmt(); }, get live() { return !!(B && !B.quiet); }, get busy() { return !!(PROG || BUSY); },
   focus(bi, vi, opt) { OPP = bi; VAR = vi == null ? (X.BV[bi] || 0) : vi; SFMT = ''; B = null; RES = null; NEED = null; loadFx(); render(); if (opt) { readSetup(); runOpt(); } },
   useReal() { if (X.real().length) { SRC = 'real'; LEAD = 0; B = null; RES = null; NEED = null; loadFx(); } render(); },
