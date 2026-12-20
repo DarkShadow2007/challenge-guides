@@ -735,20 +735,23 @@ async function rrMeta(n, onp) {
   }
   const per = 2 * n, L = T.map(([o]) => { const r = R[o.id], vs = Object.entries(r.vs).sort((x, y) => y[1] - x[1]), mv = Object.entries(r.ko).sort((x, y) => y[1] - x[1])[0];
     return {id:o.id, n:o.n, mons:o.mons.map(t => t.k), w:Math.round(r.w / r.n * 100), g:r.n, best:vs.slice(0, 2).map(x => [x[0], Math.round(x[1] / per * 100)]), worst:vs.slice(-2).reverse().map(x => [x[0], Math.round(x[1] / per * 100)]), mvp:mv ? [mv[0], mv[1], r.n / 2] : null}; }).sort((x, y) => y.w - x.w);
-  return {src:USRC.date || '', list:L.map(x => [x.id, x.w]), top:L[0]};
+  return {src:USRC.date || '', list:L.map(x => [x.id, x.w]), top:L[0], top3:L.slice(0, 3)};
 }
 window.CHAMPX = {rrMeta:async (f, n) => { FMT = f; pushTeam(); return rrMeta(n, (a, b) => { if (a % 20 === 0) console.log('rr', a, b); }); }};
 function totmH() {
   if (!TOTM) return '';
   const one = f => {
-    const t = TOTM[f] && TOTM[f].top; if (!t) return '';
+    const T3 = TOTM[f] && (TOTM[f].top3 || [TOTM[f].top]), t = T3 && T3[0]; if (!t) return '';
     const keep = FMT; FMT = f; let L; try { L = oppList(); } finally { FMT = keep; }
-    const i = L.findIndex(o => o.id === t.id && o.mons.length === t.mons.length && o.mons.every((m, j) => m.k === t.mons[j])); if (i < 0) return '';
+    const ix = x => L.findIndex(o => o.id === x.id && o.mons.length === x.mons.length && o.mons.every((m, j) => m.k === x.mons[j]));
+    const i = ix(t); if (i < 0) return '';
+    const more = T3.slice(1).map((x, r) => { const j = ix(x); if (j < 0) return ''; const q = L[j];
+      return `<div class="tmr"><p class="sm"><b>${r + 2}. ${E(q.n)}</b> <span class="mu">· ${E(tr('chTmW', x.w))}</span></p><div class="pkr sm2">${q.mons.map(m => `<span class="pk br">${spr(m.k, 0, 'ps', '')}<small>${E(LP(BYK.get(m.k).n))}</small></span>`).join('')}</div><div class="bar"><button data-c="tmuse:${f}|${j}" class="sm">📥 ${E(tr('chTmUse'))}</button><button data-c="tmvs:${f}|${j}" class="sm">⚔️ ${E(tr('chTmVs'))}</button></div></div>`; }).join('');
     const o = L[i], nm = id => { const x = L.find(q => q.id === id); return x ? x.n : null; }, ls = a => a.map(([id, w]) => nm(id) && `${nm(id)} (${w}%)`).filter(Boolean).join(', ');
     const mv = t.mvp && BYK.has(t.mvp[0]) ? t.mvp : null;
-    return `<div class="tmf"><h3>${f === 'd' ? '👥' : '👤'} ${E(tr(f === 'd' ? 'chFmtD' : 'chFmtS'))}</h3><p class="sm"><b>${E(o.n)}</b></p><div class="pkr sm2">${o.mons.map(m => `<span class="pk br">${spr(m.k, 0, 'ps', '')}<small>${E(LP(BYK.get(m.k).n))}</small></span>`).join('')}</div>
+    return `<div class="tmf"><h3>${f === 'd' ? '👥' : '👤'} ${E(tr(f === 'd' ? 'chFmtD' : 'chFmtS'))}</h3><p class="sm"><b>🥇 ${E(o.n)}</b></p><div class="pkr sm2">${o.mons.map(m => `<span class="pk br">${spr(m.k, 0, 'ps', '')}<small>${E(LP(BYK.get(m.k).n))}</small></span>`).join('')}</div>
 <p class="sm">${E(tr('chTmP', t.w, nf(t.g)))}</p><ul class="cl sm"><li>💪 ${E(tr('chTmBest', ls(t.best)))}</li><li>⚠️ ${E(tr('chTmWorst', ls(t.worst)))}</li>${mv ? `<li>⭐ ${E(tr('chTmMvp', LP(BYK.get(mv[0]).n), mv[1], mv[2]))}</li>` : ''}</ul>
-<div class="bar"><button data-c="tmuse:${f}|${i}" class="on">📥 ${E(tr('chTmUse'))}</button><button data-c="tmvs:${f}|${i}">⚔️ ${E(tr('chTmVs'))}</button></div></div>`;
+<div class="bar"><button data-c="tmuse:${f}|${i}" class="on">📥 ${E(tr('chTmUse'))}</button><button data-c="tmvs:${f}|${i}">⚔️ ${E(tr('chTmVs'))}</button></div>${more}</div>`;
   };
   const h = [FMT, FMT === 'd' ? 's' : 'd'].map(one).join(''); if (!h) return '';
   const mo = TOTM.month ? new Date(TOTM.month + '-15').toLocaleDateString(LOC(), {month:'long', year:'numeric'}) : '';

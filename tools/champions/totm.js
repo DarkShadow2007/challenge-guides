@@ -8,7 +8,7 @@ const {chromium} = require('playwright'), fs = require('fs'), path = require('pa
   await p.route(/raw\.githubusercontent/, r => r.fulfill({status:200, contentType:'image/png', body:Buffer.alloc(0)}));
   await p.goto('http://localhost:8765/champions/'); await p.waitForFunction(() => window.CHAMPX && window.SIMX, null, {timeout:60000}); await p.waitForTimeout(1500);
   const out = {month:new Date().toISOString().slice(0, 7)};
-  for (const f of ['d', 's']) { const r = await p.evaluate(([f, n]) => window.CHAMPX.rrMeta(f, n), [f, n]); out.src = r.src; out[f] = {list:r.list, top:r.top}; console.log('\n' + f, r.top.n, r.top.w + '%'); }
+  for (const f of ['d', 's']) { const r = await p.evaluate(([f, n]) => window.CHAMPX.rrMeta(f, n), [f, n]); out.src = r.src; out[f] = {list:r.list, top:r.top, top3:r.top3}; console.log('\n' + f, r.top.n, r.top.w + '%'); }
   fs.writeFileSync(path.join(__dirname, '../../public/champions/totm.json'), JSON.stringify(out));
   await b.close();
 })();
