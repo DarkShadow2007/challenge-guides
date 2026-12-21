@@ -1636,7 +1636,7 @@ function ctlH() {
   if (B.over) return `<div class="res ${B.win ? 'w' : 'l'}"><b>${E(tr(B.win ? 'sWin' : 'sLose'))}</b> ${E(tr('sLeftNow', alive(B.sides[0]).filter(m => !m.ally).length, B.turn))}</div>${histRecH(X.BOSS[B.opp])}${X.endH ? X.endH(B.opp, B.win) : ''}${B.acts && B.seed != null && B.turn > 1 ? `<div class="bar rtpick"><label for="rtsel" class="sm">↩ ${E(tr('rtFrom'))}</label><select id="rtsel">${Array.from({length:B.turn}, (_, i) => `<option value="${i + 1}"${i + 1 === B.turn ? ' selected' : ''}>${E(tr('lgTurn', i + 1))}</option>`).join('')}</select><button data-q="rtgo">${E(tr('rtGo'))}</button></div>` : ''}<div class="bar">${B.review ? `<button data-q="rvgo">📋 ${E(tr('sRvGo'))}</button>` : ''}<button data-q="rw">🎬 ${E(tr('rwBtn'))}</button><button class="on" data-q="start">${E(tr('sAgain'))}</button><button data-q="close">${E(tr('sClose'))}</button></div>`;
   if (BUSY && !NEED) return `<p class="mu">…</p>`;
   const CB = rtAdv() || (!HINTS() ? null : NEED ? repHint(F && F.hp > 0 ? coachRep(F) : coachRep2()) : actHint(coach(P, F))), rtN = B.retryT && B.turn + 1 === B.retryT && !NEED ? `<p class="adv rtn">↩ ${E(tr(!B.retryOk ? 'rtDiff' : RTA && RTA.t === B.retryT && RTA.rep != null ? 'rtNoteS' : 'rtNote', B.retryT))}</p>` : '';
-  const bh = idx => idx.map(i => { const m = B.sides[0].mons[i], st = CB && CB.sw === i; return `<button data-q="sw:${i}" class="swb${st ? ' best' : ''}">${st ? '⭐ ' : ''}${E(LP(m.n))} <small>${nf(Math.round(m.hp / m.max * 100))}%${m.s ? ' · ' + E(stTxt(m.s)) : ''}</small></button>`; }).join('');
+  const bh = idx => idx.map(i => { const m = B.sides[0].mons[i], st = CB && CB.sw === i; return `<button data-q="sw:${i}" class="swb${st ? ' best' : ''}">${st ? '⭐ ' : ''}${E(LP(m.n))} <small>${nf(Math.round(m.hp / m.max * 100))}%${m.s ? ' · ' + E(stTxt(m.s)) : ''}${E(hazIn(m))}</small></button>`; }).join('');
   if (NEED) return `<p><b>${E(tr('sChoose'))}</b></p>${coachP(CB)}<div class="bar">${bh(bench(0))}</div><div class="bar"><button data-q="close">${E(tr('sGiveUp'))}</button></div>`;
   if (P.rech || P.chg) return `<div class="bar"><button class="on" data-q="go">${E(tr('sCont'))}</button></div>`;
   const us = usable(P), u = new Set(us.map(x => x.k)), pc = x => nf(Math.round(x * 1000) / 10) + '%';
@@ -1654,13 +1654,13 @@ function ctlH() {
         crit = ch >= 1 ? tr('sCritAll', cr) : tr('sCritD', pc(ch), cr);
       }
     }
-    const l2 = [ppTxt, crit].filter(Boolean).join(' · ');
+    const l2 = [ppTxt, crit].filter(Boolean).join(' · '), fw = ok ? failWhy(P, mv) : '';
     const st = CB && CB.mi != null && q === 'mv:' + CB.mi;
-    return `<button data-q="${q}" class="mvb${st ? ' best' : ''}"${ok ? '' : ' disabled'}><span class="dot" style="background:${X.TC[t]}"></span><span class="mvn">${st ? '⭐ ' : ''}${E(LM(mv.n))}</span><small>${E(d)}${mv.a < 100 && mv.c ? ' · ' + E(tr('sAccS', mv.a)) : ''}</small>${l2 ? `<small>${E(l2)}</small>` : ''}</button>`;
+    return `<button data-q="${q}" class="mvb${st ? ' best' : ''}${fw ? ' dead' : ''}"${ok ? '' : ' disabled'}><span class="dot" style="background:${X.TC[t]}"></span><span class="mvn">${st ? '⭐ ' : ''}${E(LM(mv.n))}</span><small>${E(d)}${mv.a < 100 && mv.c ? ' · ' + E(tr('sAccS', mv.a)) : ''}</small>${l2 ? `<small>${E(l2)}</small>` : ''}${fw ? `<small class="bad">⛔ ${E(tr(fw))}</small>` : ''}</button>`;
   };
   const mvs = us.length === 1 && us[0].k === 'struggle' ? btn('st', us[0], 1, tr('sNoPPLeft')) : P.mv.map((mv, i) => btn('mv:' + i, mv, u.has(mv.k) && P.pp[i] > 0, tr('sPP', P.pp[i], P.ppm[i]))).join('');
   const bn = bench(0);
-  return `${rtN}${HINTS() ? coachP(CB) + thrH(P, [F]) + advMega(P, F) : rtAdv() ? coachP(CB) : ''}${canMega(P) ? megaBtn(MEGA, CB && CB.mega) : ''}<div class="mvg">${mvs}</div>${bn.length ? `<p class="mu sm">${E(tr('sSwitch'))}</p><div class="bar">${bh(bn)}</div>` : ''}<div class="bar"><button data-q="ai">${E(tr('sAutoT'))}</button><button data-q="auto">⏩ ${E(tr('sToEnd'))}</button><button data-q="close">${E(tr('sGiveUp'))}</button></div>`;
+  return `${rtN}${HINTS() ? coachP(CB) + thrH(P, [F]) + advMega(P, F) : rtAdv() ? coachP(CB) : ''}${canMega(P) ? megaBtn(MEGA, CB && CB.mega) : ''}<div class="mvg">${mvs}</div>${bn.length ? `<p class="mu sm">${E(tr('sSwitch'))}</p><div class="bar">${bh(bn)}</div>` : ''}<div class="bar"><button data-q="ai">${E(tr('sAutoT'))}</button><button data-q="auto">⏩ ${E(tr('sToEnd'))}</button><button data-q="close">${E(tr('sGiveUp'))}</button></div>${bugH()}`;
 }
 /* ---------- doubles / triples / rotation screen ---------- */
 /* MEGA: Mega Evolve this turn; on by default (a Pokémon holding its Mega Stone is meant to Mega Evolve), you can turn it off */
@@ -1982,7 +1982,7 @@ function actOpts() {
     if (us.length === 1 && us[0].k === 'struggle') { o.push(Object.assign({st:1}, extra(null))); return; }
     /* a status move the AI knows will fail or backfire (Stealth Rock already up, weather already set, a stat already at +6...) is not tested:
        in a few play-outs a wasted turn can come out on top by luck */
-    const D = adjFoes(m).find(x => x && x.hp > 0), dead = mv => { if (mv.c || !D) return false; try { return score(m, D, mv) <= -40; } catch (e) { return false; } };
+    const dead = mv => !!failWhy(m, mv);
     const ok = m.mv.map((mv, i) => m.pp[i] > 0 && us.some(x => x.k === mv.k)), live = ok.map((x, i) => x && !dead(m.mv[i])), keep = live.some(Boolean) ? live : ok;
     m.mv.forEach((mv, i) => { if (keep[i]) for (const e of [].concat(extra(mv))) o.push(Object.assign({mi:i, mega:mg}, e)); }); };
   if (!B.fmt || B.fmt === 's') {
@@ -2090,6 +2090,45 @@ function msimRep(slot, i) {
   const pc = x => Math.round(pw(x) * 100) + '%', sd = B.sides[0];
   B.msim.push({t:B.turn, rep:1, gap, pick:sd.mons[i].n, pp:pc(pick), best:sd.mons[best.i].n, bp:pc(best)});
 }
+/* a status move that is sure to fail or backfire right now (the AI's own scoring rates it -40 or lower): '' or the reason's text key.
+   The hint's play-outs skip such a move, and its button is greyed out with the reason. */
+function failWhy(m, mv) {
+  if (!mv || mv.c || !B || !m || m.hp <= 0) return '';
+  const D = adjFoes(m).find(x => x && x.hp > 0); if (!D) return '';
+  let v; try { v = score(m, D, mv); } catch (e) { return ''; } if (v > -40) return '';
+  const k = mv.k, f = fx(mv), sd = B.sides[m.side], h = HAZ[k];
+  if ((h && B.sides[D.side].haz[h] >= HAZMAX[h]) || (WXM[k] && B.wx === WXM[k]) || (k === 'tailwind' && sd.tw) || sd.scr[k]) return 'mfUp';
+  if ((f[4] > 0 || k === 'rest') && m.hp >= m.max) return 'mfFull';
+  if (f[11] && f[10].length && f[10].every(([i, c]) => c > 0 && m.b[i] >= 6)) return 'mfMax';
+  if ((AIL[f[6]] || f[6] === 14) && D.s) return 'mfSt';
+  return 'mfNo';
+}
+/* what the hazards on your side do to a Pokémon switching in: ' · 🪨 −12%' and so on ('' if nothing) */
+function hazIn(m) {
+  const h = B.sides[m.side].haz; if (m.it === 'Heavy-Duty Boots' || m.ab === 'magicguard' || m.hp <= 0) return '';
+  const g = grounded(m); let d = 0; const ic = [];
+  if (h.sr) { d += X.dm(T('Rock'), m.t, '') / 8; ic.push('🪨'); }
+  if (g && h.sp) { d += [0, 1/8, 1/6, 1/4][h.sp]; ic.push('📌'); }
+  let t = d ? ` · ${ic.join('')} −${nf(Math.round(d * 1000) / 10)}%${d * m.max >= m.hp ? ' 💀' : ''}` : '';
+  if (g && h.ts && !m.s && !has(m, 'Poison') && !has(m, 'Steel')) t += ' · ☠️';
+  if (g && h.web) t += ' · 🕸️';
+  return t;
+}
+/* 🐞 a plain-text snapshot of the battle and the hint, copied so it can be pasted into a bug report */
+function bugTxt() {
+  const mon = m => `${m.n} ${Math.round(m.hp / m.max * 100)}%${m.s ? ' ' + m.s : ''}${m.b.some(Boolean) ? ' boosts[' + m.b.join(',') + ']' : ''}${m.it ? ' @' + m.it : ''} | ${m.mv.map((mv, i) => mv.n + (m.pp ? ' ' + m.pp[i] + 'pp' : '')).join(', ')}`;
+  const sd = j => { const x = B.sides[j], H = Object.entries(x.haz).filter(([, v]) => v).map(([k, v]) => k + v).join(' '), S = Object.entries(x.scr).filter(([, v]) => v).map(([k, v]) => k + v).join(' ');
+    return `${j ? 'FOE' : 'YOU'} active: ${(multi() ? actsOf(j) : [act(j)]).filter(Boolean).map(mon).join(' || ')}\n${j ? 'FOE' : 'YOU'} bench: ${bench(j).map(i => mon(x.mons[i])).join(' || ') || '-'}\n${j ? 'FOE' : 'YOU'} field: ${[H, S, x.tw ? 'tailwind' + x.tw : ''].filter(Boolean).join(' ') || '-'}`; };
+  const q = sel => { const e = document.querySelector('#sv ' + sel); return e ? e.innerText.replace(/\s*\n+\s*/g, ' · ').trim() : '-'; };
+  return [`Challenge Guides hint report (${location.pathname})`, `vs ${X.BT(X.BOSS[B.opp])} (${B.opp}:${VAR}) · ${fmtLbl(B.fmt)} · turn ${B.turn}`, `hint: ${q('.cb')}`, `danger: ${q('.thr')}`,
+    sd(0), sd(1), `weather: ${B.wx || '-'} · trick room: ${B.tr || 0}`, 'log:', ...B.log.filter(e => e[1] !== 'hit').slice(-14).map(e => '  ' + line(e))].join('\n');
+}
+async function bugRep() {
+  const t = bugTxt(); let ok = false; try { await navigator.clipboard.writeText(t); ok = true; } catch (e) {}
+  const el = document.getElementById('bugo'); if (!el) return;
+  el.innerHTML = ok ? `<p class="adv">✅ ${E(tr('bugOk'))}</p>` : `<p class="mu sm">${E(tr('bugNo'))}</p><textarea readonly rows="8" style="width:100%">${E(t)}</textarea>`;
+}
+const bugH = () => `<div class="bar"><button class="sm" data-q="bug">🐞 ${E(tr('bugBtn'))}</button></div><div id="bugo" aria-live="polite"></div>`;
 /* under the ⭐ hint: the biggest danger this turn, from the foe's side (who moves first, and whether it knocks you out) */
 function thrH(P, foes) {
   if (!P || P.hp <= 0) return ''; let b = null;
@@ -2202,10 +2241,10 @@ function mvBtnM(q, P, mv, ok, ppTxt, star) {
     d = foes.map(F => { const e = est(P, F, mv); return `${LP(F.n)} ${e.max ? nf(Math.round(e.min * mul / F.max * 1000) / 10) + '–' + nf(Math.round(e.max * mul / F.max * 1000) / 10) + '%' : tr('sNoEff')}`; }).join(' · ');
     if (sp && foes.length > 1) d = tr('sAllFoes') + ': ' + d;
   }
-  const warn = al.some(x => effOf(P, x, mv, t) > 0) ? tr('sHitsAlly', al.filter(x => effOf(P, x, mv, t) > 0).map(x => LP(x.n)).join(', ')) : '';
-  return `<button data-q="${q}" class="mvb${star ? ' best' : ''}"${ok ? '' : ' disabled'}><span class="dot" style="background:${X.TC[t]}"></span><span class="mvn">${star ? '⭐ ' : ''}${E(LM(mv.n))}</span><small>${E(d)}${mv.a < 100 && mv.c ? ' · ' + E(tr('sAccS', mv.a)) : ''}</small>${ppTxt ? `<small>${E(ppTxt)}</small>` : ''}${warn ? `<small class="bad">⚠️ ${E(warn)}</small>` : ''}</button>`;
+  const fw = ok ? failWhy(P, mv) : '', warn = al.some(x => effOf(P, x, mv, t) > 0) ? tr('sHitsAlly', al.filter(x => effOf(P, x, mv, t) > 0).map(x => LP(x.n)).join(', ')) : '';
+  return `<button data-q="${q}" class="mvb${star ? ' best' : ''}${fw ? ' dead' : ''}"${ok ? '' : ' disabled'}><span class="dot" style="background:${X.TC[t]}"></span><span class="mvn">${star ? '⭐ ' : ''}${E(LM(mv.n))}</span><small>${E(d)}${mv.a < 100 && mv.c ? ' · ' + E(tr('sAccS', mv.a)) : ''}</small>${ppTxt ? `<small>${E(ppTxt)}</small>` : ''}${warn ? `<small class="bad">⚠️ ${E(warn)}</small>` : ''}${fw ? `<small class="bad">⛔ ${E(tr(fw))}</small>` : ''}</button>`;
 }
-const swBtn = (i, q, star) => { const m = B.sides[0].mons[i]; return `<button data-q="${q}:${i}" class="swb${star ? ' best' : ''}">${star ? '⭐ ' : ''}${E(LP(m.n))} <small>${nf(Math.round(m.hp / m.max * 100))}%${m.s ? ' · ' + E(stTxt(m.s)) : ''}</small></button>`; };
+const swBtn = (i, q, star) => { const m = B.sides[0].mons[i]; return `<button data-q="${q}:${i}" class="swb${star ? ' best' : ''}">${star ? '⭐ ' : ''}${E(LP(m.n))} <small>${nf(Math.round(m.hp / m.max * 100))}%${m.s ? ' · ' + E(stTxt(m.s)) : ''}${E(hazIn(m))}</small></button>`; };
 function pselNext() {
   const sd = B.sides[0];
   while (PSEL.k < sd.act.length) {
@@ -2223,7 +2262,7 @@ function ctlHm() {
   if (BUSY && !NEED) return `<p class="mu">…</p>`;
   const sd = B.sides[0];
   if (NEED) { const gone = NEED.slot != null ? sd.mons[sd.act[NEED.slot]] : act(0), CR = HINTS() ? repHint(coachRepM(NEED.slot)) : null; return `<p><b>${E(tr('sChooseFor', LP(gone.n)))}</b></p>${coachP(CR)}<div class="bar">${bench(0, NEED.slot).map(i => swBtn(i, 'sw', CR && CR.sw === i)).join('')}</div><div class="bar"><button data-q="close">${E(tr('sGiveUp'))}</button></div>`; }
-  const foot = `<div class="bar"><button data-q="ai">${E(tr('sAutoT'))}</button><button data-q="auto">⏩ ${E(tr('sToEnd'))}</button><button data-q="close">${E(tr('sGiveUp'))}</button></div>`;
+  const foot = `<div class="bar"><button data-q="ai">${E(tr('sAutoT'))}</button><button data-q="auto">⏩ ${E(tr('sToEnd'))}</button><button data-q="close">${E(tr('sGiveUp'))}</button></div>${bugH()}`;
   if (B.fmt === 'r') {
     const fr = act(0); if (fr.rech || fr.chg) return `<div class="bar"><button class="on" data-q="go">${E(tr('sCont'))}</button></div>`;
     if (RSEL == null || !sd.mons[sd.act[RSEL]] || sd.mons[sd.act[RSEL]].hp <= 0) RSEL = sd.act.indexOf(sd.a);
@@ -2700,6 +2739,7 @@ document.addEventListener('click', e => {
   if (q === 'start') { readSetup(); RES = null; NEED = null; VIEW = null; SKIP = 0; PSEL = null; RSEL = null; run(newBattle(0, 0)).then(() => { const x = document.getElementById('sbt'); if (x) x.scrollIntoView({block:'start'}); }); }
   else if (q === 'auto') { readSetup(); RES = null; PROG = tr('sProg', 0, 100); render(); autoRun(100).then(r => { RES = r; render(); const x = document.getElementById('sres'); if (x) x.scrollIntoView({block:'start', behavior:'smooth'}); }); }
   else if (q === 'var') { VAR = +v; render(); }
+  else if (q === 'bug') { if (B && !B.over) bugRep(); }
   else if (q === 'close') { SKIP = 1; VIEW = null; B = null; NEED = null; PSEL = null; RSEL = null; BUSY = 0; render(); }
   else if (!B || B.over) return;
   else if (q === 'sw' && NEED) { msimRep(NEED.slot, +v); const r = NEED.res; NEED = null; r(+v); }
