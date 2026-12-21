@@ -1654,13 +1654,13 @@ function ctlH() {
         crit = ch >= 1 ? tr('sCritAll', cr) : tr('sCritD', pc(ch), cr);
       }
     }
-    const l2 = [ppTxt, crit].filter(Boolean).join(' · '), fw = ok ? failWhy(P, mv) : '';
+    const pr = prio(P, mv), l2 = [ppTxt, crit, pr ? tr('spdPr', (pr > 0 ? '+' : '') + pr) : ''].filter(Boolean).join(' · '), fw = ok ? failWhy(P, mv) : '';
     const st = CB && CB.mi != null && q === 'mv:' + CB.mi;
     return `<button data-q="${q}" class="mvb${st ? ' best' : ''}${fw ? ' dead' : ''}"${ok ? '' : ' disabled'}><span class="dot" style="background:${X.TC[t]}"></span><span class="mvn">${st ? '⭐ ' : ''}${E(LM(mv.n))}</span><small>${E(d)}${mv.a < 100 && mv.c ? ' · ' + E(tr('sAccS', mv.a)) : ''}</small>${l2 ? `<small>${E(l2)}</small>` : ''}${fw ? `<small class="bad">⛔ ${E(tr(fw))}</small>` : ''}</button>`;
   };
   const mvs = us.length === 1 && us[0].k === 'struggle' ? btn('st', us[0], 1, tr('sNoPPLeft')) : P.mv.map((mv, i) => btn('mv:' + i, mv, u.has(mv.k) && P.pp[i] > 0, tr('sPP', P.pp[i], P.ppm[i]))).join('');
   const bn = bench(0);
-  return `${rtN}${HINTS() ? coachP(CB) + thrH(P, [F]) + advMega(P, F) : rtAdv() ? coachP(CB) : ''}${canMega(P) ? megaBtn(MEGA, CB && CB.mega) : ''}<div class="mvg">${mvs}</div>${bn.length ? `<p class="mu sm">${E(tr('sSwitch'))}</p><div class="bar">${bh(bn)}</div>` : ''}<div class="bar"><button data-q="ai">${E(tr('sAutoT'))}</button><button data-q="auto">⏩ ${E(tr('sToEnd'))}</button><button data-q="close">${E(tr('sGiveUp'))}</button></div>${bugH()}`;
+  return `${rtN}${HINTS() ? coachP(CB) + thrH(P, [F]) + advMega(P, F) : rtAdv() ? coachP(CB) : ''}${canMega(P) ? megaBtn(MEGA, CB && CB.mega) : ''}${spdH()}<div class="mvg">${mvs}</div>${bn.length ? `<p class="mu sm">${E(tr('sSwitch'))}</p><div class="bar">${bh(bn)}</div>` : ''}<div class="bar"><button data-q="ai">${E(tr('sAutoT'))}</button><button data-q="auto">⏩ ${E(tr('sToEnd'))}</button><button data-q="close">${E(tr('sGiveUp'))}</button></div>${bugH()}`;
 }
 /* ---------- doubles / triples / rotation screen ---------- */
 /* MEGA: Mega Evolve this turn; on by default (a Pokémon holding its Mega Stone is meant to Mega Evolve), you can turn it off */
@@ -2093,8 +2093,10 @@ function msimRep(slot, i) {
 /* a status move that is sure to fail or backfire right now (the AI's own scoring rates it -40 or lower): '' or the reason's text key.
    The hint's play-outs skip such a move, and its button is greyed out with the reason. */
 function failWhy(m, mv) {
-  if (!mv || mv.c || !B || !m || m.hp <= 0) return '';
+  if (!mv || !B || !m || m.hp <= 0) return '';
   const D = adjFoes(m).find(x => x && x.hp > 0); if (!D) return '';
+  /* an attack the foe (every foe it can reach, in doubles) is immune to: by type or ability */
+  if (mv.c) { const fs = adjFoes(m).filter(x => x && x.hp > 0); try { const [t] = mtype(m, mv); return fs.length && fs.every(x => effOf(m, x, mv, t) === 0) ? 'mfImm' : ''; } catch (e) { return ''; } }
   let v; try { v = score(m, D, mv); } catch (e) { return ''; } if (v > -40) return '';
   const k = mv.k, f = fx(mv), sd = B.sides[m.side], h = HAZ[k];
   if ((h && B.sides[D.side].haz[h] >= HAZMAX[h]) || (WXM[k] && B.wx === WXM[k]) || (k === 'tailwind' && sd.tw) || sd.scr[k]) return 'mfUp';
@@ -2114,7 +2116,32 @@ function hazIn(m) {
   if (g && h.web) t += ' · 🕸️';
   return t;
 }
+/* ⚡ who moves first: singles, both Speeds and the result; doubles and more, everyone on the field fastest first (🔵 yours, 🔴 the foe's).
+   Then any priority attack the foe has. */
+function spdH() {
+  if (!B || B.over) return '';
+  const me = field(0), fo = field(1); if (!me.length || !fo.length) return '';
+  let t;
+  if (!multi()) { const P = me[0], F = fo[0], a = speed(P), b = speed(F); t = tr('spdL', LP(P.n), a, LP(F.n), b, tr(a === b ? 'spdTie' : faster(P, F) ? 'spdYou' : 'spdFoe')); }
+  else t = tr('spdOrd', me.concat(fo).sort((x, y) => faster(x, y) ? -1 : faster(y, x) ? 1 : 0).map(m => (m.side ? '🔴 ' : '🔵 ') + LP(m.n) + ' ' + speed(m)).join(' › '));
+  if (B.tr) t += ' ' + tr('spdTR', LM('Trick Room'));
+  const pq = []; for (const F of fo) for (const mv of usable(F)) if (mv.c && prio(F, mv) > 0) pq.push(LP(F.n) + ': ' + LM(mv.n) + ' (+' + prio(F, mv) + ')');
+  return `<p class="mu sm spd">⚡ ${E(t)}${pq.length ? `<br>${E(tr('spdFP', pq.join(', ')))}` : ''}</p>`;
+}
 /* 🐞 a plain-text snapshot of the battle and the hint, copied so it can be pasted into a bug report */
+function bugTxtS() {
+  /* setup screen: the team (sets), the boss and format, the lead box and the matchup check */
+  const sets = teamSets(), q = sel => { const e = document.querySelector('#sv ' + sel); return e ? e.innerText.replace(/\s*\n+\s*/g, ' · ').trim() : '-'; };
+  return [`Challenge Guides setup report (${location.pathname})`, `vs ${X.BOSS[OPP] ? X.BT(X.BOSS[OPP]) : '-'} (${OPP}:${VAR}) · ${fmtLbl(simFmt())} · team: ${SRC} · lead: ${sets[LEAD] ? sets[LEAD].m.n : '-'} · level ${LVL}`,
+    'team:', ...sets.map(v => `  ${v.m.n}${v.lv ? ' L' + v.lv : ''} @${v.i || '-'} | ${v.ab ? v.ab.n || v.ab : '-'} | ${v.nat || '-'} | ${v.mv.map(x => x.n).join(', ')}`),
+    `lead box: ${q('.lds')}`, `matchup check: ${q('section.cch')}`].join('\n');
+}
+function bugTxtR() {
+  /* battle review: the result, the review's text and the whole log */
+  const e = document.querySelector('#sv #srv'), w = B.win ? 'won' : 'lost';
+  return [`Challenge Guides review report (${location.pathname})`, `vs ${X.BT(X.BOSS[B.opp])} (${B.opp}:${VAR}) · ${fmtLbl(B.fmt)} · ${w} after ${B.turn} turns`,
+    `review: ${e ? e.innerText.replace(/\s*\n+\s*/g, ' · ').trim() : '-'}`, 'log:', ...B.log.filter(x => x[1] !== 'hit').slice(-60).map(x => '  ' + line(x))].join('\n');
+}
 function bugTxt() {
   const mon = m => `${m.n} ${Math.round(m.hp / m.max * 100)}%${m.s ? ' ' + m.s : ''}${m.b.some(Boolean) ? ' boosts[' + m.b.join(',') + ']' : ''}${m.it ? ' @' + m.it : ''} | ${m.mv.map((mv, i) => mv.n + (m.pp ? ' ' + m.pp[i] + 'pp' : '')).join(', ')}`;
   const sd = j => { const x = B.sides[j], H = Object.entries(x.haz).filter(([, v]) => v).map(([k, v]) => k + v).join(' '), S = Object.entries(x.scr).filter(([, v]) => v).map(([k, v]) => k + v).join(' ');
@@ -2124,7 +2151,7 @@ function bugTxt() {
     sd(0), sd(1), `weather: ${B.wx || '-'} · trick room: ${B.tr || 0}`, 'log:', ...B.log.filter(e => e[1] !== 'hit').slice(-14).map(e => '  ' + line(e))].join('\n');
 }
 async function bugRep() {
-  const t = bugTxt(); let ok = false; try { await navigator.clipboard.writeText(t); ok = true; } catch (e) {}
+  const t = !B || B.quiet ? bugTxtS() : B.over ? bugTxtR() : bugTxt(); let ok = false; try { await navigator.clipboard.writeText(t); ok = true; } catch (e) {}
   const el = document.getElementById('bugo'); if (!el) return;
   el.innerHTML = ok ? `<p class="adv">✅ ${E(tr('bugOk'))}</p>` : `<p class="mu sm">${E(tr('bugNo'))}</p><textarea readonly rows="8" style="width:100%">${E(t)}</textarea>`;
 }
@@ -2241,6 +2268,7 @@ function mvBtnM(q, P, mv, ok, ppTxt, star) {
     d = foes.map(F => { const e = est(P, F, mv); return `${LP(F.n)} ${e.max ? nf(Math.round(e.min * mul / F.max * 1000) / 10) + '–' + nf(Math.round(e.max * mul / F.max * 1000) / 10) + '%' : tr('sNoEff')}`; }).join(' · ');
     if (sp && foes.length > 1) d = tr('sAllFoes') + ': ' + d;
   }
+  const pr = prio(P, mv); if (pr) ppTxt = [ppTxt, tr('spdPr', (pr > 0 ? '+' : '') + pr)].filter(Boolean).join(' · ');
   const fw = ok ? failWhy(P, mv) : '', warn = al.some(x => effOf(P, x, mv, t) > 0) ? tr('sHitsAlly', al.filter(x => effOf(P, x, mv, t) > 0).map(x => LP(x.n)).join(', ')) : '';
   return `<button data-q="${q}" class="mvb${star ? ' best' : ''}${fw ? ' dead' : ''}"${ok ? '' : ' disabled'}><span class="dot" style="background:${X.TC[t]}"></span><span class="mvn">${star ? '⭐ ' : ''}${E(LM(mv.n))}</span><small>${E(d)}${mv.a < 100 && mv.c ? ' · ' + E(tr('sAccS', mv.a)) : ''}</small>${ppTxt ? `<small>${E(ppTxt)}</small>` : ''}${warn ? `<small class="bad">⚠️ ${E(warn)}</small>` : ''}${fw ? `<small class="bad">⛔ ${E(tr(fw))}</small>` : ''}</button>`;
 }
@@ -2270,7 +2298,7 @@ function ctlHm() {
     const rot = sd.act.map((i, k) => { const m = sd.mons[i], st = CR && CR.rot === k; return m.hp > 0 ? `<button data-q="rot:${k}" class="${k === RSEL ? 'on' : ''}${st ? ' best' : ''}">${st ? '⭐ ' : ''}${k === sd.act.indexOf(sd.a) ? '★ ' : '🔄 '}${E(LP(m.n))}</button>` : ''; }).join('');
     const mvs = us.length === 1 && us[0].k === 'struggle' ? mvBtnM('st', P, us[0], 1, tr('sNoPPLeft')) : P.mv.map((mv, i) => mvBtnM('mv:' + i, P, mv, u.has(mv.k) && P.pp[i] > 0, tr('sPP', P.pp[i], P.ppm[i]), CR && CR.rot === RSEL && CR.mi === i)).join('');
     const bn = bench(0);
-    return `${rtNoteH()}${coachP(CR)}<p class="mu sm">${E(tr('sRotP'))}</p><div class="tb">${rot}</div><p><b>${E(tr('sWhat', LP(P.n)))}</b></p><div class="mvg">${mvs}</div>${bn.length ? `<p class="mu sm">${E(tr('sSwitch'))}</p><div class="bar">${bn.map(i => swBtn(i, 'sw', CR && CR.sw === i)).join('')}</div>` : ''}${foot}`;
+    return `${rtNoteH()}${coachP(CR)}<p class="mu sm">${E(tr('sRotP'))}</p><div class="tb">${rot}</div><p><b>${E(tr('sWhat', LP(P.n)))}</b></p>${spdH()}<div class="mvg">${mvs}</div>${bn.length ? `<p class="mu sm">${E(tr('sSwitch'))}</p><div class="bar">${bn.map(i => swBtn(i, 'sw', CR && CR.sw === i)).join('')}</div>` : ''}${foot}`;
   }
   if (!PSEL) PSEL = {k:0, acts:[], mv:null};
   if (pselNext()) return `<div class="bar"><button class="on" data-q="go">${E(tr('sCont'))}</button></div>`;
@@ -2286,7 +2314,7 @@ function ctlHm() {
   const steps = sd.act.length > 1 ? ` <span class="mu sm">(${PSEL.k + 1}/${sd.act.length})</span>` : '';
   const mgOk = canMega(P) && !PSEL.acts.some(a => a && a.mega);
   const rtN = PSEL.k === 0 ? rtNoteH() : '';
-  return `${rtN}<p><b>${E(tr('sWhat', LP(P.n)))}</b>${steps}</p>${coachP(CB)}${HINTS() ? thrH(P, adjFoes(P)) : ''}${mgOk && HINTS() ? advMega(P, adjFoes(P)) : ''}${mgOk ? megaBtn(PSEL.mega !== 0, CB && CB.mega) : ''}<div class="mvg">${mvs}</div>${bn.length ? `<p class="mu sm">${E(tr('sSwitch'))}</p><div class="bar">${bn.map(i => swBtn(i, 'sw', CB && CB.sw === i)).join('')}</div>` : ''}${back ? `<div class="bar">${back}</div>` : ''}${foot}`;
+  return `${rtN}<p><b>${E(tr('sWhat', LP(P.n)))}</b>${steps}</p>${coachP(CB)}${HINTS() ? thrH(P, adjFoes(P)) : ''}${mgOk && HINTS() ? advMega(P, adjFoes(P)) : ''}${mgOk ? megaBtn(PSEL.mega !== 0, CB && CB.mega) : ''}${spdH()}<div class="mvg">${mvs}</div>${bn.length ? `<p class="mu sm">${E(tr('sSwitch'))}</p><div class="bar">${bn.map(i => swBtn(i, 'sw', CB && CB.sw === i)).join('')}</div>` : ''}${back ? `<div class="bar">${back}</div>` : ''}${foot}`;
 }
 function pselPush(a) {
   { const sd = B.sides[0], m = sd.mons[sd.act[PSEL.k]]; if (m && !m.ally) msimRec(actOpt(a, m), m); }
@@ -2669,8 +2697,8 @@ function cchH(koBy) {
   h += `<p class="sm">${E(tr('cchSum', won, rows.length))}</p><ul class="rvl">${rows.map(r => `<li${r.top ? '' : ' class="cchx"'}>${r.top ? '✅' : '⚠️'} ${E(row(r))}${fb(r)}</li>`).join('')}</ul>`;
   return h;
 }
-const cchSetupH = () => { const h = cchH(null); return h ? `<section class="c cch"><h3>🧠 ${E(tr('cchT', X.BT(X.BOSS[OPP])))}</h3>${h}<p class="mu sm">${E(tr('cchNote'))}</p></section>` : ''; };
-const cchRevH = () => { const h = cchH(B.koBy || {}); return h ? `<div class="cch"><h4>🧠 ${E(tr('cchT', X.BT(X.BOSS[B.opp])))}</h4>${h}</div>` : ''; };
+const cchSetupH = () => { const h = cchH(null); return h ? `<section class="c cch"><h3>🧠 ${E(tr('cchT', X.BT(X.BOSS[OPP])))}</h3>${h}<p class="mu sm">${E(tr('cchNote'))}</p>${bugH()}</section>` : ''; };
+const cchRevH = () => { const h = cchH(B.koBy || {}); return (h ? `<div class="cch"><h4>🧠 ${E(tr('cchT', X.BT(X.BOSS[B.opp])))}</h4>${h}</div>` : '') + bugH(); };
 /* the old AI chat saved an optional Gemini key on the device: remove it */
 try { if (X.LS.g('aikey', '')) X.LS.s('aikey', ''); } catch (e) {}
 function render() { const keep = RNG; RNG = Math.random; try { render0(); } finally { RNG = keep; } }
@@ -2739,7 +2767,7 @@ document.addEventListener('click', e => {
   if (q === 'start') { readSetup(); RES = null; NEED = null; VIEW = null; SKIP = 0; PSEL = null; RSEL = null; run(newBattle(0, 0)).then(() => { const x = document.getElementById('sbt'); if (x) x.scrollIntoView({block:'start'}); }); }
   else if (q === 'auto') { readSetup(); RES = null; PROG = tr('sProg', 0, 100); render(); autoRun(100).then(r => { RES = r; render(); const x = document.getElementById('sres'); if (x) x.scrollIntoView({block:'start', behavior:'smooth'}); }); }
   else if (q === 'var') { VAR = +v; render(); }
-  else if (q === 'bug') { if (B && !B.over) bugRep(); }
+  else if (q === 'bug') bugRep();
   else if (q === 'close') { SKIP = 1; VIEW = null; B = null; NEED = null; PSEL = null; RSEL = null; BUSY = 0; render(); }
   else if (!B || B.over) return;
   else if (q === 'sw' && NEED) { msimRep(NEED.slot, +v); const r = NEED.res; NEED = null; r(+v); }
@@ -2794,18 +2822,22 @@ function calcVs(v, f, lvl, o) {
 }
 let LAUTO = null, LCALC = '', LMAN = '';
 const teamKey = () => SRC + '|' + simFmt() + '|' + OPP + '|' + VAR + '|' + PPMAX + '|' + teamSets().map(v => v.m.k + ':' + (v.lv || LVL)).join(',');
-async function leadPick(sets) {
+/* pref: the lead the team came with (Team tab, team optimizer, tested team). Each lead test is only a few dozen quick battles, so two tests
+   often disagree by luck; the team's own lead is kept unless another clearly wins more (4+ wins out of 40) */
+async function leadPick(sets, pref) {
   await loadFx();
   const foes = X.bossFoes(OPP, VAR).filter(f => f.m); if (!foes.length || sets.length < 2) return null;
   const N = 40, res = [];
   for (let k = 0; k < sets.length; k++) { const w = await evalTeam(sets, k, N, 4242, 1); res.push({k, w, wins:Math.floor(w * N + 1e-9)}); await new Promise(r => setTimeout(r, 0)); }
-  const order = res.slice().sort((a, b) => b.w - a.w), best = order[0];
+  let order = res.slice().sort((a, b) => b.w - a.w), best = order[0], kept = 0;
+  const pr = pref != null && pref >= 0 ? res[pref] : null;
+  if (pr && pr !== best && best.w - pr.w < .1) { best = pr; kept = 1; order = [pr, ...order.filter(x => x !== pr)]; }
   const lvl = X.capFor(OPP), keep = B, p = mkP(sets[best.k], lvl), q = mkF(foes[0]);
   B = {sides:[side([p]), side([q])], wx:'', wxT:0, tr:0, turn:0, log:[], quiet:1, luck:{crit:[0,0], miss:[0,0], para:[0,0], fl:[0,0], self:[0,0]}, dmgBy:{}, koBy:{}, sweep:{}, fsetup:{}, used:new Set(), actor:-1, fb:{}};
   const bm = (A, D) => { let b = null; for (const mv of usable(A)) { if (!mv.c) continue; const e = est(A, D, mv), sc = e.avg * e.acc; if (!b || sc > b.sc) b = {mv:mv.n, min:e.min / D.max, max:e.max / D.max, sc}; } return b; };
   let o, d, fast;
   try { o = bm(p, q); d = bm(q, p); fast = speed(p) > speed(q); } finally { B = keep; }
-  return {k:best.k, wins:best.wins, n:N, next:order[1], first:res[0], foe:foes[0].m.n, o, d, fast};
+  return {k:best.k, wins:best.wins, n:N, next:order[1], first:res[0], foe:foes[0].m.n, o, d, fast, kept, pref:pr ? pr.k : -1, prefW:pr ? pr.wins : 0};
 }
 async function leadFor(sets, bi, vi) {
   if (PROG || LCALC || BUSY || NEED || !sets || sets.length < 2) return null;
@@ -2871,10 +2903,11 @@ function wiBattleH() {
 }
 function startLead(key) {
   LCALC = key; PROG = tr('ldsCalc'); render();
-  leadPick(teamSets()).then(info => {
+  const pref = SRC === 'opt' && OPT ? OPT.lead : SRC === 'gen' && TEAM ? TEAM.lead : -1;
+  leadPick(teamSets(), pref).then(info => {
     if (LCALC !== key) return;
     LCALC = ''; PROG = '';
-    if (info) { LAUTO = Object.assign({key}, info); if (LMAN !== key) LEAD = info.k; if (SRC === 'opt' && OPT) OPT.lead = info.k; }
+    if (info) { LAUTO = Object.assign({key}, info); if (LMAN !== key) LEAD = info.k; if (SRC === 'opt' && OPT) OPT.lead = info.k; if (SRC === 'gen' && TEAM) TEAM.lead = info.k; }
     else LAUTO = {key, k:-1};
     render();
   }).catch(e => { console.error(e); LCALC = ''; PROG = ''; LAUTO = {key, k:-1}; render(); });
@@ -2883,7 +2916,9 @@ function leadH(L, sets) {
   const v = sets[L.k]; if (!v) return '';
   const nm = LP(v.m.n), fo = LP(L.foe), pc = x => Math.round(x * 100) + '%', li = t => `<li>${E(t)}</li>`;
   let h = `<div class="lds"><p><b>★ ${E(tr('ldsT', nm))}</b></p><ul class="rvl">` + li(L.wins ? tr('ldsWr', L.wins, L.n) : tr('ldsLow', L.n));
-  if (L.next && L.wins) h += li(tr('ldsNext', LP(sets[L.next.k].m.n), L.next.wins, L.n));
+  if (L.kept && L.next) h += li(tr('ldsKept', nm, LP(sets[L.next.k].m.n), L.next.wins, L.n));
+  else if (L.pref >= 0 && L.pref !== L.k && sets[L.pref]) h += li(tr('ldsChg', LP(sets[L.pref].m.n), L.prefW, L.n));
+  else if (L.next && L.wins) h += li(tr('ldsNext', LP(sets[L.next.k].m.n), L.next.wins, L.n));
   if (L.k !== 0 && L.first && L.wins) h += li(tr('ldsFirst', LP(sets[0].m.n), L.first.wins, L.n));
   if (L.o && L.o.min >= 1) h += li(tr('ldsHitKO', fo, LM(L.o.mv))); else if (L.o && L.o.max > 0) h += li(tr('ldsHit', fo, pc(L.o.min) === pc(Math.min(1, L.o.max)) ? pc(L.o.min) : pc(L.o.min) + '–' + pc(Math.min(1, L.o.max)), LM(L.o.mv))); else h += li(tr('ldsNoHit', fo));
   h += li(L.d && L.d.min >= 1 ? tr('ldsTakeKO', LM(L.d.mv)) : L.d && L.d.max > .05 ? tr('ldsTake', pc(Math.min(1, L.d.max)), LM(L.d.mv)) : tr('ldsTakeNone'));
