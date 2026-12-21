@@ -2446,7 +2446,15 @@ ${PROG ? `<p class="mu" role="status">${E(PROG)}</p>` : ''}</section>`;
 let NX = null;
 const nxKey = () => teamSets().map(v => v.m.k).join(',') + '|' + OPP + '|' + VAR + '|' + LVL;
 /* the foes that hurt you most in this battle count more when picking a new team */
-function nxWeights(b) { const foes = X.bossFoes(OPP, VAR).filter(f => f.m); return foes.map(f => { const n = f.m.n, ko = b ? (b.koBy['1:' + n] || 0) + (b.koBy['1:' + LP(n)] || 0) : 0; return 1 + .75 * ko + (b && b.sweep && b.sweep[n] ? .5 : 0); }); }
+/* every battle against this boss in this visit counts (not only the last): average knock-outs and sweeps per foe */
+const NXH = new Map();
+function nxWeights(b) {
+  const foes = X.bossFoes(OPP, VAR).filter(f => f.m), hk = OPP + ':' + VAR; let h = NXH.get(hk);
+  if (!h) NXH.set(hk, h = {n:0, ko:{}, sw:{}, seen:new WeakSet()});
+  if (b && !h.seen.has(b)) { h.seen.add(b); h.n++; for (const f of foes) { const n = f.m.n; h.ko[n] = (h.ko[n] || 0) + (b.koBy['1:' + n] || 0) + (b.koBy['1:' + LP(n)] || 0); if (b.sweep && b.sweep[n]) h.sw[n] = (h.sw[n] || 0) + 1; } }
+  const N = Math.max(1, h.n); return foes.map(f => 1 + .75 * (h.ko[f.m.n] || 0) / N + .5 * (h.sw[f.m.n] || 0) / N);
+}
+const nxBattles = () => { const h = NXH.get(OPP + ':' + VAR); return h ? h.n : 0; };
 async function nxRun() {
   const sets = teamSets(), keepB = B, keepR = RNG, key = nxKey(); if (!sets.length) return;
   NX = {b:keepB, key, busy:1, i:0, n:sets.length, L:[], won:!!(keepB && keepB.win), lead:Math.min(LEAD, sets.length - 1), W:nxWeights(keepB)}; render();
@@ -2465,7 +2473,13 @@ async function nxOpt() {
   NX.obusy = 1; NX.op = [0, 1]; render();
   try {
     const r = await optimize(pool, lvl, (a, b) => { if (NX) NX.op = [a, b]; const el = document.getElementById('nxp'); if (el) el.textContent = tr('ntBuilding', Math.round(a / b * 100)); B = keepB; }, NX.W, 12, start, {N:16, passes:2, stop:() => (stopped = stopped || B !== keepB)});
-    if (r && NX && !stopped) { NX.opt = Object.assign(r, {opp:OPP, vr:VAR}); OPT = Object.assign({}, r, {opp:OPP, vr:VAR, base:NX.best ? NX.best.w : null}); }
+    /* the builder keeps the luckiest of many short tests, so its number runs high: check the new team and yours again on the same fresh battles */
+    if (r && NX && !stopped) {
+      if (NX) NX.op = [1, 1]; const VN = 100, vs = 31337, bl = NX.best ? NX.best.k : 0;
+      let nw = r.wr, cw = NX.best ? NX.best.w : 0;
+      try { nw = await evalTeam(r.sets, r.lead, VN, vs); B = keepB; cw = await evalTeam(cur, bl, VN, vs); } finally { B = keepB; }
+      if (!stopped) { r.wr = nw; r.cw = cw; r.vn = VN; NX.opt = Object.assign(r, {opp:OPP, vr:VAR}); OPT = Object.assign({}, r, {opp:OPP, vr:VAR, base:cw}); }
+    }
   } catch (e) { console.warn(e); } finally { if (!stopped) B = keepB; RNG = keepR; if (NX) NX.obusy = 0; }
   if (stopped) return;
   render(); const x = document.getElementById('nxo'); if (x) x.scrollIntoView({block:'center', behavior:'smooth'});
@@ -2490,15 +2504,16 @@ function nextH() {
   if (better) h += `<p>👉 ${E(tr('ntLead', nm(best.k), pc(best.w)))}</p><div class="bar"><button class="on" data-q="nxlead:${best.k}">↩ ${E(tr('ntAgain', nm(best.k)))}</button></div>`;
   if (best.w < .5) h += `<p>${E(tr(NX.won ? 'ntLuck' : 'ntWeak', pc(best.w)))}</p>`;
   else if (!better) h += `<p>${E(tr(NX.won ? 'ntGood' : 'ntOk', nm(best.k), pc(best.w)))}</p>`;
+  /* B: a fight-again button with the best lead even when it is only a little better (or the same lead) */
+  if (!better) h += `<div class="bar"><button data-q="nxlead:${best.k}">↩ ${E(tr('ntAgain', nm(best.k)))}</button></div>`;
   const tt = testedFor(OPP, VAR);
   if (tt && tt.wr >= best.w + .1 && !sameTeam(tt.sets, sets)) h += `<div class="nto"><p><b>🏆 ${E(tr('ttBetter', pc(tt.wr), pc(best.w)))}</b></p><div class="tb">${tt.sets.map((v, i) => `<span class="pill">${i === tt.lead ? '★ ' : ''}${E(LP(v.m.n))}</span>`).join('')}</div><div class="bar"><button class="on" data-q="ttuse">${E(tr('opUse'))}</button><button data-q="ttload">${E(tr('opLoad'))}</button></div><p class="mu sm">${E(tr('ttNote', 200))}</p></div>`;
   if (best.w < .5 && !NX.opt && !NX.obusy && !NX.auto && !(tt && tt.wr >= .7 && tt.wr >= best.w + .1)) { NX.auto = 1; setTimeout(() => { if (NX && NX.b === B && !NX.opt && !NX.obusy) nxOpt(); }, 0); }
-  if (best.w < .8) {
-    if (NX.obusy) h += `<p class="mu sm" role="status" id="nxp">${E(tr('ntBuilding', NX.op ? Math.round(NX.op[0] / NX.op[1] * 100) : 0))}</p>`;
-    else if (!NX.opt) h += `<div class="bar"><button class="${best.w < .5 ? 'on' : ''}" data-q="nxopt">🧪 ${E(tr('ntBuild'))}</button></div><p class="mu sm">${E(tr('ntBuildP'))}</p>`;
-  }
-  if (NX.opt) { const o = NX.opt, gain = o.wr - best.w;
-    h += `<div id="nxo" class="nto"><p><b>${E(tr(gain > .05 ? 'ntNew' : 'ntSame', pc(o.wr), pc(best.w)))}</b></p><div class="tb">${o.sets.map((v, i) => `<span class="pill">${i === o.lead ? '★ ' : ''}${E(LP(v.m.n))}</span>`).join('')}</div><p class="mu sm">${E(tr('opLead', LP(o.sets[o.lead].m.n)))}</p>${gain > .05 ? `<div class="bar"><button class="on" data-q="optuse">${E(tr('opUse'))}</button><button data-q="optload">${E(tr('opLoad'))}</button></div>` : ''}</div>`; }
+  /* the builder is always there (again after a new battle: it learns from every battle against this boss so far) */
+  if (NX.obusy) h += `<p class="mu sm" role="status" id="nxp">${E(tr('ntBuilding', NX.op ? Math.round(NX.op[0] / NX.op[1] * 100) : 0))}</p>`;
+  else if (!NX.opt) h += `<div class="bar"><button class="${best.w < .5 ? 'on' : ''}" data-q="nxopt">🧪 ${E(tr('ntBuild'))}</button></div><p class="mu sm">${E(tr('ntBuildP'))}${nxBattles() > 1 ? ' ' + E(tr('ntBuildN', nxBattles())) : ''}</p>`;
+  if (NX.opt) { const o = NX.opt, cw = o.cw != null ? o.cw : best.w, gain = o.wr - cw;
+    h += `<div id="nxo" class="nto"><p><b>${E(tr(gain > .05 ? 'ntNew' : 'ntSame', pc(o.wr), pc(cw)))}</b></p>${o.vn ? `<p class="mu sm">${E(tr('ntVal', o.vn))}</p>` : ''}<div class="tb">${o.sets.map((v, i) => `<span class="pill">${i === o.lead ? '★ ' : ''}${E(LP(v.m.n))}</span>`).join('')}</div><p class="mu sm">${E(tr('opLead', LP(o.sets[o.lead].m.n)))}</p>${gain > .05 ? `<div class="bar"><button class="on" data-q="optfight">⚔️ ${E(tr('ntFight', LP(o.sets[o.lead].m.n)))}</button><button data-q="optload">${E(tr('opLoad'))}</button></div>` : `<div class="bar"><button data-q="nxopt2">🔄 ${E(tr('ntBuild'))}</button></div>`}</div>`; }
   return `<section class="c ntry"><h3>🧪 ${E(tr('ntT'))}</h3>${h}<p class="mu sm">${E(tr('ntNote'))}</p></section>`;
 }
 function optH() {
@@ -2559,10 +2574,13 @@ document.addEventListener('click', e => {
   if (q === 'lbest2' && LAUTO2 && LAUTO2.ix) { LEADM = {key:teamKey(), ix:LAUTO2.ix.slice(), man:0}; render(); return; }
   if (q === 'ldm') { readSetup(); const sets = teamSets(), n = Math.min(simFmt() === 'm' ? 1 : FN[simFmt()] || 1, sets.length), ix = curLead(sets), i = +v, p = ix.indexOf(i); if (p >= 0) ix.splice(p, 1); else if (ix.length < n) ix.push(i); else ix[ix.length - 1] = i; LEADM = {key:teamKey(), ix, man:1}; render(); return; }
   if (q === 'nxopt') { nxOpt(); return; }
+  if (q === 'nxopt2' && NX) { NX.opt = null; nxOpt(); return; }
   if (q === 'ttuse') { ttUse(OPP, VAR); return; }
   if (q === 'ttload') { const t = testedFor(OPP, VAR); if (t) X.loadTM(t.sets.map(v => v.m.k), OPP); return; }
   if (q === 'nxlead') { LEAD = Math.max(0, Math.min(teamSets().length - 1, +v || 0)); RES = null; NEED = null; VIEW = null; SKIP = 0; PSEL = null; RSEL = null; NX = null; run(newBattle(0, 0)).then(() => { const x = document.getElementById('sbt'); if (x) x.scrollIntoView({block:'start'}); }); return; }
   if (q === 'optuse' && OPT) { SRC = 'opt'; LEAD = OPT.lead; OPP = OPT.opp; VAR = OPT.vr; RES = null; render(); window.scrollTo(0, 0); return; }
+  /* after a battle: fight right away with the new team and its tested lead */
+  if (q === 'optfight' && OPT) { SRC = 'opt'; LEAD = OPT.lead; OPP = OPT.opp; VAR = OPT.vr; RES = null; NEED = null; VIEW = null; SKIP = 0; PSEL = null; RSEL = null; NX = null; run(newBattle(0, 0)).then(() => { const x = document.getElementById('sbt'); if (x) x.scrollIntoView({block:'start'}); }); return; }
   if (q === 'optload' && OPT) { X.loadTM(OPT.sets.map(v => v.m.k), OPT.opp); return; }
   if (!teamSets().length && (q === 'start' || q === 'auto')) return;
   if (q === 'start') { readSetup(); RES = null; NEED = null; VIEW = null; SKIP = 0; PSEL = null; RSEL = null; run(newBattle(0, 0)).then(() => { const x = document.getElementById('sbt'); if (x) x.scrollIntoView({block:'start'}); }); }
