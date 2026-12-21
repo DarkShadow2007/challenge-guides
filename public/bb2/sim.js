@@ -2561,6 +2561,59 @@ function resH() {
   return `<section class="c" id="sres"><h3>${E(tr('sResT'))}</h3><p><b>${E(tr('sRes', r.w, r.n, Math.round(r.w / r.n * 100)))}</b></p>${r.w ? `<p>${E(tr('sLeft', nf(Math.round(r.left / r.w * 10) / 10)))}</p>` : ''}${th ? `<p>${E(tr('sThreat', LP(th[0]), nf(Math.round(th[1] / r.n * 10) / 10)))}</p>` : ''}<p class="mu sm">${E(tr('sAutoNote'))}</p></section>`;
 }
 /* drawing never rolls the battle's dice (hints and what-ifs use their own), so a battle can be rebuilt exactly */
+/* AI coach: a free Cloudflare Workers AI model behind /api/coach (src/worker.js; no API key in the page, free daily allowance only).
+   It gets this battle's teams and what the guide shows on screen (hints, review, test results) and explains them; it never picks moves:
+   the simulator does. One element kept across renders, so typing is not lost when the battle view redraws. */
+const AIQ = 30;
+let AIEL = null, AIC = {b:null, a:'', busy:0, err:''};
+const aiDay = () => { const d = new Date().toISOString().slice(0, 10), o = X.LS.g('aiq', null); return o && o.d === d ? o : {d, n:0}; };
+function aiCtx() {
+  const L = x => LM ? LM(x) : x, sd = s => B.sides[s].mons.map((m, i) => `${s ? 'Foe' : 'Yours'} ${i + 1}: ${LP(m.n)} Lv${m.lv}, HP ${Math.max(0, Math.round(m.hp / m.max * 100))}%${m.s ? ' (' + m.s + ')' : ''}${m.it ? ', item ' + (LI ? LI(m.it) : m.it) : ''}${m.abN ? ', ability ' + (LA ? LA(m.abN) : m.abN) : ''}, moves: ${m.mv.map(x => L(x.n)).join(', ')}`).join('\n');
+  const el = document.getElementById('sbt'); let scr = el ? el.innerText.replace(/[ \t]+/g, ' ').replace(/\n\s*\n+/g, '\n').trim() : '';
+  if (scr.length > 4600) scr = scr.slice(0, 1400) + '\n…\n' + scr.slice(-3200);
+  const ko = Object.entries(B.koBy || {}).filter(([k]) => k[0] === '1').map(([k, v]) => `${LP(k.slice(2))} ${v}`).join(', ');
+  return `Opponent: ${X.BT(X.BOSS[B.opp])}. Format: ${({s:'singles', d:'doubles', t:'triples', r:'rotation', m:'multi'})[B.fmt || 's'] || B.fmt}. Turn ${B.turn}. ${B.over ? (B.win ? 'The battle is over: the player WON.' : 'The battle is over: the player LOST.') : 'The battle is still going.'}${ko ? '\nKnock-outs by the opponent\'s Pokémon: ' + ko + '.' : ''}\n${sd(0)}\n${sd(1)}\n\nWhat the guide shows on screen (battle log, ⭐ hints, review and test results from the simulator):\n${scr}`;
+}
+function aiAnsH(t) {
+  const sets = B ? B.sides[0].mons : [];
+  let lead = '';
+  t = t.replace(/\[\[lead:(\d+)\]\]/g, (x, n) => { const k = +n - 1; if (B && B.over && sets[k] && !lead) lead = `<div class="bar"><button class="on" data-q="nxlead:${k}">↩ ${E(tr('ntAgain', LP(sets[k].n)))}</button></div>`; return ''; });
+  return t.trim().split(/\n+/).map(l => `<p>${E(l).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')}</p>`).join('') + lead;
+}
+function aiSync() {
+  const d = AIEL; if (!d || !B) return;
+  if (AIC.b !== B) AIC = {b:B, a:'', busy:0, err:''};
+  const day = aiDay(), left = Math.max(0, AIQ - day.n);
+  const kof = Object.entries(B.koBy || {}).filter(([k]) => k[0] === '1').sort((a, b) => b[1] - a[1])[0];
+  const qs = B.over ? [tr(B.win ? 'aiQWin' : 'aiQLose')].concat(kof ? [tr('aiQBeat', LP(kof[0].slice(2)))] : []) : [tr('aiQNow'), tr('aiQHint')];
+  d.querySelector('summary').textContent = '🤖 ' + tr('aiT');
+  d.querySelector('.aiqs').innerHTML = qs.map(q => `<button data-aq="1"${AIC.busy || !left ? ' disabled' : ''}>${E(q)}</button>`).join('');
+  const ta = d.querySelector('textarea'); ta.placeholder = tr('aiPh');
+  const bt = d.querySelector('[data-a="ask"]'); bt.textContent = tr('aiAsk'); bt.disabled = !!(AIC.busy || !left);
+  d.querySelector('.aia').innerHTML = AIC.busy ? `<p class="mu">${E(tr('aiWait'))}</p>` : AIC.err ? `<p class="mgoff">${E(AIC.err)}</p>` : AIC.a ? aiAnsH(AIC.a) : '';
+  d.querySelector('.aino').textContent = left ? tr('aiNote', left) : tr('aiDay', AIQ);
+}
+async function aiAsk(q) {
+  q = String(q || '').trim().slice(0, 400); if (!q || AIC.busy || !B) return;
+  const day = aiDay(); if (day.n >= AIQ) { aiSync(); return; }
+  AIC = {b:B, a:'', busy:1, err:'', q}; aiSync();
+  try {
+    const r = await fetch('/api/coach', {method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify({g:(window.GAME || {}).id || 'bb2', l:document.documentElement.lang || 'en', q, ctx:aiCtx()})});
+    const j = await r.json().catch(() => ({}));
+    if (AIC.b !== B) return;
+    if (j && j.a) { AIC.a = j.a; day.n++; X.LS.s('aiq', day); const ta = AIEL.querySelector('textarea'); if (ta) ta.value = ''; }
+    else AIC.err = tr(j && j.e === 'limit' ? 'aiLim' : j && j.e === 'slow' ? 'aiSlow' : 'aiErr');
+  } catch (e) { AIC.err = tr('aiErr'); }
+  AIC.busy = 0; aiSync();
+}
+function aiEl() {
+  if (AIEL) return AIEL;
+  const d = document.createElement('details'); d.className = 'c aico'; d.id = 'aico';
+  d.innerHTML = '<summary></summary><div class="tb aiqs"></div><div class="aiin"><textarea rows="2" maxlength="400"></textarea><button class="on" data-a="ask"></button></div><div class="aia" aria-live="polite"></div><p class="mu sm aino"></p>';
+  d.addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.disabled) return; if (b.dataset.a === 'ask') aiAsk(d.querySelector('textarea').value); else if (b.dataset.aq) aiAsk(b.textContent); });
+  d.querySelector('textarea').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); aiAsk(e.target.value); } });
+  return (AIEL = d);
+}
 function render() { const keep = RNG; RNG = Math.random; try { render0(); } finally { RNG = keep; } }
 function render0() {
   const el = document.getElementById('sv'); if (!el) return;
@@ -2571,7 +2624,7 @@ function render0() {
   const y = window.scrollY;
   el.innerHTML = (B && !B.quiet ? '' : X.setupH ? X.setupH() : setupH()) + (B && !B.quiet ? battleH() : '') + (RES && !(B && !B.quiet) ? resH() : '') + (OPT && !(B && !B.quiet) ? optH() : '') + (B && !B.quiet ? '' : histH());
   const s = document.getElementById('sbo'); if (s) s.value = String(OPP);
-  if (B && !B.quiet) { window.scrollTo(0, y); hpAnim(); }
+  if (B && !B.quiet) { const a = aiEl(), f = a.contains(document.activeElement); el.appendChild(a); aiSync(); if (f) a.querySelector('textarea').focus(); window.scrollTo(0, y); hpAnim(); }
   if (!(B && !B.quiet) && !PROG && !BUSY && simFmt() !== 's' && teamSets().length > (FN[simFmt()] || 1)) { const key = teamKey(); if ((!LAUTO2 || LAUTO2.key !== key) && LCALC2 !== key) setTimeout(() => { if (!PROG && teamKey() === key && !(B && !B.quiet)) startLead2(key); }, 0); }
   else if (!(B && !B.quiet) && !PROG && !BUSY && SRC !== 'gen' && teamSets().length > 1) { const key = teamKey(); if ((!LAUTO || LAUTO.key !== key) && LCALC !== key) setTimeout(() => { if (!PROG && teamKey() === key && !(B && !B.quiet)) startLead(key); }, 0); }
 }
