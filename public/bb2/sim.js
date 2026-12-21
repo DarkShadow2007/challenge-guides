@@ -1660,7 +1660,7 @@ function ctlH() {
   };
   const mvs = us.length === 1 && us[0].k === 'struggle' ? btn('st', us[0], 1, tr('sNoPPLeft')) : P.mv.map((mv, i) => btn('mv:' + i, mv, u.has(mv.k) && P.pp[i] > 0, tr('sPP', P.pp[i], P.ppm[i]))).join('');
   const bn = bench(0);
-  return `${rtN}${HINTS() ? coachP(CB) + advMega(P, F) : rtAdv() ? coachP(CB) : ''}${canMega(P) ? megaBtn(MEGA, CB && CB.mega) : ''}<div class="mvg">${mvs}</div>${bn.length ? `<p class="mu sm">${E(tr('sSwitch'))}</p><div class="bar">${bh(bn)}</div>` : ''}<div class="bar"><button data-q="ai">${E(tr('sAutoT'))}</button><button data-q="auto">⏩ ${E(tr('sToEnd'))}</button><button data-q="close">${E(tr('sGiveUp'))}</button></div>`;
+  return `${rtN}${HINTS() ? coachP(CB) + thrH(P, [F]) + advMega(P, F) : rtAdv() ? coachP(CB) : ''}${canMega(P) ? megaBtn(MEGA, CB && CB.mega) : ''}<div class="mvg">${mvs}</div>${bn.length ? `<p class="mu sm">${E(tr('sSwitch'))}</p><div class="bar">${bh(bn)}</div>` : ''}<div class="bar"><button data-q="ai">${E(tr('sAutoT'))}</button><button data-q="auto">⏩ ${E(tr('sToEnd'))}</button><button data-q="close">${E(tr('sGiveUp'))}</button></div>`;
 }
 /* ---------- doubles / triples / rotation screen ---------- */
 /* MEGA: Mega Evolve this turn; on by default (a Pokémon holding its Mega Stone is meant to Mega Evolve), you can turn it off */
@@ -2086,6 +2086,17 @@ function msimRep(slot, i) {
   const pc = x => Math.round(pw(x) * 100) + '%', sd = B.sides[0];
   B.msim.push({t:B.turn, rep:1, gap, pick:sd.mons[i].n, pp:pc(pick), best:sd.mons[best.i].n, bp:pc(best)});
 }
+/* under the ⭐ hint: the biggest danger this turn, from the foe's side (who moves first, and whether it knocks you out) */
+function thrH(P, foes) {
+  if (!P || P.hp <= 0) return ''; let b = null;
+  for (const F of foes) { if (!F || F.hp <= 0) continue;
+    for (const mv of usable(F)) { if (!mv.c) continue; const e = est(F, P, mv); if (!e.max || e.max < P.hp) continue;
+      const first = prio(F, mv) > 0 || (prio(F, mv) === 0 && faster(F, P)), sure = e.min >= P.hp, v = (first ? 2 : 0) + (sure ? 1 : 0) + e.acc / 10;
+      if (!b || v > b.v) b = {v, F, mv, first, sure}; } }
+  if (!b) return '';
+  const L = x => LM ? LM(x) : x, k = b.first ? (b.sure ? 'thrKO' : 'thrKO2') : 'thrLate';
+  return `<p class="adv thr">⚠️ ${E(tr(k, LP(b.F.n), LP(P.n), L(b.mv.n)))}</p>`;
+}
 const coachP = c => !c ? '' : c.pend ? `<div class="adv cb pend" role="status"><span id="${c.pend}">${E(c.pt)}</span><span class="pbar"><i id="${c.pend}b" style="width:${c.pp}%"></i></span></div>`
   : `<p class="adv cb${c.o != null ? ' cbin' : ''}">⭐ ${E(c.t)}${c.o ? `<small class="cbo">${E(c.o)}</small>` : ''}</p>`;
 /* while the play-outs run: a progress line and bar in the hint's place (no ⭐ yet, so it doesn't jump once the test is done) */
@@ -2232,7 +2243,7 @@ function ctlHm() {
   const steps = sd.act.length > 1 ? ` <span class="mu sm">(${PSEL.k + 1}/${sd.act.length})</span>` : '';
   const mgOk = canMega(P) && !PSEL.acts.some(a => a && a.mega);
   const rtN = PSEL.k === 0 ? rtNoteH() : '';
-  return `${rtN}<p><b>${E(tr('sWhat', LP(P.n)))}</b>${steps}</p>${coachP(CB)}${mgOk && HINTS() ? advMega(P, adjFoes(P)) : ''}${mgOk ? megaBtn(PSEL.mega !== 0, CB && CB.mega) : ''}<div class="mvg">${mvs}</div>${bn.length ? `<p class="mu sm">${E(tr('sSwitch'))}</p><div class="bar">${bn.map(i => swBtn(i, 'sw', CB && CB.sw === i)).join('')}</div>` : ''}${back ? `<div class="bar">${back}</div>` : ''}${foot}`;
+  return `${rtN}<p><b>${E(tr('sWhat', LP(P.n)))}</b>${steps}</p>${coachP(CB)}${HINTS() ? thrH(P, adjFoes(P)) : ''}${mgOk && HINTS() ? advMega(P, adjFoes(P)) : ''}${mgOk ? megaBtn(PSEL.mega !== 0, CB && CB.mega) : ''}<div class="mvg">${mvs}</div>${bn.length ? `<p class="mu sm">${E(tr('sSwitch'))}</p><div class="bar">${bn.map(i => swBtn(i, 'sw', CB && CB.sw === i)).join('')}</div>` : ''}${back ? `<div class="bar">${back}</div>` : ''}${foot}`;
 }
 function pselPush(a) {
   { const sd = B.sides[0], m = sd.mons[sd.act[PSEL.k]]; if (m && !m.ally) msimRec(actOpt(a, m), m); }
@@ -2555,7 +2566,7 @@ function nextH() {
 }
 function optH() {
   const o = OPT; if (!o) return '';
-  return `<section class="c" id="sopt"><h3>🏆 ${E(tr('opResT'))}</h3><p><b>${E(tr('opRes', X.BT(X.BOSS[o.opp]), Math.round(o.wr * 100)))}</b></p>${o.base != null ? `<p>${E(tr('opBase', Math.round(o.base * 100)))}</p>` : ''}<div class="tb">${o.sets.map((v, i) => `<span class="pill">${i === o.lead ? '★ ' : ''}${E(LP(v.m.n))}${v.real ? ' · ' + E(tr('srcLv', v.lv)) : ''}</span>`).join('')}</div><p class="mu sm">${E(tr('opLead', LP(o.sets[o.lead].m.n)))}</p><div class="bar"><button class="on" data-q="optuse">${E(tr('opUse'))}</button><button data-q="optload">${E(tr('opLoad'))}</button></div><p class="mu sm">${E(tr('opNote'))}</p></section>`;
+  return `<section class="c" id="sopt"><h3>🏆 ${E(tr(o.all ? 'opResT2' : 'opResT'))}</h3><p><b>${E(tr('opRes', X.BT(X.BOSS[o.opp]), Math.round(o.wr * 100)))}</b></p>${o.base != null ? `<p>${E(tr('opBase', Math.round(o.base * 100)))}</p>` : ''}<div class="tb">${o.sets.map((v, i) => `<span class="pill">${i === o.lead ? '★ ' : ''}${E(LP(v.m.n))}${v.real ? ' · ' + E(tr('srcLv', v.lv)) : ''}</span>`).join('')}</div><p class="mu sm">${E(tr('opLead', LP(o.sets[o.lead].m.n)))}</p><div class="bar"><button class="on" data-q="optuse">${E(tr('opUse'))}</button><button data-q="optload">${E(tr('opLoad'))}</button></div><p class="mu sm">${E(tr('opNote'))}</p></section>`;
 }
 function resH() {
   const r = RES, th = Object.entries(r.fb).filter(([k]) => k !== '?').sort((a, b) => b[1] - a[1])[0];
@@ -2569,18 +2580,27 @@ const CCH = new Map(); let CCHB = '';
 function cchCalc() {
   const me = B.sides[0].mons, op = B.sides[1].mons, rows = [];
   const best = (A, D) => { let b = null; for (const mv of A.mv) { if (!mv.c) continue; const e = est(A, D, mv), v = e.avg * e.acc; if (!b || v > b.v) b = {mv, e, v}; } return b && b.e.min > 0 ? b : null; };
+  const foes = X.bossFoes(OPP, VAR).filter(f => f.m);
+  /* the foe's own stat-boosting move (Swords Dance, Dragon Dance, Quiver Dance...) that raises Attack, Sp. Atk or Speed */
+  const boostMv = D => D.mv.find(mv => { if (mv.c) return false; const f = fx(mv); return f[11] && f[10].some(x => x[1] > 0 && (x[0] === 1 || x[0] === 3 || x[0] === 5)); });
+  const wins = (need, live, first) => need < live || (need === live && first);
   for (const D of op) {
     let top = null; const wn = [];
     for (const A of me) {
       const o = best(A, D), d = best(D, A); if (!o) continue;
       const need = Math.ceil(D.max / o.e.min), live = d ? Math.ceil(A.max / d.e.max) : 99, first = faster(A, D);
       const v = live - need + (first ? .5 : 0); if (need > 4) continue;
-      if (need < live || (need === live && first)) wn.push(A.n);
-      if (!top || v > top.v) top = {v, A, o, first, win:need < live || (need === live && first), need};
+      if (wins(need, live, first)) wn.push(A.n);
+      /* sw: still wins after taking one hit on the way in */
+      if (!top || v > top.v) top = {v, A, o, first, win:wins(need, live, first), need, sw:wins(need, live - 1, first)};
     }
+    /* su: the foe's boosting move that turns the matchup around (it boosts once while taking a hit, then fights boosted) */
+    let su = null;
+    if (top && top.win && top.need > 1) { const bm = boostMv(D); if (bm) { const keep = D.b.slice(); for (const [i, c] of fx(bm)[10]) if (c > 0) D.b[i] = Math.min(6, D.b[i] + c);
+      const d2 = best(D, top.A), live2 = d2 ? Math.ceil(top.A.max / d2.e.max) : 99; if (!wins(top.need - 1, live2, faster(top.A, D))) su = bm.n; D.b.splice(0, D.b.length, ...keep); } }
     let types = [];
     if (!top || !top.win) { for (let t = 0; t < X.TY.length; t++) if (X.dm(t, D.t, D.abN) >= 2) types.push(LT(X.TY[t])); }
-    rows.push({D:D.n, top:top && top.win ? {A:top.A.n, mv:top.o.mv.n, lo:Math.round(top.o.e.min / D.max * 100), hi:Math.round(top.o.e.max / D.max * 100), first:top.first, need:top.need} : null, types, wn});
+    rows.push({D:D.n, fi:foes.findIndex(f => f.m.k === D.m.k), top:top && top.win ? {A:top.A.n, mv:top.o.mv.n, lo:Math.round(top.o.e.min / D.max * 100), hi:Math.round(top.o.e.max / D.max * 100), first:top.first, need:top.need, sw:top.sw, su} : null, types, wn});
   }
   return rows;
 }
@@ -2595,13 +2615,15 @@ function cchH(koBy) {
   const key = teamKey(); if (!teamSets().length) return '';
   const rows = CCH.get(key); if (!rows) { setTimeout(() => cchGet(key), 0); return ''; }
   const L = x => LM ? LM(x) : x, won = rows.filter(r => r.top).length;
-  const row = r => r.top ? tr('cchBeat', LP(r.D), LP(r.top.A), L(r.top.mv), r.top.lo, r.top.hi, tr(r.top.need === 1 ? 'cchOHKO' : 'cchNHits', r.top.need), tr(r.top.first ? 'cchFirst' : 'cchSecond')) : tr('cchNone', LP(r.D), r.types.join(', ') || '—');
+  const row = r => r.top ? tr('cchBeat', LP(r.D), LP(r.top.A), L(r.top.mv), r.top.lo, r.top.hi, tr(r.top.need === 1 ? 'cchOHKO' : 'cchNHits', r.top.need), tr(r.top.first ? 'cchFirst' : 'cchSecond')) + (r.top.sw != null ? ' ' + tr(r.top.sw ? 'cchSwY' : 'cchSwN') : '') + (r.top.su ? ' ⚡ ' + tr('cchSU', LP(r.D), L(r.top.su), LP(r.top.A)) : '') : tr('cchNone', LP(r.D), r.types.join(', ') || '—');
+  /* on the setup screen a ⚠️ foe gets a button: build a team that counts that foe three times */
+  const fb = r => !koBy && !r.top && r.fi >= 0 && X.availPool ? ` <button class="sm" data-q="cchopt:${r.fi}"${PROG ? ' disabled' : ''}>🛠 ${E(tr('cchOpt'))}</button>` : '';
   let h = '';
   if (koBy) { const k = Object.entries(koBy).filter(([x]) => x[0] === '1').sort((a, b) => b[1] - a[1])[0]; if (k && k[1] >= 2) { const n = k[0].slice(2), r = rows.find(x => x.D === n || LP(x.D) === LP(n)); h += `<p>${E(tr('cchKO', LP(n), k[1]))}${r ? ' ' + E(row(r)) : ''}</p>`; } }
   /* a Pokémon that is the only answer to two or more foes: if it falls, the team usually does too */
   const only = new Map(); for (const r of rows) if (r.wn && r.wn.length === 1) only.set(r.wn[0], (only.get(r.wn[0]) || []).concat(r.D));
   for (const [m, fs] of only) if (fs.length >= 2) h += `<p class="cchx">⚠️ ${E(tr('cchOnly', LP(m), fs.map(LP).join(', ')))}</p>`;
-  h += `<p class="sm">${E(tr('cchSum', won, rows.length))}</p><ul class="rvl">${rows.map(r => `<li${r.top ? '' : ' class="cchx"'}>${r.top ? '✅' : '⚠️'} ${E(row(r))}</li>`).join('')}</ul>`;
+  h += `<p class="sm">${E(tr('cchSum', won, rows.length))}</p><ul class="rvl">${rows.map(r => `<li${r.top ? '' : ' class="cchx"'}>${r.top ? '✅' : '⚠️'} ${E(row(r))}${fb(r)}</li>`).join('')}</ul>`;
   return h;
 }
 const cchSetupH = () => { const h = cchH(null); return h ? `<section class="c cch"><h3>🧠 ${E(tr('cchT', X.BT(X.BOSS[OPP])))}</h3>${h}<p class="mu sm">${E(tr('cchNote'))}</p></section>` : ''; };
@@ -2638,6 +2660,10 @@ document.addEventListener('click', e => {
   if (q === 'sfmt') { readSetup(); SFMT = v === autoFmt() ? '' : v; RES = null; render(); return; }
   if (q === 'src') { readSetup(); SRC = v; LEAD = SRC === 'gen' && TEAM ? TEAM.lead : SRC === 'opt' && OPT ? OPT.lead : 0; RES = null; render(); return; }
   if (q === 'opt') { readSetup(); runOpt(); return; }
+  if (q === 'cchopt') { readSetup(); const n = X.bossFoes(OPP, VAR).filter(f => f.m).length, i = +v;
+    /* your box (or save) if it has enough, else everything you can have at this point, like the after-battle builder */
+    let pool = [], all = 0; try { pool = X.pool(OPP, OPREAL); if (pool.length < 6 && X.availPool) { pool = X.availPool(OPP); all = 1; } } catch (e) { console.warn(e); }
+    runOpt(Array.from({length:n}, (x, j) => j === i ? 3 : 1), pool, all); return; }
   if (q === 'wi') { const i = +v; if (B && !B.quiet && !B.over) WIB = WIB === i ? null : i; else WI = WI === i ? null : i; render(); return; }
   if (q === 'skip') { SKIP = 1; return; }
   if (q === 'auto' && B && !B.over && !BUSY) { run(playToEnd()); return; }
@@ -2868,6 +2894,8 @@ async function optimize(pool, lvl, prog, W, nc, start, cfg) {
   let best = team.slice(), bw = await ev(best); const gw = bw;
   /* a team you already have may be the better starting point */
   if (start && start.length === best.length && start.every(i => i >= 0)) { const sw = await ev(start); if (sw > bw) { best = start.slice(); bw = sw; } }
+  /* a weighted foe (⚠️ button): later swaps may not lose the team's best answer to it */
+  const fk = cfg.keepW && W ? W.indexOf(Math.max(...W)) : -1, cov = t => fk < 0 ? 0 : Math.max(...t.map(i => S[i][fk])), c0 = cov(best);
   const cand = order.filter(i => !best.includes(i)).slice(0, nc || 14), total = (cfg.passes || 3) * best.length * cand.length + 1;
   let step = 0;
   for (let pass = 0; pass < (cfg.passes || 3); pass++) {
@@ -2875,7 +2903,7 @@ async function optimize(pool, lvl, prog, W, nc, start, cfg) {
     for (let s = 0; s < best.length; s++) for (const c of cand) {
       step++; if (step % 3 === 0) { prog(step, total); await new Promise(r => setTimeout(r, 0)); if (cfg.stop && cfg.stop()) return null; }
       if (!ok(best, s, c)) continue;
-      const t = best.slice(); t[s] = c; const w = await ev(t);
+      const t = best.slice(); t[s] = c; if (cov(t) < c0) continue; const w = await ev(t);
       if (w > bw) { best = t; bw = w; imp = true; }
     }
     if (!imp) break;
@@ -2886,15 +2914,15 @@ async function optimize(pool, lvl, prog, W, nc, start, cfg) {
   for (let k = 0; k < sets.length; k++) { const w = await evalTeam(sets, k, N, SEED + 1, 1); if (w > lw) { lw = w; L = k; } }
   return {sets, lead:L, wr:await evalTeam(sets, L, 200, 99991), greedy:gw};
 }
-async function runOpt() {
+async function runOpt(W, P, all) {
   if (PROG) return;
-  const pool = X.pool(OPP, OPREAL);
+  const pool = P || X.pool(OPP, OPREAL);
   if (pool.length < 3) { render(); return; }
   PROG = tr('opProg', 0, 1); render();
   try {
     const lvl = X.capFor(OPP), cur = teamSets(), base = cur.length ? await evalTeam(cur, Math.min(LEAD, cur.length - 1), 200, 99991) : null;
-    const r = await optimize(pool, lvl, (a, b) => { PROG = tr('opProg', a, b); const el = document.querySelector('#sv [role=status]'); if (el) el.textContent = PROG; });
-    if (r) OPT = Object.assign(r, {opp:OPP, vr:VAR, base});
+    const r = await optimize(pool, lvl, (a, b) => { PROG = tr('opProg', a, b); const el = document.querySelector('#sv [role=status]'); if (el) el.textContent = PROG; }, W, 0, null, W ? {keepW:1} : null);
+    if (r) OPT = Object.assign(r, {opp:OPP, vr:VAR, base, all:!!all});
   } catch (e) { console.error(e); }
   PROG = ''; render();
   const x = document.getElementById('sopt'); if (x) x.scrollIntoView({block:'start', behavior:'smooth'});
