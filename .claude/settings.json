@@ -1,0 +1,33 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(node:*)",
+      "Bash(python3:*)",
+      "Bash(git:*)",
+      "Bash(curl:*)",
+      "Bash(sleep:*)",
+      "Bash(timeout:*)",
+      "Bash(cd:*)",
+      "Bash(ls:*)",
+      "Bash(cat:*)",
+      "Bash(head:*)",
+      "Bash(tail:*)",
+      "Bash(grep:*)",
+      "Bash(sed:*)",
+      "Bash(awk:*)",
+      "Bash(wc:*)",
+      "Bash(cp:*)",
+      "Bash(mkdir:*)",
+      "Bash(echo:*)",
+      "Bash(npm:*)",
+      "Bash(npx:*)",
+      "Bash(for:*)",
+      "Bash(setsid:*)",
+      "WebSearch",
+      "mcp__memory__memory_list",
+      "mcp__memory__memory_read",
+      "mcp__claude-code-remote__read_documentation",
+      "mcp__claude-code-remote__get_environment"
+    ]
+  }
+}
