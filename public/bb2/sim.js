@@ -1980,7 +1980,11 @@ function actOpts() {
   const sd = B.sides[0], o = [];
   const movesOf = (m, extra) => { const us = usable(m), mg = canMega(m) && !(PSEL && PSEL.acts.some(a => a && a.mega)) ? 1 : 0;
     if (us.length === 1 && us[0].k === 'struggle') { o.push(Object.assign({st:1}, extra(null))); return; }
-    m.mv.forEach((mv, i) => { if (m.pp[i] > 0 && us.some(x => x.k === mv.k)) for (const e of [].concat(extra(mv))) o.push(Object.assign({mi:i, mega:mg}, e)); }); };
+    /* a status move the AI knows will fail or backfire (Stealth Rock already up, weather already set, a stat already at +6...) is not tested:
+       in a few play-outs a wasted turn can come out on top by luck */
+    const D = adjFoes(m).find(x => x && x.hp > 0), dead = mv => { if (mv.c || !D) return false; try { return score(m, D, mv) <= -40; } catch (e) { return false; } };
+    const ok = m.mv.map((mv, i) => m.pp[i] > 0 && us.some(x => x.k === mv.k)), live = ok.map((x, i) => x && !dead(m.mv[i])), keep = live.some(Boolean) ? live : ok;
+    m.mv.forEach((mv, i) => { if (keep[i]) for (const e of [].concat(extra(mv))) o.push(Object.assign({mi:i, mega:mg}, e)); }); };
   if (!B.fmt || B.fmt === 's') {
     const P = act(0); if (!P || P.rech || P.chg) return o;
     movesOf(P, () => ({}));
@@ -2946,6 +2950,6 @@ return {
   useReal() { if (X.real().length) { SRC = 'real'; LEAD = 0; B = null; RES = null; NEED = null; loadFx(); } render(); },
   setLead(i) { if (!TEAM) return; TEAM.lead = i; if (SRC === 'gen') LEAD = i; },
   setTeam(all, PL, bi, lead, def, keep) { if (keep && TEAM) { TEAM = {all, PL, bi, lead}; return; } TEAM = {all, PL, bi, lead}; SRC = 'gen'; OPP = bi >= 0 ? bi : def; VAR = X.BV[OPP] || 0; LVL = Math.max(1, Math.min(100, PL)); LEAD = lead; B = null; RES = null; NEED = null; loadFx(); },
-  _test: {score, usable, seed(n) { RNG = n == null ? Math.random : mulberry(n); }, get B() { return B; }, setAI(a, b) { AIV = [a, b]; }, mist(on) { MIST = on ? {c:{}, act:[0, 0]} : null; return MIST; }, setDSW(o) { DSW = Object.assign({take:.5, hit:.3, hp:.6}, o || {}); }, setK(o) { AIK = Object.assign({tw:0, tr:0, pr:0, p2:0, su:0, hh:0}, o || {}); }, evalTeam, optimize, teamSets, review, coach, coachRep2, pickSwitch, foeLikely, est, calc, critChance, newBattle, doTurn, chooseAI, autoRun, act, field, adjFoes, allies, pickTargets, setFmt(f) { SFMT = f; }, setOpp(i, v) { OPP = i; VAR = v; SFMT = ''; }}
+  _test: {score, usable, actOpts, seed(n) { RNG = n == null ? Math.random : mulberry(n); }, get B() { return B; }, setAI(a, b) { AIV = [a, b]; }, mist(on) { MIST = on ? {c:{}, act:[0, 0]} : null; return MIST; }, setDSW(o) { DSW = Object.assign({take:.5, hit:.3, hp:.6}, o || {}); }, setK(o) { AIK = Object.assign({tw:0, tr:0, pr:0, p2:0, su:0, hh:0}, o || {}); }, evalTeam, optimize, teamSets, review, coach, coachRep2, pickSwitch, foeLikely, est, calc, critChance, newBattle, doTurn, chooseAI, autoRun, act, field, adjFoes, allies, pickTargets, setFmt(f) { SFMT = f; }, setOpp(i, v) { OPP = i; VAR = v; SFMT = ''; }}
 };
 };

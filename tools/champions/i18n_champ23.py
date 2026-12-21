@@ -1,0 +1,12 @@
+# Twenty-third block of Champions UI text (hints skip moves that would fail). Same text as BB2's nw73. Run by i18n_champ.py after the twenty-second block.
+EN23 = {'chNw23T': "Hints skip moves that would fail", 'chNw23P': "The ⭐ battle hint no longer suggests a move that is sure to fail, like Stealth Rock when it is already up, a status move on a foe that already has a status, or a stat boost already at +6."}
+TR23 = {
+ 'de': {'chNw23T': "Tipps überspringen Attacken, die scheitern", 'chNw23P': "Der ⭐ Kampftipp schlägt keine Attacke mehr vor, die sicher scheitert, etwa Tarnsteine, wenn sie schon liegen, eine Statusattacke gegen einen Gegner, der schon einen Status hat, oder einen Statuswert, der schon bei +6 ist."},
+ 'fr': {'chNw23T': "Les conseils ignorent les capacités vouées à l'échec", 'chNw23P': "Le conseil ⭐ ne propose plus une capacité qui échouera à coup sûr, comme Piège de Roc déjà en place, une capacité de statut sur un adversaire qui a déjà un statut, ou un boost de stat déjà à +6."},
+ 'es': {'chNw23T': "Las pistas evitan movimientos que fallarían", 'chNw23P': "La pista ⭐ ya no sugiere un movimiento que fallará seguro, como Trampa Rocas si ya está puesta, un movimiento de estado contra un rival que ya tiene un estado, o una mejora de característica que ya está a +6."},
+ 'it': {'chNw23T': "I consigli saltano le mosse destinate a fallire", 'chNw23P': "Il consiglio ⭐ non suggerisce più una mossa che fallirà di sicuro, come Levitoroccia già in campo, una mossa di stato su un avversario che ha già uno stato, o un potenziamento già a +6."},
+ 'pt': {'chNw23T': "Dicas ignoram golpes que falhariam", 'chNw23P': "A dica ⭐ não sugere mais um golpe que vai falhar com certeza, como Stealth Rock quando já está em campo, um golpe de status num rival que já tem status, ou um aumento de atributo já em +6."},
+ 'pt-PT': {'chNw23T': "Dicas ignoram movimentos que falhariam", 'chNw23P': "A dica ⭐ já não sugere um movimento que vai falhar de certeza, como Stealth Rock quando já está em campo, um movimento de estado num rival que já tem estado, ou um aumento de atributo já em +6."},
+ 'fil': {'chNw23T': "Nilalaktawan ng hint ang mga move na papalya", 'chNw23P': "Hindi na nagmumungkahi ang ⭐ hint ng move na siguradong papalya, gaya ng Stealth Rock kapag nakalatag na, status move sa kalabang may status na, o stat boost na nasa +6 na."},
+ 'ja': {'chNw23T': "失敗する技をヒントで勧めなくなりました", 'chNw23P': "⭐ ヒントが、確実に失敗する技を勧めなくなりました。例：すでにまかれているステルスロック、すでに状態異常の相手への変化技、すでに+6の能力アップ。"}
+}
