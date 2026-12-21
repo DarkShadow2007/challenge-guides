@@ -15,10 +15,10 @@ window.GAME = {
   spriteBack: id => 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/back/' + id + '.png',
   links: { showdown: 'https://play.pokemonshowdown.com/' },
   // battle rules for the shared simulator (see sim.js): Champions' status changes, Snow, terrains, its own PP
-  rules: { par: 1 / 8, slp: [2, 3, 3], frz: { thaw: .25, max: 3 }, snow: 1, terrain: 1, ppFixed: 1, noNext: 1, noTested: 1 },
+  rules: { par: 1 / 8, slp: [2, 3, 3], frz: { thaw: .25, max: 3 }, snow: 1, terrain: 1, ppFixed: 1, noNext: 1, noTested: 1, foeDSW: 1 },
   level: 50,
   sp: { total: 66, max: 32 },      // stat points: at most 32 in one stat, 66 in all
   bring: { s: 3, d: 4 },           // team preview: bring 6, pick 3 (singles) or 4 (doubles)
   // newest first: [date, [[icon, text key]]]
-  news: [['2026-12-21', [['🔁', 'chNw17'], ['⭐', 'chNw16'], ['🎯', 'chNw15'], ['🔄', 'chNw14'], ['🎯', 'chNw13'], ['🧠', 'chNw12'], ['🤝', 'chNw11']]], ['2026-12-20', [['👑', 'chNw10'], ['🗓️', 'chNw9'], ['🏅', 'chNw8'], ['📅', 'chNw7'], ['🪜', 'chNw6'], ['🛡️', 'chNw5'], ['🔧', 'chNw4'], ['📊', 'chNw3'], ['📈', 'chNw2'], ['🏆', 'chNw1']]]]
+  news: [['2026-12-21', [['🔀', 'chNw18'], ['🔁', 'chNw17'], ['⭐', 'chNw16'], ['🎯', 'chNw15'], ['🔄', 'chNw14'], ['🎯', 'chNw13'], ['🧠', 'chNw12'], ['🤝', 'chNw11']]], ['2026-12-20', [['👑', 'chNw10'], ['🗓️', 'chNw9'], ['🏅', 'chNw8'], ['📅', 'chNw7'], ['🪜', 'chNw6'], ['🛡️', 'chNw5'], ['🔧', 'chNw4'], ['📊', 'chNw3'], ['📈', 'chNw2'], ['🏆', 'chNw1']]]]
 };

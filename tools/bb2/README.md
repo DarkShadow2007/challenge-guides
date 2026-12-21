@@ -9,3 +9,4 @@ Run from the repo root with the site served locally: `(cd public && python3 -m h
   their tips. Run it after any data update (new hack version) or simulator/AI change. `--dry` only reports. About 3 minutes.
 - `tested_how.js [battles]`: recomputes the "How to play it" tips for every tested team (default 60 battles each). About 10 seconds.
 - `ai_mistakes.js bb2|champ [s|d|t|-] [battles]`: counts the battle AI's wasted moves per 1000 actions (BB2 tested teams or the Champions meta teams), by move. Use it to find the next AI improvement and to check one. About 30 seconds.
+- `ai_ab.js bb2|champ [battles] [fmt] [pairs] [dsw]`: A/B test of battle AI versions (the `AIV` bits in `sim.js`, one per side) on the same seeds: the player's win rate per pair. Turn a bit on for one side only: a real improvement raises that side's wins. About 5 minutes.
