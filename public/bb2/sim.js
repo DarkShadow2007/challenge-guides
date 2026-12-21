@@ -2570,9 +2570,17 @@ const aiDay = () => { const d = new Date().toISOString().slice(0, 10), o = X.LS.
 function aiCtx() {
   const L = x => LM ? LM(x) : x, sd = s => B.sides[s].mons.map((m, i) => `${s ? 'Foe' : 'Yours'} ${i + 1}: ${LP(m.n)} Lv${m.lv}, HP ${Math.max(0, Math.round(m.hp / m.max * 100))}%${m.s ? ' (' + m.s + ')' : ''}${m.it ? ', item ' + (LI ? LI(m.it) : m.it) : ''}${m.abN ? ', ability ' + (LA ? LA(m.abN) : m.abN) : ''}, moves: ${m.mv.map(x => L(x.n)).join(', ')}`).join('\n');
   const el = document.getElementById('sbt'); let scr = el ? el.innerText.replace(/[ \t]+/g, ' ').replace(/\n\s*\n+/g, '\n').trim() : '';
-  if (scr.length > 4600) scr = scr.slice(0, 1400) + '\n…\n' + scr.slice(-3200);
+  if (scr.length > 3400) scr = scr.slice(0, 1000) + '\n…\n' + scr.slice(-2400);
   const ko = Object.entries(B.koBy || {}).filter(([k]) => k[0] === '1').map(([k, v]) => `${LP(k.slice(2))} ${v}`).join(', ');
-  return `Opponent: ${X.BT(X.BOSS[B.opp])}. Format: ${({s:'singles', d:'doubles', t:'triples', r:'rotation', m:'multi'})[B.fmt || 's'] || B.fmt}. Turn ${B.turn}. ${B.over ? (B.win ? 'The battle is over: the player WON.' : 'The battle is over: the player LOST.') : 'The battle is still going.'}${ko ? '\nKnock-outs by the opponent\'s Pokémon: ' + ko + '.' : ''}\n${sd(0)}\n${sd(1)}\n\nWhat the guide shows on screen (battle log, ⭐ hints, review and test results from the simulator):\n${scr}`;
+  /* exact matchups from the simulator, so the model never has to work out types or damage itself */
+  const mu = (A, D) => { let b = null; for (const mv of A.mv) { if (!mv.c) continue; const e = est(A, D, mv), v = e.avg * e.acc; if (!b || v > b.v) b = {mv, e, v}; }
+    if (!b || !b.e.max) return `${LP(A.n)} → ${LP(D.n)}: no damaging move works`;
+    const [t] = mtype(A, b.mv), ef = effOf(A, D, b.mv, t), pc = x => Math.round(x / D.max * 100);
+    return `${LP(A.n)} → ${LP(D.n)}: best ${L(b.mv.n)} ${pc(b.e.min)}–${pc(b.e.max)}%${ef > 1 ? ' (super effective)' : ef < 1 ? ' (not very effective)' : ''}${b.e.min >= D.hp ? ', knocks it out for sure' : b.e.max >= D.hp ? ', can knock it out' : ''}${faster(A, D) ? ', moves first' : ', moves second'}`; };
+  let mus = []; const keepR = RNG; RNG = Math.random;
+  try { const me = B.sides[0].mons.filter(m => m.hp > 0), op = B.sides[1].mons.filter(m => m.hp > 0); for (const A of me) for (const D of op) mus.push(mu(A, D)); for (const D of op) for (const A of me) mus.push(mu(D, A)); } catch (e) { mus = []; } finally { RNG = keepR; }
+  const actv = s => (multi() ? field(s) : [act(s)]).filter(m => m && m.hp > 0).map(m => LP(m.n)).join(' + ');
+  return `${B.over ? '' : `In battle now: yours ${actv(0)}, foe ${actv(1)}.\n`}${mus.length ? 'Best move damage from the simulator (exact for this game, % of the target\'s max HP, current boosts):\n' + mus.slice(0, 36).join('\n') + '\n' : ''}Opponent: ${X.BT(X.BOSS[B.opp])}. Format: ${({s:'singles', d:'doubles', t:'triples', r:'rotation', m:'multi'})[B.fmt || 's'] || B.fmt}. Turn ${B.turn}. ${B.over ? (B.win ? 'The battle is over: the player WON.' : 'The battle is over: the player LOST.') : 'The battle is still going.'}${ko ? '\nKnock-outs by the opponent\'s Pokémon: ' + ko + '.' : ''}\n${sd(0)}\n${sd(1)}\n\nWhat the guide shows on screen (battle log, ⭐ hints, review and test results from the simulator):\n${scr}`;
 }
 function aiAnsH(t) {
   const sets = B ? B.sides[0].mons : [];

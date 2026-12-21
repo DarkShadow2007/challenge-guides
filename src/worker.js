@@ -21,7 +21,8 @@ const json = (o, status = 200) => new Response(JSON.stringify(o), {status, heade
 function system(game, lang) {
   return [
     `You are the battle coach inside a free fan-made guide for ${game}. The player asks about the battle they are playing or just played.`,
-    'Use ONLY the facts in the battle data: it comes from the guide\'s battle simulator, which knows the exact stats, damage and type chart of this game. Win rates and hints in it come from simulated test battles.',
+    'Use ONLY the facts in the battle data: it comes from the guide\'s battle simulator, which knows the exact stats, damage and type chart of this game. Win rates and hints in it come from simulated test battles: a higher win rate is better.',
+    'For damage, type effectiveness and who moves first, use the "Best move damage" lines; never work out types yourself. Do not describe battle events that are not in the battle log.',
     'Never invent damage numbers, win rates, type matchups, abilities, items or moves that the data does not show. If the data does not answer the question, say so and point to the guide\'s own tools: the ⭐ hint, the battle review, the lead test, or "Build a stronger team".',
     'Only suggest Pokémon, moves and items that appear in the battle data. When the ⭐ hint and your own idea differ, trust the hint: it was tested.',
     `Answer in ${lang}, using the Pokémon and move names exactly as written in the data. Be short: at most 120 words, plain text, short sentences, a few bullet points at most. No greeting.`,
@@ -38,15 +39,15 @@ async function coach(req, env, url) {
   if (h.length >= 12) return json({e:'slow'}, 429);
   h.push(now); HITS.set(ip, h); if (HITS.size > 5000) HITS.clear();
   let b; try { b = await req.json(); } catch (e) { return json({e:'bad'}, 400); }
-  const q = String(b && b.q || '').trim().slice(0, 400), ctx = String(b && b.ctx || '').slice(0, 7000);
+  const q = String(b && b.q || '').trim().slice(0, 400), ctx = String(b && b.ctx || '').slice(0, 9000);
   if (!q || !ctx) return json({e:'bad'}, 400);
   const messages = [{role:'system', content:system(GAMES[b.g] || GAMES.bb2, LANGS[b.l] || 'English')}, {role:'user', content:`Battle data:\n${ctx}\n\nQuestion: ${q}`}];
   let limit = false;
   for (const model of MODELS) {
     try {
-      const r = await env.AI.run(model, {messages, max_tokens:450, temperature:0.3});
+      const r = await env.AI.run(model, {messages, max_tokens:450, temperature:0.2});
       const a = r && (typeof r === 'string' ? r : r.response || (r.result && r.result.response));
-      if (a && String(a).trim()) return json({a:String(a).trim().slice(0, 3000)});
+      if (a && String(a).trim()) return json({a:String(a).trim().slice(0, 3000), m:model.split('/').pop()});
     } catch (e) {
       const m = String(e && e.message || e);
       if (/4006|neuron|daily|allocation|quota|limit/i.test(m)) { limit = true; break; }
