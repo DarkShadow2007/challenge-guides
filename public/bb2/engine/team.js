@@ -107,8 +107,23 @@ function avWarnH(ms,s,who){const L=avLate(ms,s);if(!L.length)return '';
 function ttBoxR(){const el=$('#ttbox'),bi=LASTT&&LASTT.bi;if(!el||bi==null||bi<0||!SIMX||!SIMX.testedFor)return;const t=SIMX.testedFor(bi,BV[bi]||0);if(!t){el.innerHTML='';return}
  const pc=w=>Math.round(w*100),cur=(LASTT.all||[]).map(v=>v.m.k),same=t.sets.length===cur.length&&t.sets.every(v=>cur.includes(v.m.k)),isDef=t.def.length===cur.length&&cur.every(k=>t.def.includes(k));
  const dlI=t.dl?cur.indexOf(t.dl):-1;
- if(!same&&isDef&&t.wr<t.base+.05){el.innerHTML=`<div class="ttb"><p><b>🏆 ${E(tr('ttGuide',pc(t.base)))}</b></p><p class="mu sm">${E(tr('ttNote',200))}</p>${dlI>=0&&dlI!==LASTT.lead?`<p class="sm"><b>★ ${E(tr('ttDl',LP(LASTT.all[dlI].m.n)))}</b></p>`:''}<div id="tthl">${howLive(bi,t.fmt,dlI>=0?dlI:LASTT.lead||0)}</div></div>`;return}
+ if(!same&&isDef&&t.wr<t.base+.05){el.innerHTML=`<div class="ttb"><p><b>🏆 ${E(tr('ttGuide',pc(t.base)))}</b></p><p class="mu sm">${E(tr('ttNote',200))}</p><div id="tthl">${howLive(bi,t.fmt,dlI>=0?dlI:LASTT.lead||0)}</div></div>`;return}
  el.innerHTML=`<div class="ttb"><p><b>🏆 ${E(same?tr('ttSame',pc(t.wr)):isDef?tr('ttTeam2',pc(t.wr),pc(t.base)):tr('ttTeam',pc(t.wr)))}</b></p>${same?'':`<div class="tb">${t.sets.map((v,i)=>`<span class="pill">${i===t.lead?'★ ':''}${E(LP(v.m.n))}</span>`).join('')}</div><div class="bar"><button type="button" class="on" data-ttload="${bi}">${E(tr('opLoad'))}</button><button type="button" data-ttbat="${bi}">⚔️ ${E(tr('opUse'))}</button></div>`}<p class="mu sm">${E(tr('ttNote',200))}${same?'':' '+E(tr('ttLead',LP(t.sets[t.lead].m.n)))}</p>${ttHowH(t)}</div>`}
+/* the lead box's suggestion, checked in quiet test battles against the boss: every lead is tried (the same dice for each),
+   then the best two and the suggested one again with more battles. A clearly better lead becomes the team's lead.
+   The guide's own team uses the lead from tested.json at once. Results are kept per team. */
+const LDC=new Map();
+function ldTestR(){const el=$('#ldt'),T=LASTT;if(!el||!T||T.bi==null||T.bi<0||!SIMX||!SIMX.leadTest)return;const all=T.all||[],bi=T.bi,vi=BV[bi]||0;if(all.length<2)return;
+ const h0=T.lead,pc=w=>Math.round(w*100),key=bi+':'+vi+':'+T.PL+':'+h0+':'+all.map(v=>v.m.k+'/'+v.mv.map(x=>x.n).join('.')+'/'+(v.i||'')+'/'+v.nat).join(','),show=r=>{const e=$('#ldt');if(!e||LASTT!==T)return;
+  if(r.b!==h0){const bx=e.closest('.ldb');if(bx)bx.classList.add('ldx');T.lead=r.b;if(SIMX.setLead)SIMX.setLead(r.b);const tl=$('#tthl');if(tl&&SIMX.testedFor){const t=SIMX.testedFor(bi,vi);if(t)tl.innerHTML=howLive(bi,t.fmt,r.b)}}
+  e.innerHTML=`<p class="sm"><b>🧪 ${E(r.b===h0?tr('ldTst1',LP(all[r.b].m.n),pc(r.w)):r.tt?tr('ldTst3',LP(all[r.b].m.n),pc(r.w)):tr('ldTst2',LP(all[r.b].m.n),pc(r.w),pc(r.w0),LP(all[h0].m.n)))}</b></p><p class="mu sm">${E(tr('ldTstN',r.n))}</p>`};
+ const t=SIMX.testedFor&&SIMX.testedFor(bi,vi),cur=all.map(v=>v.m.k);
+ if(t&&t.dl&&t.def.length===cur.length&&cur.every(k=>t.def.includes(k))&&cur.includes(t.dl)){const i=cur.indexOf(t.dl);show({b:i,w:t.base,w0:null,n:200,tt:1});return}
+ const c=LDC.get(key);if(c&&c!==1){show(c);return}
+ el.innerHTML=`<p class="mu sm">⏳ ${E(tr('ldTstRun'))}</p>`;if(c===1)return;LDC.set(key,1);
+ (async()=>{const n1=24,n2=80,a=await SIMX.leadTest(bi,vi,all,n1);const top=a.map((w,i)=>[w,i]).filter(x=>x[0]!=null).sort((x,y)=>y[0]-x[0]).slice(0,2).map(x=>x[1]);if(!top.includes(h0))top.push(h0);
+  const b2=await SIMX.leadTest(bi,vi,all,n2,top);let b=h0;for(const i of top)if(b2[i]-b2[b]>1.96*Math.sqrt((b2[i]*(1-b2[i])+b2[b]*(1-b2[b]))/n2+1e-9))b=i;
+  const r={b,w:b2[b],w0:b2[h0],n:n2};LDC.set(key,r);show(r)})().catch(e=>{console.warn(e);LDC.delete(key);const e2=$('#ldt');if(e2)e2.innerHTML=''})}
 /* the same tips for the team on screen (the guide's own team): tested live in the page, 40 quiet battles, kept per team */
 const HOWC=new Map();
 function howLive(bi,fmt,lead){const all=LASTT&&LASTT.all||[],vi=BV[bi]||0;if(!all.length||!SIMX||!SIMX.howFor)return '';
@@ -174,7 +189,7 @@ if(['drizzle','drought','sandstream','snowwarning'].includes(an))R.push(tr('ldWx
 if(v.i==='Focus Sash'||an==='sturdy')R.push(tr('ldSash',v.i==='Focus Sash'?LI(v.i):LA(v.ab.n)));
 if(an==='intimidate')R.push(tr('ldInt',LA(v.ab.n)));return R}
 function leadBox(all,foes,L){const A=all.map(v=>meB(v,L)),btn=k=>`<button class="on" data-t="s">${E(tr(k))}</button>`;
-if(foes){const F=foeB(foes[0]);if(F){const sc=rank(A,F),i=A.indexOf(sc[0].a);return{i,h:`<section class="c ldb"><h3>${E(tr('ldT'))}</h3><p><b>${E(tr('ldBoss',LP(sc[0].a.n),LP(F.n)))}</b></p><p>${pline(sc[0],F)}</p>${sc[1]?`<p class="mu">${E(tr('ldAlt',LP(sc[1].a.n)))}</p>`:''}${btn('sPractice')}</section>`}}}
+if(foes){const F=foeB(foes[0]);if(F){const sc=rank(A,F),i=A.indexOf(sc[0].a);return{i,h:`<section class="c ldb"><h3>${E(tr('ldT'))}</h3><div id="ldt"></div><p><b>${E(tr('ldBoss',LP(sc[0].a.n),LP(F.n)))}</b></p><p>${pline(sc[0],F)}</p>${sc[1]?`<p class="mu">${E(tr('ldAlt',LP(sc[1].a.n)))}</p>`:''}${btn('sPractice')}</section>`}}}
 const fast=Math.max(...A.map(a=>a.st[5])),fm=(v,ks)=>v.mv.find(x=>ks.includes(norm(x.n)));
 const S=all.map((v,i)=>{const R=[];let sc=0,x;const an=norm(v.ab.n);
 if(x=fm(v,['stealthrock','spikes','toxicspikes','stickyweb'])){sc+=40;R.push(tr('ldHaz',LM(x.n)))}
@@ -207,7 +222,7 @@ const sw=TY.map((x,i)=>i).filter(i=>W[i]>=2).map(LT),megas=team.filter(m=>m.tag)
 const flt=BXO?tr('hBox'):(opt.now||$('#avf').checked)?tr('hAv'):'';
 let head='';if(boss){const ace=Math.max(...foes.map(f=>f.lv));head=`<div class="tgt"><b>${E(tr('hAgainst',BT(boss)))}</b>${boss.v[BV[bi]][0]?' ('+E(vLab(boss,BV[bi]))+')':''}${E(tr('hAce',ace,cap,DIFN[DIF])+flt)}</div>`}
 else head=`<div class="tgt">${E(tr('hMoves',cap,STG[s])+flt)}</div>`;head+=avWarnH(mine.map(v=>v.m),s,boss?BT(boss):'');if(boss)head+='<div id="ttbox"></div>';if(FB!=='s')head=head.replace('</div>',` · <b>${E(tr({d:'fmDd',t:'fmTt',r:'fmRr'}[FB]))}</b></div>`);
-const PL=s<POST?CAPS[s]:boss?Math.max(...foes.map(f=>f.lv)):100;LAST=sdText(all,PL);const LB=leadBox(all,foes,Math.min(100,PL));LASTT={all,PL,bi,lead:LB.i};if(SIMX)SIMX.setTeam(all,PL,bi,LB.i,Math.max(0,BOSS.findIndex(b=>b.st>=s)),ns===1);setTimeout(ttBoxR,0);
+const PL=s<POST?CAPS[s]:boss?Math.max(...foes.map(f=>f.lv)):100;LAST=sdText(all,PL);const LB=leadBox(all,foes,Math.min(100,PL));LASTT={all,PL,bi,lead:LB.i};if(SIMX)SIMX.setTeam(all,PL,bi,LB.i,Math.max(0,BOSS.findIndex(b=>b.st>=s)),ns===1);setTimeout(ttBoxR,0);if(boss&&FB==='s')setTimeout(ldTestR,60);
 const FBOX=FB!=='s'?fmtH(boss&&fmtOf(boss.tag)?boss.tag:{d:'Double battle',t:'Triple battle',r:'Rotation battle'}[FB],foes||[],{P:all,src:'team'},boss&&boss.src,bi>=0?{bi,vi:BV[bi],fo:boss&&fmtOf(boss.tag)?'':FB}:null):'';
 o.innerHTML=head+(free>0?frH(free):'')+lkBar(all)+(FB!=='s'?FBOX:LB.h)+mine.map(v=>card(v,1,matchup(v,foes),ctx)).join('')+mates.map(v=>card(v,0,matchup(v,foes),ctx)).join('')+whyNH(WN,mine.length)+`<p class="mu">${E((sw.length?tr('sumW',sw.join(', ')):tr('sumNoW'))+(miss.length?tr('sumCov',miss.join(', ')):tr('sumCovAll'))+(nores.length?tr('sumNoRes',nores.join(', ')):tr('sumAllRes'))+(megas>1?tr('sumMega'):'')+(!opt.keep&&pick.length<tpl.length?tr('sumShort'):''))}</p>`+(boss?plan(all,foes,PL,BT(boss),boss.v[BV[bi]][0]):'')+`<div class="c"><button class="on" data-copy="1">${E(tr('copy'))}</button> <span class="mu" id="cpm" role="status"></span><textarea id="cpt" readonly hidden rows="12" aria-label="${E(tr('teamTxt'))}"></textarea></div>`;
 BUILT=1;mpSync();if(!ns){bsub('team');o.scrollIntoView({behavior:'smooth',block:'start'})}}
