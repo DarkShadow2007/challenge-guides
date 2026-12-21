@@ -433,7 +433,7 @@ function megaHint(P, Fs) {
   } catch (e) { return ''; }
 }
 /* in-battle advice about Mega Evolving; shown with the other hints */
-const advMega = (P, F) => canMega(P) && !(B.fmt && B.fmt !== 's' ? PSEL && PSEL.mega : MEGA) ? megaHint(P, F) : '';
+const advMega = (P, F) => canMega(P) ? megaHint(P, F) : '';
 function megaCheck(m, force) {
   if (m.side === 0 && !B.quiet && !force) return;
   const sd = B.sides[m.side]; if (sd.mega || !m.it) return;
@@ -1171,7 +1171,7 @@ function actDec(c) { const sd = B.sides[0]; if (c.t === 'M') return c.L.map((x, 
 /* the AI choosing for you uses its own dice, so rebuilt battles stay the same */
 function withDice(f) { const keep = RNG; try { RNG = Math.random; return f(); } finally { RNG = keep; } }
 async function playToEnd() {
-  AUTO = 1; PSEL = null; RSEL = null; NEED = null; MEGA = 0;
+  AUTO = 1; PSEL = null; RSEL = null; NEED = null; MEGA = 1;
   try {
     for (let i = 0; i < 400 && B && !B.over; i++) {
       const sd = B.sides[0], a = pickAI(0), mk = (x, P) => x && x.type === 'move' ? Object.assign(x, {ai:1, mega:P && canMega(P) ? 1 : 0}) : x;
@@ -1357,7 +1357,7 @@ async function newBattle(quiet, autoP, sets, lead) {
   if (quiet && me.some(m => X.MS[m.m.k])) B.sides[0].mega = 1;
   if (foes.some(m => m.m && m.m.tag === 'Mega' && X.MS[m.m.k])) B.sides[1].mega = 1;
   if (!quiet) { B.seed = seed; B.acts = []; B.picks = []; }
-  MEGA = 0;
+  MEGA = 1;
   log('lgVs', {bt:OPP});
   if (n > 1) {
     for (const s of [0, 1]) { const sd = B.sides[s], ow = sd.mons.some(m => m.own === 1); if (ow && n === 2) { sd.own = 1; const a = sd.mons.findIndex(m => (m.own || 0) === 0), b2 = sd.mons.findIndex(m => m.own === 1); sd.act = [a, b2]; sendIn(s, a, 1, 0); sendIn(s, b2, 1, 1); sd.a = a; continue; } const k = Math.min(n, sd.mons.length); sd.act = Array.from({length:k}, (x, j) => j); for (let j = 0; j < k; j++) sendIn(s, j, 1, j); sd.a = sd.act[0]; }
@@ -1641,10 +1641,11 @@ function ctlH() {
   };
   const mvs = us.length === 1 && us[0].k === 'struggle' ? btn('st', us[0], 1, tr('sNoPPLeft')) : P.mv.map((mv, i) => btn('mv:' + i, mv, u.has(mv.k) && P.pp[i] > 0, tr('sPP', P.pp[i], P.ppm[i]))).join('');
   const bn = bench(0);
-  return `${rtN}${HINTS() ? coachP(CB) + advMega(P, F) : rtAdv() ? coachP(CB) : ''}${canMega(P) ? megaBtn(MEGA) : ''}<div class="mvg">${mvs}</div>${bn.length ? `<p class="mu sm">${E(tr('sSwitch'))}</p><div class="bar">${bh(bn)}</div>` : ''}<div class="bar"><button data-q="ai">${E(tr('sAutoT'))}</button><button data-q="auto">⏩ ${E(tr('sToEnd'))}</button><button data-q="close">${E(tr('sGiveUp'))}</button></div>`;
+  return `${rtN}${HINTS() ? coachP(CB) + advMega(P, F) : rtAdv() ? coachP(CB) : ''}${canMega(P) ? megaBtn(MEGA, CB && CB.mega) : ''}<div class="mvg">${mvs}</div>${bn.length ? `<p class="mu sm">${E(tr('sSwitch'))}</p><div class="bar">${bh(bn)}</div>` : ''}<div class="bar"><button data-q="ai">${E(tr('sAutoT'))}</button><button data-q="auto">⏩ ${E(tr('sToEnd'))}</button><button data-q="close">${E(tr('sGiveUp'))}</button></div>`;
 }
 /* ---------- doubles / triples / rotation screen ---------- */
-let PSEL = null, RSEL = null, MEGA = 0;
+/* MEGA: Mega Evolve this turn; on by default (a Pokémon holding its Mega Stone is meant to Mega Evolve), you can turn it off */
+let PSEL = null, RSEL = null, MEGA = 1;
 /* turn playback (single battles): the turn's messages appear one by one and HP bars drain at game speed.
    VIEW = what is shown right now (lines and HP); PLAYED = log lines already shown; settings: animation on/off, log open, hints */
 let FLN = 0;
@@ -2020,8 +2021,14 @@ function actHint(quick) {
   const {o:b, kept} = simPick(R, quick), pc = o => Math.round(o.w / Math.max(1, o.n) * 100) + '%';
   const rest = R.filter(o => o !== b).slice(0, 3).map(o => optLab(o) + ' ' + pc(o)).join(' · ');
   const t = (R.every(o => !o.w) ? tr(kept ? 'actLostK' : 'actLost', optLab(b)) : R.every(o => o.w === o.n) ? tr(kept ? 'actWinK' : 'actWin', optLab(b)) : tr(kept ? 'actKeep' : 'actBest', optLab(b), pc(b), b.n)) , o = rest ? tr('simOthers', rest) : '';
+  /* the other kind of choice, side by side: why not switch (or why not stay in) */
+  let why = '';
+  if (!multi() && b.rot == null && !R.every(o => !o.w) && !R.every(o => o.w === o.n)) {
+    const alt = R.filter(o => (o.sw != null) !== (b.sw != null))[0];
+    if (alt) why = b.sw == null ? tr('whySw', LP(B.sides[0].mons[alt.sw].n), pc(alt), pc(b)) : tr('whyStay', optLab(alt), pc(alt), pc(b));
+  }
   const m = optMon(b), mv = b.sw == null && !b.st ? m.mv[b.mi] : null;
-  return {mi:mv ? b.mi : null, sw:b.sw, rot:b.rot, tg:b.tg != null ? b.tg : -1, k:mv ? mv.k : '', t, o, mega:b.mega};
+  return {mi:mv ? b.mi : null, sw:b.sw, rot:b.rot, tg:b.tg != null ? b.tg : -1, k:mv ? mv.k : '', t, o:[o, why].filter(Boolean).join(' '), mega:b.mega};
 }
 /* "let the AI choose" (singles) takes the tested ⭐ when it is ready */
 function actBest() {
@@ -2110,7 +2117,8 @@ function coachM(k, P) {
 const segH = (ic, lab, q, cur, opts) => `<span class="spdw"><span class="mu sm">${ic} ${E(tr(lab))}</span><span class="tb sspd">${opts.map(([v, l]) => `<button data-q="${q}:${v}" class="sm${String(cur) === String(v) ? ' on' : ''}" aria-pressed="${String(cur) === String(v)}">${E(tr(l))}</button>`).join('')}</span></span>`;
 const bsetH = () => `<div class="bset">${segH('⭐', 'sHintL', 'hint', HINTS() ? 1 : 0, [[0, 'sOff'], [1, 'sOn']])}${segH('🎞️', 'sSpdL', 'spd', SPD(), [['off', 'sSpd_off'], ['slow', 'sSpd_slow'], ['norm', 'sSpd_norm'], ['fast', 'sSpd_fast']])}${X.aniOn && X.aniOn() ? segH('🐾', 'sMoveL', 'move', MOVEV(), [[0, 'sOff'], ['slow', 'sSpd_slow'], [1, 'sSpd_norm'], ['fast', 'sSpd_fast']]) : ''}${X.cryOn && X.cryOn() ? segH('🔊', 'sSndL', 'snd', SND() ? 1 : 0, [[0, 'sOff'], [1, 'sOn']]) : ''}</div>`;
 
-const megaBtn = on => `<div class="bar"><button type="button" data-q="mega" class="megab${on ? ' on' : ''}" aria-pressed="${!!on}">🧬 ${E(tr('sMegaB'))}${on ? ' ✓' : ''}</button></div>`;
+/* on by default; ⭐ when the hint's pick includes Mega Evolving; turned off: a warning that it stays in its normal form */
+const megaBtn = (on, star) => `<div class="bar"><button type="button" data-q="mega" class="megab${on ? ' on' : ''}" aria-pressed="${!!on}">${star && HINTS() ? '⭐ ' : ''}🧬 ${E(tr('sMegaB'))}${on ? ' ✓' : ''}</button></div>${on ? '' : `<p class="sm mgoff" role="note">⚠️ ${E(tr('mgOff'))}</p>`}`;
 const fmtLbl = f => tr({s:'fmS', d:'fmDd', t:'fmTt', r:'fmRr', m:'fmM'}[f] || 'fmS');
 /* who the opponent sends in if the one in front faints: its AI picks what does best against your Pokémon at that moment,
    so this looks at your HP as it will likely be then (lower if it hits you first); a close second choice is named too */
@@ -2205,11 +2213,11 @@ function ctlHm() {
   const steps = sd.act.length > 1 ? ` <span class="mu sm">(${PSEL.k + 1}/${sd.act.length})</span>` : '';
   const mgOk = canMega(P) && !PSEL.acts.some(a => a && a.mega);
   const rtN = PSEL.k === 0 ? rtNoteH() : '';
-  return `${rtN}<p><b>${E(tr('sWhat', LP(P.n)))}</b>${steps}</p>${coachP(CB)}${mgOk && HINTS() ? advMega(P, adjFoes(P)) : ''}${mgOk ? megaBtn(PSEL.mega) : ''}<div class="mvg">${mvs}</div>${bn.length ? `<p class="mu sm">${E(tr('sSwitch'))}</p><div class="bar">${bn.map(i => swBtn(i, 'sw', CB && CB.sw === i)).join('')}</div>` : ''}${back ? `<div class="bar">${back}</div>` : ''}${foot}`;
+  return `${rtN}<p><b>${E(tr('sWhat', LP(P.n)))}</b>${steps}</p>${coachP(CB)}${mgOk && HINTS() ? advMega(P, adjFoes(P)) : ''}${mgOk ? megaBtn(PSEL.mega !== 0, CB && CB.mega) : ''}<div class="mvg">${mvs}</div>${bn.length ? `<p class="mu sm">${E(tr('sSwitch'))}</p><div class="bar">${bn.map(i => swBtn(i, 'sw', CB && CB.sw === i)).join('')}</div>` : ''}${back ? `<div class="bar">${back}</div>` : ''}${foot}`;
 }
 function pselPush(a) {
   { const sd = B.sides[0], m = sd.mons[sd.act[PSEL.k]]; if (m && !m.ally) msimRec(actOpt(a, m), m); }
-  if (a && a.type === 'move' && PSEL.mega) a.mega = 1; PSEL.mega = 0;
+  if (a && a.type === 'move' && PSEL.mega !== 0) { const m = B.sides[0].mons[B.sides[0].act[PSEL.k]]; if (m && canMega(m)) a.mega = 1; } PSEL.mega = undefined;
   PSEL.acts.push(a); PSEL.k++; PSEL.mv = null;
   if (pselNext()) { const acts = PSEL.acts; PSEL = null; run(doTurn(acts)); return; }
   render();
@@ -2564,10 +2572,10 @@ document.addEventListener('click', e => {
   else if (!B || B.over) return;
   else if (q === 'sw' && NEED) { msimRep(NEED.slot, +v); const r = NEED.res; NEED = null; r(+v); }
   else if (BUSY) return;
-  else if (q === 'mega') { if (B.fmt && B.fmt !== 's') { if (!PSEL) PSEL = {k:0, acts:[], mv:null}; PSEL.mega = !PSEL.mega; } else MEGA = MEGA ? 0 : 1; render(); }
+  else if (q === 'mega') { if (B.fmt && B.fmt !== 's') { if (!PSEL) PSEL = {k:0, acts:[], mv:null}; PSEL.mega = PSEL.mega === 0 ? 1 : 0; } else MEGA = MEGA ? 0 : 1; render(); }
   else if (B.fmt && B.fmt !== 's' && clickM(q, v)) return;
-  else if (q === 'mv') { const P = act(0), mv = P.mv[+v], mg = MEGA; MEGA = 0; if (mv && P.pp[+v] > 0) run(doTurn({type:'move', mv, mega:mg})); }
-  else if (q === 'st') { const mg = MEGA; MEGA = 0; run(doTurn({type:'move', mv:struggle(), mega:mg})); }
+  else if (q === 'mv') { const P = act(0), mv = P.mv[+v], mg = MEGA && canMega(P) ? 1 : 0; MEGA = 1; if (mv && P.pp[+v] > 0) run(doTurn({type:'move', mv, mega:mg})); }
+  else if (q === 'st') { const mg = MEGA && canMega(act(0)) ? 1 : 0; MEGA = 1; run(doTurn({type:'move', mv:struggle(), mega:mg})); }
   else if (q === 'sw') run(doTurn({type:'switch', to:+v}));
   else if (q === 'ai' || q === 'go') run(doTurn(Object.assign((q === 'ai' && actBest()) || pickAI(0), {ai:q === 'ai'})));
 });
