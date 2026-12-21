@@ -10,7 +10,7 @@ A guide site for the ROM hack **Pokémon Boundless Black 2** (challenge mode). I
 - There is also an older copy as a Claude artifact ("Boundless Black 2 · Challenge Set Guide"). It is only brought up to date in a claude.ai chat when I ask. Don't try to update it from here.
 
 ## Before any work
-- Check whether the hack has a newer version: read the latest commit of https://github.com/magickappy/boundless-black-2 (the guide is on v1.1.0). If there is a newer one, tell me and update the guide's data to it first.
+- Check whether the hack has a newer version: read the latest commit of https://github.com/magickappy/boundless-black-2 (the guide is on v1.1.0). If there is a newer one, tell me and update the guide's data to it first. After a data update or a simulator/AI change, run `tools/bb2/tested_check.js` (see `tools/bb2/README.md`).
 
 ## Hard rules
 - Never put my real name or any account email anywhere public (site, commits, files).

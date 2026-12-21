@@ -106,8 +106,16 @@ function avWarnH(ms,s,who){const L=avLate(ms,s);if(!L.length)return '';
 /* the team the simulator tested for this boss (no save, Pokémon available by then): shown under a boss team */
 function ttBoxR(){const el=$('#ttbox'),bi=LASTT&&LASTT.bi;if(!el||bi==null||bi<0||!SIMX||!SIMX.testedFor)return;const t=SIMX.testedFor(bi,BV[bi]||0);if(!t){el.innerHTML='';return}
  const pc=w=>Math.round(w*100),cur=(LASTT.all||[]).map(v=>v.m.k),same=t.sets.length===cur.length&&t.sets.every(v=>cur.includes(v.m.k)),isDef=t.def.length===cur.length&&cur.every(k=>t.def.includes(k));
- if(!same&&isDef&&t.wr<t.base+.05){el.innerHTML=`<div class="ttb"><p><b>🏆 ${E(tr('ttGuide',pc(t.base)))}</b></p><p class="mu sm">${E(tr('ttNote',200))}</p></div>`;return}
+ const dlI=t.dl?cur.indexOf(t.dl):-1;
+ if(!same&&isDef&&t.wr<t.base+.05){el.innerHTML=`<div class="ttb"><p><b>🏆 ${E(tr('ttGuide',pc(t.base)))}</b></p><p class="mu sm">${E(tr('ttNote',200))}</p>${dlI>=0&&dlI!==LASTT.lead?`<p class="sm"><b>★ ${E(tr('ttDl',LP(LASTT.all[dlI].m.n)))}</b></p>`:''}<div id="tthl">${howLive(bi,t.fmt,dlI>=0?dlI:LASTT.lead||0)}</div></div>`;return}
  el.innerHTML=`<div class="ttb"><p><b>🏆 ${E(same?tr('ttSame',pc(t.wr)):isDef?tr('ttTeam2',pc(t.wr),pc(t.base)):tr('ttTeam',pc(t.wr)))}</b></p>${same?'':`<div class="tb">${t.sets.map((v,i)=>`<span class="pill">${i===t.lead?'★ ':''}${E(LP(v.m.n))}</span>`).join('')}</div><div class="bar"><button type="button" class="on" data-ttload="${bi}">${E(tr('opLoad'))}</button><button type="button" data-ttbat="${bi}">⚔️ ${E(tr('opUse'))}</button></div>`}<p class="mu sm">${E(tr('ttNote',200))}${same?'':' '+E(tr('ttLead',LP(t.sets[t.lead].m.n)))}</p>${ttHowH(t)}</div>`}
+/* the same tips for the team on screen (the guide's own team): tested live in the page, 40 quiet battles, kept per team */
+const HOWC=new Map();
+function howLive(bi,fmt,lead){const all=LASTT&&LASTT.all||[],vi=BV[bi]||0;if(!all.length||!SIMX||!SIMX.howFor)return '';
+ const key=bi+':'+vi+':'+lead+':'+all.map(v=>v.m.k+'/'+v.mv.map(x=>x.n).join('.')+'/'+(v.i||'')).join(','),c=HOWC.get(key),T=h=>ttHowH({how:h,fmt,sets:all});
+ if(c&&c!==1)return T(c);if(c===1)return `<p class="mu sm">⏳ ${E(tr('ttHowRun'))}</p>`;
+ HOWC.set(key,1);setTimeout(()=>SIMX.howFor(bi,vi,all,lead,40).then(h=>{HOWC.set(key,h||{});const el=$('#tthl');if(el&&LASTT&&LASTT.all===all)el.innerHTML=T(h||{})}).catch(e=>{console.warn(e);HOWC.delete(key)}),50);
+ return `<p class="mu sm">⏳ ${E(tr('ttHowRun'))}</p>`}
 /* how to play the tested team: from its test battles (tools/bb2/tested_how.js): main damage, support moves, the boss's biggest threat, and when to Protect */
 function ttHowH(t){const h=t.how;if(!h)return '';const pn=k=>{const m=BYK.get(k);return m?LP(m.n):''},g=[];
 for(const [k,mv] of h.dm||[]){if(!pn(k))continue;const z=g.find(q=>q[0]===k);if(z)z[1].push(LM(mv));else g.push([k,[LM(mv)]])}

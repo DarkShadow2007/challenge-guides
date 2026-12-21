@@ -1,0 +1,10 @@
+# BB2 tools
+
+Run from the repo root with the site served locally: `(cd public && python3 -m http.server 8765 &)`.
+
+- `trainer_pics.py`: trainer pictures from the hack's docs site into `world.json` / `data.json`.
+- `tested_check.js`: rechecks `public/bb2/tested.json` (the simulator-tested team per boss) with the current simulator and data.
+  It re-measures every tested team and the guide's own team (with its best lead), re-optimizes entries that got
+  more than 10 points worse or win less than 90% (with every role of every Pokémon available by then), and refreshes
+  their tips. Run it after any data update (new hack version) or simulator/AI change. `--dry` only reports. About 3 minutes.
+- `tested_how.js [battles]`: recomputes the "How to play it" tips for every tested team (default 60 battles each). About 10 seconds.

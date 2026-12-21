@@ -1226,7 +1226,33 @@ function testedFor(bi, vi) {
   ttLoad(); const e = TT && TT[bi + ':' + (vi || 0)], b = X.BOSS[bi]; if (!e || !b || e.bn !== b.bn) return null;
   if (!e.S) e.S = e.sets.map(v => { const m = X.BYK.get(v.k); return m ? {m, mv:v.mv.map(n => ({n})), nat:v.nat, ev:v.ev, ab:{n:v.ab}, i:v.i, iv:v.iv, lv:v.lv, r:v.r, role:v.role, tested:1} : null; });
   if (e.S.some(x => !x)) return null;
-  return {sets:e.S, lead:e.lead, wr:e.wr, base:e.base, fmt:e.fmt, def:e.def || [], how:e.how || null};
+  return {sets:e.S, lead:e.lead, wr:e.wr, base:e.base, fmt:e.fmt, def:e.def || [], dl:e.dl || null, how:e.how || null};
+}
+/* how a team plays against a boss, from quiet test battles: its main damage moves, the support moves it really uses, the boss's biggest threat
+   (also used by tools/bb2/tested_how.js for tested.json). Keeps the battle on screen as it was; yields to the page every 10 battles. */
+async function howFor(bi, vi, sets, lead, n) {
+  const keep = {B, RNG, OPP, VAR, SFMT}, put = () => { B = keep.B; RNG = keep.RNG; OPP = keep.OPP; VAR = keep.VAR; SFMT = keep.SFMT; };
+  const dm = {}, sm = {}, ko = {}; let w = 0, N = 0;
+  try {
+    for (let i = 0; i < n; i++) {
+      try {
+        OPP = bi; VAR = vi || 0; SFMT = ''; RNG = mulberry(7000 + i);
+        await newBattle(1, 1, sets, lead); const b = B; if (!b) break;
+        const kOf = (s, nm) => { const m = b.sides[s].mons.find(x => x.n === nm); return m && m.m ? m.m.k : null; };
+        let t = 0; while (!b.over && t < 150) { await doTurn(chooseAI(0)); t++; }
+        N++; if (b.win) w++;
+        for (const [x, v] of Object.entries(b.dmv || {})) { const [a, mv] = x.split('|'), k = kOf(0, a); if (k && mv !== 'Struggle') dm[k + '|' + mv] = (dm[k + '|' + mv] || 0) + v; }
+        for (const x in b.smv || {}) { const [a, mv] = x.split('|'), k = kOf(0, a); if (k) sm[k + '|' + mv] = (sm[k + '|' + mv] || 0) + 1; }
+        for (const [x, v] of Object.entries(b.koBy || {})) if (x[0] === '1') { const k = kOf(1, x.slice(2)); if (k) ko[k] = (ko[k] || 0) + v; }
+      } finally { put(); }
+      if (i % 10 === 9) await new Promise(r => setTimeout(r, 0));
+    }
+  } finally { put(); }
+  if (!N) return null;
+  const th = Object.entries(ko).sort((a, b) => b[1] - a[1])[0];
+  return {dm:Object.entries(dm).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([k]) => k.split('|')),
+    sp:Object.entries(sm).sort((a, b) => b[1] - a[1]).map(([k, v]) => [...k.split('|'), Math.round(v / N * 100)]).filter(z => z[2] >= 25).slice(0, 2),
+    th:th && th[1] / N >= .3 ? [th[0], Math.round(th[1] / N * 10) / 10] : null, w:Math.round(w / N * 100) / 100};
 }
 const sameTeam = (a, b) => a.length === b.length && a.every(v => b.some(w => w.m.k === v.m.k));
 function ttSetupH(sets) {
@@ -2689,7 +2715,7 @@ async function runOpt() {
 }
 return {
   render,
-  danger, quick, leadFor, leadFor2, scores, duel, testedFor, ttUse,
+  danger, quick, leadFor, leadFor2, scores, duel, testedFor, ttUse, howFor,
   vSync() { if (OPP >= 0 && !B) VAR = X.BV[OPP] || 0; },
   /* for a game pack's own setup screen: the battle format (s, d, t, r) and whether a battle is on screen */
   setFmt(f) { SFMT = f || ''; if (!(B && !B.quiet)) { B = null; RES = null; NEED = null; } },
