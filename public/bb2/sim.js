@@ -2605,7 +2605,7 @@ function aiAnsH(t) {
   t = t.replace(/\[\[lead:(\d+)\]\]/g, (x, n) => { const k = +n - 1; if ((md === 's' || B.over) && sets[k] && !/nxlead/.test(acts)) acts += `<button class="on" data-q="nxlead:${k}">${md === 's' ? '⚔️ ' + E(tr('ntFight', LP(sets[k]))) : '↩ ' + E(tr('ntAgain', LP(sets[k])))}</button>`; return ''; });
   t = t.replace(/\[\[build\]\]/g, () => { if (md === 'b' && B.over && document.querySelector('[data-q="nxopt"],[data-q="nxopt2"]') && !/aibuild/.test(acts)) acts += `<button data-a="aibuild">🧪 ${E(tr('ntBuild'))}</button>`; return ''; });
   t = t.replace(/\[\[[^\]]*\]\]/g, '');
-  return t.trim().split(/\n+/).map(l => `<p>${E(l).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')}</p>`).join('') + (acts ? `<div class="bar">${acts}</div>` : '');
+  return t.trim().split(/\n+/).map(l => l.replace(/^\s*[*\-•]\s+/, '• ')).map(l => `<p>${E(l).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')}</p>`).join('') + (acts ? `<div class="bar">${acts}</div>` : '');
 }
 const aiLog = () => X.LS.g('ailog', []);
 function aiSync() {
