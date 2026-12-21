@@ -13,6 +13,7 @@ const T = n => X.TI[n];
    ppFixed = the data already holds each move's PP, noNext = no box-based "next team" after a battle, noTested = no precomputed boss teams (tested.json) */
 const RU = (window.GAME && window.GAME.rules) || {};
 let RNG = Math.random;
+let AIV = [31, 31], AIK = {tw:0, tr:0, pr:0, p2:0, su:0, hh:0}; /* AIK: extra points per support move, only for tuning tests */ /* AI version per side: bits: 1 Tailwind, 2 Trick Room, 4 Protect, 8 setup, 16 Helping Hand judged on the whole field; 0 = the older one-on-one scoring (kept for A/B tests) */
 const rnd = n => Math.floor(RNG() * n);
 const mulberry = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 const EXTRA = {tripleaxel:['Triple Axel','Ice',1,20,90,10], firstimpression:['First Impression','Bug',1,90,100,10], stompingtantrum:['Stomping Tantrum','Ground',1,75,100,10], supercellslam:['Supercell Slam','Electric',1,100,95,15]};
@@ -832,6 +833,7 @@ function score(A, D, mv) {
   if (A.ab === 'prankster' && foe && has(D, 'Dark')) return -50;
   if (foe && f[12] & 32 && (has(D, 'Grass') || D.ab === 'overcoat')) return -50;
   const busy = (sureDie && !fast) ? -45 : 0;
+  if (AIV[A.side]) { const v = sup2(A, D, mv, k, f, cat, busy, hpA, threat); if (v !== undefined) return v; }
   if (HAZ[k]) { const n = sdD.haz[HAZ[k]]; if (n >= HAZMAX[HAZ[k]] || alive(sdD).length < 2) return -50; return busy + (k === 'stealthrock' ? 42 : k === 'stickyweb' ? 30 : 26 - n * 6); }
   if (PROT.has(k)) return A.protN ? -60 : (D.s === 'tox' || D.seed || D.curse ? 22 : 4);
   if (k === 'endure') return A.protN ? -60 : (hpA > .9 && threat ? 10 : -20);
@@ -896,6 +898,48 @@ function score(A, D, mv) {
   if (cat === 12) return 3;
   return -5;
 }
+/* support moves judged on the whole field: who gets faster or slower, who is in danger, whether a boost is worth a turn */
+const SPAIR = (s, fn) => { let n = 0; for (const m of field(s)) for (const o of field(1 - s)) n += fn(m, o); return n; };
+const dangerOf = A => { let mx = 0, sum = 0; for (const o of (multi() ? adjFoes(A) : [act(1 - A.side)])) { if (!o || o.hp <= 0) continue; const e = bestEst(o, A); mx = Math.max(mx, e.max); sum += e.avg; } return {mx, sum}; };
+function sup2(A, D, mv, k, f, cat, busy, hpA, threat) {
+  const sd = B.sides[A.side], M = multi(), bsy = M ? Math.max(busy, -20) : busy;
+  const V = AIV[A.side];
+  if (k === 'tailwind' && V & 1) {
+    if (sd.tw) return -50;
+    if (B.tr) return -40;
+    const flip = (m, o) => speed(m) <= speed(o) && speed(m) * 2 > speed(o) ? 1 : 0;
+    const n = SPAIR(A.side, flip), nb = bench(A.side).reduce((t, i) => t + (field(1 - A.side).some(o => flip(sd.mons[i], o)) ? 1 : 0), 0);
+    return AIK.tw + (n ? Math.min(75, bsy + 22 + 13 * n + 3 * nb) : (nb ? bsy + 6 : -25));
+  }
+  if (k === 'trickroom' && V & 2) {
+    if (B.tr) return -60;
+    const net = SPAIR(A.side, (m, o) => speed(m) < speed(o) ? 1 : speed(m) > speed(o) ? -1 : 0) + bench(A.side).reduce((t, i) => t + (field(1 - A.side).every(o => speed(sd.mons[i]) < speed(o)) ? .5 : 0), 0);
+    return net > 0 ? AIK.tr + Math.min(80, bsy + 26 + 13 * net) : -30;
+  }
+  if (PROT.has(k) && V & 4) {
+    if (A.protN) return -60;
+    if (!M) return D.s === 'tox' || D.seed || D.curse ? 22 : 4;
+    const F = adjFoes(A);
+    if (A.fresh && F.some(o => o.fresh && o.mv.some(x => x.k === 'fakeout') && !has(A, 'Ghost') && A.ab !== 'innerfocus')) return 100 + AIK.pr; /* A/B tested: protecting more often wins clearly more (+6% for teams with Protect) */
+    const dg = dangerOf(A), fastFoe = F.some(o => !faster(A, o) && bestEst(o, A).max >= A.hp);
+    if (dg.mx >= A.hp && fastFoe && allies(A).length) return 100 + AIK.pr;
+    if (dg.sum >= A.hp * 1.2 && allies(A).length) return 18 + (AIK.p2 || 0);
+    return F.some(o => o.s === 'tox' || o.seed || o.curse) ? 20 : 2;
+  }
+  if (cat === 2 && f[11] && f[10].some(([i, c]) => c > 0) && V & 8) {
+    if (f[10].every(([i, c]) => c > 0 && A.b[i] >= 6)) return -50;
+    const useful = f[10].some(([i, c]) => c > 0 && (i === 5 || i === 2 || i === 4 || (i === 1 && A.mv.some(x => x.c === 1)) || (i === 3 && A.mv.some(x => x.c === 2))));
+    if (!useful) return -20;
+    const foes = M ? adjFoes(A) : [D];
+    if (foes.length && foes.every(o => usable(A).some(x => x.c && est(A, o, x).min >= o.hp))) return -15;
+    const dg = dangerOf(A), turns = dg.sum > 0 ? A.hp / dg.sum : 9, cur = f[10].reduce((t, [i, c]) => t + (c > 0 ? Math.max(0, A.b[i]) : 0), 0);
+    if (turns < 1.2) return -30;
+    let v = (turns >= 3 ? 52 : turns >= 2 ? 42 : 22) - cur * 14 - (hpA < .5 ? 20 : 0);
+    if (sd.tw || (B.tr && field(1 - A.side).every(o => speed(A) < speed(o)))) v += 6;
+    return v + AIK.su;
+  }
+  return undefined;
+}
 function chooseAI(s) {
   if (multi()) return chooseAIm(s);
   if (B.fmt === 'r') return chooseAIr(s);
@@ -917,7 +961,7 @@ function chooseAIm(s) {
     for (const mv of usable(A)) {
       const k = mv.k;
       if (!foes.length) { consider(mv, null, mv.c ? -50 : 0); continue; }
-      if (k === 'helpinghand') { consider(mv, null, al.some(x => x.mv.some(y => y.c)) ? 16 : -40); continue; }
+      if (k === 'helpinghand') { let v = al.some(x => x.mv.some(y => y.c)) ? 16 : -40; if (AIV[s] & 16 && v > 0) { const mine = foes.some(D => usable(A).some(y => y.c && est(A, D, y).max >= D.hp)); if (!mine && al.some(x => foes.some(D => usable(x).some(y => { if (!y.c) return false; const e = est(x, D, y); return e.max < D.hp && e.avg * 1.5 >= D.hp; })))) v = 44 + AIK.hh; } consider(mv, null, v); continue; }
       if (k === 'followme' || k === 'ragepowder') { consider(mv, null, al.length ? (al.some(x => x.hp / x.max < .5 || x.mv.some(y => !y.c && fx(y)[11])) ? 28 : 10) : -40); continue; }
       if (k === 'wideguard') { consider(mv, null, foeSpread && !sd.wg ? 30 : -30); continue; }
       if (k === 'quickguard') { consider(mv, null, field(1 - s).some(m => m.mv.some(y => y.c && fx(y)[0] > 0)) && !sd.qg ? 22 : -30); continue; }
@@ -2652,6 +2696,6 @@ return {
   focus(bi, vi, opt) { OPP = bi; VAR = vi == null ? (X.BV[bi] || 0) : vi; SFMT = ''; B = null; RES = null; NEED = null; loadFx(); render(); if (opt) { readSetup(); runOpt(); } },
   useReal() { if (X.real().length) { SRC = 'real'; LEAD = 0; B = null; RES = null; NEED = null; loadFx(); } render(); },
   setTeam(all, PL, bi, lead, def, keep) { if (keep && TEAM) { TEAM = {all, PL, bi, lead}; return; } TEAM = {all, PL, bi, lead}; SRC = 'gen'; OPP = bi >= 0 ? bi : def; VAR = X.BV[OPP] || 0; LVL = Math.max(1, Math.min(100, PL)); LEAD = lead; B = null; RES = null; NEED = null; loadFx(); },
-  _test: {seed(n) { RNG = n == null ? Math.random : mulberry(n); }, get B() { return B; }, evalTeam, optimize, teamSets, review, coach, coachRep2, pickSwitch, foeLikely, est, calc, critChance, newBattle, doTurn, chooseAI, autoRun, act, field, adjFoes, allies, pickTargets, setFmt(f) { SFMT = f; }, setOpp(i, v) { OPP = i; VAR = v; SFMT = ''; }}
+  _test: {seed(n) { RNG = n == null ? Math.random : mulberry(n); }, get B() { return B; }, setAI(a, b) { AIV = [a, b]; }, setK(o) { AIK = Object.assign({tw:0, tr:0, pr:0, p2:0, su:0, hh:0}, o || {}); }, evalTeam, optimize, teamSets, review, coach, coachRep2, pickSwitch, foeLikely, est, calc, critChance, newBattle, doTurn, chooseAI, autoRun, act, field, adjFoes, allies, pickTargets, setFmt(f) { SFMT = f; }, setOpp(i, v) { OPP = i; VAR = v; SFMT = ''; }}
 };
 };

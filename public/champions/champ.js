@@ -738,7 +738,7 @@ async function rrMeta(n, onp) {
       if (onp) onp(++done, T.length * (T.length - 1));
     }
   }
-  const per = 2 * n, L = T.map(([o]) => { const r = R[o.id], vs = Object.entries(r.vs).sort((x, y) => y[1] - x[1]), mv = Object.entries(r.ko).sort((x, y) => y[1] - x[1])[0];
+  const per = 2 * n; let L = T.map(([o]) => { const r = R[o.id], vs = Object.entries(r.vs).sort((x, y) => y[1] - x[1]), mv = Object.entries(r.ko).sort((x, y) => y[1] - x[1])[0];
     return {id:o.id, n:o.n, mons:o.mons.map(t => t.k), w:Math.round(r.w / r.n * 100), g:r.n, best:vs.slice(0, 2).map(x => [x[0], Math.round(x[1] / per * 100)]), worst:vs.slice(-2).reverse().map(x => [x[0], Math.round(x[1] / per * 100)]), mvp:mv ? [mv[0], mv[1], r.n / 2] : null}; }).sort((x, y) => y.w - x.w);
   /* how it played (as the player's side): the lead it used most, the moves that did the most damage, a support move it used in many battles */
   const NOSUP = new Set(['Protect', 'Detect', 'Spiky Shield', "King's Shield", 'Baneful Bunker', 'Silk Trap', 'Burning Bulwark', 'Obstruct', 'Endure', 'Max Guard']);
@@ -746,13 +746,20 @@ async function rrMeta(n, onp) {
     x.how = {ld:ld ? [ld[0].split('+'), Math.round(ld[1][0] / ld[1][1] * 100), Math.round(ld[1][1] / r.n0 * 100)] : null,
       dm:Object.entries(r.dm).sort((p, q) => q[1] - p[1]).slice(0, 2).map(([k, v]) => [...k.split('|'), Math.round(v / r.n0)]),
       sp:Object.entries(r.sm).filter(([k]) => !NOSUP.has(k.split('|')[1])).sort((p, q) => q[1] - p[1]).slice(0, 1).map(([k, v]) => [...k.split('|'), Math.round(v / r.n0 * 100)]).filter(z => z[2] >= 25)}; }
-  /* ties: two win rates closer than the luck of the test battles (95%) share a rank */
-  const T3 = L.slice(0, 3), pr = x => R[x.id].w / R[x.id].n, se = x => pr(x) * (1 - pr(x)) / R[x.id].n;
-  let lead = 0; T3.forEach((x, i) => { if (i && pr(T3[lead]) - pr(x) > 1.96 * Math.sqrt(se(T3[lead]) + se(x))) lead = i; x.rk = lead + 1; x.wr = Math.round(pr(x) * 1000) / 10; });
+  /* ties: win rates closer than the luck of the test battles (95%) are a tie; the head-to-head between the tied teams then decides the order
+     (a clear head-to-head win: more than half of their battles, beyond luck); still equal = shared rank */
+  const pr = x => R[x.id].w / R[x.id].n, se = x => pr(x) * (1 - pr(x)) / R[x.id].n, sig = (a, b) => pr(a) - pr(b) > 1.96 * Math.sqrt(se(a) + se(b));
+  const hw = (a, b) => (R[a.id].vs[b.id] || 0) / per > .5 + 1.96 * Math.sqrt(.25 / per);
+  const G = L.filter(x => !sig(L[0], x)); G.forEach(x => { x.cp = G.filter(y => y !== x && hw(x, y)).length; });
+  G.sort((a, b) => b.cp - a.cp || pr(b) - pr(a)); L = G.concat(L.filter(x => !G.includes(x)));
+  const T3 = L.slice(0, 3);
+  T3.forEach((x, i) => { const p = T3[i - 1], inG = G.length > 1 && G.includes(x); x.hh = inG ? 1 : 0; x.wr = Math.round(pr(x) * 1000) / 10;
+    x.rk = !i ? 1 : inG ? (G.includes(p) && p.cp === x.cp ? p.rk : i + 1) : (!G.includes(p) && !sig(p, x) ? p.rk : i + 1); });
+  L.forEach(x => { delete x.cp; });
   const h2h = T3.map(a => T3.map(b => a === b ? null : Math.round((R[a.id].vs[b.id] || 0) / per * 100)));
   return {src:USRC.date || '', list:L.map(x => [x.id, x.w]), top:L[0], top3:T3, h2h, n:per};
 }
-window.CHAMPX = {rrMeta:async (f, n) => { FMT = f; pushTeam(); return rrMeta(n, (a, b) => { if (a % 20 === 0) console.log('rr', a, b); }); }};
+window.CHAMPX = {t:{oppList:() => oppList(), fmt:f => { FMT = f; pushTeam(); }, withTeam, battlesVs}, rrMeta:async (f, n) => { FMT = f; pushTeam(); return rrMeta(n, (a, b) => { if (a % 20 === 0) console.log('rr', a, b); }); }};
 /* "how to play it" from the test battles: the lead it used most, its hardest-hitting moves, a support move */
 function how(x) {
   const h = x && x.how; if (!h) return '';
@@ -773,9 +780,10 @@ function totmH() {
       return `<div class="tmr"><p class="sm"><b>${x.rk && x.rk < r + 2 ? '=' + x.rk : r + 2}. ${E(q.n)}</b> <span class="mu">· ${E(tr('chTmW', x.w))}</span></p><div class="pkr sm2">${q.mons.map(m => `<span class="pk br">${spr(m.k, 0, 'ps', '')}<small>${E(LP(BYK.get(m.k).n))}</small></span>`).join('')}</div>${how(x) ? `<details class="sm"><summary>🎮 ${E(tr('chTmHow'))}</summary><ul class="cl">${how(x)}</ul></details>` : ''}<div class="bar"><button data-c="tmuse:${f}|${j}" class="sm">📥 ${E(tr('chTmUse'))}</button><button data-c="tmvs:${f}|${j}" class="sm">⚔️ ${E(tr('chTmVs'))}</button></div></div>`; }).join('');
     const H = TOTM[f].h2h, hh = H && T3.length > 1 ? `<details class="sm"><summary>🆚 ${E(tr('chTmH2h'))}</summary><table class="tmh"><tr><th></th>${T3.map((x, c) => `<th>${c + 1}</th>`).join('')}</tr>${T3.map((x, r) => { const q = L[ix(x)]; return `<tr><th>${r + 1}. ${E(q ? q.n : x.n)}</th>${T3.map((y, c) => { const v = H[r] && H[r][c]; return `<td${v == null ? '' : v >= 55 ? ' class="hg"' : v <= 45 ? ' class="hb"' : ''}>${v == null ? '–' : v + '%'}</td>`; }).join('')}</tr>`; }).join('')}</table><p class="mu">${E(tr('chTmH2hN', TOTM[f].n || ''))}</p></details>` : '';
     const o = L[i], nm = id => { const x = L.find(q => q.id === id); return x ? x.n : null; }, ls = a => a.map(([id, w]) => nm(id) && `${nm(id)} (${w}%)`).filter(Boolean).join(', ');
-    const mv = t.mvp && BYK.has(t.mvp[0]) ? t.mvp : null, tie = T3[1] && T3[1].rk === 1;
+    const ctb = (x, i) => { const B = (x.worst || []).map(([id]) => [id, L.findIndex(q => q.id === id)]).filter(z => z[1] >= 0); return B.length ? `<div class="bar">${B.map(([id, j]) => `<button data-c="tmct:${f}|${i}|${j}" class="sm">⚔️ ${E(tr('chTmCt', L[j].n))}</button>`).join('')}</div>` : ''; };
+    const mv = t.mvp && BYK.has(t.mvp[0]) ? t.mvp : null, tie = T3[1] && T3[1].rk === 1, tb = !tie && t.hh;
     return `<div class="tmf"><h3>${f === 'd' ? '👥' : '👤'} ${E(tr(f === 'd' ? 'chFmtD' : 'chFmtS'))}</h3><p class="sm"><b>${tie ? '🤝 =1.' : '🥇'} ${E(o.n)}</b></p><div class="pkr sm2">${o.mons.map(m => `<span class="pk br">${spr(m.k, 0, 'ps', '')}<small>${E(LP(BYK.get(m.k).n))}</small></span>`).join('')}</div>
-<p class="sm">${E(tr('chTmP', t.w, nf(t.g)))}</p>${tie ? `<p class="sm mu">🤝 ${E(tr('chTmTie'))}</p>` : ''}<ul class="cl sm"><li>💪 ${E(tr('chTmBest', ls(t.best)))}</li><li>⚠️ ${E(tr('chTmWorst', ls(t.worst)))}</li>${mv ? `<li>⭐ ${E(tr('chTmMvp', LP(BYK.get(mv[0]).n), mv[1], mv[2]))}</li>` : ''}</ul>
+<p class="sm">${E(tr('chTmP', t.w, nf(t.g)))}</p>${tie ? `<p class="sm mu">🤝 ${E(tr('chTmTie'))}</p>` : tb ? `<p class="sm mu">🆚 ${E(tr('chTmTb'))}</p>` : ''}<ul class="cl sm"><li>💪 ${E(tr('chTmBest', ls(t.best)))}</li><li>⚠️ ${E(tr('chTmWorst', ls(t.worst)))}${ctb(t, i)}</li>${mv ? `<li>⭐ ${E(tr('chTmMvp', LP(BYK.get(mv[0]).n), mv[1], mv[2]))}</li>` : ''}</ul>
 ${how(t) ? `<p class="sm"><b>🎮 ${E(tr('chTmHow'))}</b></p><ul class="cl sm">${how(t)}</ul>` : ''}<div class="bar"><button data-c="tmuse:${f}|${i}" class="on">📥 ${E(tr('chTmUse'))}</button><button data-c="tmvs:${f}|${i}">⚔️ ${E(tr('chTmVs'))}</button></div>${more}${hh}</div>`;
   };
   const h = [FMT, FMT === 'd' ? 's' : 'd'].map(one).join(''); if (!h) return '';
@@ -961,7 +969,7 @@ document.addEventListener('pointermove', wcMove); document.addEventListener('poi
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-c]'); if (!b) return;
   const [q, v, w, x] = b.dataset.c.split(':');
-  if ((JOB || (MT && MT.run)) && ['fmt', 'br', 'brbest', 'padd', 'pdel', 'add', 'addset', 'set', 'up', 'del', 'clear', 'imp', 'tload', 'tmeta', 'useopp', 'tmuse', 'tmvs', 'ba', 'mtest', 'tvs', 'mopp', 'edit', 'fixok', 'wiok', 'shload', 'ctr', 'ctgo', 'fix', 'share', 'tsave', 'mrate', 'lnew', 'lgo', 'tload', 'tdel', 'dgo', 'rpgo', 'wgo'].includes(q)) return;
+  if ((JOB || (MT && MT.run)) && ['fmt', 'br', 'brbest', 'padd', 'pdel', 'add', 'addset', 'set', 'up', 'del', 'clear', 'imp', 'tload', 'tmeta', 'useopp', 'tmuse', 'tmvs', 'tmct', 'ba', 'mtest', 'tvs', 'mopp', 'edit', 'fixok', 'wiok', 'shload', 'ctr', 'ctgo', 'fix', 'share', 'tsave', 'mrate', 'lnew', 'lgo', 'tload', 'tdel', 'dgo', 'rpgo', 'wgo'].includes(q)) return;
   if (q === 'fix') { b.disabled = true; b.textContent = '…'; setTimeout(() => { FIX = fixTeam(); rerender(); }, 30); return; }
   if (q === 'fixok') { if (!FIX || FIX.none || THR.key !== FIX.key) return; keepTeam(); TEAM[FIX.i] = clone(FIX.t); BRING = {s:[], d:[]}; FIX = null; TOPMSG = tr('chFixDone'); save(); rerender(); TOPMSG = ''; window.scrollTo(0, 0); return; }
   if (q === 'wiok') { const a = WI.a, n = wiTeam(a); if (n) { TEAM[a] = Object.assign(n, {r:''}); WI = {a:-1, it:null, nat:null}; save(); rerender(); } return; }
@@ -1020,6 +1028,8 @@ document.addEventListener('click', e => {
   if (q === 'tmuse' || q === 'tmvs') { if (SIMX && SIMX.live) return; const [f, i] = v.split('|'); if (!/^[ds]$/.test(f)) return; FMT = f; OPP = 0; const o = oppList()[+i]; if (!o) { rerender(); return; }
     if (q === 'tmvs') { OPP = +i; save(); TAB = 'battle'; LS.s('tab', TAB); show(); window.scrollTo(0, 0); return; }
     const kept = loadTeam(o.mons); MYMSG = tr('chLoaded', o.n) + (kept ? ' ' + tr('chKept') : ''); save(); rerender(); window.scrollTo(0, 0); return; }
+  if (q === 'tmct') { if (SIMX && SIMX.live) return; const [f, i, j] = v.split('|'); if (!/^[ds]$/.test(f)) return; FMT = f; const L = oppList(), o = L[+i]; if (!o || !L[+j]) { rerender(); return; }
+    loadTeam(o.mons); OPP = +j; save(); TAB = 'battle'; LS.s('tab', TAB); show(); window.scrollTo(0, 0); return; }
   if (q === 'tvs') { OPP = +v; TAB = 'battle'; LS.s('tab', TAB); show(); window.scrollTo(0, 0); return; }
 });
 document.addEventListener('input', e => {
