@@ -46,18 +46,19 @@ async function coach(req, env, url) {
   if (!q || !ctx) return json({e:'bad'}, 400);
   const messages = [{role:'system', content:system(GAMES[b.g] || GAMES.bb2, LANGS[b.l] || 'English')}, {role:'user', content:`Battle data:\n${ctx}\n\nQuestion: ${q}`}];
   if (b.k) return gemini(String(b.k).slice(0, 200), messages);
-  let limit = false;
+  let limit = false; const dbg = [];
   for (const model of MODELS) {
     try {
       const r = await env.AI.run(model, {messages, max_tokens:450, temperature:0.2});
+      if (b.dbg) dbg.push([model, JSON.stringify(r).slice(0, 400)]);
       const a = r && (typeof r === 'string' ? r : r.response || (r.result && r.result.response) || (r.choices && r.choices[0] && r.choices[0].message && r.choices[0].message.content));
-      if (a && String(a).trim()) return json({a:String(a).trim().slice(0, 3000), m:model.split('/').pop()});
+      if (a && String(a).trim()) return json({a:String(a).trim().slice(0, 3000), m:model.split('/').pop(), ...(b.dbg ? {dbg} : {})});
     } catch (e) {
-      const m = String(e && e.message || e);
+      const m = String(e && e.message || e); if (b.dbg) dbg.push([model, m.slice(0, 300)]);
       if (/4006|neuron|daily|allocation|quota|limit/i.test(m)) { limit = true; break; }
     }
   }
-  return json({e:limit ? 'limit' : 'fail'}, limit ? 429 : 502);
+  return json({e:limit ? 'limit' : 'fail', ...(b.dbg ? {dbg} : {})}, limit ? 429 : 502);
 }
 
 async function gemini(key, messages) {
