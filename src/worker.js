@@ -4,7 +4,8 @@
 // It only explains the battle simulator's own numbers (sent by the page); moves and teams are still chosen by the simulator.
 
 // tried in order: a model that fails (or does not exist any more) falls through to the next. Cheaper models stretch the shared free allowance.
-const MODELS = ['@cf/google/gemma-4-26b-a4b-it', '@cf/google/gemma-3-12b-it', '@cf/meta/llama-3.1-8b-instruct-fast'];
+// gemma-4 thinks before it answers: it needs room for that (thinking is asked to stay off, and the room covers it if not)
+const MODELS = [['@cf/google/gemma-4-26b-a4b-it', {max_tokens:2500, chat_template_kwargs:{enable_thinking:false}}], ['@cf/meta/llama-4-scout-17b-16e-instruct', {max_tokens:450}], ['@cf/meta/llama-3.1-8b-instruct-fast', {max_tokens:450}]];
 // the player's own free Gemini key (optional, saved only on their device): used for that request only, never stored or logged
 const GEMINI = ['gemini-flash-lite-latest', 'gemini-flash-latest'];
 const LANGS = {en:'English', de:'German', fr:'French', es:'Spanish', it:'Italian', pt:'Brazilian Portuguese', 'pt-PT':'European Portuguese', fil:'Filipino', ja:'Japanese'};
@@ -47,9 +48,9 @@ async function coach(req, env, url) {
   const messages = [{role:'system', content:system(GAMES[b.g] || GAMES.bb2, LANGS[b.l] || 'English')}, {role:'user', content:`Battle data:\n${ctx}\n\nQuestion: ${q}`}];
   if (b.k) return gemini(String(b.k).slice(0, 200), messages);
   let limit = false; const dbg = [];
-  for (const model of MODELS) {
+  for (const [model, opt] of MODELS) {
     try {
-      const r = await env.AI.run(model, {messages, max_tokens:450, temperature:0.2});
+      const r = await env.AI.run(model, {messages, temperature:0.2, ...opt});
       if (b.dbg) dbg.push([model, JSON.stringify(r).slice(0, 400)]);
       const a = r && (typeof r === 'string' ? r : r.response || (r.result && r.result.response) || (r.choices && r.choices[0] && r.choices[0].message && r.choices[0].message.content));
       if (a && String(a).trim()) return json({a:String(a).trim().slice(0, 3000), m:model.split('/').pop(), ...(b.dbg ? {dbg} : {})});
