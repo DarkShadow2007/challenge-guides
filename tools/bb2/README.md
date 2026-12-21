@@ -8,3 +8,4 @@ Run from the repo root with the site served locally: `(cd public && python3 -m h
   more than 10 points worse or win less than 90% (with every role of every Pokémon available by then), and refreshes
   their tips. Run it after any data update (new hack version) or simulator/AI change. `--dry` only reports. About 3 minutes.
 - `tested_how.js [battles]`: recomputes the "How to play it" tips for every tested team (default 60 battles each). About 10 seconds.
+- `ai_mistakes.js bb2|champ [s|d|t|-] [battles]`: counts the battle AI's wasted moves per 1000 actions (BB2 tested teams or the Champions meta teams), by move. Use it to find the next AI improvement and to check one. About 30 seconds.

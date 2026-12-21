@@ -1,0 +1,13 @@
+# Fifteenth block of Champions UI text (AI: Choice-lock aware, review notes on foe switches). Run by i18n_champ.py after the fourteenth block.
+EN15 = {'chNw15T': 'AI: no more Choice blunders', 'chNw15P': 'The battle AI no longer locks a Choice item into a status move, and avoids attacks the foe\'s bench walls while holding one. The battle review tells you when the opponent switched out and why.'}
+TR15 = {
+ 'de': {'chNw15T': 'KI: keine Wahl-Item-Patzer mehr', 'chNw15P': 'Die Kampf-KI legt ein Wahl-Item nicht mehr auf eine Status-Attacke fest und meidet mit einem solchen Item Attacken, die die Bank des Gegners abblockt. Die Kampfanalyse zeigt dir, wann und warum der Gegner ausgewechselt hat.'},
+ 'fr': {'chNw15T': 'IA : plus d’erreurs d’objet Choix', 'chNw15P': 'L’IA de combat ne bloque plus un objet Choix sur une capacité de statut et évite, avec un tel objet, les attaques que la réserve adverse encaisse sans mal. Le bilan du combat t’indique quand et pourquoi l’adversaire a changé de Pokémon.'},
+ 'es': {'chNw15T': 'IA: sin errores con objetos Elección', 'chNw15P': 'La IA de combate ya no bloquea un objeto Elección en un movimiento de estado y, con uno, evita ataques que el banquillo rival aguanta sin problema. El análisis del combate te dice cuándo y por qué cambió el rival.'},
+ 'it': {'chNw15T': 'IA: niente errori con gli strumenti Scelta', 'chNw15P': 'L’IA di lotta non blocca più uno strumento Scelta su una mossa di stato e, con uno di questi, evita gli attacchi che la panchina avversaria incassa senza problemi. Il resoconto della lotta ti dice quando e perché l’avversario ha cambiato.'},
+ 'pt': {'chNw15T': 'IA: sem erros com itens Choice', 'chNw15P': 'A IA de batalha não prende mais um item Choice em um golpe de status e, com um deles, evita ataques que o banco do oponente aguenta fácil. A análise da batalha mostra quando e por que o oponente trocou.'},
+ 'fil': {'chNw15T': 'AI: wala nang mali sa Choice item', 'chNw15P': 'Hindi na ikinakandado ng battle AI ang Choice item sa isang status move, at iniiwasan nito ang mga atake na kayang tiisin ng bench ng kalaban habang may hawak nito. Sinasabi ng battle review kung kailan at bakit nagpalit ang kalaban.'},
+ 'ja': {'chNw15T': 'AI：こだわりのミスがなくなった', 'chNw15P': 'バトルAIは、こだわりアイテムで変化技に固定されなくなり、こだわり中は相手の控えに受けられる攻撃を避けます。バトルの振り返りで、相手がいつ・なぜ交代したかがわかります。'},
+}
+TR15['pt-PT'] = dict(TR15['pt'])
+TR15['pt-PT'].update({'chNw15P': 'A IA de combate já não prende um objeto Choice num ataque de estado e, com um deles, evita ataques que o banco do adversário aguenta bem. A análise do combate mostra quando e porque o adversário trocou.'})

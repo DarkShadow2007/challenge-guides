@@ -13,7 +13,7 @@ const T = n => X.TI[n];
    ppFixed = the data already holds each move's PP, noNext = no box-based "next team" after a battle, noTested = no precomputed boss teams (tested.json) */
 const RU = (window.GAME && window.GAME.rules) || {};
 let RNG = Math.random;
-let AIV = [127, 127], AIK = {tw:0, tr:0, pr:0, p2:0, su:0, hh:0}; /* AIK: extra points per support move, only for tuning tests */ /* AI version per side: bits: 1 Tailwind, 2 Trick Room, 4 Protect, 8 setup, 16 Helping Hand judged on the whole field, 32 aims at the partner of a foe that will likely Protect; 0 = the older one-on-one scoring (kept for A/B tests) */
+let AIV = [255, 255], AIK = {tw:0, tr:0, pr:0, p2:0, su:0, hh:0}; /* AIK: extra points per support move, only for tuning tests */ /* AI version per side: bits: 1 Tailwind, 2 Trick Room, 4 Protect, 8 setup, 16 Helping Hand judged on the whole field, 32 aims at the partner of a foe that will likely Protect; 64 switches out when stuck; 128 Choice-lock aware; 256 singles: expects a stuck foe to switch (off: in AI-vs-AI tests it reads the other side's switch rule perfectly and overstates bosses); 0 = the older one-on-one scoring (kept for A/B tests) */
 const rnd = n => Math.floor(RNG() * n);
 const mulberry = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 const EXTRA = {tripleaxel:['Triple Axel','Ice',1,20,90,10], firstimpression:['First Impression','Bug',1,90,100,10], stompingtantrum:['Stomping Tantrum','Ground',1,75,100,10], supercellslam:['Supercell Slam','Electric',1,100,95,15]};
@@ -59,7 +59,10 @@ const FAILK = new Set(['lgFail','lgImm','lgAlready','lgMaxUp','lgMaxDn','lgNoTgt
 const snapV = () => ({act:B.sides.map(sd => sd.act ? sd.act.slice() : null), hp:B.sides.map(sd => sd.mons.map(m => m.hp)), s:B.sides.map(sd => sd.mons.map(m => m.s)), b:B.sides.map(sd => sd.mons.map(m => m.b.slice())), v:B.sides.map(sd => sd.mons.map(m => (m.conf ? 1 : 0) | (m.seed ? 2 : 0) | (m.sub ? 4 : 0) | (m.taunt ? 8 : 0) | (m.chg ? 16 : 0) | (m.rech ? 32 : 0))), it:B.sides.map(sd => sd.mons.map(m => m.it)), a:B.sides.map(sd => sd.a), f:{wx:B.wx, wxT:B.wxT, ter:B.ter, terT:B.terT, tr:B.tr, s:B.sides.map(sd => ({tw:sd.tw, scr:Object.assign({}, sd.scr), haz:Object.assign({}, sd.haz)}))}});
 /* a silent step after each hit of a multi-hit move, so the HP bar drains hit by hit */
 const hitStep = () => { if (!B || B.quiet) return; const v = snapV(); if (v) B.log.push([B.turn, 'hit', [], v]); };
-const log = (k, ...a) => { if (!B) return; if (B.actor === 0 && FAILK.has(k)) B.pFail = 1; if (!B.quiet) B.log.push([B.turn, k, a, snapV()]); };
+/* MIST: the AI mistake counter (tests only, off on the site): wasted moves per side, by result and move */
+let MIST = null;
+const mistAdd = (s, k) => { if (MIST && s >= 0) { const q = s + ':' + k; MIST.c[q] = (MIST.c[q] || 0) + 1; if (MIST.ex) { const L = MIST.ex[q] = MIST.ex[q] || []; if (L.length < 3) try { L.push(MIST.ex.f(s)); } catch (e) {} } } };
+const log = (k, ...a) => { if (!B) return; if (B.actor === 0 && FAILK.has(k)) B.pFail = 1; if (MIST && FAILK.has(k) && B.actor >= 0) { let av = ''; try { const A = act(B.actor), D = act(1 - B.actor); if (!multi() && A && D && A.hp > 0 && D.hp > 0 && usable(A).some(m => m.k !== B.curMv && score(A, D, m) > -20)) av = '*'; } catch (e) {} mistAdd(B.actor, k + av + '|' + (B.curMv || '?')); } if (!B.quiet) B.log.push([B.turn, k, a, snapV()]); };
 const M = m => ({m:1, s:m.side, n:m.n});
 const N = m => ({m:1, s:m.side, n:m.n, raw:1});
 const V = mv => ({v:mv.n});
@@ -308,6 +311,7 @@ function pinch(m) {
   else if (PINCH.has(m.it) && m.hp * 4 <= m.max) { log('lgBerry', M(m), I(m.it)); m.it = ''; heal(m, m.max / 3); }
 }
 function faint(m) {
+  if (MIST && m.suT === B.turn) mistAdd(m.side, 'setupKO|' + m.n);
   if (m.ko) return; m.hp = 0; m.ko = 1; m.koT = B.turn; log('lgFaint', M(m));
   const k = m.lastBy;
   if (!B.quiet) { m.kby = k && k.side !== m.side ? k.n : null; if (k && k.side !== m.side) (k.kos = k.kos || []).push(m.n); }
@@ -497,7 +501,7 @@ function drag(s, D) {
 /* ---------- moves ---------- */
 const targetsFoe = mv => { const f = fx(mv), c = f[13]; return mv.c > 0 || c === 1 || c === 5 || c === 12 || (c === 2 && !f[11] && f[10].length > 0) || FOEST.has(mv.k); };
 async function useMove(A, D, mv, ctx) {
-  A.moved = 1;
+  A.moved = 1; B.curMv = mv.k; if (MIST) { MIST.act[A.side]++; const f = fx(mv); if (!mv.c && f[13] === 2 && f[11]) A.suT = B.turn; }
   if (A.rech) { A.rech = 0; log('lgRech', M(A)); return; }
   if (A.s === 'slp') {
     A.sT -= A.ab === 'earlybird' ? 2 : 1;
@@ -803,6 +807,7 @@ function usable(A) {
   return o.length ? o : [struggle()];
 }
 const bestEst = (A, D) => { let b = {min:0, max:0, avg:0}; if (!A || !D) return b; for (const mv of usable(A)) { const e = est(A, D, mv); if (e.avg * e.acc > b.avg) b = {min:e.min, max:e.max, avg:e.avg * e.acc}; } return b; };
+const choiceFree = A => !!(A.it && A.it.startsWith('Choice') && !A.lock);
 function score(A, D, mv) {
   const f = fx(mv), k = mv.k, cat = f[13], hpA = A.hp / A.max, fast = faster(A, D);
   const th = bestEst(D, A), threat = th.max >= A.hp, sureDie = th.min >= A.hp;
@@ -825,8 +830,11 @@ function score(A, D, mv) {
     if (D.sub) v *= .7;
     if (k === 'focuspunch') v -= 30;
     if (['counter','mirrorcoat','metalburst'].includes(k)) v = 5;
+    /* a Choice item locks the move in: an attack that the foe's bench walls (no effect or a scratch) is a worse pick, unless it knocks out now */
+    if (AIV[A.side] & 128 && choiceFree(A) && e.min < D.hp) { let w = 0; for (const i of bench(D.side)) { const m = sdD.mons[i], x = est(A, m, mv); if (!x.max || x.avg < m.max * .15) w++; } v -= Math.min(16, w * 6); }
     return v;
   }
+  if (AIV[A.side] & 128 && choiceFree(A) && k !== 'trick' && k !== 'switcheroo') return -60; /* never lock a Choice item into a status move */
   if (!DONE.has(k) && ![1, 2, 3, 5, 12].includes(cat) && !HAZ[k] && !WXM[k] && !SCR.has(k) && !PROT.has(k) && !(cat === 13 && f[10].length)) return -5;
   const foe = targetsFoe(mv);
   if (foe && (D.sub || D.ab === 'magicbounce')) return -30;
@@ -945,14 +953,19 @@ function chooseAI(s) {
   if (B.fmt === 'r') return chooseAIr(s);
   const A = act(s), D = act(1 - s);
   if (A.rech || A.chg) return {type:'move', mv:A.mv.find(x => x.k === A.chg) || A.lastMv || A.mv[0]};
-  const o = usable(A).map(mv => { const r = score(A, D, mv); return {mv, r, v:r + RNG() * 8}; }).sort((a, b) => b.v - a.v);
+  /* expects the foe to switch out when it is stuck (the same test this AI uses for itself): then the move is also judged on the likely switch-in */
+  let M = null;
+  if (AIV[s] & 256 && D.hp > 0) { let bv = -1e9; for (const m of usable(D)) bv = Math.max(bv, score(D, A, m)); const to = stuckSw(1 - s, D, [A], bv); if (to >= 0) M = B.sides[1 - s].mons[to]; }
+  const o = usable(A).map(mv => { const r = score(A, D, mv), r2 = M ? (mv.c ? score(A, M, mv) : r) : r, q = M ? r * .4 + r2 * .6 : r; return {mv, r, v:q + RNG() * 8}; }).sort((a, b) => b.v - a.v);
   if (AIV[s] & 64) { const to = stuckSw(s, A, [D], Math.max(...o.map(x => x.r))); if (to >= 0) return {type:'switch', to, vs:1}; }
   return {type:'move', mv:o[0].mv};
 }
 /* switch out when nothing this Pokémon can do is worth a turn (its attacks barely scratch the foe, no useful status move) and a
    benched one clearly does better. Like the games' trainer AI, which switches a Pokémon that can't hurt its foe.
    At most 4 such switches per side per battle, and a Pokémon brought in this way stays in for two turns, so two stuck Pokémon can't ping-pong. */
-const vswMark = (s, to) => { const sd = B.sides[s]; sd.vsw = (sd.vsw || 0) + 1; if (sd.mons[to]) sd.mons[to].vin = B.turn; };
+const vswMark = (s, to, m) => { const sd = B.sides[s]; sd.vsw = (sd.vsw || 0) + 1; if (sd.mons[to]) sd.mons[to].vin = B.turn;
+  /* kept for the battle review: when the opponent switched out a Pokémon that could barely hurt yours */
+  if (!B.quiet && s === 1 && m && sd.mons[to]) { const o = multi() ? adjFoes(m)[0] : act(0); if (o) (B.vswL = B.vswL || []).push([B.turn, N(m), N(sd.mons[to]), N(o)]); } };
 function stuckSw(s, A, foes, bestV, taken, slot) {
   const sd = B.sides[s]; foes = foes.filter(D => D && D.hp > 0);
   if (!foes.length || bestV >= 12 || (sd.vsw || 0) >= 4 || (A.vin && B.turn - A.vin < 3) || A.rech || A.chg) return -1;
@@ -1178,7 +1191,7 @@ async function turnCore(pAct) {
   B.turn++; log('lgTurn', B.turn);
   const fAct = chooseAI(1), acts = [[0, pAct], [1, fAct]];
   if (B.fmt === 'r') for (const [s, a] of acts) if (a && a.rot != null && a.type === 'move') { const sd = B.sides[s], i = sd.act[a.rot]; if (i != null && i !== sd.a && sd.mons[i].hp > 0) { sd.a = i; log('lgRot', M(sd.mons[i])); } }
-  for (const [s, a] of acts) if (a.type === 'switch') { if (s === 0) swMark(a.to); if (a.vs) vswMark(s, a.to); switchOut(s); sendIn(s, a.to); }
+  for (const [s, a] of acts) if (a.type === 'switch') { if (s === 0) swMark(a.to); if (a.vs) vswMark(s, a.to, act(s)); switchOut(s); sendIn(s, a.to); }
   if (B.pSw && B.pSw.t === B.turn) B.pSw.fa = B.sides[1].a;
   if (pAct && pAct.type === 'move' && (pAct.mega || B.autoP || pAct.ai) && canMega(act(0))) megaCheck(act(0), 1);
   const ms = acts.filter(x => x[1].type === 'move').map(([s, a]) => ({s, a, m:act(s), pr:prio(act(s), a.mv), sp:speed(act(s))}));
@@ -1217,7 +1230,7 @@ async function turnMulti(pAct) {
   B.turn++; log('lgTurn', B.turn);
   const P = Array.isArray(pAct) ? pAct : chooseAIm(0), F = chooseAIm(1), all = [];
   for (const [s, L] of [[0, P], [1, F]]) { const sd = B.sides[s]; L.forEach((a, k) => { const m = sd.mons[sd.act[k]]; if (a && m && m.hp > 0) all.push({s, k, m, a}); }); }
-  for (const o of all.filter(o => o.a.type === 'switch').sort((x, y) => speed(y.m) - speed(x.m))) { const sd = B.sides[o.s]; if (o.m.hp <= 0 || !sd.mons[o.a.to] || sd.mons[o.a.to].hp <= 0 || sd.act.includes(o.a.to)) continue; if (o.a.vs) vswMark(o.s, o.a.to); switchOut(o.s, o.m); sendIn(o.s, o.a.to, 0, o.k); }
+  for (const o of all.filter(o => o.a.type === 'switch').sort((x, y) => speed(y.m) - speed(x.m))) { const sd = B.sides[o.s]; if (o.m.hp <= 0 || !sd.mons[o.a.to] || sd.mons[o.a.to].hp <= 0 || sd.act.includes(o.a.to)) continue; if (o.a.vs) vswMark(o.s, o.a.to, o.m); switchOut(o.s, o.m); sendIn(o.s, o.a.to, 0, o.k); }
   for (const o of all) if (o.s === 0 && o.a.type === 'move' && o.m.hp > 0 && (o.a.mega || B.autoP || !Array.isArray(pAct)) && canMega(o.m)) megaCheck(o.m, 1);
   const ms = all.filter(o => o.a.type === 'move').map(o => Object.assign(o, {pr:prio(o.m, o.a.mv), sp:speed(o.m)}));
   ms.sort((x, y) => y.pr - x.pr || (B.tr ? x.sp - y.sp : y.sp - x.sp) || RNG() - .5);
@@ -1251,10 +1264,11 @@ function testedFor(bi, vi) {
 /* how a team plays against a boss, from quiet test battles: its main damage moves, the support moves it really uses, the boss's biggest threat
    (also used by tools/bb2/tested_how.js for tested.json). Keeps the battle on screen as it was; yields to the page every 10 battles. */
 async function howFor(bi, vi, sets, lead, n) {
-  const keep = {B, RNG, OPP, VAR, SFMT}, put = () => { B = keep.B; RNG = keep.RNG; OPP = keep.OPP; VAR = keep.VAR; SFMT = keep.SFMT; };
+  let keep = null; const put = () => { if (keep) { B = keep.B; RNG = keep.RNG; OPP = keep.OPP; VAR = keep.VAR; SFMT = keep.SFMT; keep = null; } };
   const dm = {}, sm = {}, ko = {}; let w = 0, N = 0;
   try {
     for (let i = 0; i < n; i++) {
+      keep = {B, RNG, OPP, VAR, SFMT};
       try {
         OPP = bi; VAR = vi || 0; SFMT = ''; RNG = mulberry(7000 + i);
         await newBattle(1, 1, sets, lead); const b = B; if (!b) break;
@@ -1277,13 +1291,15 @@ async function howFor(bi, vi, sets, lead, n) {
 /* which lead wins most against a boss: n quiet battles per lead, the same dice for every lead so the numbers compare fairly.
    Returns the win rate for each lead (null = not tested). Keeps the battle on screen as it was; yields to the page every 5 battles. */
 async function leadTest(bi, vi, sets, n, only) {
-  const keep = {B, RNG, OPP, VAR, SFMT}, put = () => { B = keep.B; RNG = keep.RNG; OPP = keep.OPP; VAR = keep.VAR; SFMT = keep.SFMT; };
+  /* the state is saved right before each battle (not once at the start): a battle you start meanwhile is kept as it is */
+  let keep = null; const put = () => { if (keep) { B = keep.B; RNG = keep.RNG; OPP = keep.OPP; VAR = keep.VAR; SFMT = keep.SFMT; keep = null; } };
   const out = sets.map(() => null);
   try {
     for (let L = 0; L < sets.length; L++) {
       if (only && !only.includes(L)) continue;
       let w = 0, N = 0;
       for (let i = 0; i < n; i++) {
+        keep = {B, RNG, OPP, VAR, SFMT};
         try {
           OPP = bi; VAR = vi || 0; SFMT = ''; RNG = mulberry(9100 + i);
           await newBattle(1, 1, sets, L); const b = B; if (!b) break;
@@ -1524,6 +1540,7 @@ function review() {
   const L = B.luck, badLuck = L.crit[1] + L.miss[0] + L.para[0] + L.fl[0] + L.self[0];
   const luck = {a:[L.crit[0], L.crit[1], L.miss[0], L.miss[1], L.para[0] + L.fl[0] + L.self[0], L.para[1] + L.fl[1] + L.self[1]], bad:!B.win && badLuck >= 3 && badLuck > L.crit[0] + L.miss[1] + L.para[1] + L.fl[1] + L.self[1]};
   const kF = B.sides[1].mons.filter(m => m.hp <= 0).length, kP = B.sides[0].mons.filter(m => m.hp <= 0).length;
+  for (const x of (B.vswL || []).slice(0, 2)) tips.push({k:'rvBossSw', a:x});
   return {bad:top, more:Math.max(0, bad.length - 5), good:good.slice(0, 3), tips, luck, aiN, jN:judged.length, sum:[kF, B.sides[1].mons.length, kP, B.sides[0].mons.length, B.turn]};
 }
 
@@ -2239,7 +2256,8 @@ function reviewM() {
   if (R.prot) good.push({k:'rvmProt', a:[R.prot, {v:'Protect'}]});
   const sets = teamSets(), key = teamKey();
   if (LAUTO2 && LAUTO2.key === key && LAUTO2.ix && Array.isArray(B.lead) && B.lead.join() !== LAUTO2.ix.join() && sets.length) tips.push({k:'rvmLead', a:[LAUTO2.ix.map(i => sets[i] ? LP(sets[i].m.n) : '').join(' + '), LAUTO2.wins, LAUTO2.n]});
-  return {m:1, bad:bad.slice(0, 6), good, tips:tips.slice(0, 5)};
+  for (const x of (B.vswL || []).slice(0, 2)) tips.push({k:'rvBossSw', a:x});
+  return {m:1, bad:bad.slice(0, 6), good, tips:tips.slice(0, 6)};
 }
 function reviewHm() {
   const R = B.review; if (!R) return '';
@@ -2273,7 +2291,12 @@ async function leadFor2(sets, bi, vi, fo, cb) {
   if (!sets || !sets.length) return null;
   const o = [OPP, VAR, LVL, B, SFMT, RNG];
   OPP = bi; VAR = vi; LVL = X.capFor(bi); SFMT = fo || ''; PROG = tr('ldsCalc');
-  try { return await leadPick2(sets, cb); } finally { [OPP, VAR, LVL, B, SFMT, RNG] = o; PROG = ''; const el = document.getElementById('sv'); if (el && !el.hidden) render(); }
+  let res = null, fU = '';
+  try { fU = simFmt(); res = await leadPick2(sets, cb); return res; } finally {
+    [OPP, VAR, LVL, B, SFMT, RNG] = o; PROG = '';
+    /* the team builder tested the same team the battle tab holds: use its lead there too (unless you picked one yourself) */
+    try { const T = teamSets(); if (res && res.ix && OPP === bi && VAR === (vi || 0) && simFmt() === fU && T.length === sets.length && T.every((v, i) => v.m.k === sets[i].m.k)) { const key = teamKey(); LAUTO2 = Object.assign({key}, res); if (!(LEADM && LEADM.key === key && LEADM.man)) LEADM = {key, ix:res.ix.slice(), man:0}; } } catch (e) {}
+    const el = document.getElementById('sv'); if (el && !el.hidden) render(); }
 }
 function startLead2(key) {
   LCALC2 = key; PROG = tr('ldsCalc'); render();
@@ -2775,6 +2798,6 @@ return {
   useReal() { if (X.real().length) { SRC = 'real'; LEAD = 0; B = null; RES = null; NEED = null; loadFx(); } render(); },
   setLead(i) { if (!TEAM) return; TEAM.lead = i; if (SRC === 'gen') LEAD = i; },
   setTeam(all, PL, bi, lead, def, keep) { if (keep && TEAM) { TEAM = {all, PL, bi, lead}; return; } TEAM = {all, PL, bi, lead}; SRC = 'gen'; OPP = bi >= 0 ? bi : def; VAR = X.BV[OPP] || 0; LVL = Math.max(1, Math.min(100, PL)); LEAD = lead; B = null; RES = null; NEED = null; loadFx(); },
-  _test: {seed(n) { RNG = n == null ? Math.random : mulberry(n); }, get B() { return B; }, setAI(a, b) { AIV = [a, b]; }, setK(o) { AIK = Object.assign({tw:0, tr:0, pr:0, p2:0, su:0, hh:0}, o || {}); }, evalTeam, optimize, teamSets, review, coach, coachRep2, pickSwitch, foeLikely, est, calc, critChance, newBattle, doTurn, chooseAI, autoRun, act, field, adjFoes, allies, pickTargets, setFmt(f) { SFMT = f; }, setOpp(i, v) { OPP = i; VAR = v; SFMT = ''; }}
+  _test: {score, usable, seed(n) { RNG = n == null ? Math.random : mulberry(n); }, get B() { return B; }, setAI(a, b) { AIV = [a, b]; }, mist(on) { MIST = on ? {c:{}, act:[0, 0]} : null; return MIST; }, setK(o) { AIK = Object.assign({tw:0, tr:0, pr:0, p2:0, su:0, hh:0}, o || {}); }, evalTeam, optimize, teamSets, review, coach, coachRep2, pickSwitch, foeLikely, est, calc, critChance, newBattle, doTurn, chooseAI, autoRun, act, field, adjFoes, allies, pickTargets, setFmt(f) { SFMT = f; }, setOpp(i, v) { OPP = i; VAR = v; SFMT = ''; }}
 };
 };
