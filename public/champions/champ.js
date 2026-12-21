@@ -720,7 +720,8 @@ ${d ? `<p class="sm">${E(tr('chDayRec', d.w, d.n))}${d.best ? ' · 🏆 ' + E(da
 let TOTM = null;
 async function rrMeta(n, onp) {
   const T = oppList().map((o, i) => [o, i]).filter(([o]) => o.g === 'u' || o.g === 'x'), R = {};
-  for (const [o] of T) R[o.id] = {w:0, n:0, vs:{}, ko:{}};
+  for (const [o] of T) R[o.id] = {w:0, n:0, vs:{}, ko:{}, dm:{}, sm:{}, ld:{}, n0:0};
+  const kOf = (o, nm) => (o.mons.find(t => BYK.get(t.k).n === nm || baseOf(BYK.get(t.k)).n === nm) || {}).k;
   let done = 0;
   for (const [a] of T) {
     for (const [b, bi] of T) {
@@ -729,15 +730,38 @@ async function rrMeta(n, onp) {
       const A = R[a.id], B = R[b.id];
       A.w += q.w; A.n += q.n; B.n += q.n; B.w += q.n - q.w;
       A.vs[b.id] = (A.vs[b.id] || 0) + q.w; B.vs[a.id] = (B.vs[a.id] || 0) + q.n - q.w;
-      for (const [nm, v] of Object.entries(q.ko || {})) { const k = (b.mons.find(t => BYK.get(t.k).n === nm || baseOf(BYK.get(t.k)).n === nm) || {}).k; if (k) B.ko[k] = (B.ko[k] || 0) + v; }
+      for (const [nm, v] of Object.entries(q.ko || {})) { const k = kOf(b, nm); if (k) B.ko[k] = (B.ko[k] || 0) + v; }
+      A.n0 += q.n;
+      for (const [x, v] of Object.entries(q.dm || {})) { const [nm, m] = x.split('|'), k = kOf(a, nm); if (k) A.dm[k + '|' + m] = (A.dm[k + '|' + m] || 0) + v; }
+      for (const [x, v] of Object.entries(q.sm || {})) { const [nm, m] = x.split('|'), k = kOf(a, nm); if (k) A.sm[k + '|' + m] = (A.sm[k + '|' + m] || 0) + v; }
+      for (const [x, v] of Object.entries(q.ld || {})) { const ks = x.split('+').map(nm => kOf(a, nm)); if (ks.every(Boolean)) { const lk = ks.join('+'), z = A.ld[lk] || (A.ld[lk] = [0, 0]); z[0] += v[0]; z[1] += v[1]; } }
       if (onp) onp(++done, T.length * (T.length - 1));
     }
   }
   const per = 2 * n, L = T.map(([o]) => { const r = R[o.id], vs = Object.entries(r.vs).sort((x, y) => y[1] - x[1]), mv = Object.entries(r.ko).sort((x, y) => y[1] - x[1])[0];
     return {id:o.id, n:o.n, mons:o.mons.map(t => t.k), w:Math.round(r.w / r.n * 100), g:r.n, best:vs.slice(0, 2).map(x => [x[0], Math.round(x[1] / per * 100)]), worst:vs.slice(-2).reverse().map(x => [x[0], Math.round(x[1] / per * 100)]), mvp:mv ? [mv[0], mv[1], r.n / 2] : null}; }).sort((x, y) => y.w - x.w);
-  return {src:USRC.date || '', list:L.map(x => [x.id, x.w]), top:L[0], top3:L.slice(0, 3)};
+  /* how it played (as the player's side): the lead it used most, the moves that did the most damage, a support move it used in many battles */
+  const NOSUP = new Set(['Protect', 'Detect', 'Spiky Shield', "King's Shield", 'Baneful Bunker', 'Silk Trap', 'Burning Bulwark', 'Obstruct', 'Endure', 'Max Guard']);
+  for (const x of L) { const r = R[x.id], ld = Object.entries(r.ld).sort((p, q) => q[1][1] - p[1][1])[0];
+    x.how = {ld:ld ? [ld[0].split('+'), Math.round(ld[1][0] / ld[1][1] * 100), Math.round(ld[1][1] / r.n0 * 100)] : null,
+      dm:Object.entries(r.dm).sort((p, q) => q[1] - p[1]).slice(0, 2).map(([k, v]) => [...k.split('|'), Math.round(v / r.n0)]),
+      sp:Object.entries(r.sm).filter(([k]) => !NOSUP.has(k.split('|')[1])).sort((p, q) => q[1] - p[1]).slice(0, 1).map(([k, v]) => [...k.split('|'), Math.round(v / r.n0 * 100)]).filter(z => z[2] >= 25)}; }
+  /* ties: two win rates closer than the luck of the test battles (95%) share a rank */
+  const T3 = L.slice(0, 3), pr = x => R[x.id].w / R[x.id].n, se = x => pr(x) * (1 - pr(x)) / R[x.id].n;
+  let lead = 0; T3.forEach((x, i) => { if (i && pr(T3[lead]) - pr(x) > 1.96 * Math.sqrt(se(T3[lead]) + se(x))) lead = i; x.rk = lead + 1; x.wr = Math.round(pr(x) * 1000) / 10; });
+  const h2h = T3.map(a => T3.map(b => a === b ? null : Math.round((R[a.id].vs[b.id] || 0) / per * 100)));
+  return {src:USRC.date || '', list:L.map(x => [x.id, x.w]), top:L[0], top3:T3, h2h, n:per};
 }
 window.CHAMPX = {rrMeta:async (f, n) => { FMT = f; pushTeam(); return rrMeta(n, (a, b) => { if (a % 20 === 0) console.log('rr', a, b); }); }};
+/* "how to play it" from the test battles: the lead it used most, its hardest-hitting moves, a support move */
+function how(x) {
+  const h = x && x.how; if (!h) return '';
+  const pn = k => BYK.has(k) ? LP(BYK.get(k).n) : '', mm = ([k, m]) => pn(k) && `${pn(k)}: ${LM(m)}`;
+  const ld = h.ld && h.ld[0].every(k => BYK.has(k)) ? `<li>▶️ ${E(tr('chTmLead', h.ld[0].map(pn).join(' + '), h.ld[1]))}</li>` : '';
+  const g = []; for (const [k, m] of h.dm || []) { if (!pn(k)) continue; const z = g.find(q => q[0] === k); if (z) z[1].push(LM(m)); else g.push([k, [LM(m)]]); }
+  const dm = g.map(([k, ms]) => `${pn(k)}: ${ms.join(' / ')}`), sp = (h.sp || []).filter(z => pn(z[0]));
+  return ld + (dm.length ? `<li>💥 ${E(tr('chTmKey', dm.join(', ')))}</li>` : '') + sp.map(z => `<li>🛡️ ${E(tr('chTmSup', mm(z), z[2]))}</li>`).join('');
+}
 function totmH() {
   if (!TOTM) return '';
   const one = f => {
@@ -746,16 +770,18 @@ function totmH() {
     const ix = x => L.findIndex(o => o.id === x.id && o.mons.length === x.mons.length && o.mons.every((m, j) => m.k === x.mons[j]));
     const i = ix(t); if (i < 0) return '';
     const more = T3.slice(1).map((x, r) => { const j = ix(x); if (j < 0) return ''; const q = L[j];
-      return `<div class="tmr"><p class="sm"><b>${r + 2}. ${E(q.n)}</b> <span class="mu">· ${E(tr('chTmW', x.w))}</span></p><div class="pkr sm2">${q.mons.map(m => `<span class="pk br">${spr(m.k, 0, 'ps', '')}<small>${E(LP(BYK.get(m.k).n))}</small></span>`).join('')}</div><div class="bar"><button data-c="tmuse:${f}|${j}" class="sm">📥 ${E(tr('chTmUse'))}</button><button data-c="tmvs:${f}|${j}" class="sm">⚔️ ${E(tr('chTmVs'))}</button></div></div>`; }).join('');
+      return `<div class="tmr"><p class="sm"><b>${x.rk && x.rk < r + 2 ? '=' + x.rk : r + 2}. ${E(q.n)}</b> <span class="mu">· ${E(tr('chTmW', x.w))}</span></p><div class="pkr sm2">${q.mons.map(m => `<span class="pk br">${spr(m.k, 0, 'ps', '')}<small>${E(LP(BYK.get(m.k).n))}</small></span>`).join('')}</div>${how(x) ? `<details class="sm"><summary>🎮 ${E(tr('chTmHow'))}</summary><ul class="cl">${how(x)}</ul></details>` : ''}<div class="bar"><button data-c="tmuse:${f}|${j}" class="sm">📥 ${E(tr('chTmUse'))}</button><button data-c="tmvs:${f}|${j}" class="sm">⚔️ ${E(tr('chTmVs'))}</button></div></div>`; }).join('');
+    const H = TOTM[f].h2h, hh = H && T3.length > 1 ? `<details class="sm"><summary>🆚 ${E(tr('chTmH2h'))}</summary><table class="tmh"><tr><th></th>${T3.map((x, c) => `<th>${c + 1}</th>`).join('')}</tr>${T3.map((x, r) => { const q = L[ix(x)]; return `<tr><th>${r + 1}. ${E(q ? q.n : x.n)}</th>${T3.map((y, c) => { const v = H[r] && H[r][c]; return `<td${v == null ? '' : v >= 55 ? ' class="hg"' : v <= 45 ? ' class="hb"' : ''}>${v == null ? '–' : v + '%'}</td>`; }).join('')}</tr>`; }).join('')}</table><p class="mu">${E(tr('chTmH2hN', TOTM[f].n || ''))}</p></details>` : '';
     const o = L[i], nm = id => { const x = L.find(q => q.id === id); return x ? x.n : null; }, ls = a => a.map(([id, w]) => nm(id) && `${nm(id)} (${w}%)`).filter(Boolean).join(', ');
-    const mv = t.mvp && BYK.has(t.mvp[0]) ? t.mvp : null;
-    return `<div class="tmf"><h3>${f === 'd' ? '👥' : '👤'} ${E(tr(f === 'd' ? 'chFmtD' : 'chFmtS'))}</h3><p class="sm"><b>🥇 ${E(o.n)}</b></p><div class="pkr sm2">${o.mons.map(m => `<span class="pk br">${spr(m.k, 0, 'ps', '')}<small>${E(LP(BYK.get(m.k).n))}</small></span>`).join('')}</div>
-<p class="sm">${E(tr('chTmP', t.w, nf(t.g)))}</p><ul class="cl sm"><li>💪 ${E(tr('chTmBest', ls(t.best)))}</li><li>⚠️ ${E(tr('chTmWorst', ls(t.worst)))}</li>${mv ? `<li>⭐ ${E(tr('chTmMvp', LP(BYK.get(mv[0]).n), mv[1], mv[2]))}</li>` : ''}</ul>
-<div class="bar"><button data-c="tmuse:${f}|${i}" class="on">📥 ${E(tr('chTmUse'))}</button><button data-c="tmvs:${f}|${i}">⚔️ ${E(tr('chTmVs'))}</button></div>${more}</div>`;
+    const mv = t.mvp && BYK.has(t.mvp[0]) ? t.mvp : null, tie = T3[1] && T3[1].rk === 1;
+    return `<div class="tmf"><h3>${f === 'd' ? '👥' : '👤'} ${E(tr(f === 'd' ? 'chFmtD' : 'chFmtS'))}</h3><p class="sm"><b>${tie ? '🤝 =1.' : '🥇'} ${E(o.n)}</b></p><div class="pkr sm2">${o.mons.map(m => `<span class="pk br">${spr(m.k, 0, 'ps', '')}<small>${E(LP(BYK.get(m.k).n))}</small></span>`).join('')}</div>
+<p class="sm">${E(tr('chTmP', t.w, nf(t.g)))}</p>${tie ? `<p class="sm mu">🤝 ${E(tr('chTmTie'))}</p>` : ''}<ul class="cl sm"><li>💪 ${E(tr('chTmBest', ls(t.best)))}</li><li>⚠️ ${E(tr('chTmWorst', ls(t.worst)))}</li>${mv ? `<li>⭐ ${E(tr('chTmMvp', LP(BYK.get(mv[0]).n), mv[1], mv[2]))}</li>` : ''}</ul>
+${how(t) ? `<p class="sm"><b>🎮 ${E(tr('chTmHow'))}</b></p><ul class="cl sm">${how(t)}</ul>` : ''}<div class="bar"><button data-c="tmuse:${f}|${i}" class="on">📥 ${E(tr('chTmUse'))}</button><button data-c="tmvs:${f}|${i}">⚔️ ${E(tr('chTmVs'))}</button></div>${more}${hh}</div>`;
   };
   const h = [FMT, FMT === 'd' ? 's' : 'd'].map(one).join(''); if (!h) return '';
   const mo = TOTM.month ? new Date(TOTM.month + '-15').toLocaleDateString(LOC(), {month:'long', year:'numeric'}) : '';
-  return `<details class="c totm" open><summary><b>👑 ${E(tr('chTmT'))}</b>${mo ? ` <span class="mu sm">${E(mo)}</span>` : ''}</summary>${h}</details>`;
+  const nb = (TOTM.d && TOTM.d.n) || (TOTM.s && TOTM.s.n);
+  return `<details class="c totm" open><summary><b>👑 ${E(tr('chTmT'))}</b>${mo ? ` <span class="mu sm">${E(mo)}</span>` : ''}</summary>${h}<p class="sm mu">🤖 ${E(tr('chTmAi', nb || '?'))}</p></details>`;
 }
 
 /* ---------- battle replays as links: both teams as they battled, the seed, your actions; the same seed plays the same battle ---------- */

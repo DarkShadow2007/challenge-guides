@@ -539,7 +539,7 @@ async function useMove(A, D, mv, ctx) {
     } else log('lgUse', M(A), V(mv));
   } else log('lgUse', M(A), V(mv));
   A.chg = null; A.semi = 0; A.lastMv = mv;
-  if (A.side === 1) { B.fUsed = mv; const f0 = fx(mv); if (!mv.c && f0[11] && f0[10].some(x => x[1] > 0)) B.fsetup[A.n] = mv.n; } else B.used.add(mv.k);
+  if (A.side === 1) { B.fUsed = mv; const f0 = fx(mv); if (!mv.c && f0[11] && f0[10].some(x => x[1] > 0)) B.fsetup[A.n] = mv.n; } else { B.used.add(mv.k); if (B.smv && !mv.c) B.smv[A.n + '|' + mv.n] = 1; }
   if (A.it && A.it.startsWith('Choice') && !A.lock) A.lock = mv.k;
   const L = ctx.tgts ? ctx.tgts : null;
   if (L && (L.length > 1 || (L.length && spreadMv(mv)))) {
@@ -654,7 +654,7 @@ async function attack(A, D, mv, ctx) {
     else if (fixedDmg(A, D, mv) == null && k !== 'struggle') { if (typeE > 1) log('lgSE'); else if (typeE < 1) log('lgNVE'); }
   }
   if (n > 1) log('lgHits', done);
-  if (total) { log('lgDmg', M(D), Math.round(total / D.max * 1000) / 10); const dk = A.side + ':' + A.n; B.dmgBy[dk] = (B.dmgBy[dk] || 0) + total / D.max * 100; }
+  if (total) { log('lgDmg', M(D), Math.round(total / D.max * 1000) / 10); const dk = A.side + ':' + A.n; B.dmgBy[dk] = (B.dmgBy[dk] || 0) + total / D.max * 100; if (B.dmv && !A.side) { const mk = A.n + '|' + mv.n; B.dmv[mk] = (B.dmv[mk] || 0) + total / D.max * 100; } }
   if (held === 'ab') { log('lgAb', M(D), Ab(D.abN)); log('lgEndure', M(D)); }
   if (held === 'sash') { log('lgSash', M(D), I(D.it)); D.it = ''; }
   if (held === 'endure') log('lgEndure', M(D));
@@ -1211,7 +1211,7 @@ async function newBattle(quiet, autoP, sets, lead) {
   if (MI) { const A = MI.foes[0].filter(f => f.m).map(mkF), Bt = (MI.foes[1] || []).filter(f => f.m).map(mkF); A.forEach(m => m.own = 0); Bt.forEach(m => m.own = 1); foes = A.concat(Bt); if (simFmt() === 'm' && MI.partner) { me.forEach(m => m.own = 0); const pm = MI.partner.mons.filter(f => f.m).map(mkA); pm.forEach(m => { m.own = 1; m.ally = MI.partner.n; }); me = me.concat(pm); } }
   if (!quiet) WIB = null;
   const fmt = simFmt(), n = FN[fmt] || 1;
-  B = {msim:!quiet && fmt !== 's' ? [] : null, mr:!quiet && fmt !== 's' ? {ally:{}, fo:[0, 0], blk:0, prot:0, redir:{}, waste:0, spr:{}, intim:0, spd:[]} : null, sides:[side(me), side(foes)], fmt, wx:'', wxT:0, tr:0, turn:0, log:[], quiet, autoP, over:0, win:0, fb:{}, opp:OPP, rec:[], reps:[], luck:{crit:[0,0], miss:[0,0], para:[0,0], fl:[0,0], self:[0,0]}, dmgBy:{}, koBy:{}, sweep:{}, fsetup:{}, hazD:0, used:new Set(), actor:-1, pMiss:0, pFail:0, fUsed:null, lead, firsts:[me[0], foes[0]], review:null};
+  B = {msim:!quiet && fmt !== 's' ? [] : null, mr:!quiet && fmt !== 's' ? {ally:{}, fo:[0, 0], blk:0, prot:0, redir:{}, waste:0, spr:{}, intim:0, spd:[]} : null, sides:[side(me), side(foes)], fmt, wx:'', wxT:0, tr:0, turn:0, log:[], quiet, autoP, over:0, win:0, fb:{}, opp:OPP, rec:[], reps:[], luck:{crit:[0,0], miss:[0,0], para:[0,0], fl:[0,0], self:[0,0]}, dmgBy:{}, koBy:{}, sweep:{}, fsetup:{}, hazD:0, used:new Set(), actor:-1, pMiss:0, pFail:0, fUsed:null, lead, firsts:[me[0], foes[0]], review:null, dmv:quiet ? {} : null, smv:quiet ? {} : null};
   if (quiet && me.some(m => X.MS[m.m.k])) B.sides[0].mega = 1;
   if (foes.some(m => m.m && m.m.tag === 'Mega' && X.MS[m.m.k])) B.sides[1].mega = 1;
   if (!quiet) { B.seed = seed; B.acts = []; B.picks = []; }
@@ -1230,7 +1230,7 @@ async function newBattle(quiet, autoP, sets, lead) {
 }
 /* lead (optional): a fixed lead for every battle (an index, or an array of indices in doubles) */
 async function autoRun(n, lead) {
-  const res = {n, w:0, left:0, fb:{}, turns:0, ko:{}};
+  const res = {n, w:0, left:0, fb:{}, turns:0, ko:{}, dm:{}, sm:{}, ld:{}};
   for (let i = 0; i < n; i++) {
     await newBattle(1, 1, undefined, lead);
     while (!B.over) await doTurn(chooseAI(0));
@@ -1238,6 +1238,9 @@ async function autoRun(n, lead) {
     res.turns += B.turn;
     for (const [k, v] of Object.entries(B.fb)) res.fb[k] = (res.fb[k] || 0) + v;
     for (const [k, v] of Object.entries(B.koBy)) if (k[0] === '1') res.ko[k.slice(2)] = (res.ko[k.slice(2)] || 0) + v;
+    for (const [k, v] of Object.entries(B.dmv || {})) res.dm[k] = (res.dm[k] || 0) + v;
+    for (const k in B.smv || {}) res.sm[k] = (res.sm[k] || 0) + 1;
+    if (B.ld) { const lk = B.ld.join('+'), q = res.ld[lk] || (res.ld[lk] = [0, 0]); q[0] += B.win ? 1 : 0; q[1]++; }
     if (i % 10 === 9) { PROG = tr('sProg', i + 1, n); render(); await new Promise(r => setTimeout(r, 0)); }
   }
   B = null; PROG = ''; return res;
