@@ -396,6 +396,9 @@ for _l in TR: TR[_l].update(TR18[_l])
 exec(open(__file__.replace('i18n_champ.py','i18n_champ19.py')).read())
 EN.update(EN19)
 for _l in TR: TR[_l].update(TR19[_l])
+exec(open(__file__.replace('i18n_champ.py','i18n_champ20.py')).read())
+EN.update(EN20)
+for _l in TR: TR[_l].update(TR20[_l])
 PTN={'Campo Psíquico':'Psychic Terrain','Clorofila':'Chlorophyll','Nado Rápido':'Swift Swim','Fluxo de Areia':'Sand Stream','Ímpeto de Areia':'Sand Rush','Desliza Neve':'Slush Rush','Intimidação':'Intimidate','Proteção':'Protect','Colete de Assalto':'Assault Vest','Megapedras':'Mega Stones'}
 for L in ('pt','pt-PT'):
     for k,v in TR[L].items():
