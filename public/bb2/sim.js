@@ -13,7 +13,7 @@ const T = n => X.TI[n];
    ppFixed = the data already holds each move's PP, noNext = no box-based "next team" after a battle, noTested = no precomputed boss teams (tested.json) */
 const RU = (window.GAME && window.GAME.rules) || {};
 let RNG = Math.random;
-let AIV = [31, 31], AIK = {tw:0, tr:0, pr:0, p2:0, su:0, hh:0}; /* AIK: extra points per support move, only for tuning tests */ /* AI version per side: bits: 1 Tailwind, 2 Trick Room, 4 Protect, 8 setup, 16 Helping Hand judged on the whole field; 0 = the older one-on-one scoring (kept for A/B tests) */
+let AIV = [63, 63], AIK = {tw:0, tr:0, pr:0, p2:0, su:0, hh:0}; /* AIK: extra points per support move, only for tuning tests */ /* AI version per side: bits: 1 Tailwind, 2 Trick Room, 4 Protect, 8 setup, 16 Helping Hand judged on the whole field, 32 aims at the partner of a foe that will likely Protect; 0 = the older one-on-one scoring (kept for A/B tests) */
 const rnd = n => Math.floor(RNG() * n);
 const mulberry = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 const EXTRA = {tripleaxel:['Triple Axel','Ice',1,20,90,10], firstimpression:['First Impression','Bug',1,90,100,10], stompingtantrum:['Stomping Tantrum','Ground',1,75,100,10], supercellslam:['Supercell Slam','Electric',1,100,95,15]};
@@ -949,6 +949,15 @@ function chooseAI(s) {
   return {type:'move', mv:o[0].mv};
 }
 /* doubles / triples: one action per active slot, with a target */
+/* will this foe most likely Protect this turn? (the same judgement our side uses: a faster foe could knock it out) - then aim at its partner */
+let WPC = null;
+function willProt(D, A) {
+  if (!WPC || WPC.t !== B.turn || WPC.b !== B) WPC = {t:B.turn, b:B, m:new Map()};
+  if (WPC.m.has(D)) return WPC.m.get(D);
+  let r = false;
+  if (!D.protN && D.hp > 0) { const pm = usable(D).find(x => PROT.has(x.k)); if (pm) { const keep = AIV[D.side]; AIV[D.side] = AIV[A.side]; try { r = score(D, A, pm) >= 60; } finally { AIV[D.side] = keep; } } }
+  WPC.m.set(D, r); return r;
+}
 function chooseAIm(s) {
   const sd = B.sides[s], out = [], planned = new Map();
   sd.act.forEach(i => {
@@ -971,7 +980,7 @@ function chooseAIm(s) {
         if (SPRA.has(k) && mv.c) for (const F of al) { const e = est(A, F, mv); v -= Math.min(e.avg * sp, F.hp) / F.max * 130; }
         consider(mv, foes[0], v); continue;
       }
-      if (mv.c || targetsFoe(mv)) { for (const D of foes) { let v = score(A, D, mv); if (mv.c && (planned.get(D) || 0) >= D.hp) v *= .35; consider(mv, D, v); } continue; }
+      if (mv.c || targetsFoe(mv)) { for (const D of foes) { let v = score(A, D, mv); if (mv.c && (planned.get(D) || 0) >= D.hp) v *= .35; if (AIV[s] & 32 && foes.length > 1 && !NOPROT.has(k) && willProt(D, A)) v *= .4; consider(mv, D, v); } continue; }
       consider(mv, foes[0], score(A, foes[0], mv));
     }
     if (best.mv.c && best.tg && !spreadMv(best.mv)) planned.set(best.tg, (planned.get(best.tg) || 0) + est(A, best.tg, best.mv).avg);
@@ -1217,7 +1226,7 @@ function testedFor(bi, vi) {
   ttLoad(); const e = TT && TT[bi + ':' + (vi || 0)], b = X.BOSS[bi]; if (!e || !b || e.bn !== b.bn) return null;
   if (!e.S) e.S = e.sets.map(v => { const m = X.BYK.get(v.k); return m ? {m, mv:v.mv.map(n => ({n})), nat:v.nat, ev:v.ev, ab:{n:v.ab}, i:v.i, iv:v.iv, lv:v.lv, r:v.r, role:v.role, tested:1} : null; });
   if (e.S.some(x => !x)) return null;
-  return {sets:e.S, lead:e.lead, wr:e.wr, base:e.base, fmt:e.fmt, def:e.def || []};
+  return {sets:e.S, lead:e.lead, wr:e.wr, base:e.base, fmt:e.fmt, def:e.def || [], how:e.how || null};
 }
 const sameTeam = (a, b) => a.length === b.length && a.every(v => b.some(w => w.m.k === v.m.k));
 function ttSetupH(sets) {

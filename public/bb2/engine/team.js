@@ -107,7 +107,15 @@ function avWarnH(ms,s,who){const L=avLate(ms,s);if(!L.length)return '';
 function ttBoxR(){const el=$('#ttbox'),bi=LASTT&&LASTT.bi;if(!el||bi==null||bi<0||!SIMX||!SIMX.testedFor)return;const t=SIMX.testedFor(bi,BV[bi]||0);if(!t){el.innerHTML='';return}
  const pc=w=>Math.round(w*100),cur=(LASTT.all||[]).map(v=>v.m.k),same=t.sets.length===cur.length&&t.sets.every(v=>cur.includes(v.m.k)),isDef=t.def.length===cur.length&&cur.every(k=>t.def.includes(k));
  if(!same&&isDef&&t.wr<t.base+.05){el.innerHTML=`<div class="ttb"><p><b>🏆 ${E(tr('ttGuide',pc(t.base)))}</b></p><p class="mu sm">${E(tr('ttNote',200))}</p></div>`;return}
- el.innerHTML=`<div class="ttb"><p><b>🏆 ${E(same?tr('ttSame',pc(t.wr)):isDef?tr('ttTeam2',pc(t.wr),pc(t.base)):tr('ttTeam',pc(t.wr)))}</b></p>${same?'':`<div class="tb">${t.sets.map((v,i)=>`<span class="pill">${i===t.lead?'★ ':''}${E(LP(v.m.n))}</span>`).join('')}</div><div class="bar"><button type="button" class="on" data-ttload="${bi}">${E(tr('opLoad'))}</button><button type="button" data-ttbat="${bi}">⚔️ ${E(tr('opUse'))}</button></div>`}<p class="mu sm">${E(tr('ttNote',200))}${same?'':' '+E(tr('ttLead',LP(t.sets[t.lead].m.n)))}</p></div>`}
+ el.innerHTML=`<div class="ttb"><p><b>🏆 ${E(same?tr('ttSame',pc(t.wr)):isDef?tr('ttTeam2',pc(t.wr),pc(t.base)):tr('ttTeam',pc(t.wr)))}</b></p>${same?'':`<div class="tb">${t.sets.map((v,i)=>`<span class="pill">${i===t.lead?'★ ':''}${E(LP(v.m.n))}</span>`).join('')}</div><div class="bar"><button type="button" class="on" data-ttload="${bi}">${E(tr('opLoad'))}</button><button type="button" data-ttbat="${bi}">⚔️ ${E(tr('opUse'))}</button></div>`}<p class="mu sm">${E(tr('ttNote',200))}${same?'':' '+E(tr('ttLead',LP(t.sets[t.lead].m.n)))}</p>${ttHowH(t)}</div>`}
+/* how to play the tested team: from its test battles (tools/bb2/tested_how.js): main damage, support moves, the boss's biggest threat, and when to Protect */
+function ttHowH(t){const h=t.how;if(!h)return '';const pn=k=>{const m=BYK.get(k);return m?LP(m.n):''},g=[];
+for(const [k,mv] of h.dm||[]){if(!pn(k))continue;const z=g.find(q=>q[0]===k);if(z)z[1].push(LM(mv));else g.push([k,[LM(mv)]])}
+const L=[];if(g.length)L.push('💥 '+tr('ttKey',g.map(([k,ms])=>pn(k)+': '+ms.join(' / ')).join(', ')));
+for(const [k,mv,p] of h.sp||[])if(pn(k))L.push('🛡️ '+tr('ttSup',pn(k)+': '+LM(mv),p));
+if(h.th&&pn(h.th[0]))L.push('⚠️ '+tr('ttTh',pn(h.th[0]),Number(h.th[1]).toLocaleString(document.documentElement.lang||undefined)));
+if(t.fmt&&t.fmt!=='s'&&t.sets.some(v=>v.mv.some(x=>/^(Protect|Detect)$/.test(x.n))))L.push('🛡️ '+tr('ttProt',LM('Protect')));
+return L.length?`<details class="tth"><summary>🎮 ${E(tr('ttHow'))}</summary><ul class="sm">${L.map(x=>`<li>${E(x)}</li>`).join('')}</ul></details>`:''}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-ttload],[data-ttbat]');if(!b||!SIMX)return;const bi=+(b.dataset.ttload||b.dataset.ttbat),t=SIMX.testedFor(bi,BV[bi]||0);if(!t)return;
  if(b.dataset.ttload!=null)loadTM(t.sets.map(v=>v.m.k),bi);else{SIMX.ttUse(bi,BV[bi]||0);tab='s';show()}});
 function boxPool(bi,useReal){const foes=bossFoes(bi,BV[bi]).filter(f=>f.m),cap=capFor(bi),real=new Map();

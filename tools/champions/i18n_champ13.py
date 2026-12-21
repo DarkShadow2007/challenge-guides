@@ -1,0 +1,13 @@
+# Thirteenth block of Champions UI text (AI: aims at the partner of a foe that is about to Protect). Run by i18n_champ.py after the twelfth block.
+EN13 = {'chNw13T': 'The AI reads Protect', 'chNw13P': 'In doubles, the battle AI now predicts when a foe is about to use Protect and aims at its partner instead of wasting both attacks. In tests it wins 52% against the AI without this. The team of the month was tested again with it.'}
+TR13 = {
+ 'de': {'chNw13T': 'Die KI erkennt Schutzschild', 'chNw13P': 'Im Doppel sagt die Kampf-KI jetzt voraus, wann ein Gegner gleich Schutzschild einsetzt, und greift stattdessen seinen Partner an, statt beide Attacken zu verschwenden. In Tests gewinnt sie 52 % gegen die KI ohne diese Funktion. Das Team des Monats wurde damit neu getestet.'},
+ 'fr': {'chNw13T': 'L’IA anticipe Abri', 'chNw13P': 'En double, l’IA de combat prévoit maintenant quand un adversaire va utiliser Abri et vise son partenaire au lieu de gaspiller ses deux attaques. En test, elle gagne 52 % contre l’IA sans cette fonction. L’équipe du mois a été retestée avec elle.'},
+ 'es': {'chNw13T': 'La IA anticipa Protección', 'chNw13P': 'En dobles, la IA de combate ahora prevé cuándo un rival va a usar Protección y ataca a su compañero en vez de malgastar los dos ataques. En pruebas gana el 52 % contra la IA sin esto. El equipo del mes se ha vuelto a probar con ella.'},
+ 'it': {'chNw13T': 'L’IA prevede Protezione', 'chNw13P': 'In doppio, l’IA di lotta ora prevede quando un avversario sta per usare Protezione e attacca il suo compagno invece di sprecare entrambi gli attacchi. Nei test vince il 52% contro l’IA senza questa funzione. La squadra del mese è stata ritestata con essa.'},
+ 'pt': {'chNw13T': 'A IA prevê Protect', 'chNw13P': 'Em duplas, a IA de batalha agora prevê quando um oponente vai usar Protect e ataca o parceiro dele em vez de desperdiçar os dois ataques. Nos testes ela vence 52% contra a IA sem isso. O time do mês foi testado de novo com ela.'},
+ 'fil': {'chNw13T': 'Nababasa ng AI ang Protect', 'chNw13P': 'Sa doubles, hinuhulaan na ng battle AI kung kailan magpo-Protect ang kalaban at ang partner nito ang tinatarget sa halip na sayangin ang dalawang atake. Sa test, nanalo ito nang 52% laban sa AI na wala nito. Muling sinubok ang team ng buwan gamit ito.'},
+ 'ja': {'chNw13T': 'AIがまもるを読むように', 'chNw13P': 'ダブルでは、相手がまもるを使いそうなときをバトルAIが予測し、2匹の攻撃を無駄にせずパートナーを狙うようになりました。テストではこの機能のないAIに52%勝ちます。今月のチームも新しいAIで再テストしました。'},
+}
+TR13['pt-PT'] = dict(TR13['pt'])
+TR13['pt-PT'].update({'chNw13P': 'Em duplas, a IA de combate prevê agora quando um adversário vai usar Protect e ataca o parceiro dele em vez de desperdiçar os dois ataques. Nos testes vence 52% contra a IA sem isto. A equipa do mês foi testada de novo com ela.'})
