@@ -402,13 +402,17 @@ function canMega(P) {
   if (!B || !P || P.side !== 0 || B.sides[0].mega || !P.it || P.hp <= 0) return false;
   const ks = MSREV()[P.it]; return !!ks && ks.some(k => { const mm = X.BYK.get(k); return mm && mm.d === P.m.d && mm.k !== P.m.k; });
 }
+/* a copy of P in its Mega form (same HP, PP, boosts), to judge it as it will fight: a Pokémon holding its Mega Stone always Mega Evolves */
+function megaPrev(P) {
+  const ks = MSREV()[P.it], mm = ks && ks.map(k => X.BYK.get(k)).find(x => x && x.d === P.m.d && x.k !== P.m.k); if (!mm) return null;
+  const a = X.AB[mm.a[0]]; return Object.assign({}, P, {m:mm, n:mm.n, t:mm.t.slice(), st:[P.st[0], ...X.stats(mm, P.lv, P.nat, P.ev, P.iv).slice(1)]}, a ? {abN:a.n, ab:X.norm(a.n)} : {});
+}
 /* would Mega Evolving this turn make a real difference? (a KO, moving first, surviving its best hit, or a much bigger hit) */
 function megaHint(P, Fs) {
   try {
     Fs = (Array.isArray(Fs) ? Fs : [Fs]).filter(F => F && F.hp > 0);
     if (!canMega(P) || !Fs.length) return '';
-    const mm = MSREV()[P.it].map(k => X.BYK.get(k)).find(x => x && x.d === P.m.d && x.k !== P.m.k); if (!mm) return '';
-    const a = X.AB[mm.a[0]], Q = Object.assign({}, P, {m:mm, n:mm.n, t:mm.t.slice(), st:[P.st[0], ...X.stats(mm, P.lv, P.nat, P.ev, P.iv).slice(1)]}, a ? {abN:a.n, ab:X.norm(a.n)} : {});
+    const Q = megaPrev(P); if (!Q) return '';
     const bestOf = (A, D) => A.mv.filter(mv => mv.c).map(mv => ({mv, e:est(A, D, mv)})).sort((x, y) => y.e.avg - x.e.avg)[0] || null;
     const why = [], worse = [];
     for (const F of Fs) {
@@ -1757,6 +1761,11 @@ function swLoop(i) { const p = B && B.pSw; return !!p && p.t === B.turn && B.sid
 const sacOK = (left, cost) => left <= .5 && cost >= .15 && left < cost;
 function coach(P, F) {
   if (!P || !F || P.hp <= 0 || F.hp <= 0 || P.rech || P.chg) return null;
+  /* it can still Mega Evolve: judge it as the Mega it will be this turn (faster, stronger, other ability), not its base form */
+  if (canMega(P)) { const Q = megaPrev(P); if (Q) { const c = coach1(Q, F); if (c && c.sw == null) { c.mega = 1; c.t = '🧬 ' + tr('sMegaB') + ' → ' + c.t; } return c; } }
+  return coach1(P, F);
+}
+function coach1(P, F) {
   const u = new Set(usable(P).map(x => x.k));
   const opts = P.mv.map((mv, i) => ({mv, i})).filter(o => u.has(o.mv.k) && P.pp[o.i] > 0).map(o => Object.assign(o, {e:est(P, F, o.mv), pr:prio(P, o.mv), sc:score(P, F, o.mv)}));
   if (!opts.length) return null;
@@ -1767,7 +1776,8 @@ function coach(P, F) {
   const pSafe = !fMax || fMax.e.max < P.hp, sash = (P.it === 'Focus Sash' || P.ab === 'sturdy') && P.hp === P.max;
   const dmg = opts.filter(o => o.mv.c && o.e.max > 0), bestDmg = dmg.slice().sort((a, b) => b.e.avg * b.e.acc - a.e.avg * a.e.acc || b.pr - a.pr)[0];
   /* 1. a KO that lands before the foe can hit back */
-  const ko = dmg.filter(o => o.e.min >= F.hp && o.e.acc >= .7 && (first(o) || pSafe)).sort((a, b) => b.e.acc - a.e.acc || b.pr - a.pr)[0];
+  const risky = o => (o.mv.k === 'suckerpunch' || o.mv.k === 'thunderclap') && fast ? 1 : 0; /* fails if the foe uses a status move: not needed when you're faster anyway */
+  const ko = dmg.filter(o => o.e.min >= F.hp && o.e.acc >= .7 && (first(o) || pSafe)).sort((a, b) => b.e.acc - a.e.acc || risky(a) - risky(b) || b.pr - a.pr)[0];
   if (ko) return {mi:ko.i, t:tr(ko.e.acc >= .99 ? 'cbKO' : 'cbKOa', LM(ko.mv.n), LP(F.n), Math.round(ko.e.acc * 100))};
   /* 2. the foe KOs you this turn for sure */
   if (fMin && fMin.e.min >= P.hp && !sash) {
@@ -1908,15 +1918,15 @@ function sameOpt(o, q) {
   if (q.rot != null && o.rot != null && q.rot !== o.rot) return false;
   return !o.st && o.mi === q.mi && (q.tg == null || q.tg < 0 || o.tg == null || o.tg < 0 || o.tg === q.tg);
 }
-/* the ⭐ after testing: the quick pick stays unless another option does clearly better (10 points more wins; when everything wins or
+/* the ⭐ after testing: the quick pick stays unless another option does better (5 points more wins: a pick that wins less than another reads wrong; when everything wins or
    everything loses, clearly more HP left or damage done), so close calls don't jump around on play-out luck */
 function simPick(R, q) {
   if (R.some(o => o.out) && R.some(o => !o.out)) R = R.filter(o => !o.out);
   if (R.some(o => o.sw != null && swLoop(o.sw)) && R.some(o => o.sw == null || !swLoop(o.sw))) R = R.filter(o => o.sw == null || !swLoop(o.sw));
-  const b = R[0], qo = q ? R.find(o => sameOpt(o, q)) : null;
+  const b = R[0], qo = q ? (R.find(o => sameOpt(o, q) && !!o.mega === !!q.mega) || R.find(o => sameOpt(o, q))) : null;
   if (!qo || qo === b) return {o:b, kept:0};
   const pw = o => o.w / Math.max(1, o.n), allL = R.every(o => !o.w), allW = R.every(o => o.w === o.n);
-  return (allL || allW ? (b.sc || 0) - (qo.sc || 0) >= .05 : pw(b) - pw(qo) >= .1) ? {o:b, kept:0} : {o:qo, kept:1};
+  return (allL || allW ? (b.sc || 0) - (qo.sc || 0) >= .05 : pw(b) - pw(qo) > .045) ? {o:b, kept:0} : {o:qo, kept:1};
 }
 function repSimKey() { return B && NEED && !B.over ? B.turn + ':' + B.log.length + ':' + (NEED.slot == null ? '' : NEED.slot) : ''; }
 async function repSimRun() {
