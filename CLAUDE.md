@@ -15,7 +15,7 @@ A guide site for the ROM hack **Pokémon Boundless Black 2** (challenge mode). I
 ## Hard rules
 - Never put my real name or any account email anywhere public (site, commits, files).
 - Never ask for, upload or send the ROM. Save files and the guide's own sprite exports are fine.
-- No live Claude calls inside the site. The only live AI is the in-battle coach: `src/worker.js` (`/api/coach`) on Cloudflare Workers AI through the `AI` binding in `wrangler.jsonc`. It must stay free: no API keys, no paid services, the Cloudflare account stays on the Workers Free plan (past the daily allowance it fails instead of charging). The coach only explains the simulator's results; the simulator picks moves and teams.
+- No live Claude calls inside the site, and no live AI service at all: the coach is the battle engine's own explanations (no limits, offline). Everyone must get unlimited use for free.
 - Everything suggested (Pokémon, moves, abilities, items) must be obtainable at the player's current progress in the hack. Use the hack's own data and type chart, not competitive/VGC sets.
 - A Pokémon holding its Mega Stone is always meant to Mega Evolve in battle.
 - New UI text needs translations for all languages: en, de, fr, es, it, pt, pt-PT, fil, ja. Use official move/Pokémon names from the `names-*.json` files.

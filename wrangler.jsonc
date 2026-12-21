@@ -1,10 +1,6 @@
-// Cloudflare: the site is static (./public: home page, one folder per game) plus a small Worker (src/worker.js) for the
-// in-battle AI coach at /api/coach. Requests that match a file in ./public are served directly; everything else goes to the Worker.
-// "ai": Workers AI, no API key. Keep this account on the Workers Free plan: past the free daily allocation it fails instead of charging.
+// Cloudflare: a static site; everything it serves is in ./public (home page, and one folder per game)
 {
   "name": "challenge-guides",
   "compatibility_date": "2025-09-01",
-  "main": "src/worker.js",
-  "assets": { "directory": "./public", "binding": "ASSETS" },
-  "ai": { "binding": "AI" }
+  "assets": { "directory": "./public" }
 }

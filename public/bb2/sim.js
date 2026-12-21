@@ -1346,8 +1346,9 @@ function ttSetupH(sets) {
 }
 function ttUse(bi, vi) { const t = testedFor(bi, vi); if (!t) return; OPT = {sets:t.sets, lead:t.lead, wr:t.wr, opp:bi, vr:vi || 0, base:null, tested:1}; SRC = 'opt'; LEAD = t.lead; OPP = bi; VAR = vi || 0; B = null; RES = null; NEED = null; NX = null; VIEW = null; loadFx(); render(); window.scrollTo(0, 0); }
 const teamSets = () => SRC === 'real' ? X.real() : SRC === 'opt' && OPT ? OPT.sets : TEAM ? TEAM.all : [];
-async function newBattle(quiet, autoP, sets, lead) {
-  await loadFx();
+async function newBattle(quiet, autoP, sets, lead) { await loadFx(); return newBattleS(quiet, autoP, sets, lead); }
+/* the battle setup itself, all at once (no waiting), so a quick check can build a battle without another test running in between */
+function newBattleS(quiet, autoP, sets, lead) {
   let seed = null; if (!quiet) { seed = SEEDNEXT != null ? SEEDNEXT : (Math.random() * 4294967296) >>> 0; SEEDNEXT = null; RNG = mulberry(seed); }
   sets = sets || teamSets(); lead = lead == null ? (simFmt() !== 's' ? curLead(sets) : LEAD) : lead; if (!Array.isArray(lead) && lead >= sets.length) lead = 0;
   let foes = X.bossFoes(OPP, VAR).filter(f => f.m).map(mkF);
@@ -2298,7 +2299,7 @@ function reviewM() {
 function reviewHm() {
   const R = B.review; if (!R) return '';
   const li = x => `<li>${E(capF(tr(x.k, ...x.a.map(tok))))}</li>`;
-  return `<section class="rv" id="srv"><h3>${E(tr('rvT'))}</h3><h4>${E(tr('rvBad'))}</h4>${R.bad.length ? `<ol class="rvl">${R.bad.map(li).join('')}</ol>` : `<p>${E(tr('rvmClean'))}</p>`}${R.good.length ? `<h4>${E(tr('rvGood'))}</h4><ul class="rvl">${R.good.map(li).join('')}</ul>` : ''}${R.tips.length ? `<h4>${E(tr('rvTips'))}</h4><ul class="rvl">${R.tips.map(li).join('')}</ul>` : ''}</section>`;
+  return `<section class="rv" id="srv"><h3>${E(tr('rvT'))}</h3><h4>${E(tr('rvBad'))}</h4>${R.bad.length ? `<ol class="rvl">${R.bad.map(li).join('')}</ol>` : `<p>${E(tr('rvmClean'))}</p>`}${R.good.length ? `<h4>${E(tr('rvGood'))}</h4><ul class="rvl">${R.good.map(li).join('')}</ul>` : ''}${R.tips.length ? `<h4>${E(tr('rvTips'))}</h4><ul class="rvl">${R.tips.map(li).join('')}</ul>` : ''}${cchRevH()}</section>`;
 }
 /* ---------- doubles / triples / rotation: best lead pair or trio ---------- */
 let LAUTO2 = null, LCALC2 = '', LEADM = null;
@@ -2416,7 +2417,7 @@ function reviewH() {
   if (!R.jN) h += `<p class="mu">${E(tr('rvAllAi'))}</p>`;
   else h += `<h4>${E(tr('rvBad'))}</h4>` + (R.bad.length ? `<ol class="rvl">${R.bad.map(li).join('')}</ol>${R.more ? `<p class="mu sm">${E(tr('rvMore', R.more))}</p>` : ''}` : `<p>${E(B.win ? tr('rvClean') : cleanLossT())}</p>`);
   if (R.good.length) h += `<h4>${E(tr('rvGood'))}</h4><ul class="rvl">${R.good.map(li).join('')}</ul>`;
-  h += `<h4>${E(tr('rvTips'))}</h4><ul class="rvl">${R.tips.map(li).join('')}<li>${E(tr('rvLuck', ...R.luck.a))}${R.luck.bad ? ' ' + E(tr('rvBadLuck')) : ''}</li>${R.aiN ? `<li>${E(tr('rvAiN', R.aiN))}</li>` : ''}</ul></section>`;
+  h += `<h4>${E(tr('rvTips'))}</h4><ul class="rvl">${R.tips.map(li).join('')}<li>${E(tr('rvLuck', ...R.luck.a))}${R.luck.bad ? ' ' + E(tr('rvBadLuck')) : ''}</li>${R.aiN ? `<li>${E(tr('rvAiN', R.aiN))}</li>` : ''}</ul>${cchRevH()}</section>`;
   return h;
 }
 function battleH() {
@@ -2561,110 +2562,52 @@ function resH() {
   return `<section class="c" id="sres"><h3>${E(tr('sResT'))}</h3><p><b>${E(tr('sRes', r.w, r.n, Math.round(r.w / r.n * 100)))}</b></p>${r.w ? `<p>${E(tr('sLeft', nf(Math.round(r.left / r.w * 10) / 10)))}</p>` : ''}${th ? `<p>${E(tr('sThreat', LP(th[0]), nf(Math.round(th[1] / r.n * 10) / 10)))}</p>` : ''}<p class="mu sm">${E(tr('sAutoNote'))}</p></section>`;
 }
 /* drawing never rolls the battle's dice (hints and what-ifs use their own), so a battle can be rebuilt exactly */
-/* AI coach: a free Cloudflare Workers AI model behind /api/coach (src/worker.js; no API key in the page, free shared daily allowance),
-   or the player's own free Gemini key (saved only on their device, passed through for that one request) for no shared limit.
-   It gets the teams, exact matchups from the simulator and what the guide shows on screen, and explains them; it never picks moves:
-   the simulator does. Shown under a battle ('b') and on the battle setup screen before a battle ('s'). One element kept across
-   renders, so typing is not lost when the view redraws. */
-const AIQ = 20;
-let AIEL = null, AIC = {key:'', a:'', busy:0, err:''};
-const aiDay = () => { const d = new Date().toISOString().slice(0, 10), o = X.LS.g('aiq', null); return o && o.d === d ? o : {d, n:0}; };
-const aiKey = () => X.LS.g('aikey', '') || '';
-const aiMode = () => B && !B.quiet ? 'b' : 's';
-const aiCK = () => aiMode() === 'b' ? B : 's|' + teamKey();
-function aiCtx0() {
-  const L = x => LM ? LM(x) : x, sd = s => B.sides[s].mons.map((m, i) => `${s ? 'Foe' : 'Yours'} ${(s || m.si == null ? i : m.si) + 1}: ${LP(m.n)} Lv${m.lv}, HP ${Math.max(0, Math.round(m.hp / m.max * 100))}%${m.s ? ' (' + m.s + ')' : ''}${m.it ? ', item ' + (LI ? LI(m.it) : m.it) : ''}${m.abN ? ', ability ' + (LA ? LA(m.abN) : m.abN) : ''}, moves: ${m.mv.map(x => L(x.n)).join(', ')}`).join('\n');
-  /* exact matchups from the simulator, so the model never has to work out types or damage itself */
-  const mu = (A, D) => { let b = null; for (const mv of A.mv) { if (!mv.c) continue; const e = est(A, D, mv), v = e.avg * e.acc; if (!b || v > b.v) b = {mv, e, v}; }
-    if (!b || !b.e.max) return `${LP(A.n)} → ${LP(D.n)}: no damaging move works`;
-    const [t] = mtype(A, b.mv), ef = effOf(A, D, b.mv, t), pc = x => Math.round(x / D.max * 100);
-    return `${LP(A.n)} → ${LP(D.n)}: best ${L(b.mv.n)} ${pc(b.e.min)}–${pc(b.e.max)}%${ef > 1 ? ' (super effective)' : ef < 1 ? ' (not very effective)' : ''}${b.e.min >= D.hp ? ', knocks it out for sure' : b.e.max >= D.hp ? ', can knock it out' : ''}${faster(A, D) ? ', moves first' : ', moves second'}`; };
-  let mus = []; const keepR = RNG; RNG = Math.random;
-  try { const me = B.sides[0].mons.filter(m => m.hp > 0), op = B.sides[1].mons.filter(m => m.hp > 0); for (const A of me) for (const D of op) mus.push(mu(A, D)); for (const D of op) for (const A of me) mus.push(mu(D, A)); } catch (e) { mus = []; } finally { RNG = keepR; }
-  return {t0:sd(0), t1:sd(1), mus};
-}
-async function aiCtx() {
-  const fmt = f => ({s:'singles', d:'doubles', t:'triples', r:'rotation', m:'multi'})[f || 's'] || f;
-  const scrOf = id => { const el = document.getElementById(id); let t = el ? el.innerText.replace(/[ \t]+/g, ' ').replace(/\n\s*\n+/g, '\n').trim() : ''; if (t.length > 3400) t = t.slice(0, 1000) + '\n…\n' + t.slice(-2400); return t; };
-  if (aiMode() === 's') {
-    /* before a battle: a quiet test battle gives the same team lines and matchups */
-    const keepB = B, keepR = RNG; let c = null, f = '';
-    try { await newBattle(1, 1); c = aiCtx0(); f = B.fmt; } catch (e) { console.warn(e); } finally { B = keepB; RNG = keepR; }
-    const scr = scrOf('sv');
-    return `Before the battle (the player is choosing a team and lead). Opponent: ${X.BT(X.BOSS[OPP])}. Format: ${fmt(f || simFmt())}.\n${c && c.mus.length ? 'Best move damage from the simulator (exact for this game, % of the target\'s max HP, full HP):\n' + c.mus.slice(0, 36).join('\n') + '\n' : ''}${c ? c.t0 + '\n' + c.t1 : ''}\n\nWhat the guide shows on screen (lead test win rates and tips from simulated battles):\n${scr}`;
+/* Engine coach: the simulator explains matchups itself, so it is unlimited, instant, offline and exact (no AI service).
+   For every foe: which of your Pokémon beats it one-on-one (from full HP: hits it needs vs hits it survives, who moves first),
+   or, if none does, the attack types that hit it super effectively. Shown on the setup screen and in the battle review. */
+const CCH = new Map(); let CCHB = '';
+function cchCalc() {
+  const me = B.sides[0].mons, op = B.sides[1].mons, rows = [];
+  const best = (A, D) => { let b = null; for (const mv of A.mv) { if (!mv.c) continue; const e = est(A, D, mv), v = e.avg * e.acc; if (!b || v > b.v) b = {mv, e, v}; } return b && b.e.min > 0 ? b : null; };
+  for (const D of op) {
+    let top = null; const wn = [];
+    for (const A of me) {
+      const o = best(A, D), d = best(D, A); if (!o) continue;
+      const need = Math.ceil(D.max / o.e.min), live = d ? Math.ceil(A.max / d.e.max) : 99, first = faster(A, D);
+      const v = live - need + (first ? .5 : 0); if (need > 4) continue;
+      if (need < live || (need === live && first)) wn.push(A.n);
+      if (!top || v > top.v) top = {v, A, o, first, win:need < live || (need === live && first), need};
+    }
+    let types = [];
+    if (!top || !top.win) { for (let t = 0; t < X.TY.length; t++) if (X.dm(t, D.t, D.abN) >= 2) types.push(LT(X.TY[t])); }
+    rows.push({D:D.n, top:top && top.win ? {A:top.A.n, mv:top.o.mv.n, lo:Math.round(top.o.e.min / D.max * 100), hi:Math.round(top.o.e.max / D.max * 100), first:top.first, need:top.need} : null, types, wn});
   }
-  const c = aiCtx0(), scr = scrOf('sbt');
-  const ko = Object.entries(B.koBy || {}).filter(([k]) => k[0] === '1').map(([k, v]) => `${LP(k.slice(2))} ${v}`).join(', ');
-  const actv = s => (multi() ? field(s) : [act(s)]).filter(m => m && m.hp > 0).map(m => LP(m.n)).join(' + ');
-  return `${B.over ? '' : `In battle now: yours ${actv(0)}, foe ${actv(1)}.\n`}${c.mus.length ? 'Best move damage from the simulator (exact for this game, % of the target\'s max HP, current boosts):\n' + c.mus.slice(0, 36).join('\n') + '\n' : ''}Opponent: ${X.BT(X.BOSS[B.opp])}. Format: ${fmt(B.fmt)}. Turn ${B.turn}. ${B.over ? (B.win ? 'The battle is over: the player WON.' : 'The battle is over: the player LOST.') : 'The battle is still going.'}${ko ? '\nKnock-outs by the opponent\'s Pokémon: ' + ko + '.' : ''}\n${c.t0}\n${c.t1}\n\nWhat the guide shows on screen (battle log, ⭐ hints, review and test results from the simulator):\n${scr}`;
+  return rows;
 }
-/* the answer as text, with the action buttons the coach asked for: fight with a lead, build a stronger team */
-function aiAnsH(t) {
-  const md = aiMode(), sets = teamSets().map(v => v.m.n);
-  let acts = '';
-  t = t.replace(/\[\[lead:(\d+)\]\]/g, (x, n) => { const k = +n - 1; if ((md === 's' || B.over) && sets[k] && !/nxlead/.test(acts)) acts += `<button class="on" data-q="nxlead:${k}">${md === 's' ? '⚔️ ' + E(tr('ntFight', LP(sets[k]))) : '↩ ' + E(tr('ntAgain', LP(sets[k])))}</button>`; return ''; });
-  t = t.replace(/\[\[build\]\]/g, () => { if (md === 'b' && B.over && document.querySelector('[data-q="nxopt"],[data-q="nxopt2"]') && !/aibuild/.test(acts)) acts += `<button data-a="aibuild">🧪 ${E(tr('ntBuild'))}</button>`; return ''; });
-  t = t.replace(/\[\[[^\]]*\]\]/g, '');
-  return t.trim().split(/\n+/).map(l => l.replace(/^\s*[*\-•]\s+/, '• ')).map(l => `<p>${E(l).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')}</p>`).join('') + (acts ? `<div class="bar">${acts}</div>` : '');
+async function cchGet(key) {
+  if (CCH.has(key) || CCHB === key) return; CCHB = key;
+  await loadFx(); if (teamKey() !== key) { CCHB = ''; return; }
+  const keepB = B, keepR = RNG; let rows = null;
+  try { newBattleS(1, 1); RNG = Math.random; B.wx = ''; B.tr = 0; for (const sd of B.sides) for (const m of sd.mons) { m.b.fill(0); m.hp = m.max; } rows = cchCalc(); } catch (e) { console.warn(e); } finally { B = keepB; RNG = keepR; CCHB = ''; }
+  if (rows) { CCH.set(key, rows); if (CCH.size > 30) CCH.delete(CCH.keys().next().value); render(); }
 }
-const aiLog = () => X.LS.g('ailog', []);
-function aiSync() {
-  const d = AIEL; if (!d) return;
-  const md = aiMode(), ck = aiCK(); if (AIC.key !== ck) AIC = {key:ck, a:'', busy:0, err:''};
-  const own = !!aiKey(), day = aiDay(), left = own ? 1 : Math.max(0, AIQ - day.n), boss = X.BT(X.BOSS[md === 'b' ? B.opp : OPP]);
-  let qs;
-  if (md === 's') qs = [tr('aiQTeam', boss), tr('aiQLead')];
-  else if (B.over) { const kof = Object.entries(B.koBy || {}).filter(([k]) => k[0] === '1').sort((a, b) => b[1] - a[1])[0]; qs = [tr(B.win ? 'aiQWin' : 'aiQLose')].concat(kof ? [tr('aiQBeat', LP(kof[0].slice(2)))] : []); }
-  else qs = [tr('aiQNow'), tr('aiQHint')];
-  d.querySelector('summary').textContent = '🤖 ' + tr('aiT');
-  d.querySelector('.aiqs').innerHTML = qs.map(q => `<button data-aq="1"${AIC.busy || !left ? ' disabled' : ''}>${E(q)}</button>`).join('');
-  d.querySelector('textarea').placeholder = tr('aiPh');
-  const bt = d.querySelector('[data-a="ask"]'); bt.textContent = tr('aiAsk'); bt.disabled = !!(AIC.busy || !left);
-  const rated = AIC.r;
-  d.querySelector('.aia').innerHTML = AIC.busy ? `<p class="mu">${E(tr('aiWait'))}</p>` : AIC.err ? `<p class="mgoff">${E(AIC.err)}</p>` : AIC.a ? aiAnsH(AIC.a) + `<div class="tb airt"><button data-a="rate" data-v="1"${rated === 1 ? ' class="on"' : ''} aria-label="${E(tr('aiGood'))}">👍</button><button data-a="rate" data-v="-1"${rated === -1 ? ' class="on"' : ''} aria-label="${E(tr('aiBad'))}">👎</button></div>` : '';
-  d.querySelector('.aino').textContent = own ? tr('aiKeyOn') : left ? tr('aiNote', left) : tr('aiDay', AIQ);
-  const liked = aiLog().filter(x => x.r === 1);
-  d.querySelector('.ailk').innerHTML = liked.length ? `<details><summary>⭐ ${E(tr('aiSaved', liked.length))}</summary>${liked.slice().reverse().map(x => `<div class="aisv"><p class="mu sm">${E(x.b)} · ${E(x.d)}</p><p><b>${E(x.q)}</b></p>${aiAnsH(x.a).replace(/<div class="bar">[\s\S]*<\/div>$/, '')}</div>`).join('')}</details>` : '';
-  const k = d.querySelector('.aikey'); k.querySelector('summary').textContent = '🔑 ' + tr('aiKeyT'); k.querySelector('.aikp').innerHTML = E(tr('aiKeyP')) + ' <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>';
-  const ki = k.querySelector('input'); ki.placeholder = tr('aiKeyPh'); if (document.activeElement !== ki) ki.value = own ? '••••••••' + aiKey().slice(-4) : '';
-  k.querySelector('[data-a="ksave"]').textContent = tr('aiKeySave'); const kd = k.querySelector('[data-a="kdel"]'); kd.textContent = tr('aiKeyDel'); kd.hidden = !own;
+function cchH(koBy) {
+  const key = teamKey(); if (!teamSets().length) return '';
+  const rows = CCH.get(key); if (!rows) { setTimeout(() => cchGet(key), 0); return ''; }
+  const L = x => LM ? LM(x) : x, won = rows.filter(r => r.top).length;
+  const row = r => r.top ? tr('cchBeat', LP(r.D), LP(r.top.A), L(r.top.mv), r.top.lo, r.top.hi, tr(r.top.need === 1 ? 'cchOHKO' : 'cchNHits', r.top.need), tr(r.top.first ? 'cchFirst' : 'cchSecond')) : tr('cchNone', LP(r.D), r.types.join(', ') || '—');
+  let h = '';
+  if (koBy) { const k = Object.entries(koBy).filter(([x]) => x[0] === '1').sort((a, b) => b[1] - a[1])[0]; if (k && k[1] >= 2) { const n = k[0].slice(2), r = rows.find(x => x.D === n || LP(x.D) === LP(n)); h += `<p>${E(tr('cchKO', LP(n), k[1]))}${r ? ' ' + E(row(r)) : ''}</p>`; } }
+  /* a Pokémon that is the only answer to two or more foes: if it falls, the team usually does too */
+  const only = new Map(); for (const r of rows) if (r.wn && r.wn.length === 1) only.set(r.wn[0], (only.get(r.wn[0]) || []).concat(r.D));
+  for (const [m, fs] of only) if (fs.length >= 2) h += `<p class="cchx">⚠️ ${E(tr('cchOnly', LP(m), fs.map(LP).join(', ')))}</p>`;
+  h += `<p class="sm">${E(tr('cchSum', won, rows.length))}</p><ul class="rvl">${rows.map(r => `<li${r.top ? '' : ' class="cchx"'}>${r.top ? '✅' : '⚠️'} ${E(row(r))}</li>`).join('')}</ul>`;
+  return h;
 }
-async function aiAsk(q) {
-  q = String(q || '').trim().slice(0, 400); if (!q || AIC.busy) return;
-  const own = aiKey(), day = aiDay(); if (!own && day.n >= AIQ) { aiSync(); return; }
-  const ck = aiCK(); AIC = {key:ck, a:'', busy:1, err:'', q}; aiSync();
-  try {
-    const ctx = await aiCtx(), body = {g:(window.GAME || {}).id || 'bb2', l:document.documentElement.lang || 'en', q, ctx};
-    if (own) body.k = own;
-    const r = await fetch('/api/coach', {method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify(body)});
-    const j = await r.json().catch(() => ({}));
-    if (AIC.key !== ck) return;
-    if (j && j.a) { AIC.a = j.a; if (!own) { day.n++; X.LS.s('aiq', day); } const ta = AIEL.querySelector('textarea'); if (ta) ta.value = ''; }
-    else AIC.err = tr(({limit:'aiLim', slow:'aiSlow', key:'aiKeyErr', klimit:'aiKeyLim'})[j && j.e] || 'aiErr');
-  } catch (e) { console.warn(e); AIC.err = tr('aiErr'); }
-  AIC.busy = 0; aiSync();
-}
-/* 👍 / 👎: kept on this device (last 40 answers); liked ones are listed under the coach */
-function aiRate(v) {
-  if (!AIC.a) return; AIC.r = AIC.r === v ? 0 : v;
-  const L = aiLog().filter(x => !(x.q === AIC.q && x.a === AIC.a));
-  if (AIC.r) L.push({q:AIC.q, a:AIC.a, r:AIC.r, b:X.BT(X.BOSS[aiMode() === 'b' ? B.opp : OPP]), d:new Date().toISOString().slice(0, 10)});
-  X.LS.s('ailog', L.slice(-40)); aiSync();
-}
-function aiEl() {
-  if (AIEL) return AIEL;
-  const d = document.createElement('details'); d.className = 'c aico'; d.id = 'aico';
-  d.innerHTML = '<summary></summary><div class="tb aiqs"></div><div class="aiin"><textarea rows="2" maxlength="400"></textarea><button class="on" data-a="ask"></button></div><div class="aia" aria-live="polite"></div><p class="mu sm aino"></p><div class="ailk"></div><details class="aikey"><summary></summary><p class="mu sm aikp"></p><div class="aiin"><input type="password" autocomplete="off" spellcheck="false"><button data-a="ksave"></button><button data-a="kdel"></button></div></details>';
-  d.addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.disabled) return; const a = b.dataset.a;
-    if (a === 'ask') aiAsk(d.querySelector('textarea').value);
-    else if (b.dataset.aq) aiAsk(b.textContent);
-    else if (a === 'rate') aiRate(+b.dataset.v);
-    else if (a === 'aibuild') { const x = document.querySelector('[data-q="nxopt"],[data-q="nxopt2"]'); if (x) { x.click(); x.scrollIntoView({block:'center', behavior:'smooth'}); } }
-    else if (a === 'ksave') { const v = d.querySelector('.aikey input').value.trim(); if (v && !v.startsWith('••')) { X.LS.s('aikey', v); AIC.err = ''; } d.querySelector('.aikey input').blur(); aiSync(); }
-    else if (a === 'kdel') { X.LS.s('aikey', ''); aiSync(); } });
-  d.querySelector('textarea').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); aiAsk(e.target.value); } });
-  return (AIEL = d);
-}
+const cchSetupH = () => { const h = cchH(null); return h ? `<section class="c cch"><h3>🧠 ${E(tr('cchT', X.BT(X.BOSS[OPP])))}</h3>${h}<p class="mu sm">${E(tr('cchNote'))}</p></section>` : ''; };
+const cchRevH = () => { const h = cchH(B.koBy || {}); return h ? `<div class="cch"><h4>🧠 ${E(tr('cchT', X.BT(X.BOSS[B.opp])))}</h4>${h}</div>` : ''; };
+/* the old AI chat saved an optional Gemini key on the device: remove it */
+try { if (X.LS.g('aikey', '')) X.LS.s('aikey', ''); } catch (e) {}
 function render() { const keep = RNG; RNG = Math.random; try { render0(); } finally { RNG = keep; } }
 function render0() {
   const el = document.getElementById('sv'); if (!el) return;
@@ -2673,9 +2616,8 @@ function render0() {
   if (SRC === 'gen' && !TEAM) SRC = X.real().length ? 'real' : OPT ? 'opt' : 'gen';
   if (SRC === 'real' && !X.real().length) SRC = TEAM ? 'gen' : 'opt';
   const y = window.scrollY;
-  el.innerHTML = (B && !B.quiet ? '' : X.setupH ? X.setupH() : setupH()) + (B && !B.quiet ? battleH() : '') + (RES && !(B && !B.quiet) ? resH() : '') + (OPT && !(B && !B.quiet) ? optH() : '') + (B && !B.quiet ? '' : histH());
+  el.innerHTML = (B && !B.quiet ? '' : (X.setupH ? X.setupH() : setupH()) + cchSetupH()) + (B && !B.quiet ? battleH() : '') + (RES && !(B && !B.quiet) ? resH() : '') + (OPT && !(B && !B.quiet) ? optH() : '') + (B && !B.quiet ? '' : histH());
   const s = document.getElementById('sbo'); if (s) s.value = String(OPP);
-  { const a = aiEl(), f = a.contains(document.activeElement) ? document.activeElement : null; if ((B && !B.quiet) || teamSets().length) { el.appendChild(a); aiSync(); if (f) f.focus(); } }
   if (B && !B.quiet) { window.scrollTo(0, y); hpAnim(); }
   if (!(B && !B.quiet) && !PROG && !BUSY && simFmt() !== 's' && teamSets().length > (FN[simFmt()] || 1)) { const key = teamKey(); if ((!LAUTO2 || LAUTO2.key !== key) && LCALC2 !== key) setTimeout(() => { if (!PROG && teamKey() === key && !(B && !B.quiet)) startLead2(key); }, 0); }
   else if (!(B && !B.quiet) && !PROG && !BUSY && SRC !== 'gen' && teamSets().length > 1) { const key = teamKey(); if ((!LAUTO || LAUTO.key !== key) && LCALC !== key) setTimeout(() => { if (!PROG && teamKey() === key && !(B && !B.quiet)) startLead(key); }, 0); }
