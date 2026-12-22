@@ -3,7 +3,7 @@
 //  2. download the newest Showdown stats and shared teams (pkmn/smogon), count the tournaments of the last 28 days (limitless.js)
 //  3. usage, sets, meta teams, rising/falling (usage.js); singles moves to the current regulation by itself once its stats are out
 //  4. check the result; anything odd: put the old files back and stop (exit code 1)
-//  5. team of the month for the formats whose teams changed (totm.js), then open the page and look for errors
+//  5. what an average tournament team scores in the page's "your team against the tournament teams" test (usage.d.tt), then team of the month for the formats whose teams changed (totm.js), then open the page and look for errors
 // It changes only public/champions/sets.json, winners.json and totm.json. The page shows a "weekly refresh" news entry by itself.
 const fs = require('fs'), path = require('path'), {execFileSync, spawn} = require('child_process');
 const ROOT = path.join(__dirname, '../..'), OUT = path.join(ROOT, 'public/champions'), DL = path.resolve(process.argv[2] || path.join(require('os').tmpdir(), 'champions-dl'));
@@ -35,6 +35,7 @@ const RAW = 'https://raw.githubusercontent.com/';
   }
   const W = read('winners.json'); if (W.teams.length < 100) bad.push('only ' + W.teams.length + ' top tournament teams');
   if (Object.keys((J.usage.d.wr || {m:{}}).m).length < 30) bad.push('win rates are missing');
+  if (Object.keys(J.usage.d.wd || {}).length < 30 || (J.usage.d.pr || []).length < 5) bad.push('items, moves or pairs are missing');
   if (bad.length) stop(bad.join('; '), 1);
   /* one web server for the test battles and the page check */
   let srv = null; try { execFileSync('curl', ['-sf', '--noproxy', '*', '-o', '/dev/null', 'http://localhost:8765/champions/']); } catch (e) { srv = spawn('python3', ['-m', 'http.server', '8765'], {cwd:path.join(ROOT, 'public'), stdio:'ignore'}); await new Promise(r => setTimeout(r, 1500)); }
@@ -43,10 +44,15 @@ const RAW = 'https://raw.githubusercontent.com/';
     const bat = L => JSON.stringify(L.map(t => [t.id, t.mons])), same = f => bat(J.teams[f]) === bat(old.teams[f]) && JSON.parse(keep['totm.json'])[f], F = ['d', 's'].filter(f => !same(f)).join('');
     console.log('test battles for:', F || 'nothing (same teams)');
     if (F) await new Promise((ok, no) => spawn('node', [path.join(__dirname, 'totm.js'), process.env.RRN || '100', F], {stdio:'inherit'}).on('exit', c => c ? no(new Error('totm.js failed')) : ok()));
+    /* what an average top tournament team scores in the "your team against the tournament teams" test: four browsers, 500 random pairings each */
+    const {chromium} = require('playwright'), quiet = p => p.route(/raw\.githubusercontent/, r => r.fulfill({status:200, contentType:'image/png', body:Buffer.alloc(0)}));
+    const cal = await Promise.all([0, 1, 2, 3].map(async () => { const b = await chromium.launch(), p = await b.newPage(); await quiet(p); await p.goto('http://localhost:8765/champions/'); await p.waitForFunction(() => window.CHAMPX && window.SIMX, null, {timeout:60000}); await p.waitForTimeout(1500); const r = await p.evaluate(() => window.CHAMPX.ttCal(500)); await b.close(); return r; }));
+    const [cw, cg] = cal.reduce((a, b) => [a[0] + b[0], a[1] + b[1]]), avg = Math.round(cw / cg * 100); console.log('average tournament team in the team test:', avg + '%', `(${cg} battles)`);
+    if (!(avg >= 40 && avg <= 65)) throw new Error('the average in the team test is ' + avg + '%');
+    J.usage.d.tt = avg; fs.writeFileSync(path.join(OUT, 'sets.json'), JSON.stringify(J));
     const tm = read('totm.json'); tm.src = today; fs.writeFileSync(path.join(OUT, 'totm.json'), JSON.stringify(tm));
-    const {chromium} = require('playwright'), b = await chromium.launch(), p = await b.newPage({viewport:{width:412, height:900}}), errs = []; p.on('pageerror', e => errs.push(e.message));
-    await p.route(/raw\.githubusercontent/, r => r.fulfill({status:200, contentType:'image/png', body:Buffer.alloc(0)}));
-    await p.goto('http://localhost:8765/champions/'); await p.waitForSelector('details.totm', {timeout:30000});
+    const b = await chromium.launch(), p = await b.newPage({viewport:{width:412, height:900}}), errs = []; p.on('pageerror', e => errs.push(e.message));
+    await quiet(p); await p.goto('http://localhost:8765/champions/'); await p.waitForSelector('details.totm', {timeout:30000});
     for (const t of ['dex', 'battle', 'calc', 'news', 'team']) { await p.click(`#nav [data-c="tab:${t}"]`); await p.waitForTimeout(400); }
     const cards = await p.locator('.totm .tmf').count(); await b.close();
     if (errs.length || cards !== 2) throw new Error('page check: ' + (errs.join('; ') || cards + ' of 2 team of the month cards'));

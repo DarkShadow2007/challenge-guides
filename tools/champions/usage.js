@@ -67,7 +67,18 @@ for (const [fmt, file] of [['d', 'stats_gen9championsvgc2026.json'], ['s', 'stat
   // win rate: won games of the teams with a Pokémon (at least 100 teams), 1/-1 when it is above/below the average beyond luck
   if (J.win) {
     const avg = J.win[0] / J.win[1]; usage[fmt].wr = {avg:pct(avg), m:{}};
-    for (const [s, p] of list) if (p.win && p.win[2] >= 100) { const [w, g] = p.win, r = w / g; usage[fmt].wr.m[keyOf[norm(s)]] = [pct(r), Math.abs(r - avg) > 2 * Math.sqrt(avg * (1 - avg) / g) ? Math.sign(r - avg) : 0]; }
+    for (const [s, p] of list) if (p.win && p.win[2] >= 100) { const [r, se] = p.win; usage[fmt].wr.m[keyOf[norm(s)]] = [pct(r), Math.abs(r - avg) > 2 * se ? Math.sign(r - avg) : 0]; }
+    // what wins with it: [name or key, % of its teams, win rate, 1/-1 when better/worse than its teams without it beyond luck, teams]
+    // partners are ordered by win rate, pulled towards the Pokémon's own rate when there are few games
+    const wd = usage[fmt].wd = {}, sg = x => x[5] == null ? 0 : Math.abs(x[1] - x[5]) > 2.5 * Math.hypot(x[2], x[6]) ? Math.sign(x[1] - x[5]) : 0;
+    const shr = (r, g, to) => (r * g + to * 400) / (g + 400), best = [];
+    for (const [s, p] of list) { if (!p.wd) continue; const k = keyOf[norm(s)], own = p.win[0], n = p.win[2], row = (nm, x) => [nm, Math.round(x[3] / n * 100), pct(x[1]), sg(x), x[3]];
+      wd[k] = {i:p.wd.i.filter(x => ITN[norm(x[0])] && ITN[norm(x[0])] !== STONE[k]).sort((a, b) => b[3] - a[3]).slice(0, 6).map(x => row(ITN[norm(x[0])], x)),
+        m:p.wd.m.filter(x => MVN[norm(x[0])] && x[5] != null).sort((a, b) => b[3] - a[3]).slice(0, 8).map(x => row(MVN[norm(x[0])][1][0], x)),
+        p:p.wd.p.filter(x => MON[keyOf[norm(x[0])]]).sort((a, b) => shr(b[1], b[4], own) - shr(a[1], a[4], own)).slice(0, 6).map(x => row(keyOf[norm(x[0])], x))};
+      for (const x of p.wd.p) { const k2 = keyOf[norm(x[0])]; if (MON[k2] && k < k2 && x[3] >= 80) best.push([k, k2, pct(x[1]), Math.abs(x[1] - avg) > 2.5 * x[2] ? Math.sign(x[1] - avg) : 0, x[3], shr(x[1], x[4], avg)]); }
+    }
+    usage[fmt].pr = best.sort((a, b) => b[5] - a[5]).slice(0, 12).map(x => x.slice(0, 5));
   }
   // the last week against the week before; changes that could be chance are left out
   if (J.week && Math.min(...J.week.n) >= 500) {

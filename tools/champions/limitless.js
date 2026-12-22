@@ -24,6 +24,15 @@ let T = []; for (let p = 1; p < 30; p++) { const L = get(`${API}?game=VGC&limit=
 T = [...new Map(T.map(t => [t.id, t])).values()].filter(t => t.date >= FROM && t.date.slice(0, 10) <= TO && t.players >= 8 && !SKIP.test(t.name) && !otherReg(t.name));
 const P = {}, wins = []; let odd = 0, W = 0, G = 0, teams = 0, tours = 0, games = 0, last = '';
 const inc = (o, k, v) => { if (k) o[k] = (o[k] || 0) + (v || 1); };
+// win counts per Pokémon, item, move and pair, kept per player: someone who enters ten events with one team is one source of luck and skill, not ten
+const WC = {}, cnt = (key, pl, w, g) => { const c = WC[key] || (WC[key] = {n:0, p:new Map()}); c.n++; const v = c.p.get(pl) || [0, 0]; v[0] += w; v[1] += g; c.p.set(pl, v); };
+// [win rate, standard error (clustered by player), teams, games]; minus = the same Pokémon's teams without the item/move/partner
+const rate = (key, minus) => {
+  const c = WC[key], m = minus && WC[minus]; let P2 = [...c.p.values()], n = c.n;
+  if (m) { n = m.n - c.n; P2 = [...m.p].map(([pl, [w, g]]) => { const v = c.p.get(pl) || [0, 0]; return [w - v[0], g - v[1]]; }).filter(v => v[1] > 0); }
+  const w = P2.reduce((s, v) => s + v[0], 0), g = P2.reduce((s, v) => s + v[1], 0); if (!g) return null;
+  const r = w / g, k = P2.length; return [r, Math.sqrt(P2.reduce((s, v) => s + (v[0] - r * v[1]) ** 2, 0) * (k > 1 ? k / (k - 1) : 1)) / g, n, g];
+};
 const days = {}, isMega = k => !!MON[k][7];
 const spread = (k, nat, mvs) => {
   for (const s of Object.keys(PS).filter(s => keyOf[norm(s)] === k)) { const x = Object.entries(PS[s].spreads || {}).filter(([q]) => q.startsWith(nat + ':')).sort((a, b) => b[1] - a[1])[0]; if (x) return x[0].split(':')[1]; }
@@ -50,6 +59,8 @@ for (const t of T) {
     });
     if (mons.some(m => !m) || new Set(mons.map(m => m.id)).size < 6) { odd++; continue; }
     teams++; const r = x.record || {}, wn = r.wins || 0, gm = wn + (r.losses || 0) + (r.ties || 0), dy = t.date.slice(0, 10); W += wn; G += gm; days[dy] = (days[dy] || 0) + 1; games += ((r.wins || 0) + (r.losses || 0) + (r.ties || 0)) / 2;
+    const who = String(x.player || x.name).toLowerCase(); cnt('all', who, wn, gm);
+    for (const {id, m} of mons) { cnt(id, who, wn, gm); if (m.item) cnt(id + '|i|' + m.item, who, wn, gm); for (const a of new Set(m.attacks || [])) cnt(id + '|m|' + a, who, wn, gm); for (const o of mons) if (o.id !== id) cnt(id + '|p|' + o.id, who, wn, gm); }
     for (const {k, id, m} of mons) {
       const p = P[id] = P[id] || {c:0, items:{}, abilities:{}, moves:{}, spreads:{}, teammates:{}, w:0, g:0, days:{}}; p.c++; p.w += wn; p.g += gm; inc(p.days, dy);
       inc(p.items, m.item); inc(p.abilities, m.ability); (m.attacks || []).forEach(a => inc(p.moves, a)); if (m.nature) inc(p.spreads, m.nature + ':' + spread(k, m.nature, m.attacks || []));
@@ -59,7 +70,9 @@ for (const t of T) {
       data:mons.map(({k, m}) => ({species:NAMEOF[k], item:m.item, ability:m.ability, nature:m.nature, moves:m.attacks, evs:Object.fromEntries(spread(k, m.nature, m.attacks || []).split('/').map((v, i) => [['hp', 'atk', 'def', 'spa', 'spd', 'spe'][i], +v]))}))});
   }
 }
-const out = {}; for (const [id, p] of Object.entries(P)) { const sh = o => Object.fromEntries(Object.entries(o).sort((a, b) => b[1] - a[1]).map(([k, v]) => [k, v / p.c])); out[id] = {usage:{weighted:p.c / teams}, items:sh(p.items), abilities:sh(p.abilities), moves:sh(p.moves), spreads:sh(p.spreads), teammates:sh(p.teammates), win:[p.w, p.g, p.c]}; }
+const out = {}; for (const [id, p] of Object.entries(P)) { const sh = o => Object.fromEntries(Object.entries(o).sort((a, b) => b[1] - a[1]).map(([k, v]) => [k, v / p.c])); out[id] = {usage:{weighted:p.c / teams}, items:sh(p.items), abilities:sh(p.abilities), moves:sh(p.moves), spreads:sh(p.spreads), teammates:sh(p.teammates), win:rate(id)}; }
+// what wins with a Pokémon: its items, moves and partners, each against its other teams (both sides at least 40 teams)
+if (!BASE) for (const key of Object.keys(WC)) { const [id, t, x] = key.split('|'); if (!t || WC[key].n < 40 || WC[id].n < 100) continue; const a = rate(key), b = WC[id].n - WC[key].n >= 40 ? rate(key, id) : null; if (a) (out[id].wd = out[id].wd || {i:[], m:[], p:[]})[t].push([x, ...a, ...(b ? b.slice(0, 2) : [null, null])]); }
 // the last 7 days against the 7 days before (counted from the newest tournament day), when the regulation is old enough
 const d0 = n => day(new Date(last.slice(0, 10)).getTime() - n * 864e5), inW = (o, a, b) => Object.entries(o).reduce((s, [d, n]) => s + (d >= d0(a) && d <= d0(b) ? n : 0), 0);
 const week = d0(13) >= FROM ? {from:d0(6), to:d0(0), n:[inW(days, 6, 0), inW(days, 13, 7)], u:Object.fromEntries(Object.entries(P).map(([id, p]) => [id, [inW(p.days, 6, 0), inW(p.days, 13, 7)]]))} : null;
