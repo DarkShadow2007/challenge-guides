@@ -7,7 +7,7 @@ const E = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;', '<':'&lt;
 const LS = {g(k, d) { try { const v = localStorage.getItem(G.storage + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, s(k, v) { try { localStorage.setItem(G.storage + k, JSON.stringify(v)); } catch (e) {} }};
 /* for search boxes: like norm, but keeps Japanese letters (hiragana finds katakana) */
 const snorm = s => String(s).normalize('NFKC').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').normalize('NFC').replace(/[\u3041-\u3096]/g, c => String.fromCharCode(c.charCodeAt(0) + 96)).replace(/[^a-z0-9\u30a1-\u30fa\u30fc\u4e00-\u9fff]/g, '');
-const norm = s => String(s).toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '');
+const NMC = new Map(), norm = s => { let r = NMC.get(s); if (r === undefined) { r = String(s).toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, ''); if (NMC.size > 20000) NMC.clear(); NMC.set(s, r); } return r; };
 const LANGS = ['en', 'de', 'fr', 'es', 'it', 'pt', 'pt-PT', 'fil', 'ja'];
 const navL = () => { const n = (navigator.language || 'en'); return LANGS.includes(n) ? n : LANGS.find(l => l === n.slice(0, 2)) || 'en'; };
 let LANG = LS.g('lang', null) || navL(); if (!LANGS.includes(LANG)) LANG = 'en';

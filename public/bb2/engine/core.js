@@ -3,7 +3,7 @@ const G=window.GAME,POST=G.leaders.length;
 const $=s=>document.querySelector(s);
 const E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const LS={g(k,d){try{const v=localStorage.getItem(G.storage+k);return v==null?d:JSON.parse(v)}catch(e){return d}},s(k,v){try{localStorage.setItem(G.storage+k,JSON.stringify(v))}catch(e){}}};
-const norm=s=>String(s).toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g,'');
+const NMC=new Map(),norm=s=>{let r=NMC.get(s);if(r===undefined){r=String(s).toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g,'');if(NMC.size>20000)NMC.clear();NMC.set(s,r)}return r};
 let LANG=LS.g('lang','en'),BUILT=0,STARTER=LS.g('starter',null);const I18=window.I18N||{en:{}};if(!I18[LANG])LANG='en';
 const LOC=()=>LANG==='en'?'en-US':LANG==='pt'?'pt-BR':LANG==='ja'?'ja-JP':LANG;
 const KANA=s=>s.replace(/[\u30a1-\u30f6]/g,c=>String.fromCharCode(c.charCodeAt(0)-96)),KF=s=>KANA(String(s==null?'':s).normalize('NFKC').toLowerCase());
