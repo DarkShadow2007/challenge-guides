@@ -14,7 +14,10 @@ const tr = (k, ...a) => { let s = (I18[LANG] && I18[LANG][k]) ?? (LANG === 'pt-P
 let NMS = {};
 /* the name files spell some moves and abilities the old way (SolarBeam, Lightningrod, Hi Jump Kick): compare without spaces and case */
 const nk = x => String(x).toLowerCase().replace(/[^a-z0-9]/g, '').replace(/^highjumpkick$/, 'hijumpkick');
-const nm = (k, x) => { const T = NMS[k]; if (!T || !x) return x; if (T[x]) return T[x]; if (k !== 'm' && k !== 'a') return x; let N = NMS['~' + k]; if (!N || N.T !== T) { N = NMS['~' + k] = {T, m:new Map(Object.entries(T).map(([a, b]) => [nk(a), b]))}; } return N.m.get(nk(x)) || x; };
+const nm = (k, x) => { const T = NMS[k]; if (!T || !x) return x; if (T[x]) return T[x]; if (k !== 'm' && k !== 'a' && k !== 'ad') return x; let N = NMS['~' + k]; if (!N || N.T !== T) { N = NMS['~' + k] = {T, m:new Map(Object.entries(T).map(([a, b]) => [nk(a), b]))}; } return N.m.get(nk(x)) || x; };
+const LAdd = a => { const x = nm('ad', a.n); return x === a.n ? a.d : x; }; /* an ability's description */
+/* stat and nature names in the reader's language (text exports stay English) */
+const LS6 = i => { const T = I18[LANG]; return T && LANG !== 'en' && T['n' + i] || STN[i]; }, LN = n => nm('n', n);
 const LP = n => nm('p', n), LM = n => nm('m', n), LA = n => nm('a', n), LI = n => nm('i', n), LT = i => nm('t', TY[i]);
 const LOC = () => LANG === 'en' ? 'en-US' : LANG === 'pt' ? 'pt-BR' : LANG === 'ja' ? 'ja-JP' : LANG;
 const nf = x => Number(x).toLocaleString(LOC());
@@ -40,7 +43,7 @@ const spr = (k, sh, cls, alt) => { const id = pid(k); return id ? `<img${cls ? `
 const bspr = (k, sh, alt, me, move, ko) => { const id = pid(k); if (!id) return ''; const f = G.sprite(id); return `<img class="bsp${ko ? ' ko' : ''}" src="${me ? G.spriteBack(id) : f}" alt="${E(alt || '')}" width="96" height="96"${me ? ` onerror="this.onerror=null;this.src='${f}'"` : ''}>`; };
 const abOf = m => m.a.map(i => AB[i]).filter(Boolean);
 const learn = m => m.L || (m.L = m.raw.map(i => MV[i]).filter(Boolean).sort((a, b) => LM(a.n).localeCompare(LM(b.n), LOC())));
-const baseOf = m => m.tag ? MONS.find(x => x.d === m.d && !x.tag && x.k.endsWith('-0')) || m : m;
+const baseOf = m => m.tag ? BYK.get(m.hb) || MONS.find(x => x.d === m.d && !x.tag && x.k.endsWith('-0')) || m : m;
 
 /* ---------- your team (saved in the browser) ---------- */
 let FMT = LS.g('fmt', 'd'), TEAM = LS.g('team', []), BRING = LS.g('bring', {s:[], d:[]}), OPPS = LS.g('opps', []), SAVED = LS.g('saved', []), OPP = 0, TAB = LS.g('tab', 'team'), EDIT = -1, DEX = null, CALC = {a:0, d:''}, SIMX = null;
@@ -190,7 +193,7 @@ function parseText(txt) {
 }
 
 /* ---------- Team tab ---------- */
-const spLine = sp => sp.map((v, i) => v ? `${v} ${STN[i]}` : '').filter(Boolean).join(' / ') || '—';
+const spLine = sp => sp.map((v, i) => v ? `${v} ${LS6(i)}` : '').filter(Boolean).join(' / ') || '—';
 function teamH() {
   const dup = new Set(), seen = new Set(); TEAM.forEach(t => { if (t.it && seen.has(t.it)) dup.add(t.it); seen.add(t.it); });
   const megas = TEAM.filter(t => BYK.get(t.k).tag).length;
@@ -199,7 +202,7 @@ function teamH() {
     const m = BYK.get(t.k), S = (SETS[t.k] || {})[FMT] || [];
     const chips = S.length > 1 ? `<div class="tb">${S.map((s, j) => `<button data-c="set:${i}:${j}" class="sm${t.r === s.r ? ' on' : ''}">${E(tr('chSetN', j + 1))} · ${E(roleL(s.r))}</button>`).join('')}</div>` : '';
     return `<div class="c tm"><div class="hd">${spr(t.k, 0, 'csp', LP(m.n))}<div><h3>${E(LP(m.n))}</h3><div>${tb(m.t)}</div></div></div>
-<p class="sm">${t.it ? `<b>${E(LI(t.it))}</b>${dup.has(t.it) ? ` <span class="warn">⚠ ${E(tr('chDupIt'))}</span>` : ''} · ` : ''}${E(LA(t.ab))} · ${E(t.nat)} · ${E(spLine(t.sp))}${spSum(t.sp) > G.sp.total ? ` <span class="warn">⚠ ${E(tr('chSpOver', spSum(t.sp), G.sp.total))}</span>` : ''}</p>
+<p class="sm">${t.it ? `<b>${E(LI(t.it))}</b>${dup.has(t.it) ? ` <span class="warn">⚠ ${E(tr('chDupIt'))}</span>` : ''} · ` : ''}${E(LA(t.ab))} · ${E(LN(t.nat))} · ${E(spLine(t.sp))}${spSum(t.sp) > G.sp.total ? ` <span class="warn">⚠ ${E(tr('chSpOver', spSum(t.sp), G.sp.total))}</span>` : ''}</p>
 <ul class="mvl">${t.mv.map(n => { const v = MV[MVN[norm(n)]]; return `<li>${v ? `<span class="cdot" style="background:${TC[v.t]}"></span>` : ''}${E(LM(n))}</li>`; }).join('')}</ul>${t.r ? `<p class="mu sm">${E(tr('chRole', roleL(t.r)))}</p>` : ''}${THRV ? ctrLine(THRV.per[i] || []) : ''}${chips}
 <div class="bar"><button data-c="edit:${i}" class="sm">✏️ ${E(tr('chEdit'))}</button>${i ? `<button data-c="up:${i}" class="sm">⬆️</button>` : ''}<button data-c="del:${i}" class="sm">✖ ${E(tr('chRemove'))}</button></div>${EDIT === i ? editH(i) : ''}</div>`;
   }).join('');
@@ -231,12 +234,12 @@ function editH(i) {
   const ab = abOf(b).map(a => `<option${a.n === t.ab ? ' selected' : ''} value="${E(a.n)}">${E(LA(a.n))}</option>`).join('');
   const items = Object.keys(ITEMS).filter(x => ITEMS[x][1] !== 1 || MS[t.k] === x || MONS.some(z => z.tag && MS[z.k] === x && z.d === m.d)).sort((a, b) => LI(a).localeCompare(LI(b), LOC()));
   const it = `<option value="">—</option>` + items.map(x => `<option${x === t.it ? ' selected' : ''} value="${E(x)}">${E(LI(x))}</option>`).join('');
-  const nat = Object.keys(NATS).map(n => `<option${n === t.nat ? ' selected' : ''}>${n}</option>`).join('');
+  const nat = Object.keys(NATS).map(n => `<option value="${n}"${n === t.nat ? ' selected' : ''}>${E(LN(n))}</option>`).join('');
   const mv = j => `<select data-e="mv:${j}"><option value="">—</option>${L.map(x => `<option${x.n === t.mv[j] ? ' selected' : ''} value="${E(x.n)}">${E(LM(x.n))}</option>`).join('')}</select>`;
   const st = stats(m, G.level, t.nat, t.sp);
   return `<div class="ed"><div class="sg"><label>${E(tr('chAbility'))}<select data-e="ab">${ab}</select></label><label>${E(tr('chItem'))}<select data-e="it">${it}</select></label><label>${E(tr('chNature'))}<select data-e="nat">${nat}</select></label></div>
 <p class="mu sm"><b>${E(tr('chMoves'))}</b></p><div class="sg">${[0,1,2,3].map(mv).join('')}</div>
-<p class="mu sm"><b>${E(tr('chSP', spSum(t.sp), G.sp.total))}</b></p><div class="spg">${STN.map((s, j) => `<label>${s}<input type="number" min="0" max="${G.sp.max}" inputmode="numeric" data-e="sp:${j}" value="${t.sp[j]}"><small>${st[j]}</small></label>`).join('')}</div>
+<p class="mu sm"><b>${E(tr('chSP', spSum(t.sp), G.sp.total))}</b></p><div class="spg">${STN.map((s, j) => `<label>${E(LS6(j))}<input type="number" min="0" max="${G.sp.max}" inputmode="numeric" data-e="sp:${j}" value="${t.sp[j]}"><small>${st[j]}</small></label>`).join('')}</div>
 <div class="bar"><button data-c="edit:-1" class="sm on">${E(tr('chDone'))}</button></div></div>`;
 }
 function addResults(q) {
@@ -262,9 +265,9 @@ function dexH() {
 }
 function dexCard(m) {
   const b = baseOf(m), S = SETS[m.k] || {}, mx = 200;
-  const bars = m.s.map((v, i) => `<div class="sb"><span>${STN[i]}</span><b>${v}</b><i style="width:${Math.min(100, v / mx * 100)}%"></i></div>`).join('');
-  const abl = abOf(m.tag ? m : b).map(a => `<li><b>${E(LA(a.n))}</b> <span class="mu">${E(a.d)}</span></li>`).join('');
-  const setL = f => (S[f] || []).map((s, j) => `<div class="set"><p><b>${E(roleL(s.r))}${s.u ? ' · ' + s.u + '%' : ''}</b> <small class="mu">${E(LI(s.it))} · ${E(LA(s.ab))} · ${E(s.nat)} · ${E(spLine(s.sp))}</small></p><p class="sm">${s.mv.map(n => E(LM(n))).join(' · ')}</p>${TEAM.length < 6 ? `<button data-c="addset:${m.k}:${f}:${j}" class="sm">➕ ${E(tr('chAddSet'))}</button>` : ''}</div>`).join('') || `<p class="mu sm">${E(tr('chNoSet'))}</p>`;
+  const bars = m.s.map((v, i) => `<div class="sb${LS6(4) === STN[4] ? '' : ' w'}"><span>${E(LS6(i))}</span><b>${v}</b><i style="width:${Math.min(100, v / mx * 100)}%"></i></div>`).join('');
+  const abl = abOf(m.tag ? m : b).map(a => `<li><b>${E(LA(a.n))}</b> <span class="mu">${E(LAdd(a))}</span></li>`).join('');
+  const setL = f => (S[f] || []).map((s, j) => `<div class="set"><p><b>${E(roleL(s.r))}${s.u ? ' · ' + s.u + '%' : ''}</b> <small class="mu">${E(LI(s.it))} · ${E(LA(s.ab))} · ${E(LN(s.nat))} · ${E(spLine(s.sp))}</small></p><p class="sm">${s.mv.map(n => E(LM(n))).join(' · ')}</p>${TEAM.length < 6 ? `<button data-c="addset:${m.k}:${f}:${j}" class="sm">➕ ${E(tr('chAddSet'))}</button>` : ''}</div>`).join('') || `<p class="mu sm">${E(tr('chNoSet'))}</p>`;
   return `<div class="c dexc">${spr(m.k, 0, 'csp', LP(m.n))}<div class="sbs">${bars}<p class="mu sm">${E(tr('chBst', m.bst))}${MS[m.k] ? ' · 🧬 ' + E(LI(MS[m.k])) : ''}</p></div>
 ${['d', 's'].map(f => { const u = useOf(m.k, f); return u ? `<p class="sm">📈 ${E(tr(f === 'd' ? 'chUseD' : 'chUseS', u[1] + '%', u[2] + '%'))}</p>` : ''; }).join('')}
 ${ctrLine(dexCtr(m.k))}<h3>${E(tr('chAbilities'))}</h3><ul class="abl">${abl}</ul>
@@ -298,8 +301,8 @@ function wiH(a) {
   const t = TEAM[a], m = BYK.get(t.k), on = WI.a === a, cur = on && WI.it != null ? WI.it : t.it, curN = on && WI.nat ? WI.nat : t.nat;
   const items = Object.keys(ITEMS).filter(x => ITEMS[x][1] !== 1 || MS[t.k] === x).sort((p, q) => LI(p).localeCompare(LI(q), LOC()));
   const ch = wiTeam(a);
-  return `<details class="wid"${ch ? ' open' : ''}><summary><b>🔁 ${E(tr('chWiT'))}</b></summary><p class="mu sm">${E(tr('chWiP'))}</p><div class="sg"><label>${E(tr('chItem'))}<select id="wit"><option value="">—</option>${items.map(x => `<option${x === cur ? ' selected' : ''} value="${E(x)}">${E(LI(x))}</option>`).join('')}</select></label><label>${E(tr('chNature'))}<select id="wnat">${Object.keys(NATS).map(n => `<option${n === curN ? ' selected' : ''}>${n}</option>`).join('')}</select></label></div>
-${ch ? `<p class="sm">${E(tr('chWiNow', LP(m.n), [ch.it !== t.it ? LI(ch.it || '—') : '', ch.nat !== t.nat ? ch.nat : ''].filter(Boolean).join(', ') || '—'))}</p><div class="bar"><button data-c="wiok" class="sm on">✅ ${E(tr('chWiOk'))}</button><button data-c="wino" class="sm">↩ ${E(tr('chWiReset'))}</button></div>` : ''}</details>`;
+  return `<details class="wid"${ch ? ' open' : ''}><summary><b>🔁 ${E(tr('chWiT'))}</b></summary><p class="mu sm">${E(tr('chWiP'))}</p><div class="sg"><label>${E(tr('chItem'))}<select id="wit"><option value="">—</option>${items.map(x => `<option${x === cur ? ' selected' : ''} value="${E(x)}">${E(LI(x))}</option>`).join('')}</select></label><label>${E(tr('chNature'))}<select id="wnat">${Object.keys(NATS).map(n => `<option value="${n}"${n === curN ? ' selected' : ''}>${E(LN(n))}</option>`).join('')}</select></label></div>
+${ch ? `<p class="sm">${E(tr('chWiNow', LP(m.n), [ch.it !== t.it ? LI(ch.it || '—') : '', ch.nat !== t.nat ? LN(ch.nat) : ''].filter(Boolean).join(', ') || '—'))}</p><div class="bar"><button data-c="wiok" class="sm on">✅ ${E(tr('chWiOk'))}</button><button data-c="wino" class="sm">↩ ${E(tr('chWiReset'))}</button></div>` : ''}</details>`;
 }
 /* battle conditions for the calc: weather, terrain, spread moves, Helping Hand, Intimidate */
 function condH() {
@@ -404,7 +407,7 @@ function fixH() {
   if (!f) return `<div class="bar"><button data-c="fix" class="sm">🔧 ${E(tr('chFixGo'))}</button></div>`;
   if (f.none) return `<p class="mu sm">${E(tr('chFixNone'))}</p>`;
   const out = LP(BYK.get(TEAM[f.i].k).n), inn = LP(BYK.get(f.t.k).n);
-  return `<div class="adv"><p class="sm"><b>🔧 ${E(tr('chFixSwap', out, inn))}</b></p><p class="sm mu">${E(LI(f.t.it))} · ${E(LA(f.t.ab))} · ${E(f.t.nat)} · ${f.t.mv.map(n => E(LM(n))).join(' · ')}</p>${f.gain.length ? `<p class="sm">${E(tr('chFixGain', f.gain.map(k => LP(BYK.get(k).n)).join(', ')))}</p>` : ''}<div class="bar"><button data-c="fixok" class="sm on">✅ ${E(tr('chFixOk'))}</button></div></div>`;
+  return `<div class="adv"><p class="sm"><b>🔧 ${E(tr('chFixSwap', out, inn))}</b></p><p class="sm mu">${E(LI(f.t.it))} · ${E(LA(f.t.ab))} · ${E(LN(f.t.nat))} · ${f.t.mv.map(n => E(LM(n))).join(' · ')}</p>${f.gain.length ? `<p class="sm">${E(tr('chFixGain', f.gain.map(k => LP(BYK.get(k).n)).join(', ')))}</p>` : ''}<div class="bar"><button data-c="fixok" class="sm on">✅ ${E(tr('chFixOk'))}</button></div></div>`;
 }
 function repH() {
   if (!TEAM.length) return '';
@@ -1063,7 +1066,7 @@ async function boot() {
   EF = TY.map(a => TY.map(x => CHART[a][0].includes(x) ? 2 : CHART[a][1].includes(x) ? .5 : CHART[a][2].includes(x) ? 0 : 1));
   for (const [id, v] of Object.entries(d.moves)) { MV[id] = {id:+id, n:v[0], t:v[1], c:v[2], p:v[3], a:v[4], pp:v[5], tg:v[6], k:norm(v[0])}; MVN[norm(v[0])] = +id; }
   for (const [id, v] of Object.entries(d.abilities)) { AB[id] = {id:+id, n:v[0], d:v[1]}; ABN[norm(v[0])] = AB[id]; }
-  for (const r of d.mons) { const m = {k:r[0], n:r[1], d:r[2], t:r[3], s:r[4], a:r[5], h:r[6], tag:r[7], raw:r[8], av:0, nfe:false, leg:false, pid:r[13], sd:r[14]}; m.bst = m.s.reduce((a, b) => a + b, 0); MONS.push(m); BYK.set(m.k, m); SDN.set(norm(m.sd), m); }
+  for (const r of d.mons) { const m = {k:r[0], n:r[1], d:r[2], t:r[3], s:r[4], a:r[5], h:r[6], tag:r[7], raw:r[8], av:0, nfe:false, leg:false, pid:r[13], sd:r[14], hb:(d.base || {})[r[0]]}; m.bst = m.s.reduce((a, b) => a + b, 0); MONS.push(m); BYK.set(m.k, m); SDN.set(norm(m.sd), m); }
   SETS = s.sets; ARCH = s.teams; if (s.usage) USE = s.usage; USRC = s.usageSrc || {};
   fetch('totm.json').then(r => r.ok ? r.json() : null).then(j => { if (j && j.src === (USRC.date || '')) { TOTM = j; rerender(); } }).catch(() => {});
   TEAM = TEAM.filter(t => BYK.has(t.k)); readShare(); readReplay();

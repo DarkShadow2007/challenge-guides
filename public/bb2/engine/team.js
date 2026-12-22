@@ -3,7 +3,7 @@
 const ivA=x=>x==null||x===''?null:Array.isArray(x)?x:[x,x,x,x,x,x];
 /* Pokémon you already have (box, save party) and everything they evolve into, incl. their Megas */
 function ownSet(){const o=new Set(),add=k=>{if(!k||o.has(k))return;o.add(k);(KIDS.get(k)||[]).forEach(add)};BOX.forEach(add);try{(MINE?mineSets('party'):[]).forEach(v=>add(v.m.k))}catch(e){}MONS.forEach(m=>{if(m.tag&&MONS.some(x=>x.d===m.d&&!x.tag&&o.has(x.k)))o.add(m.k)});return o}
-function megaOk(m,s,avOnly){if(!m.tag||!MS[m.k])return false;if(!avOnly)return true;if(!canIt('Key Stone',s)||!canIt(MS[m.k],s))return false;return MONS.some(x=>x.d===m.d&&!x.tag&&availAt(x,s))}
+function megaOk(m,s,avOnly){if(!m.tag||!MS[m.k])return false;if(!avOnly)return true;if(!canIt('Key Stone',s)||!canIt(MS[m.k],s))return false;const b=BYK.get(HOLD.get(m.k));return b?availAt(b,s):MONS.some(x=>x.d===m.d&&!x.tag&&availAt(x,s))}
 /* species whose party Pokémon holds its Mega Stone: only their Mega is a candidate */
 function heldMegaM(){const o=new Map();try{if(MINE)mineSets('party').forEach(v=>{const mg=myMega(v);if(mg)o.set(v.m.d,mg.k)})}catch(e){}return o}
 function heldMegaD(){return new Set(heldMegaM().keys())}
@@ -70,7 +70,7 @@ function fmtH(tag,F,PS,src,ref){const fm0=fmtOf(tag);if(!fm0)return tag?`<p clas
 const add=(k,v,who)=>{let g=W.find(x=>x[0]===k);if(!g){g=[k,[],new Map()];W.push(g)}if(!g[2].has(v)){g[2].set(v,[]);g[1].push(v)}const l=g[2].get(v);if(!l.includes(who))l.push(who)};
 for(const f of F){for(const x of fmtFoeMv(f)){if(fm!=='r'&&(SPRF.has(x.k)||SPRA.has(x.k))&&x.c)add('fmSprG',LM(x.n),nm(f));if(fm!=='r'&&x.k==='fakeout')add('fmFakeG',LM(x.n),nm(f));if(SPDK.has(x.k))add('fmSpdG',LM(x.n),nm(f));if(fm!=='r'&&REDK.has(x.k))add('fmRedG',LM(x.n),nm(f))}
 const fa=String(f.ab||'').split(' / ');if(fm!=='r'&&fa.some(x=>norm(x)==='intimidate')){let g=W.find(x=>x[0]==='fmIntG');if(!g){g=['fmIntG',[]];W.push(g)}if(!g[1].includes(nm(f)))g[1].push(nm(f))}if(fm!=='r')fa.filter(x=>REDA.has(norm(x))).forEach(x=>add('fmRedG',LA(x),nm(f)))}
-const ptn=fm0==='m'&&MR?MR.partner:null;let h=`<div class="fmtb"><p class="fmh">👥 <b>${E(FMT(tag))}</b><br><span class="mu sm">${E(fm0==='m'&&MR&&!ptn?tr('fmSolo'):tr({d:'fmD1',t:'fmT1',r:'fmR1',m:'fmM1'}[fm]))}</span></p>`+(ptn?`<p class="sm">🤝 ${E(tr('fmPart',LTN(ptn.n,ptn.c),mgTeam(ptn,mgPV(ptn)).map(f=>LP(f.n)).join(', ')))}</p>`:'');
+const ptn=fm0==='m'&&MR?MR.partner:null;let h=`<div class="fmtb"><p class="fmh">👥 <b>${E(FMT(tag))}</b><br><span class="mu sm">${E(fm0==='m'&&MR&&!ptn?tr('fmSolo'):tr({d:'fmD1',t:'fmT1',r:'fmR1',m:'fmM1'}[fm]))}</span></p>`+(ptn?`<p class="sm">🤝 ${E(tr('fmPart',LTN(ptn.n,ptn.c)===ptn.n?LC(ptn.n):LTN(ptn.n,ptn.c),mgTeam(ptn,mgPV(ptn)).map(f=>LP(f.n)).join(', ')))}</p>`:'');
 if(L.length)h+=`<p class="sm">👀 ${E(tr('fmTh',L.map(nm).join(' + ')))}</p>`;
 if(P.length){const id=ldReg(ref,P,fm,n,PS.src,F);h+=id?`<div data-ldbox="${id}">${ldBoxH(id)}</div>`:ldLine(fm,P,n,PS.src,fmtLead(fm,P,F),'👍');
 if(fm!=='r'){const seen=new Set();for(const v of P)for(const x of v.mv){const k=mvK(x);if(!SPRA.has(k)||seen.has(v.m.k+k))continue;seen.add(v.m.k+k);const mates=P.filter(w=>w!==v),safe=mates.filter(w=>!allyHit(x,w)).map(w=>LP(w.m.n)),sw=fmtSwap(v,x);
@@ -237,8 +237,8 @@ function teamRegen(){if(!LASTT)return;const keep=LASTT.all.filter(v=>LOCKS.has(v
 /* Mega switch on a team card: the same Pokémon, in battle as its normal form or as its Mega / Primal form.
    Shown when the Mega Stone can be had at this point, or your party Pokémon already holds it. The set is rebuilt for
    the form chosen, so the normal form gets its own best item instead of the stone. */
-function mgForms(m){const ms=MONS.filter(x=>x.d===m.d&&x.tag&&MS[x.k]);if(!ms.length)return null;const base=MONS.find(x=>x.d===m.d&&!x.tag&&x.k.endsWith('-0'))||MONS.find(x=>x.d===m.d&&!x.tag);return base?[base,...ms]:null}
-function mgBase(m){return MONS.find(x=>x.d===m.d&&!x.tag&&x.k.endsWith('-0'))||MONS.find(x=>x.d===m.d&&!x.tag)||null}
+function mgForms(m){const base=m.tag?mgBase(m):m;if(!base)return null;const ms=MONS.filter(x=>x.d===m.d&&x.tag&&MS[x.k]&&mgBase(x)===base);return ms.length?[base,...ms]:null}
+function mgBase(m){return BYK.get(HOLD.get(m.k))||MONS.find(x=>x.d===m.d&&!x.tag&&x.k.endsWith('-0'))||MONS.find(x=>x.d===m.d&&!x.tag)||null}
 const mgvSw=(nm,mm)=>`<div class="tb mgsw"><span class="sm mu">${E(tr('mgShow'))}</span><button type="button" data-mgvt="n" class="on" aria-pressed="true">${E(LP(nm.n))}</button><button type="button" data-mgvt="m" aria-pressed="false">🧬 ${E(LP(mm.n))}</button></div>`;
 /* Team tab card of a Mega: the normal-form view (with your Pokémon's real ability, if it's yours) */
 function mgNormalV(v){const b=mgBase(v.m);if(!b)return null;const ra=v._real&&v._real.ab&&v._real.ab.n,a=ra?abByName(ra):AB[b.a[0]];return Object.assign({},v,{m:b,ab:a||v.ab})}

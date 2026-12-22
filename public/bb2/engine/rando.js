@@ -31,14 +31,21 @@ function stSlot(sp){if(!RDST)return SLN(sp);for(let i=0;i<RDST.length;i++)if(RDS
 let EVIT=null;
 function evoItSt(how){if(!EVIT){const N=new Set();for(const L of KIDE.values())for(const [,h] of L)for(const n of Object.keys(ITM).concat(Object.keys(VIT||{})))if(n.length>3&&String(h).includes(n))N.add(n);EVIT=[...N]}
  let st=0;for(const n of EVIT)if(String(how).includes(n))st=Math.max(st,itSt(n));return st}
+/* Pokémon you meet once (legendaries and secret ones; data.json 'stat': [key, place, stage, level, how]): the stage they can be caught, by badges and level cap */
+let STAT=[],SAMEF=[];
+function statAv(lvst){for(const [k,pl,s,lv,tg] of STAT){const m=BYK.get(k),v=Math.max(s,lvst(lv));if(m&&(m.av<0||v<m.av)){m.av=v;m.wh=[pl,'',lv,'',tg]}}}
+/* forms you get exactly when another one ('same': [form, other]): female forms, Wormadam, Shedinja; then the Megas, from the form that holds the stone */
+function formAv(){for(const [k,o] of SAMEF){const m=BYK.get(k),b=BYK.get(o);if(m&&b&&m.av<0&&b.av>=0){m.av=b.av;m.wh=b.wh.slice()}}
+ for(const m of MONS)if(m.tag){const h=HOLD.get(m.k),b=h&&BYK.get(h);if(b&&(MS[m.k]||m.av>=0)){m.av=b.av;m.wh=['Mega Evolve '+b.n,'',0]}}}
 /* the guide's data counts an item evolution as soon as the earlier form is there: redo the evolutions with the item's stage too */
 function avItems(){const lvst=lv=>{const i=CAPS.findIndex(c=>lv<=c);return i<0?POST:i},CR=G.catchRules||{};
  const cand=e=>{let s=lvst(e[3]);for(const p in CR)if(String(e[1]).startsWith(p))s=Math.max(s,CR[p]);if(e[5])s=Math.max(s,POST);return s};
  const was=new Map();for(const m of MONS)if(!m.tag)was.set(m.k,m.av);
  for(const m of MONS){if(m.tag||!m.wh||!/^Evolve /.test(m.wh[0]))continue;let av=-1,wh=[];for(const e of ENC[m.k]||[]){const c=cand(e);if(av<0||c<av){av=c;wh=[e[0],e[1],e[3],e[2]]}}m.av=av;m.wh=wh}
+ statAv(lvst);
  for(let pass=0,ch=1;ch&&pass<12;pass++){ch=0;for(const [a,L] of KIDE){const p=BYK.get(a);if(!p||p.av<0)continue;
   for(const [b,how] of L){const c=BYK.get(b);if(!c||c.tag)continue;const lv=/^Lv (\d+)/.exec(how),v=Math.max(p.av,lv?lvst(+lv[1]):0,evoItSt(how));if(v>=99)continue;if(c.av<0||v<c.av){c.av=v;c.wh=['Evolve '+p.n,how,0];ch=1}}}}
- for(const m of MONS)if(m.tag){const b=m.wh&&/^Mega Evolve (.+)$/.exec(m.wh[0]),base=b&&BYN.get(b[1].toLowerCase());if(base)m.av=base.av}
+ formAv();
  const moved=[];for(const [k,a] of was){const m=BYK.get(k);if(m.av!==a)moved.push([m.n,a,m.av])}return moved}
 /* when each Pokémon can first be caught or evolved: the rules the guide's data was built with */
 function rdAvail(stKeys){const lvst=lv=>{const i=CAPS.findIndex(c=>lv<=c);return i<0?POST:i},CR=G.catchRules||{};
@@ -46,9 +53,10 @@ const cand=e=>{let s=lvst(e[3]);for(const p in CR)if(String(e[1]).startsWith(p))
 for(const m of MONS)if(!m.tag){m.av=-1;m.wh=[]}
 for(const [k,L] of Object.entries(ENC)){const m=BYK.get(k);if(!m||m.tag)continue;for(const e of L){const c=cand(e);const rt=x=>parseFloat(x)||0;if(m.av<0||c<m.av||(c===m.av&&(rt(e[2])>rt(m.wh[3])||(rt(e[2])===rt(m.wh[3])&&e[3]<m.wh[2])))){m.av=c;m.wh=[e[0],e[1],e[3],e[2]]}}}
 stKeys.forEach(k=>{const m=BYK.get(k);if(m){m.av=0;m.wh=G.starters.where.slice()}});
+statAv(lvst);
 for(let pass=0,ch=1;ch&&pass<12;pass++){ch=0;for(const [a,L] of KIDE){const p=BYK.get(a);if(!p||p.av<0)continue;
  for(const [b,how] of L){const c=BYK.get(b);if(!c||c.tag)continue;const lv=/^Lv (\d+)/.exec(how),v=Math.max(p.av,lv?lvst(+lv[1]):0,evoItSt(how));if(v>=99)continue;if(c.av<0||v<c.av){c.av=v;c.wh=['Evolve '+p.n,how,0];ch=1}}}}
-for(const m of MONS)if(m.tag){const b=m.wh&&/^Mega Evolve (.+)$/.exec(m.wh[0]),base=b&&BYN.get(b[1].toLowerCase());if(base)m.av=base.av}}
+formAv()}
 
 /* runs inside init(): turn the loaded data into the randomized game */
 function rdApply(){RDX=null;RDST=null;RDN=null;const R=RANDO;if(!R)return;

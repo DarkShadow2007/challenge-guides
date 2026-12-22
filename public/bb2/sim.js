@@ -1893,7 +1893,7 @@ function newBattleS(quiet, autoP, sets, lead) {
   me.forEach((m, j) => {
     if (j === mg1) return;
     const st0 = X.MS[m.m.k]; if (!st0) return;
-    const all = [...X.BYK.values()], base = all.find(x => x.d === m.m.d && !x.tag && x.k.endsWith('-0')) || all.find(x => x.d === m.m.d && !x.tag); if (!base) return;
+    const all = [...X.BYK.values()], base = X.BYK.get(m.m.hb) || all.find(x => x.d === m.m.d && !x.tag && x.k.endsWith('-0')) || all.find(x => x.d === m.m.d && !x.tag); if (!base) return;
     const v = sets[order[j]], ra = v && v._real && v._real.ab && v._real.ab.n, a = ra ? {n:ra} : X.AB[base.a[0]];
     const st = X.stats(base, m.lv, m.nat, m.ev, m.iv);
     Object.assign(m, {m:base, n:base.n, t:base.t.slice(), st, max:st[0], hp:st[0], it:st0, it0:st0});

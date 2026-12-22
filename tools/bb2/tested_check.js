@@ -23,6 +23,8 @@ const {chromium} = require('playwright'), fs = require('fs'), path = require('pa
       if (i % N !== w) continue;
       const e = tt.T[key], [bi, vi] = key.split(':').map(Number), sets = toSets(e); if (sets.some(s => !s.m)) continue;
       BV[bi] = vi; T.setOpp(bi, vi);
+      /* a move the Pokémon (or an earlier stage of it) can't learn: say so, after a data update */
+      for (const v of sets) { const all = new Set(); for (let m = v.m; m; m = BYK.get(PAR.get(m.k))) m.raw.forEach((x, j) => { if (j % 2 === 0) all.add(norm(MV[x].n)); }); for (const x of v.mv) if (!all.has(norm(x.n))) console.log('tc ' + key + ' ' + e.bn + ': ' + v.m.n + ' can\'t learn ' + x.n); }
       const wr = await T.evalTeam(sets, e.lead, 200, 99991);
       setStage(Math.min(BOSS[bi].st, POST)); const s = document.querySelector('#tgt'); s.value = String(bi); s.dispatchEvent(new Event('change', {bubbles:true})); BV[bi] = vi; fillTeam(); await new Promise(r => setTimeout(r, 400)); while (SIMX.busy) await new Promise(r => setTimeout(r, 50));
       /* the guide's team with its best lead (each lead 100 battles, then the best one 200) */

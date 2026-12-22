@@ -14,7 +14,7 @@ const MON = {}; for (const m of D.mons) MON[m[0]] = m;
 const ABN = {}; for (const [id, v] of Object.entries(D.abilities)) ABN[norm(v[0])] = [+id, v[0]];
 const ITN = {}; for (const n of Object.keys(D.items)) ITN[norm(n)] = n;
 const STONE = D.megastones, BYSTONE = {}; for (const [k, s] of Object.entries(STONE)) BYSTONE[norm(s)] = k;
-const baseKey = k => { const m = MON[k]; if (!m[7]) return k; const b = D.mons.find(x => x[2] === m[2] && !x[7] && x[0].endsWith('-0')) || D.mons.find(x => x[2] === m[2] && !x[7]); return b ? b[0] : k; };
+const baseKey = k => { const m = MON[k]; if (!m[7]) return k; if ((D.base || {})[k]) return D.base[k]; const b = D.mons.find(x => x[2] === m[2] && !x[7] && x[0].endsWith('-0')) || D.mons.find(x => x[2] === m[2] && !x[7]); return b ? b[0] : k; };
 const learns = (k, mv) => { const L = new Set([...(MON[k][8] || []), ...(MON[baseKey(k)][8] || [])]); return L.has(mv); };
 const top = o => Object.entries(o || {}).sort((a, b) => b[1] - a[1]);
 const WX = {'Charizard-Mega-Y':'sun', Torkoal:'sun', Ninetales:'sun', Pelipper:'rain', Politoed:'rain', Tyranitar:'sand', 'Tyranitar-Mega':'sand', Hippowdon:'sand', 'Abomasnow-Mega':'snow', Abomasnow:'snow', 'Ninetales-Alola':'snow'};
@@ -24,7 +24,7 @@ function usageSet(k, p, stats, used) {
   const bk = baseKey(k), mega = bk !== k;
   // ability: for a Mega, the base form's ability (it changes when it Mega Evolves)
   let ab;
-  if (mega) { const bs = stats[Object.keys(stats).find(s => keyOf[norm(s)] === bk)]; const okA = MON[bk][5].map(i => D.abilities[i][0]);
+  if (mega) { const bs = stats[Object.keys(stats).find(s => keyOf[norm(s)] === bk)] || stats[Object.keys(stats).find(s => keyOf[norm(s)] === bk.replace(/-.*/, '-0'))]; const okA = MON[bk][5].map(i => D.abilities[i][0]);
     ab = (bs && top(bs.abilities).map(x => x[0]).find(a => okA.includes(a))) || okA[0]; }
   else { const okA = MON[k][5].map(i => D.abilities[i][0]); ab = top(p.abilities).map(x => x[0]).find(a => okA.includes(a)) || okA[0]; }
   const its = top(p.items).map(x => ITN[norm(x[0])]).filter(Boolean);

@@ -77,11 +77,11 @@ window.WORLD = function (X) {
   const fromSave = (t, S) => tIds(t).some(i => (S || bsets()).w.has(i));
   const beaten = (t, S) => { S = S || bsets(); return tIds(t).some(i => S.w.has(i) || S.m.has(i) || S.b.has(i)); };
   const isBoss = (t, S) => tIds(t).some(i => (S || bsets()).B.has(i));
-  const trName = t => { const tn = X.LTN ? X.LTN(t.n, t.c) : t.n; if (t.c === t.n) return tn; return t.c === 'Pokémon Trainer' ? (t.n === 'Rival' ? X.LC('Rival') : tn) : X.LC(t.c) + ' ' + tn; };
+  const trName = t => { const tn = /^\d+ trainers$/.test(t.n) ? txt(t.n) : X.LTN ? X.LTN(t.n, t.c) : t.n; if (t.c === t.n) return tn; return t.c === 'Pokémon Trainer' ? (t.n === 'Rival' ? X.LC('Rival') : tn) : X.LC(t.c) + ' ' + tn; };
   function trSum(t, id, S) {
     S = S || bsets();
     const nm = trName(t), ids = tIds(t), bt = beaten(t, S), sv = fromSave(t, S);
-    const bits = [t.cap ? X.capL(t.cap) : '', X.FMT ? X.FMT(t.tag) : t.tag, (t.x || []).join(' · ')].filter(Boolean).join(' · ');
+    const bits = [t.cap ? txt(X.capL(t.cap)) : '', X.FMT ? X.FMT(t.tag) : t.tag, (t.x || []).map(txt).join(' · ')].filter(Boolean).join(' · ');
     const vi = id ? (VT[id] ?? defVi(t)) : 0, v = t.v[Math.min(vi, t.v.length - 1)], team = v ? v[1] : [];
     const lab = tr(sv ? 'wBeat' : 'wTick', nm);
     const strip = team.map(p => { const m = X.BYK.get(p[0]), n = m ? X.LP(m.n) : p[1];
@@ -94,12 +94,12 @@ window.WORLD = function (X) {
     const v = t.v[Math.min(vi, t.v.length - 1)];
     let h = '';
     if (t.v.some(x => x[1].some(p => p[0]))) h += `<div class="tb"><button type="button" class="on" data-wbat="${E(id)}">⚔️ ${E(tr('wBat'))}</button></div>`;
-    if (t.v.length > 1) h += `<div class="tb">${t.v.map((x, j) => `<button type="button" data-wvt="${E(id)}|${j}" class="${j === vi ? 'on' : ''}">${E(X.LV(x[0]) || '#' + (j + 1))}</button>`).join('')}</div>`;
+    if (t.v.length > 1) h += `<div class="tb">${t.v.map((x, j) => `<button type="button" data-wvt="${E(id)}|${j}" class="${j === vi ? 'on' : ''}">${E(txt(X.LV(x[0])) || '#' + (j + 1))}</button>`).join('')}</div>`;
     if (t.chg && X.updH) h += X.updH(t.chg, Math.min(vi, t.v.length - 1));
-    if (t.note) h += `<p class="mu sm">${E(t.note)}</p>`;
+    if (t.note) h += `<p class="mu sm">${E(txt(t.note))}</p>`;
     if (t.tag && X.fmtH && v) h += X.fmtH(t.tag, v[1].map(p => { const m = X.BYK.get(p[0]); return { m, n: p[1], lv: X.lvA(p), ab: p[3], it: p[4], mv: p[5], nat: p[6], iv: p[8] == null || p[8] === '' ? null : Array.isArray(p[8]) ? p[8] : [0, 0, 0, 0, 0, 0].map(() => p[8]), ev: p[9] || null, t: m ? m.t : [] }; }), null, t, {t, vi: Math.min(vi, t.v.length - 1)});
     if (v && v[2] && X.calcH) h += X.calcH(v[2]);
-    if (t.who) h += `<details class="ex"><summary>${E(tr('wWho'))}</summary><p class="sm">${E(t.who)}</p></details>`;
+    if (t.who) h += `<details class="ex"><summary>${E(tr('wWho'))}</summary><p class="sm">${E(t.who.replace(/\(([^)]+)\)/g, (m, c) => '(' + X.LC(c) + ')'))}</p></details>`;
     if (v) { const F = v[1].map(p => { const m = X.BYK.get(p[0]); return { m, n: p[1], lv: X.lvA(p), ab: p[3], it: p[4], mv: p[5], nat: p[6], iv: p[8] == null || p[8] === '' ? null : Array.isArray(p[8]) ? p[8] : [0, 0, 0, 0, 0, 0].map(() => p[8]), ev: p[9] || null, t: m ? m.t : [] }; });
       h += `<div class="tfoes">${F.map(f => X.foeH(f, 0, 0, P.length ? P : null)).join('')}</div>` + X.foeApH(F); }
     if (t.sets) h += `<p class="sm"><b>${E(tr('wSets'))}</b></p><ul class="wsets">${t.sets.map(s => { const i = s.indexOf(':'); const n = i > 0 ? s.slice(0, i) : s; const k = X.byName(n); return `<li class="sm"><b>${E(k ? X.LP(n) : n)}</b>${E(i > 0 ? s.slice(i) : '')}</li>`; }).join('')}</ul>`;
@@ -207,29 +207,55 @@ window.WORLD = function (X) {
 <ul class="wits" id="wil">${L.map(itemLi).join('') || `<li class="mu">${E(tr('wNone'))}</li>`}</ul>${more > 0 ? `<p class="mu sm">${E(tr('wMore', more))}</p>` : ''}`;
   }
 
+  /* fixed texts of the docs (tier names, schedules, notes), part by part where they are lists: "Tennis · Sun · closed for the game 10–11 am" */
+  const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  const day = d => { try { return new Intl.DateTimeFormat(X.LOC(), {weekday:'short', timeZone:'UTC'}).format(new Date(Date.UTC(2023, 0, 1 + DAYS.indexOf(d)))); } catch (e) { return d; } };
+  const hours = h => X.LOC() === 'en-US' ? h : h.replace(/^(\d+)(?: am)?–(\d+|noon) ?(am|pm)?$/, (m, a, b, p) => p === 'pm' ? `${+a + 12}:00–${+b + 12}:00` : `${a}:00–${b === 'noon' ? 12 : b}:00`);
+  const pat = (k, v) => { const x = X.LO(k); return (x || k).replace('{0}', v); };
+  function txt(s) {
+    if (!s) return s; const w = X.LO(s); if (w !== s) return w; let m;
+    if (s.includes(' · ')) return s.split(' · ').map(txt).join(' · ');
+    if (DAYS.includes(s)) return day(s);
+    if ((m = /^(\w{3}) (.+)$/.exec(s)) && DAYS.includes(m[1])) return day(m[1]) + ' ' + txt(m[2]);
+    if ((m = /^(Areas?|Normal|Super|Grade) (\d[\d+–-]*)$/.exec(s))) return pat(m[1] + ' {0}', m[2]);
+    if ((m = /^(\d+) trainers$/.exec(s))) return pat('{0} trainers', m[1]);
+    if ((m = /^(\d+) x one of: (.+)$/.exec(s))) return pat('{0} x one of', m[1]) + ': ' + m[2].split(', ').map(q => { const y = /^(.+?) (\d+%)$/.exec(q); return y ? X.LI(y[1]) + ' ' + y[2] : X.LI(q); }).join(', ');
+    if ((m = /^(.+) Lv (\d+)$/.exec(s))) return txt(m[1]) + ' ' + tr('srcLv', m[2]);
+    if ((m = /^(\d+) Trainers$/.exec(s))) return pat('{0} Trainers', m[1]);
+    if ((m = /^closed for the game (.+)$/.exec(s))) return pat('closed for the game {0}', hours(m[1]));
+    if ((m = /^Always brings (.+)$/.exec(s))) return pat('Always brings {0}', X.LP(m[1]));
+    if ((m = /^Only when you play as (.+)$/.exec(s))) return pat('Only when you play as {0}', X.LTN(m[1]));
+    if ((m = /^(Cars?) (.+)$/.exec(s))) return pat(m[1] + ' {0}', m[2]);
+    if ((m = /^(\w+), for (\w+)$/.exec(s))) return pat('{0}, for {1}', txt(m[1])).replace('{1}', X.LTN(m[2]));
+    if ((m = /^area (\d+)$/.exec(s))) return pat('Area {0}', m[1]);
+    if ((m = /^IVs (.+)$/.exec(s))) return X.LO('IVs') + ' ' + m[1];
+    if ((m = /^Lv (.+)$/.exec(s))) return tr('srcLv', m[1]);
+    for (const f of [X.LTy, X.LI, X.LC, X.LP]) { const it = f(s); if (it !== s) return it; } return X.LL(s);
+  }
+
   // ---------- legendaries and secrets ----------
   function legCard(l) {
     const own = mineKeys().has(l.k), st = needSt(l.need), m = X.BYK.get(l.k);
-    const nm = (l.shiny ? '✨ ' : '') + (m ? X.LP(m.n) : l.n.replace(/^Shiny /, ''));
+    const nm = (l.shiny ? '✨ ' : '') + (m ? X.LP(m.n) : txt(l.n.replace(/^Shiny /, '')));
     const meta = [tr('srcLv', l.lv), X.stW(st)].join(' · ');
-    return `<div class="wleg${own ? ' own' : ''}"><p><b>${own ? '✓ ' : ''}${E(nm)}</b> <span class="mu sm">${E(meta)}</span></p><p class="sm">📍 ${E(X.LL(l.where || ''))}${l.trigger ? `<br>🔑 ${E(l.trigger)}` : ''}</p></div>`;
+    return `<div class="wleg${own ? ' own' : ''}"><p><b>${own ? '✓ ' : ''}${E(nm)}</b> <span class="mu sm">${E(meta)}</span></p><p class="sm">📍 ${E(X.LL(l.where || ''))}${l.trigger ? `<br>🔑 ${E(X.LO(l.trigger))}` : ''}</p></div>`;
   }
   function legsH() {
     const ST = X.getST(), own = mineKeys();
     const fs = [['all', 'wAll'], ['now', 'wLNow'], ['not', 'wLNot']];
     const L = W.legends.filter(l => LF === 'all' || (LF === 'now' ? needSt(l.need) <= ST : !own.has(l.k)));
-    return `${W.lnote ? `<p class="mu sm">${E(W.lnote)}</p>` : ''}<div class="tb">${fs.map(([k, l]) => `<button type="button" data-wlf="${k}" class="${LF === k ? 'on' : ''}">${E(tr(l))}</button>`).join('')}</div><p class="mu sm">${E(tr('wCount', L.length, W.legends.length))}</p><div class="wgrid">${L.map(legCard).join('') || `<p class="mu">${E(tr('wNone'))}</p>`}</div>`;
+    return `${W.lnote ? `<p class="mu sm">${E(txt(W.lnote))}</p>` : ''}<div class="tb">${fs.map(([k, l]) => `<button type="button" data-wlf="${k}" class="${LF === k ? 'on' : ''}">${E(tr(l))}</button>`).join('')}</div><p class="mu sm">${E(tr('wCount', L.length, W.legends.length))}</p><div class="wgrid">${L.map(legCard).join('') || `<p class="mu">${E(tr('wNone'))}</p>`}</div>`;
   }
-  function secretsH() { return `${W.snote ? `<p class="mu sm">${E(W.snote)}</p>` : ''}<div class="wgrid">${W.secrets.map(legCard).join('')}</div>`; }
+  function secretsH() { return `${W.snote ? `<p class="mu sm">${E(txt(W.snote))}</p>` : ''}<div class="wgrid">${W.secrets.map(legCard).join('')}</div>`; }
 
   // ---------- Warp Ride ----------
   function blocksH(B, id) {
     const own = mineKeys();
     return B.map((e, j) => { const b = Array.isArray(e) ? e[0] : e, i = Array.isArray(e) ? e[1] : j;
-      if (b.h) return `<h4>${E(b.h)}</h4>`;
-      if (b.h3) return `<p><b>${E(b.h3)}</b></p>`;
-      if (b.p) return `<p class="sm">${E(b.p)}</p>`;
-      if (b.t) return `<div class="wtab"><table>${b.t.map((r, j) => `<tr>${r.map(c => j ? `<td>${E(c)}</td>` : `<th>${E(c)}</th>`).join('')}</tr>`).join('')}</table></div>`;
+      if (b.h) return `<h4>${E(txt(b.h))}</h4>`;
+      if (b.h3) return `<p><b>${E(txt(b.h3))}</b></p>`;
+      if (b.p) return `<p class="sm">${E(txt(b.p))}</p>`;
+      if (b.t) return `<div class="wtab"><table>${b.t.map((r, j) => `<tr>${r.map(c => j ? `<td>${E(txt(c))}</td>` : `<th>${E(txt(c))}</th>`).join('')}</tr>`).join('')}</table></div>`;
       if (b.mons) return `<div class="wmons">${b.mons.map(([k, n]) => monChip(k, n, '', own.has(k))).join('')}</div>`;
       if (b.tr) return trCard(b.tr, id + '|' + i);
       return '';
@@ -242,8 +268,8 @@ window.WORLD = function (X) {
     const v = W.venues[VSEL] || W.venues[0];
     const t = VT['v' + VSEL] ?? 0;
     const B = v.b.map((b, i) => [b, i]).filter(([b]) => b.tier == null || !v.tiers.length || b.tier === t);
-    return `<div class="tb wven">${W.venues.map((x, i) => `<button type="button" data-wven="${i}" class="${i === VSEL ? 'on' : ''}">${E(x.n)}</button>`).join('')}</div>
-${v.tiers.length > 1 ? `<p class="sm"><b>${E(tr('wShow'))}</b></p><div class="tb">${v.tiers.map((x, i) => `<button type="button" data-wvtier="${i}" class="${i === t ? 'on' : ''}">${E(x)}</button>`).join('')}</div>` : ''}
+    return `<div class="tb wven">${W.venues.map((x, i) => `<button type="button" data-wven="${i}" class="${i === VSEL ? 'on' : ''}">${E(txt(x.n))}</button>`).join('')}</div>
+${v.tiers.length > 1 ? `<p class="sm"><b>${E(tr('wShow'))}</b></p><div class="tb">${v.tiers.map((x, i) => `<button type="button" data-wvtier="${i}" class="${i === t ? 'on' : ''}">${E(txt(x))}</button>`).join('')}</div>` : ''}
 <div>${blocksH(B, 'v|' + VSEL) || `<p class="mu">${E(tr('wNone'))}</p>`}</div>`;
   }
 

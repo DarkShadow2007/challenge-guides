@@ -75,7 +75,7 @@ for (const k of Object.keys(Object.assign({}, bi, mi))) { const v = M(bi, mi, k)
 /* ---------- Pokémon ---------- */
 const csv = fs.readFileSync('pokemon.csv', 'utf8').trim().split('\n').slice(1).map(l => l.split(','));
 const PAPI = new Map(csv.map(r => [r[1], +r[0]])), PBY = new Map(); for (const r of csv) { const s = +r[2]; if (!PBY.has(s)) PBY.set(s, []); PBY.get(s).push(r); }
-const PFIX = {taurospaldeacombat:'tauros-paldea-combat-breed', taurospaldeablaze:'tauros-paldea-blaze-breed', taurospaldeaaqua:'tauros-paldea-aqua-breed', greninjabond:'greninja-battle-bond', meowstic:'meowstic-male', indeedee:'indeedee-male', indeedeef:'indeedee-female', basculegion:'basculegion-male', basculegionf:'basculegion-female', lycanroc:'lycanroc-midday', aegislash:'aegislash-shield', gourgeist:'gourgeist-average', gourgeistsmall:'gourgeist-small', gourgeistlarge:'gourgeist-large', gourgeistsuper:'gourgeist-super', toxtricity:'toxtricity-amped', toxtricitylowkey:'toxtricity-low-key', mimikyu:'mimikyu-disguised', squawkabilly:'squawkabilly-green-plumage', squawkabillyblue:'squawkabilly-blue-plumage', squawkabillyyellow:'squawkabilly-yellow-plumage', squawkabillywhite:'squawkabilly-white-plumage', tatsugiri:'tatsugiri-curly', maushold:'maushold-family-of-four', palafin:'palafin-zero', morpeko:'morpeko-full-belly', floetteeternal:'floette-eternal', pyroar:'pyroar', castformsunny:'castform-sunny', castformrainy:'castform-rainy', castformsnowy:'castform-snowy', meowsticmmega:'meowstic-male-mega', meowsticfmega:'meowstic-female-mega'};
+const PFIX = {taurospaldeacombat:'tauros-paldea-combat-breed', taurospaldeablaze:'tauros-paldea-blaze-breed', taurospaldeaaqua:'tauros-paldea-aqua-breed', greninjabond:'greninja-battle-bond', meowstic:'meowstic-male', meowsticf:'meowstic-female', indeedee:'indeedee-male', indeedeef:'indeedee-female', basculegion:'basculegion-male', basculegionf:'basculegion-female', lycanroc:'lycanroc-midday', aegislash:'aegislash-shield', gourgeist:'gourgeist-average', gourgeistsmall:'gourgeist-small', gourgeistlarge:'gourgeist-large', gourgeistsuper:'gourgeist-super', toxtricity:'toxtricity-amped', toxtricitylowkey:'toxtricity-low-key', mimikyu:'mimikyu-disguised', squawkabilly:'squawkabilly-green-plumage', squawkabillyblue:'squawkabilly-blue-plumage', squawkabillyyellow:'squawkabilly-yellow-plumage', squawkabillywhite:'squawkabilly-white-plumage', tatsugiri:'tatsugiri-curly', maushold:'maushold-family-of-four', palafin:'palafin-zero', morpeko:'morpeko-full-belly', floetteeternal:'floette-eternal', pyroar:'pyroar', castformsunny:'castform-sunny', castformrainy:'castform-rainy', castformsnowy:'castform-snowy', meowsticmmega:'meowstic-male-mega', meowsticfmega:'meowstic-female-mega'};
 function papiId(k, v) {
   if (PFIX[k] && PAPI.has(PFIX[k])) return PAPI.get(PFIX[k]);
   const id = v.name.toLowerCase().replace(/[’'.:]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/-+$/, '');
@@ -103,13 +103,16 @@ function guideName(v) {
   if (/Mega/.test(f)) return 'Mega ' + b + ' (' + f.replace(/-?Mega-?/, '') + ')';
   return v.name;
 }
+/* legal like its other form, but without a row of its own in Showdown's list: the female Meowstic (own hidden ability and moves) */
+const TWIN = {meowsticf:'meowstic'}; for (const [k, o] of Object.entries(TWIN)) if (!fd[k] && fd[o]) fd[k] = fd[o];
+const holder = k => TWIN_OF[k] || (dex[k].battleOnly && norm([].concat(dex[k].battleOnly)[0])) || null, TWIN_OF = {meowsticfmega:'meowsticf'};
 const legal = Object.keys(fd).filter(k => dex[k] && !fd[k].isNonstandard && fd[k].tier !== 'Illegal' && !(dex[k].tags || []).some(t => /Mythical|Restricted/.test(t)));
 const byNum = new Map(); for (const k of legal) { const n = dex[k].num; if (!byNum.has(n)) byNum.set(n, []); byNum.get(n).push(k); }
-const learnOf = k => { const s = dex[k], keys = [k, s.changesFrom && norm(s.changesFrom), s.baseSpecies && norm(s.baseSpecies)].filter(Boolean);
+const learnOf = k => { const s = dex[k], keys = [k, holder(k), s.changesFrom && norm(s.changesFrom), s.baseSpecies && norm(s.baseSpecies)].filter(Boolean);
   for (const x of keys) { const L2 = (ml[x] && ml[x].learnset) || null; if (L2) return L2; } for (const x of keys) if (bl[x] && bl[x].learnset) return bl[x].learnset; return {}; };
 const mons = [], keyOf = {}, missingPic = [];
 for (const [num, ks] of [...byNum.entries()].sort((a, b) => a[0] - b[0])) {
-  ks.sort((a, b) => (dex[a].forme ? 1 : 0) - (dex[b].forme ? 1 : 0) || Object.keys(dex).indexOf(a) - Object.keys(dex).indexOf(b));
+  ks.sort((a, b) => (TWIN[a] ? 1 : 0) - (TWIN[b] ? 1 : 0) || (dex[a].forme ? 1 : 0) - (dex[b].forme ? 1 : 0) || Object.keys(dex).indexOf(a) - Object.keys(dex).indexOf(b));
   ks.forEach((k, i) => {
     const v = dex[k], key = num + '-' + i; keyOf[k] = key;
     const ab = [...new Set(Object.values(v.abilities))].map(n => AID[norm(n)]).filter(Boolean);
@@ -123,7 +126,9 @@ for (const [num, ks] of [...byNum.entries()].sort((a, b) => a[0] - b[0])) {
 /* Megas learn what their base form learns */
 for (const m of mons) if (m[7] === 'Mega' && !m[8].length) { const b = mons.find(x => x[2] === m[2] && x[0].endsWith('-0')); if (b) m[8] = b[8]; }
 fx._w = Object.fromEntries(Object.entries(keyOf).map(([k, key]) => [key, dex[k].weightkg || (dex[k].baseSpecies && (dex[norm(dex[k].baseSpecies)] || {}).weightkg)]).filter(x => x[1]));   // weights in kg (Low Kick, Heavy Slam...)
-const data = {types: TYPES, colours: old.colours, moves, abilities, items, mons, megastones, src: {ps: process.env.PSC || '', built: new Date().toISOString().slice(0, 10)}};
+/* a Mega whose normal form isn't the first one of its number: [Mega] -> the form that holds the stone */
+const base = {}; for (const k in keyOf) { const h = /Mega/.test(dex[k].forme || '') && holder(k); if (h && keyOf[h] && !keyOf[h].endsWith('-0')) base[keyOf[k]] = keyOf[h]; }
+const data = {base, types: TYPES, colours: old.colours, moves, abilities, items, mons, megastones, src: {ps: process.env.PSC || '', built: new Date().toISOString().slice(0, 10)}};
 fs.mkdirSync(OUT, {recursive: true});
 fs.writeFileSync(OUT + '/data.json', JSON.stringify(data));
 fs.writeFileSync(OUT + '/fx.json', JSON.stringify(fx));
