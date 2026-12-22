@@ -1,0 +1,7 @@
+// ab_bb2.js <s|d> <seconds> <net.json|-> '[{"old":1},{"b":0.7}]': player's AI against every boss of Boundless Black 2 with the tested teams cut to 2-6 Pokemon; same bosses, cuts and seeds for every version
+const {open} = require('./page.js'), fs = require('fs'); const [,, F, secs, net, vars] = process.argv, V = JSON.parse(vars), NET = net === '-' ? null : JSON.parse(fs.readFileSync(net));
+(async () => { const R = await Promise.all([0, 1, 2].map(async w => { const {b, p} = await open('bb2'); const r = await p.evaluate(async ([F, secs, NET, V, w]) => {
+  const T = SIMX._test, G = await HX.bossList(F), o = V.map(() => [0, 0]), end = performance.now() + secs * 1000, own = T.net(); T.poolOff(); let g = w * 1e6;
+  while (performance.now() < end) { const x = G[Math.random() * G.length | 0], n = 2 + (Math.random() * 5 | 0); g++; for (let i = 0; i < V.length; i++) { const v = V[i]; T.setNet(v.net != null ? NET[v.net] : own); T.setPNP(Object.assign({b:.7, sw:0, k:1}, v)); T.setAI(v.old ? 1791 : 3839, 255); T.seed(g); await HX.boss(x, F, n); let t = 0; while (!T.B.over && t++ < 150) await T.doTurn(T.chooseAI(0)); o[i][0] += T.B.win ? 1 : 0; o[i][1]++; } }
+  return o; }, [F, +secs, NET, V, w]); await b.close(); return r; }));
+  V.forEach((v, i) => { const w = R.reduce((t, r) => t + r[i][0], 0), n = R.reduce((t, r) => t + r[i][1], 0), q = w / n; console.log('bb2', F, JSON.stringify(v), (q * 100).toFixed(1) + '%', '±' + (196 * Math.sqrt(q * (1 - q) / n)).toFixed(1), n); }); })();

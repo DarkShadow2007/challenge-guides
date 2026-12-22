@@ -1,0 +1,13 @@
+// bias_s.js <s.jsonl> <people.json> [seconds]: singles: the simulator plays the teams real players brought (preview, most used sets); every Pokemon's win rate there
+// minus how often real teams with it won = what the simulator overrates (percentage points, small samples pulled towards 0) -> people.json s.eb
+const {open} = require('./page.js'), fs = require('fs'); const [,, inp, out, secs = 80] = process.argv;
+(async () => { const G = fs.readFileSync(inp, 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l)).filter(g => !g.bot && g.P[0].length === 6 && g.P[1].length === 6).map(g => ({P:g.P, w:g.w}));
+  const R = await Promise.all([0, 1, 2, 3].map(async () => { const {b, p} = await open(); const r = await p.evaluate(async ([G, secs]) => { const ev = DBG; ev("FMT = 's'"); SIMX._test.poolOff(); const BYK = ev('BYK'), setOf = ev('setOf'), useOf = ev('useOf'), fromSet = ev('fromSet'), play = ev('playT'), FORM = {}, o = {};
+    for (const m of BYK.values()) { const u = (useOf(m.k, 's') || [0, 0])[1]; if (u > (FORM[m.d] || [0, 0])[1]) FORM[m.d] = [m.k, u]; }
+    const f = k => { const m = BYK.get(k), kk = FORM[m.d] && BYK.get(FORM[m.d][0]).tag === 'Mega' ? FORM[m.d][0] : k, st = setOf(kk, 's') || setOf(k, 's'); return st ? fromSet(kk, st) : null; }, T = G.flatMap(g => g.P.map((P, s) => ({mons:P.map(f), w:g.w === s ? 1 : 0}))).filter(t => t.mons.every(Boolean));
+    const real = {}; for (const t of T) for (const m of t.mons) { const x = real[m.k] = real[m.k] || [0, 0]; x[0] += t.w; x[1]++; }
+    const end = performance.now() + secs * 1000; while (performance.now() < end) { const a = T[Math.random() * T.length | 0], c = T[Math.random() * T.length | 0]; if (a === c) continue; const q = await play({mons:a.mons, foe:c}, 1); for (const [t, w] of [[a, q.w], [c, 1 - q.w]]) for (const m of t.mons) { const x = o[m.k] = o[m.k] || [0, 0]; x[0] += w; x[1]++; } }
+    return {o, real}; }, [G, +secs]); await b.close(); return r; }));
+  const o = {}, real = R[0].real; for (const r of R) for (const k in r.o) { const x = o[k] = o[k] || [0, 0]; x[0] += r.o[k][0]; x[1] += r.o[k][1]; }
+  const eb = {}; for (const k in o) if (o[k][1] >= 60 && real[k][1] >= 60) { const n = 1 / (1 / o[k][1] + 1 / real[k][1]); eb[k] = Math.round((o[k][0] / o[k][1] - real[k][0] / real[k][1]) * n / (n + 200) * 1000) / 10; }
+  const J = JSON.parse(fs.readFileSync(out)); J.s.eb = eb; fs.writeFileSync(out, JSON.stringify(J)); const S = Object.entries(eb).sort((a, b) => b[1] - a[1]); console.log(S.length, 'Pokemon, most overrated', S.slice(0, 8).join(' '), 'most underrated', S.slice(-5).join(' ')); })();

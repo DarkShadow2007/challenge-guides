@@ -10,6 +10,8 @@ Run from the repo root with the site served locally: `(cd public && python3 -m h
 - `weights.py <pokedex.ts>`: Pokémon weights (`_w` in `fx.json`, for Low Kick, Heavy Slam and co.) from Showdown's pokedex; fills in new Pokémon after a data update (`--check` only reports).
 - `tested_how.js [battles]`: recomputes the "How to play it" tips for every tested team (default 60 battles each). About 10 seconds.
 - `ai_mistakes.js bb2|champ [s|d|t|-] [battles]`: counts the battle AI's wasted moves per 1000 actions (BB2 tested teams or the Champions meta teams), by move. Use it to find the next AI improvement and to check one. About 30 seconds.
+- Worker pool: hints and test battles run in up to 6 web workers built from `window.SIM` itself, so page and workers are always the same version; results are identical to the page's (seeded). Without workers or with fewer than 3 cores the page plays them.
+- Neural network (`NETB` in `sim.js`, AI bit 2048): trained with `tools/champions/people/` (README there), `bd`/`bs` = against the hack's bosses.
 - `ai_ab.js bb2|champ [battles] [fmt] [pairs] [dsw]`: A/B test of battle AI versions (the `AIV` bits in `sim.js`, one per side) on the same seeds: the player's win rate per pair. Turn a bit on for one side only: a real improvement raises that side's wins. About 5 minutes.
 
 - `rules_check.js`, `rare_check.js bb2|champions`: exact checks of battle rules and rarer effects; run after changing `sim.js`, every line should start with "ok".

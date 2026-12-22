@@ -14,7 +14,7 @@ const r=await p.evaluate(async([G,n,F,combos,dsw])=>{const T=SIMX._test;T.setDSW
     for(const cut of [6,4]){T.setOpp(bi,vi);if(F)T.setFmt(F);
     for(let i=0;i<n;i++){T.seed(7000+i);await T.newBattle(1,1,sets.slice(0,cut),cut===6&&!F?e.lead:undefined);const B=T.B;if(!B)break;let t=0;while(!B.over&&t<150){await T.doTurn(T.chooseAI(0));t++;}o.w+=B.win?1:0;o.k[key]=(o.k[key]||0)+(B.win?1:0);o.n++;o.v0+=B.sides[0].vsw||0;o.v1+=B.sides[1].vsw||0;}}}}
   else {const C=CHAMPX.t;C.fmt(F||'s');const L=C.oppList().map((o,i)=>[o,i]).filter(([o])=>o.g==='u'||o.g==='x');
-   for(const [a] of L)for(const [x,bi] of L){if(a===x)continue;T.seed(9000+bi);const q=await C.withTeam(a.mons,()=>C.battlesVs(bi,n));o.w+=q.w;o.n+=q.n;}}}
+   for(const [a] of L)for(const [x,bi] of L){if(a===x)continue;T.seed(9000+bi);const q=await C.playT({mons:a.mons,foe:x},n);o.w+=q.w;o.n+=q.n;}}}
  T.setAI(767,767);T.setDSW({});return out;},[G,n,F,combos,dsw]);
 const R=Object.values(r);for(const [k,v] of Object.entries(r))console.log(G,k.padEnd(8),'player',(v.w/v.n*100).toFixed(1)+'%','n',v.n,'sw/b me',(v.v0/v.n).toFixed(2),'foe',(v.v1/v.n).toFixed(2));
 if(G==='bb2'&&R.length>1){for(let j=1;j<R.length;j++){const d=Object.keys(R[0].k).map(x=>[x,R[j].k[x]-R[0].k[x]]).sort((a,b)=>a[1]-b[1]).slice(0,5);console.log('pair',j,'biggest drops vs the first pair (wins of',2*n+'):',d.map(x=>x.join(' ')).join(', '));}}

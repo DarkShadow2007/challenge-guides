@@ -50,6 +50,7 @@ const RAW = 'https://raw.githubusercontent.com/';
     const cl = cal.flat(), avg = Math.round(cl.reduce((a, b) => a + b, 0) / cl.length * 100); console.log('average tournament team in the team test:', avg + '%', `(${cl.length} teams, ${Math.round(Math.min(...cl) * 100)}-${Math.round(Math.max(...cl) * 100)}%)`);
     if (!(avg >= 40 && avg <= 70)) throw new Error('the average in the team test is ' + avg + '%');
     J.usage.d.tt = avg; fs.writeFileSync(path.join(OUT, 'sets.json'), JSON.stringify(J));
+    console.log(run('bias.js', ['75']).trim()); // which Pokémon the simulator overrates (for "fix my weak spot")
     const tm = read('totm.json'); tm.src = today; fs.writeFileSync(path.join(OUT, 'totm.json'), JSON.stringify(tm));
     const b = await chromium.launch(), p = await b.newPage({viewport:{width:412, height:900}}), errs = []; p.on('pageerror', e => errs.push(e.message));
     await quiet(p); await p.goto('http://localhost:8765/champions/'); await p.waitForSelector('details.totm', {timeout:30000});

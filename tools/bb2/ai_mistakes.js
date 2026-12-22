@@ -14,7 +14,7 @@ const r=await p.evaluate(async([G,f,n])=>{const T=SIMX._test,M=T.mist(1);let N=0
    T.setOpp(bi,vi);if(f!=='-')T.setFmt(f==='s'?'':f);
    for(let i=0;i<n;i++){T.seed(500+i);await T.newBattle(1,1,sets,f==='-'?e.lead:undefined);const B=T.B;if(!B)break;let t=0;while(!B.over&&t<150){await T.doTurn(T.chooseAI(0));t++;}N++;}}}
  else {const C=CHAMPX.t;C.fmt(f);const L=C.oppList().map((o,i)=>[o,i]).filter(([o])=>o.g==='u'||o.g==='x');
-  for(const [a] of L)for(const [o,bi] of L){if(a===o)continue;const q=await C.withTeam(a.mons,()=>C.battlesVs(bi,n));N+=q.n;}}
+  for(const [a] of L)for(const [o,bi] of L){if(a===o)continue;const q=await C.playT({mons:a.mons,opp:bi},n);N+=q.n;}}
  T.mist(0);return {N,act:M.act,c:Object.entries(M.c).sort((a,b)=>b[1]-a[1]).slice(0,25)};},[G,f,n]);
 const A=r.act[0]+r.act[1];console.log(G,f,'battles',r.N,'actions',A);
 const grp={};for(const [k,v] of r.c){const g=k.split('|')[0];grp[g]=(grp[g]||0)+v;}

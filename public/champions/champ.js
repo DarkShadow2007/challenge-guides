@@ -120,13 +120,34 @@ function bringN(mine, theirs) {
   return best.L.concat(rest.sort((a, b) => ld(b) - ld(a)));
 }
 /* singles: the sum of the 1-on-1 matchups picks practically as well there */
-function bringBest(mine, theirs, asFoe) {
+function bringBest(mine, theirs, asFoe, plain) {
+  if (asFoe && !plain && PPL && PPL[FMT] && mine.length > 3 && theirs.length) return bringHuman(mine, theirs);
   if (FMT === 'd') return bringN(mine, theirs);
   const sc = mine.map((t, i) => ({i, mega:!!BYK.get(t.k).tag, s:theirs.reduce((a, u) => a + (asFoe ? -SIMX.matchup(simSet(u), foeOf(t)) : SIMX.matchup(simSet(t), foeOf(u))), 0)})).sort((a, b) => b.s - a.s);
   const out = []; let mg = 0;
   for (const x of sc) { if (out.length >= N()) break; if (x.mega && mg) continue; if (x.mega) mg = 1; out.push(x.i); }
   for (const x of sc) if (out.length < N() && !out.includes(x.i)) out.push(x.i);
   return out;
+}
+/* what real players bring and lead with: learned from public Showdown battles of this regulation (tools/champions/people, people.json).
+   w = weights for the same matchup numbers as above plus how often each Pokémon (and pair) leads or comes; R = the plain numbers per Pokémon */
+let PPL = null;
+const pvK = k => { const m = BYK.get(k); return m && m.tag ? baseOf(m).k : k; };  // as the preview shows it: a Mega counts with its normal form
+const pplOf = (k, f) => PPL && PPL[f] && PPL[f].R[pvK(k)] || null;
+function humanLead(L, theirs) {
+  const H = PPL[FMT], I = L.map(pkInfo), M = pkMx(L, theirs), ks = L.map(t => pvK(t.k)), r = ks.map(k => H.L[k] || [0, 0]), c = x => Math.max(-150, Math.min(190, x)) / 100, n = theirs.length, has = (t, A) => t.mv.some(x => A.includes(x)) ? 1 : 0;
+  const C = FMT === 'd' ? pairs(L.length) : L.map((t, i) => [i]);
+  const z = C.map(P => { let f; if (FMT === 'd') { const [a, b] = P, q = [ks[a], ks[b]].sort().join('|'); f = [...pkFeat(I, M, P, P), r[a][0] + r[b][0], r[a][1] + r[b][1], H.P[q] || 0]; }
+    else { const i = P[0], v = M[i].map(c).sort((a, b) => b - a), x = j => v[Math.min(j, n - 1)]; f = [v.reduce((a, b) => a + b, 0) / n, x(0), x(1), x(4), x(5), I[i].mg, I[i].spd, I[i].im, I[i].sash, I[i].dis, I[i].choice, has(L[i], ['Stealth Rock', 'Spikes', 'Sticky Web', 'Toxic Spikes']), has(L[i], ['U-turn', 'Volt Switch', 'Flip Turn', 'Parting Shot']), r[i][0], r[i][1]]; }
+    return f.reduce((t, y, i) => t + y * H.w[i], 0); }), mx = Math.max(...z), e = z.map(v => Math.exp(v - mx)), t = e.reduce((a, b) => a + b, 0);
+  const m = L.map(() => 0); C.forEach((P, i) => P.forEach(j => { m[j] += e[i] / t; })); return m; // how likely each one leads
+}
+/* the opponent's picks in order: whoever real players lead with most in this matchup first, then the best picks for the rest; one Mega at most
+   (how often a Pokémon comes along was worse at guessing the rest than the matchups: 73% against 76%) */
+function bringHuman(L, theirs) {
+  const m = humanLead(L, theirs), best = bringBest(L, theirs, 1, 1), out = []; let mg = 0;
+  const add = (v, k) => L.map((x, i) => i).sort((a, b) => v[b] - v[a]).forEach(i => { if (out.length >= k || out.includes(i)) return; if (BYK.get(L[i].k).tag) { if (mg) return; mg = 1; } out.push(i); });
+  add(m, FMT === 'd' ? 3 : 1); add(m.map((x, i) => x + (best.includes(i) ? 1 : 0)), N()); L.forEach((x, i) => { if (out.length < N() && !out.includes(i)) out.push(i); }); return out;
 }
 let PREV = {key:'', foe:[], best:[]};
 const PVC = new Map();  // the last few previews: test runs switch back and forth between two opponents
@@ -259,7 +280,7 @@ function teamH() {
   }).join('');
   return `${sharedH()}<section class="c"><h2>${E(tr('chTeamT'))}</h2><p class="mu sm">${E(tr('chTeamP', G.level, G.sp.total, G.sp.max))}</p>${megas > 1 ? `<p class="mu sm">🧬 ${E(tr('chMegaOne'))}</p>` : ''}${TOPMSG ? `<p class="adv" role="status">✅ ${E(TOPMSG)}</p>` : ''}${TEAM.length ? `<div class="bar"><button data-c="share" class="sm">🔗 ${E(tr('chShare'))}</button></div><p class="mu sm" id="cshm" role="status">${E(SHMSG)}</p>` : ''}</section>
 ${cards}${TEAM.length < 6 ? `<section class="c"><label for="cadd"><b>${E(tr('chAdd', TEAM.length + 1))}</b></label><input id="cadd" type="search" autocomplete="off" placeholder="${E(tr('chSearch'))}"><div id="caddr" class="res"></div></section>` : ''}
-${repH()}${ttH()}${baH()}${myH()}${totmH()}${winH()}${metaH()}
+${repH()}${ttH()}${swH()}${baH()}${myH()}${totmH()}${winH()}${metaH()}
 <details class="c"><summary><b>📤 ${E(tr('chIO'))}</b></summary><p class="mu sm">${E(tr('chIOP'))}</p><textarea id="cio" rows="10" spellcheck="false">${E(toText(TEAM))}</textarea><div class="bar"><button data-c="imp">${E(tr('chImport'))}</button><button data-c="copy">${E(tr('chCopy'))}</button>${TEAM.length ? `<button data-c="clear">${E(tr('chClear'))}</button>` : ''}</div><p class="mu sm" id="ciom" role="status"></p></details>`;
 }
 /* My teams: teams saved in this browser */
@@ -330,7 +351,7 @@ async function ttPlan(T, tick, mons) {
 addEventListener('click', async e => {
   const b = e.target.closest && e.target.closest('[data-q="start"],[data-q="auto"]'); if (!b || !JOB || SIMX.live) return;
   e.stopPropagation(); e.preventDefault(); const q = b.dataset.q; b.disabled = true; b.textContent = '…';
-  if (TTR) TTR.stop = 1; if (MT && MT.run) MT.stop = 1;
+  if (TTR) TTR.stop = 1; if (SWT) SWT.stop = 1; if (MT && MT.run) MT.stop = 1;
   while (JOB) await sleep(40);
   await sleep(60); const x = [...document.querySelectorAll(`[data-q="${q}"]`)].find(y => y.offsetParent); if (x) { x.disabled = false; x.click(); }
 }, true);
@@ -367,6 +388,48 @@ function ttPlanH(S) {
 }
 function ttDraw() { const e = $('#cttx'); if (e) e.innerHTML = ttB(); }
 function ttH() { return TEAM.length && FMT === 'd' && srcOf('d').src === 'lim' ? `<details class="c ttc"${TTR || ttMine() ? ' open' : ''}><summary><b>🎯 ${E(tr('chTtT'))}</b></summary><p class="mu sm">${E(tr('chTtP', (USE.d.tt || 50) + '%'))}</p><div id="cttx">${ttB()}</div></details>` : ''; }
+/* fix my weak spot: every popular Pokémon in place of every one of yours, by playing: fewer and fewer swaps, more and more battles, all against the same
+   opponents. The best two and your team as it is then play the same fresh battles, so a lucky swap can't win by luck alone */
+const SWR = [[10, 100], [24, 30], [60, 8], [160, 2]], SWN = 800; let SWT = null, SWO = null;
+const swKey = () => FMT + ttKey(), swMine = () => SWO && SWO.key === swKey() ? SWO : null;
+function swCands() {
+  const L = [], EB = USE[FMT].eb || (PPL && PPL[FMT] && PPL[FMT].eb);
+  for (const [k] of USE[FMT].top.slice(0, 60)) {
+    const m = BYK.get(k), S = (SETS[k] || {})[FMT] || []; if (!m || !S.length || (EB && EB[k] == null)) continue;
+    for (let i = 0; i < TEAM.length; i++) {
+      const rest = TEAM.filter((t, x) => x !== i), items = new Set(rest.map(t => t.it).filter(Boolean));
+      if (TEAM[i].k === k || rest.some(t => BYK.get(t.k).d === m.d) || (m.tag && rest.filter(t => BYK.get(t.k).tag).length > 1)) continue;
+      const st = S.find(z => !(z.it && items.has(z.it))); if (!st) continue;
+      const t = fromSet(k, st); L.push({i, t, mons:TEAM.map((x, y) => y === i ? t : x), w:0, n:0, b:EB ? (Math.max(0, EB[k]) + Math.max(0, -(EB[TEAM[i].k] || 0))) / 100 : 0});
+    }
+  }
+  return L;
+}
+async function swRun() {
+  if (JOB || !SIMX || SIMX.live || TEAM.length < 4) return; JOB = 1; SWT = {p:0}; const key = swKey(), off = () => SWT.stop || swKey() !== key;
+  try {
+    swDraw(); if (FMT === 'd') await winLoad(); const T = FMT === 'd' && WIN && WIN.T ? WIN.T : oppList().filter(o => o.g === 'u' || o.g === 'x'), rnd = () => T[Math.random() * T.length | 0];
+    /* c.b: what the engine overrates in the new one or underrates in the old one, measured on real teams (tools/champions/bias.js, people/bias_s.js); only ever taken off */
+    const base = {mons:TEAM.slice(), w:0, n:0}, p = x => Math.max(0, Math.min(1, x.w / x.n - (x.b || 0))), se = c => Math.sqrt((p(c) * (1 - p(c)) + p(base) * (1 - p(base))) / SWN);
+    let C = swCands(); if (!C.length || !T.length) return;
+    const all = SWR.reduce((s, [n], r) => s + n * (r ? Math.min(C.length, SWR[r - 1][1]) : C.length), 0) + 3 * SWN; let done = 0;
+    const play = async (L, n) => { const J = []; for (let g = 0; g < n; g++) { const t = rnd(); for (const c of L) J.push([c, t]); }
+      await each(J, async ([c, t]) => { const q = await playT({mons:c.mons, foe:t}, 1); c.w += q.w; c.n += q.n; if (++done % 20 === 0) { SWT.p = done / all; swProg(); } }, off); };
+    for (const [n, k] of SWR) { await play(C, n); if (off()) return; C.sort((a, b) => p(b) - p(a)); C = C.slice(0, k); }
+    C.forEach(c => { c.w = c.n = 0; }); await play([base, ...C], SWN); if (off()) return;
+    SWO = {key, base:p(base), n:SWN, L:C.filter(c => p(c) - p(base) > 1.96 * se(c)).sort((a, b) => p(b) - p(a)).map(c => ({i:c.i, t:c.t, w:p(c), er:1.96 * se(c)}))};
+  } finally { JOB = 0; SWT = null; pushTeam(); swDraw(); }
+}
+const swPt = () => tr('chSwProg', Math.round((SWT.p || 0) * 100) + '%');
+function swProg() { const a = $('#cswp'), b = $('#cswb'); if (a) a.textContent = '⏳ ' + swPt(); if (b) b.style.width = Math.round((SWT.p || 0) * 100) + '%'; }
+function swB() {
+  if (SWT) return `<p class="sm" role="status" id="cswp">⏳ ${E(swPt())}</p><span class="pbar"><i id="cswb" style="width:${Math.round((SWT.p || 0) * 100)}%"></i></span><div class="bar"><button data-c="swstop" class="sm">⏹ ${E(tr('chMtStop'))}</button></div>`;
+  const r = swMine(), pc = x => Math.round(x * 100) + '%', go = c => `<div class="bar"><button data-c="swgo" class="${c}"${JOB ? ' disabled' : ''}>▶ ${E(tr(r ? 'chSwAgain' : 'chSwGo'))}</button></div>`; if (!r) return go('on');
+  if (!r.L.length) return `<p class="sm" role="status">👍 ${E(tr('chSwNone', pc(r.base), nf(r.n)))}</p>${go('sm')}`;
+  return r.L.map((x, j) => `<div class="adv"><p class="sm"><b>${j ? '🥈' : '🔧'} ${E(tr('chFixSwap', LP(BYK.get(TEAM[x.i].k).n), LP(BYK.get(x.t.k).n)))}</b></p><p class="sm">${spr(TEAM[x.i].k, 0, 'ps', '')} → ${spr(x.t.k, 0, 'ps', '')} <b>${E(tr('chSwRes', pc(r.base), pc(x.w), nf(r.n), Math.max(1, Math.round(x.er * 100))))}</b></p>${wrL(x.t.k, FMT)}<p class="sm mu">${E(LI(x.t.it))} · ${E(LA(x.t.ab))} · ${E(LN(x.t.nat))} · ${x.t.mv.map(n => E(LM(n))).join(' · ')}</p><div class="bar"><button data-c="swok:${j}" class="sm on">✅ ${E(tr('chFixOk'))}</button></div></div>`).join('') + go('sm');
+}
+function swDraw() { const e = $('#cswx'); if (e) e.innerHTML = swB(); }
+function swH() { return TEAM.length > 3 ? `<details class="c swc"${SWT || swMine() ? ' open' : ''}><summary><b>🔧 ${E(tr('chSwT'))}</b></summary><p class="mu sm">${E(tr('chSwP'))}</p><div id="cswx">${swB()}</div></details>` : ''; }
 function metaH() {
   const L = oppList().filter(o => !o.own);
   return `<details class="c"><summary><b>🏆 ${E(tr('chMetaT'))}</b></summary><p class="mu sm">${E(tr('chMetaP'))}</p><div class="tb">${['d', 's'].map(f => `<button data-c="fmt:${f}" class="sm${FMT === f ? ' on' : ''}">${E(tr(f === 'd' ? 'chFmtD' : 'chFmtS'))}</button>`).join('')}</div>
@@ -421,6 +484,8 @@ ${USE[FMT].wk ? `<div class="tb"><button data-c="chw:0" class="sm${wk ? '' : ' o
 /* win rate of the tournament teams with a Pokémon: usage[f].wr = {avg, m:{k:[%, 1/-1/0 = above/below the average beyond luck]}} */
 const wrOf = (k, f) => { const w = USE[f || FMT].wr; return w && w.m[k] || null; };
 const wrC = w => w[1] > 0 ? 'cup' : w[1] < 0 ? 'cdn' : 'mu', wrS = k => { const w = wrOf(k, 'd'); return w ? ` <small class="wrs ${wrC(w)}">🏅 ${w[0]}%</small>` : ''; };
+/* what real players do with it */
+const pplL = (k, f) => { const r = pplOf(k, f); return r ? `<p class="sm">👥 ${E(tr('chPp', r[0] + '%', r[1] + '%'))}${r[2] ? ' ' + E(tr('chPpW', r[2] + '%')) : ''}</p>` : ''; };
 const wrL = (k, f) => { const w = wrOf(k, f); return w ? `<p class="sm">🏅 <span class="${wrC(w)}">${E(tr('chWr', w[0] + '%', USE[f].wr.avg + '%'))}</span></p>` : ''; };
 /* what wins with a Pokémon: usage.d.wd[k] = {i, m, p:[[name or key, % of its teams, win rate, 1/-1/0 = clearly better/worse than its teams without it, teams]]} */
 const wdRow = (nm, x) => `<li>${nm} <small class="mu">${x[1]}%</small> <small class="wrs ${wrC([0, x[3]])}">🏅 ${x[2]}%</small></li>`;
@@ -443,7 +508,7 @@ function dexCard(m) {
   const abl = abOf(m.tag ? m : b).map(a => `<li><b>${E(LA(a.n))}</b> <span class="mu">${E(LAdd(a))}</span></li>`).join('');
   const setL = f => (S[f] || []).map((s, j) => `<div class="set"><p><b>${E(roleL(s.r))}${s.u ? ' · ' + s.u + '%' : ''}</b> <small class="mu">${E(LI(s.it))} · ${E(LA(s.ab))} · ${E(LN(s.nat))} · ${E(spLine(s.sp))}</small></p><p class="sm">${s.mv.map(n => E(LM(n))).join(' · ')}</p>${TEAM.length < 6 ? `<button data-c="addset:${m.k}:${f}:${j}" class="sm">➕ ${E(tr('chAddSet'))}</button>` : ''}</div>`).join('') || `<p class="mu sm">${E(tr('chNoSet'))}</p>`;
   return `<div class="c dexc">${spr(m.k, 0, 'csp', LP(m.n))}<div class="sbs">${bars}<p class="mu sm">${E(tr('chBst', m.bst))}${MS[m.k] ? ' · 🧬 ' + E(LI(MS[m.k])) : ''}</p></div>
-${['d', 's'].map(f => { const u = useOf(m.k, f); return u ? `<p class="sm">📈 ${E(u[2] == null ? tr(f === 'd' ? 'chUseDn' : 'chUseSn', u[1] + '%', srcOf(f).reg) : tr(f === 'd' ? 'chUseD' : 'chUseS', u[1] + '%', u[2] + '%') + (srcOf(f).reg ? ' (' + srcOf(f).reg + ')' : ''))}${chgL(u, f)}</p>${wrL(m.k, f)}` : ''; }).join('')}${srcOf('d').src === 'lim' && useOf(m.k, 'd') ? `<div class="bar"><button data-c="wngo:${m.k}" class="sm">🏅 ${E(tr('chWnGo'))}</button></div>${wdH(m.k)}` : ''}
+${['d', 's'].map(f => { const u = useOf(m.k, f); return u ? `<p class="sm">📈 ${E(u[2] == null ? tr(f === 'd' ? 'chUseDn' : 'chUseSn', u[1] + '%', srcOf(f).reg) : tr(f === 'd' ? 'chUseD' : 'chUseS', u[1] + '%', u[2] + '%') + (srcOf(f).reg ? ' (' + srcOf(f).reg + ')' : ''))}${chgL(u, f)}</p>${wrL(m.k, f)}${pplL(m.k, f)}` : ''; }).join('')}${srcOf('d').src === 'lim' && useOf(m.k, 'd') ? `<div class="bar"><button data-c="wngo:${m.k}" class="sm">🏅 ${E(tr('chWnGo'))}</button></div>${wdH(m.k)}` : ''}
 ${ctrLine(dexCtr(m.k))}<h3>${E(tr('chAbilities'))}</h3><ul class="abl">${abl}</ul>
 <h3>${E(tr('chSetsD'))}</h3>${setL('d')}<h3>${E(tr('chSetsS'))}</h3>${setL('s')}
 <details><summary>${E(tr('chMovesL', learn(m).length))}</summary><p class="sm">${learn(m).map(x => `<span class="mvc"><span class="cdot" style="background:${TC[x.t]}"></span>${E(LM(x.n))}</span>`).join(' ')}</p></details></div>`;
@@ -518,7 +583,8 @@ const newsH = () => `<section class="c"><div class="bar"><button data-c="tour" c
 const TABS = [['team', '🧩', 'chTabTeam'], ['dex', '📖', 'chTabDex'], ['battle', '⚔️', 'chTabBattle'], ['calc', '🧮', 'chTabCalc'], ['news', '📰', 'chTabNews']];
 /* ---------- meta threats: the 40 most used Pokémon on their most used set, 1-on-1 against yours (+ = good for you) ---------- */
 const metaFoes = (f, n) => USE[f].top.slice(0, n || 40).map(x => { const st = setOf(x[0], f); return st && BYK.has(x[0]) ? fromSet(x[0], st) : null; }).filter(Boolean);
-const mu1 = (t, f) => { try { return SIMX.matchup(simSet(t), foeOf(f)); } catch (e) { return 0; } };
+const MUC = new Map(), muK = t => t.k + '|' + t.it + '|' + t.ab + '|' + t.nat + '|' + t.mv + '|' + t.sp;  // matchups already worked out
+const mu1 = (t, f) => { const k = muK(t) + '>' + muK(f); let v = MUC.get(k); if (v === undefined) { try { v = SIMX.matchup(simSet(t), foeOf(f)); } catch (e) { return 0; } if (MUC.size > 30000) MUC.clear(); MUC.set(k, v); } return v; };
 let THR = {key:''}, DXC = {};
 function threats() {
   if (!SIMX || !TEAM.length || !USE[FMT].top.length) return null;
@@ -990,7 +1056,7 @@ async function ttCal(n) {
   for (let i = 0; i < n; i++) { const me = rnd().mons, S = await ttPlan(T, () => 0, me); let w = 0; await each(Array.from({length:200}, rnd), async t => { w += (await ttVs(t, S, 1, me)).w; }); o.push(w / 200); }
   return o;
 }
-window.CHAMPX = {ttCal, t:{oppList:() => oppList(), fmt:f => { FMT = f; pushTeam(); }, playT, battlesVs}, rrRun:async (f, n, p, q) => { FMT = f; pushTeam(); return rrRun(n, (a, b) => { if (a % 20 === 0) console.log('rr', f, p, a, Math.round(b / q)); }, p, q); }, rrMeta:(f, n, R) => { FMT = f; pushTeam(); return rrMeta(n, R); }};
+window.CHAMPX = {ttCal, async engRate(secs) { FMT = 'd'; await winLoad(); SIMX._test.poolOff(); const L = WIN.T, o = {}, end = performance.now() + secs * 1000; while (performance.now() < end) { const a = L[Math.random() * L.length | 0], c = L[Math.random() * L.length | 0]; if (a === c) continue; const q = await playT({mons:a.mons, foe:c}, 1); for (const [t, w] of [[a, q.w], [c, 1 - q.w]]) for (const m of t.mons) { const x = o[m.k] = o[m.k] || [0, 0]; x[0] += w; x[1]++; } } return o; }, t:{oppList:() => oppList(), fmt:f => { FMT = f; pushTeam(); }, playT, battlesVs}, rrRun:async (f, n, p, q) => { FMT = f; pushTeam(); return rrRun(n, (a, b) => { if (a % 20 === 0) console.log('rr', f, p, a, Math.round(b / q)); }, p, q); }, rrMeta:(f, n, R) => { FMT = f; pushTeam(); return rrMeta(n, R); }};
 /* "how to play it" from the test battles: the lead it used most, its hardest-hitting moves, a support move */
 function how(x) {
   const h = x && x.how; if (!h) return '';
@@ -1250,6 +1316,9 @@ document.addEventListener('click', e => {
   if (q === 'wnv') { WNV = +v; WNN = 8; winDraw(); return; }
   if (q === 'wnfav') { const t = winGet(v); if (!t) return; const i = favIx(t); if (i >= 0) FAVS.splice(i, 1); else FAVS = [clone(t)].concat(FAVS).slice(0, 60); LS.s('favs', FAVS); winDraw(); return; }
   if (q === 'ttgo') { ttRun(); return; }
+  if (q === 'swgo') { swRun(); return; }
+  if (q === 'swstop') { if (SWT) SWT.stop = 1; return; }
+  if (q === 'swok') { const r = swMine(), x = r && r.L[+v]; if (!x) return; keepTeam(); TEAM[x.i] = clone(x.t); BRING = {s:[], d:[]}; SWO = null; TOPMSG = tr('chFixDone'); save(); rerender(); TOPMSG = ''; window.scrollTo(0, 0); return; }
   if (q === 'ttuse') { const r = ttMine(); if (!r || !r.plan) return; BRING.d = r.plan.slice(); save(); pushTeam(); SIMX.render(); ttDraw(); return; }
   if (q === 'ttstop') { if (TTR) TTR.stop = 1; return; }
   if (q === 'wnmore') { WNN += 12; winDraw(); return; }
@@ -1303,7 +1372,7 @@ document.addEventListener('change', e => {
 });
 async function boot() {
   $('#lang').innerHTML = LANGS.map(l => `<option value="${l}">${{en:'🇬🇧 English', de:'🇩🇪 Deutsch', fr:'🇫🇷 Français', es:'🇪🇸 Español', it:'🇮🇹 Italiano', pt:'🇧🇷 Português (Brasil)', 'pt-PT':'🇵🇹 Português (Portugal)', fil:'🇵🇭 Filipino', ja:'🇯🇵 日本語'}[l]}</option>`).join('');
-  const [d, s] = await Promise.all([fetch(G.files.data).then(r => r.json()), fetch(G.files.sets).then(r => r.json()), loadNames()]);
+  const [d, s] = await Promise.all([fetch(G.files.data).then(r => r.json()), fetch(G.files.sets).then(r => r.json()), fetch('people.json').then(r => r.ok ? r.json() : null).then(j => { PPL = j; }).catch(() => {}), loadNames()]);
   TY = d.types; TC = d.colours; TY.forEach((x, i) => TI[x] = i); MS = d.megastones; ITEMS = d.items;
   EF = TY.map(a => TY.map(x => CHART[a][0].includes(x) ? 2 : CHART[a][1].includes(x) ? .5 : CHART[a][2].includes(x) ? 0 : 1));
   for (const [id, v] of Object.entries(d.moves)) { MV[id] = {id:+id, n:v[0], t:v[1], c:v[2], p:v[3], a:v[4], pp:v[5], tg:v[6], k:norm(v[0])}; MVN[norm(v[0])] = +id; }

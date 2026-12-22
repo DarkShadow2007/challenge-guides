@@ -1,0 +1,5 @@
+// extract_pol.js <in.jsonl> <out prefix> <part> <parts>: choices of real players as numbers. Even battles train, every 5th tests (column "te")
+const {open} = require('./page.js'), fs = require('fs'); const [,, inp, out, P, Q] = process.argv;
+(async () => { const G = fs.readFileSync(inp, 'utf8').split('\n').filter(Boolean).map((l, i) => [i, l]).filter(([i]) => i % Q === +P).map(([i, l]) => [i, JSON.parse(l)]).filter(x => !x[1].bot); const {b, p} = await open(); const w = fs.createWriteStream(out + P + '.jsonl'); let n = 0;
+  for (let i = 0; i < G.length; i += 60) { const R = await p.evaluate(L => { const r3 = a => a.map(x => Math.round(x * 1000) / 1000), o = []; for (const [i, g] of L) for (let t = 0; t < g.T.length; t++) for (const x of HX.pol(g, t)) o.push(JSON.stringify([i, g.r, x[0], x[1], r3(x[2]), x[3].map(r3)])); return o; }, G.slice(i, i + 60)); n += R.length; w.write(R.join('\n') + '\n'); }
+  w.end(); console.log(out, P, G.length, 'battles', n, 'choices'); await b.close(); })();
