@@ -501,7 +501,7 @@ let RATE = LS.g('rate', {key:'', r:{}}), RATING = 0, JOB = 0;
 const teamKey = () => FMT + '|' + JSON.stringify(TEAM.map(t => [t.k, t.mv, t.it, t.ab, t.nat, t.sp])) + '|' + JSON.stringify(BRING[FMT] || []) + '|' + (USRC.date || '');
 const simFree = () => SIMX && !JOB && !RPL && !SIMX._test.B && !SIMX.busy;
 /* one step: a few battles against opponent i, then the battle setup is put back exactly as it was */
-async function battlesVs(i, n, lead) { const keep = OPP; OPP = i; pushTeam(); try { return await SIMX._test.autoRun(n, lead === undefined ? quickLead() : lead); } finally { OPP = keep; pushTeam(); } }
+async function battlesVs(i, n, lead) { while (SIMX.bg) await new Promise(r => setTimeout(r, 30)); const keep = OPP; OPP = i; pushTeam(); try { return await SIMX._test.autoRun(n, lead === undefined ? quickLead() : lead); } finally { OPP = keep; pushTeam(); } }
 async function rateAll() {
   if (RATING || !SIMX || !TEAM.length) return; RATING = 1;
   try {

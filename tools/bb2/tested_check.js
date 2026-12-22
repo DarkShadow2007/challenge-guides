@@ -5,19 +5,26 @@
 // Run from the repo root: (cd public && python3 -m http.server 8765 &) ; node tools/bb2/tested_check.js [--dry]
 const {chromium} = require('playwright'), fs = require('fs'), path = require('path');
 (async () => {
-  const dry = process.argv.includes('--dry'), file = path.join(__dirname, '../../public/bb2/tested.json'), b = await chromium.launch(), p = await b.newPage();
+  const dry = process.argv.includes('--dry'), file = path.join(__dirname, '../../public/bb2/tested.json');
+  /* the bosses are independent (own seeds), so they are split over one browser per CPU core */
+  const N = Math.max(1, Math.min(6, require('os').cpus().length)), pages = [], browsers = [];
+  for (let w = 0; w < N; w++) {
+  const b = await chromium.launch(), p = await b.newPage(); browsers.push(b); pages.push(p);
   p.on('console', m => { if (/^tc /.test(m.text())) console.log(m.text().slice(3)); });
   await p.route(/raw\.githubusercontent|magickappy/, r => r.fulfill({status:200, contentType:'image/png', body:Buffer.alloc(0)}));
   await p.goto('http://localhost:8765/bb2/'); await p.waitForFunction(() => typeof SIMX !== 'undefined' && SIMX && typeof BYK !== 'undefined', null, {timeout:60000}); await p.waitForTimeout(1500);
-  const res = await p.evaluate(async () => {
+  }
+  const p = pages[0];
+  const parts = await Promise.all(pages.map((pg, w) => pg.evaluate(async ([w, N]) => {
     const T = SIMX._test, tt = await (await fetch('tested.json')).json(), out = {};
     const toSets = e => e.sets.map(v => ({m:BYK.get(v.k), mv:v.mv.map(n => ({n})), nat:v.nat, ev:v.ev, ab:{n:v.ab}, i:v.i, iv:v.iv, lv:v.lv, r:v.r, role:v.role, tested:1}));
     const ser = v => { const o = {k:v.m.k, mv:v.mv.map(x => x.n), nat:v.nat, ev:v.ev, ab:v.ab && v.ab.n, i:v.i, lv:v.lv, r:v.r}; if (v.iv != null) o.iv = v.iv; if (v.role != null) o.role = v.role; return o; };
-    for (const key of Object.keys(tt.T)) {
+    for (const [i, key] of Object.keys(tt.T).entries()) {
+      if (i % N !== w) continue;
       const e = tt.T[key], [bi, vi] = key.split(':').map(Number), sets = toSets(e); if (sets.some(s => !s.m)) continue;
       BV[bi] = vi; T.setOpp(bi, vi);
       const wr = await T.evalTeam(sets, e.lead, 200, 99991);
-      setStage(Math.min(BOSS[bi].st, POST)); const s = document.querySelector('#tgt'); s.value = String(bi); s.dispatchEvent(new Event('change', {bubbles:true})); BV[bi] = vi; fillTeam(); await new Promise(r => setTimeout(r, 400));
+      setStage(Math.min(BOSS[bi].st, POST)); const s = document.querySelector('#tgt'); s.value = String(bi); s.dispatchEvent(new Event('change', {bubbles:true})); BV[bi] = vi; fillTeam(); await new Promise(r => setTimeout(r, 400)); while (SIMX.busy) await new Promise(r => setTimeout(r, 50));
       /* the guide's team with its best lead (each lead 100 battles, then the best one 200) */
       const def = (LASTT && LASTT.bi === bi && LASTT.all) || []; let base = e.base, dl = null;
       if (def.length) { let bk = 0, bw = -1; for (let k = 0; k < def.length; k++) { T.setOpp(bi, vi); const w = await T.evalTeam(def, k, 100, 99991); if (w > bw) { bw = w; bk = k; } } T.setOpp(bi, vi); base = await T.evalTeam(def, bk, 200, 99991); dl = def[bk].m.k; }
@@ -33,7 +40,8 @@ const {chromium} = require('playwright'), fs = require('fs'), path = require('pa
       out[key] = o;
     }
     return out;
-  });
+  }, [w, N])));
+  const res = Object.assign({}, ...parts);
   const d = JSON.parse(fs.readFileSync(file, 'utf8')), changed = [];
   for (const [k, o] of Object.entries(res)) {
     const e = d.T[k], dw = Math.abs(o.wr - e.wr), db = Math.abs(o.base - e.base);
@@ -46,5 +54,5 @@ const {chromium} = require('playwright'), fs = require('fs'), path = require('pa
     if (changed.length) { const how = await p.evaluate(async keys => { const tt = await (await fetch('tested.json')).json(), out = {}; for (const key of keys) { const e = tt.T[key], [bi, vi] = key.split(':').map(Number); const sets = e.sets.map(v => ({m:BYK.get(v.k), mv:v.mv.map(n => ({n})), nat:v.nat, ev:v.ev, ab:{n:v.ab}, i:v.i, iv:v.iv, lv:v.lv, r:v.r, role:v.role, tested:1})); const h = await SIMX.howFor(bi, vi, sets, e.lead, 60); if (h) { delete h.w; out[key] = h; } } return out; }, changed);
       for (const [k, h] of Object.entries(how)) d.T[k].how = h; fs.writeFileSync(file, JSON.stringify(d)); }
   }
-  await b.close();
+  for (const b of browsers) await b.close();
 })();

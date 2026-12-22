@@ -6,7 +6,8 @@ Run from the repo root with the site served locally: `(cd public && python3 -m h
 - `tested_check.js`: rechecks `public/bb2/tested.json` (the simulator-tested team per boss) with the current simulator and data.
   It re-measures every tested team and the guide's own team (with its best lead), re-optimizes entries that got
   more than 10 points worse or win less than 90% (with every role of every Pokémon available by then), and refreshes
-  their tips. Run it after any data update (new hack version) or simulator/AI change. `--dry` only reports. About 3 minutes.
+  their tips. Run it after any data update (new hack version) or simulator/AI change. `--dry` only reports. The bosses are split over one browser per CPU core.
+- `weights.py <pokedex.ts>`: Pokémon weights (`_w` in `fx.json`, for Low Kick, Heavy Slam and co.) from Showdown's pokedex; fills in new Pokémon after a data update (`--check` only reports).
 - `tested_how.js [battles]`: recomputes the "How to play it" tips for every tested team (default 60 battles each). About 10 seconds.
 - `ai_mistakes.js bb2|champ [s|d|t|-] [battles]`: counts the battle AI's wasted moves per 1000 actions (BB2 tested teams or the Champions meta teams), by move. Use it to find the next AI improvement and to check one. About 30 seconds.
 - `ai_ab.js bb2|champ [battles] [fmt] [pairs] [dsw]`: A/B test of battle AI versions (the `AIV` bits in `sim.js`, one per side) on the same seeds: the player's win rate per pair. Turn a bit on for one side only: a real improvement raises that side's wins. About 5 minutes.

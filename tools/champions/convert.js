@@ -21,7 +21,7 @@ moveKeys.forEach((k, i) => {
 });
 /* ---------- move effects (the engine's format, see sim.js fx): BB2's table, then Champions' changes, then new moves from Showdown's data ---------- */
 const STI = {atk:1, def:2, spa:3, spd:4, spe:5, accuracy:6, evasion:7}, STS = {par:1, slp:2, frz:3, brn:4, psn:5, tox:5};
-function flagsOf(v) { const f = v.flags || {}; return (f.contact ? 1 : 0) | (f.punch ? 8 : 0) | (f.sound ? 16 : 0) | (f.powder ? 32 : 0) | (f.bite ? 64 : 0) | (f.protect ? 256 : 0); }
+function flagsOf(v) { const f = v.flags || {}; return (f.contact ? 1 : 0) | (f.punch ? 8 : 0) | (f.sound ? 16 : 0) | (f.powder ? 32 : 0) | (f.bite ? 64 : 0) | (f.pulse ? 128 : 0) | (f.protect ? 256 : 0); }
 function mkFx(k) {
   const v = M(bm, mm, k), f = [v.priority || 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, [], 0, flagsOf(v), 0, 0];
   if (Array.isArray(v.multihit)) { f[1] = v.multihit[0]; f[2] = v.multihit[1]; } else if (v.multihit) f[1] = f[2] = v.multihit;
@@ -59,6 +59,10 @@ for (const k of moveKeys) {
     if (c.priority != null) f[0] = n[0];
   }
   f[12] = (f[12] & ~0x1f9) | flagsOf(v);
+  if (k === 'direclaw') f[6] = 5, f[7] = 30, f[13] = 4;   // Showdown keeps this one in code: 30% poison, paralysis or sleep (sim.js picks which)
+  if (k === 'howl') f[11] = 1;                             // boosts the user's side
+  if (k === 'freezedry' || k === 'frostbreath') f[6] = f[7] = 0;
+  f[5] = v.willCrit ? 6 : Math.max(0, (v.critRatio || 1) - 1);   // crit ratio as Showdown has it (Dire Claw, Stone Axe and Ceaseless Edge are normal here)
   fx[k] = f;
 }
 /* ---------- abilities ---------- */
@@ -118,6 +122,7 @@ for (const [num, ks] of [...byNum.entries()].sort((a, b) => a[0] - b[0])) {
 }
 /* Megas learn what their base form learns */
 for (const m of mons) if (m[7] === 'Mega' && !m[8].length) { const b = mons.find(x => x[2] === m[2] && x[0].endsWith('-0')); if (b) m[8] = b[8]; }
+fx._w = Object.fromEntries(Object.entries(keyOf).map(([k, key]) => [key, dex[k].weightkg || (dex[k].baseSpecies && (dex[norm(dex[k].baseSpecies)] || {}).weightkg)]).filter(x => x[1]));   // weights in kg (Low Kick, Heavy Slam...)
 const data = {types: TYPES, colours: old.colours, moves, abilities, items, mons, megastones, src: {ps: process.env.PSC || '', built: new Date().toISOString().slice(0, 10)}};
 fs.mkdirSync(OUT, {recursive: true});
 fs.writeFileSync(OUT + '/data.json', JSON.stringify(data));
