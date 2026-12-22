@@ -15,12 +15,12 @@ window.GAME = {
   spriteBack: id => 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/back/' + id + '.png',
   links: { showdown: 'https://play.pokemonshowdown.com/' },
   // battle rules for the shared simulator (see sim.js): Champions' status changes, Snow, terrains, its own PP
-  rules: { par: 1 / 8, slp: [2, 3, 3], frz: { thaw: .25, max: 3 }, snow: 1, terrain: 1, ppFixed: 1, noNext: 1, noTested: 1, foeDSW: 1,
+  rules: { par: 1 / 8, slp: [2, 3, 3], frz: { thaw: .25, max: 3 }, snow: 1, terrain: 1, ppFixed: 1, noNext: 1, noTested: 1, foeDSW: 1, illum: 1,
     // Champions' own changes: more slicing moves, Unseen Fist at a quarter of the damage through Protect, Toxic Boost 2×, Run Away can't be trapped, weaker Salt Cure, Healer 50%
     slice: 'crushclaw direclaw dragonclaw metalclaw shadowclaw', pierce: 1, toxBoost: 2, runAway: 1, salt: 1, healer: .5 },
   level: 50,
   sp: { total: 66, max: 32 },      // stat points: at most 32 in one stat, 66 in all
   bring: { s: 3, d: 4 },           // team preview: bring 6, pick 3 (singles) or 4 (doubles)
   // newest first: [date, [[icon, text key]]]
-  news: [['2026-12-22', [['⚙️', 'chNw27']]], ['2026-12-21', [['⚔️', 'chNw26'], ['⚡', 'chNw25'], ['🐞', 'chNw24'], ['🎯', 'chNw23'], ['🧠', 'chNw22'], ['🧠', 'chNw21'], ['💬', 'chNw20'], ['🤖', 'chNw19'], ['🔀', 'chNw18'], ['🔁', 'chNw17'], ['⭐', 'chNw16'], ['🎯', 'chNw15'], ['🔄', 'chNw14'], ['🎯', 'chNw13'], ['🧠', 'chNw12'], ['🤝', 'chNw11']]], ['2026-12-20', [['👑', 'chNw10'], ['🗓️', 'chNw9'], ['🏅', 'chNw8'], ['📅', 'chNw7'], ['🪜', 'chNw6'], ['🛡️', 'chNw5'], ['🔧', 'chNw4'], ['📊', 'chNw3'], ['📈', 'chNw2'], ['🏆', 'chNw1']]]]
+  news: [['2026-12-22', [['🧠', 'chNw28'], ['⚙️', 'chNw27']]], ['2026-12-21', [['⚔️', 'chNw26'], ['⚡', 'chNw25'], ['🐞', 'chNw24'], ['🎯', 'chNw23'], ['🧠', 'chNw22'], ['🧠', 'chNw21'], ['💬', 'chNw20'], ['🤖', 'chNw19'], ['🔀', 'chNw18'], ['🔁', 'chNw17'], ['⭐', 'chNw16'], ['🎯', 'chNw15'], ['🔄', 'chNw14'], ['🎯', 'chNw13'], ['🧠', 'chNw12'], ['🤝', 'chNw11']]], ['2026-12-20', [['👑', 'chNw10'], ['🗓️', 'chNw9'], ['🏅', 'chNw8'], ['📅', 'chNw7'], ['🪜', 'chNw6'], ['🛡️', 'chNw5'], ['🔧', 'chNw4'], ['📊', 'chNw3'], ['📈', 'chNw2'], ['🏆', 'chNw1']]]]
 };

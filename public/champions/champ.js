@@ -12,7 +12,9 @@ let LANG = LS.g('lang', null) || navL(); if (!LANGS.includes(LANG)) LANG = 'en';
 const I18 = window.I18N || {en:{}};
 const tr = (k, ...a) => { let s = (I18[LANG] && I18[LANG][k]) ?? (LANG === 'pt-PT' && I18.pt ? I18.pt[k] : undefined) ?? (I18.en && I18.en[k]) ?? k; return a.length ? String(s).replace(/\{(\d)\}/g, (m, i) => a[i] ?? '') : s; };
 let NMS = {};
-const nm = (k, x) => { const T = NMS[k]; return (T && T[x]) || x; };
+/* the name files spell some moves and abilities the old way (SolarBeam, Lightningrod, Hi Jump Kick): compare without spaces and case */
+const nk = x => String(x).toLowerCase().replace(/[^a-z0-9]/g, '').replace(/^highjumpkick$/, 'hijumpkick');
+const nm = (k, x) => { const T = NMS[k]; if (!T || !x) return x; if (T[x]) return T[x]; if (k !== 'm' && k !== 'a') return x; let N = NMS['~' + k]; if (!N || N.T !== T) { N = NMS['~' + k] = {T, m:new Map(Object.entries(T).map(([a, b]) => [nk(a), b]))}; } return N.m.get(nk(x)) || x; };
 const LP = n => nm('p', n), LM = n => nm('m', n), LA = n => nm('a', n), LI = n => nm('i', n), LT = i => nm('t', TY[i]);
 const LOC = () => LANG === 'en' ? 'en-US' : LANG === 'pt' ? 'pt-BR' : LANG === 'ja' ? 'ja-JP' : LANG;
 const nf = x => Number(x).toLocaleString(LOC());
@@ -798,7 +800,7 @@ const up1 = ([k, mv, it, ab, nat, sp]) => ({k, mv:(Array.isArray(mv) ? mv : []).
 let RPL = null, RPLIN = null, LASTB = null;
 function replayUrl(opp) {
   const d = SIMX.replayData(), o = oppList()[opp]; if (!d || !o || !LASTB || LASTB.opp !== opp) return '';
-  return location.origin + location.pathname + '#r=' + b64e(JSON.stringify({f:FMT, n:o.n, me:LASTB.me.map(pk1), fo:LASTB.fo.map(pk1), s:d.s, a:d.a, p:d.p, l:d.l}));
+  return location.origin + location.pathname + '#r=' + b64e(JSON.stringify({f:FMT, n:o.n, me:LASTB.me.map(pk1), fo:LASTB.fo.map(pk1), s:d.s, a:d.a, p:d.p, fa:d.f, l:d.l}));
 }
 function readReplay() {
   const h = location.hash.match(/^#r=([A-Za-z0-9_-]+)$/); if (!h) return;
@@ -810,7 +812,7 @@ async function playRpl() {
   const d = RPLIN; if (!d || !SIMX || SIMX.live || JOB) return;
   FMT = d.f; RPL = {n:d.n, fo:d.fo}; OPP = oppList().length - 1; RPLIN = null; clearHash();
   SIMX.setFmt(FMT); SIMX.setTeam(d.me.map(simSet), G.level, OPP, 0); SIMX.setFmt(FMT);
-  await SIMX.playReplay({s:d.s, a:d.a, p:d.p, l:d.l});
+  await SIMX.playReplay({s:d.s, a:d.a, p:d.p, f:d.fa, l:d.l});
 }
 function rplExit() { RPL = null; OPP = 0; pushTeam(); if (SIMX) SIMX.render(); }
 function rplInH() {

@@ -11,3 +11,6 @@ Run from the repo root with the site served locally: `(cd public && python3 -m h
 - `tested_how.js [battles]`: recomputes the "How to play it" tips for every tested team (default 60 battles each). About 10 seconds.
 - `ai_mistakes.js bb2|champ [s|d|t|-] [battles]`: counts the battle AI's wasted moves per 1000 actions (BB2 tested teams or the Champions meta teams), by move. Use it to find the next AI improvement and to check one. About 30 seconds.
 - `ai_ab.js bb2|champ [battles] [fmt] [pairs] [dsw]`: A/B test of battle AI versions (the `AIV` bits in `sim.js`, one per side) on the same seeds: the player's win rate per pair. Turn a bit on for one side only: a real improvement raises that side's wins. About 5 minutes.
+
+- `rules_check.js`, `rare_check.js bb2|champions`: exact checks of battle rules and rarer effects; run after changing `sim.js`, every line should start with "ok".
+- AI bit 1024 (`think` in `sim.js`): plans two turns ahead in real battles. On for both sides in Champions, only for your side (auto-play) in BB2, off in test battles because it is slow (`_test.setPLN({all:1})` turns it on for A/B tests).
