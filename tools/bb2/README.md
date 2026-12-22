@@ -15,3 +15,6 @@ Run from the repo root with the site served locally: `(cd public && python3 -m h
 - `rules_check.js`, `rare_check.js bb2|champions`: exact checks of battle rules and rarer effects; run after changing `sim.js`, every line should start with "ok".
 - AI bit 1024 (`think` in `sim.js`): plans two turns ahead in real battles. On for both sides in Champions, only for your side (auto-play) in BB2, off in test battles because it is slow (`_test.setPLN({all:1})` turns it on for A/B tests).
 - `clean_changes.py [--check]`: tidies the "changed in vX" labels of trainers (no-op changes, moves stored by name). Run after a hack update adds new labels.
+
+## Player reports (👎 button)
+`replay_turn.js report.txt [n]`: rebuilds the exact turn from the code in a player's report (both guides), checks that it matches, and plays every option of that turn n times. Several reports in one file are fine. "Rebuilt DIFFERENTLY" means that the rules changed since the report, or that the pasted code is incomplete.

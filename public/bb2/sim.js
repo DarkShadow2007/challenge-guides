@@ -1,7 +1,7 @@
 /* Practice battle for the Boundless Black 2 guide. Runs entirely in the page: no server, no Claude. */
 window.SIM = function (X) {
 'use strict';
-const {tr, E, LP, LM, LI, LA, LT, nf} = X;
+const {tr, E, LP, LM, LI, LA, nf} = X, LT = t => X.LT(typeof t === 'string' ? X.TY.indexOf(t) : t);  // a type by name or number
 const FX = {}; let fxP = null;
 const loadFx = () => fxP || (fxP = fetch(window.GAME.files.fx).then(r => r.ok ? r.json() : {}).then(d => Object.assign(FX, d)).catch(() => {}));
 const Z = [0,0,0,0,0,0,0,0,0,0,[],0,0,0,0];
@@ -1566,7 +1566,7 @@ function pickSwitch0(s, slot) {
   return best;
 }
 const ask = (s, slot) => (s === 1 || B.autoP || (B.fmt === 'm' && slot === 1)) ? Promise.resolve(pickSwitch(s, slot)) : new Promise(res => { const ctx = B.fmt === 's' || !B.fmt ? repSnap() : null, done = i => { if (ctx) { ctx.ch = i; ctx.sim = B.repSim && B.repSim[B.turn] || null; B.reps.push(ctx); } if (B.picks) B.picks.push(i); res(i); };
-  if (REPLAY || AUTO) { const i = REPLAY ? REPLAY.picks[REPLAY.i++] : null; done(i != null && B.sides[0].mons[i] && B.sides[0].mons[i].hp > 0 ? i : withDice(() => pickSwitch(s, slot))); return; }
+  if ((REPLAY && !(REPLAY.stop && REPLAY.i >= REPLAY.picks.length)) || AUTO) { const i = REPLAY ? REPLAY.picks[REPLAY.i++] : null; done(i != null && B.sides[0].mons[i] && B.sides[0].mons[i].hp > 0 ? i : withDice(() => pickSwitch(s, slot))); return; }
   holdView(); replay().then(() => { NEED = {slot, res:done}; render(); }); });
 
 
@@ -2171,7 +2171,7 @@ function ctlH() {
   if (BUSY && !NEED) return `<p class="mu">…</p>`;
   const CB = rtAdv() || (!HINTS() ? null : NEED ? repHint(F && F.hp > 0 ? coachRep(F) : coachRep2()) : actHint(coach(P, F))), rtN = B.retryT && B.turn + 1 === B.retryT && !NEED ? `<p class="adv rtn">↩ ${E(tr(!B.retryOk ? 'rtDiff' : RTA && RTA.t === B.retryT && RTA.rep != null ? 'rtNoteS' : 'rtNote', B.retryT))}</p>` : '';
   const bh = idx => idx.map(i => { const m = B.sides[0].mons[i], st = CB && CB.sw === i; return `<button data-q="sw:${i}" class="swb${st ? ' best' : ''}">${st ? '⭐ ' : ''}${E(LP(m.n))} <small>${nf(Math.round(m.hp / m.max * 100))}%${m.s ? ' · ' + E(stTxt(m.s)) : ''}${E(hazIn(m))}</small></button>`; }).join('');
-  if (NEED) return `<p><b>${E(tr('sChoose'))}</b></p>${coachP(CB)}<div class="bar">${bh(bench(0))}</div><div class="bar"><button data-q="close">${E(tr('sGiveUp'))}</button></div>`;
+  if (NEED) return `<p><b>${E(tr('sChoose'))}</b></p>${coachP(CB)}<div class="bar">${bh(bench(0))}</div><div class="bar"><button data-q="close">${E(tr('sGiveUp'))}</button></div>${bugH()}`;
   if (P.rech || P.chg) return `<div class="bar"><button class="on" data-q="go">${E(tr('sCont'))}</button></div>`;
   const us = usable(P), u = new Set(us.map(x => x.k)), pc = x => nf(Math.round(x * 1000) / 10) + '%';
   const rng = (lo, hi) => `${nf(Math.round(lo / F.max * 1000) / 10)}–${nf(Math.round(hi / F.max * 1000) / 10)}%`;
@@ -2696,12 +2696,56 @@ function bugTxt() {
   return [`Challenge Guides hint report (${location.pathname})`, `vs ${X.BT(X.BOSS[B.opp])} (${B.opp}:${VAR}) · ${fmtLbl(B.fmt)} · turn ${B.turn}`, `hint: ${q('.cb')}`, `danger: ${q('.thr')}`,
     sd(0), sd(1), `weather: ${B.wx || '-'} · trick room: ${B.tr || 0}`, 'log:', ...B.log.filter(e => e[1] !== 'hit').slice(-14).map(e => '  ' + line(e))].join('\n');
 }
-async function bugRep() {
-  const t = !B || B.quiet ? bugTxtS() : B.over ? bugTxtR() : bugTxt(); let ok = false; try { await navigator.clipboard.writeText(t); ok = true; } catch (e) {}
-  const el = document.getElementById('bugo'); if (!el) return;
-  el.innerHTML = ok ? `<p class="adv">✅ ${E(tr('bugOk'))}</p>` : `<p class="mu sm">${E(tr('bugNo'))}</p><textarea readonly rows="8" style="width:100%">${E(t)}</textarea>`;
+/* the report also carries the whole battle as a code (teams, seed, every choice so far), so tools/bb2/replay_turn.js can rebuild exactly this turn */
+const repKey = () => !B || B.quiet ? '' : B.seed + ':' + B.turn + ':' + B.over + ':' + (NEED ? 'n' + NEED.slot : PSEL ? PSEL.k : '');
+const repCk = () => B.sides.map(x => x.mons.map(m => m.hp).join('.')).join('/');
+function repData() {
+  if (!B || B.quiet || B.seed == null || !B.acts) return null;
+  const sd = B.sides[0], st = v => v && typeof v === 'object' ? v.n : v, F0 = X.bossFoes(B.opp, VAR).filter(x => x.m), FO = X.foeLead ? X.foeLead(F0, B.seed) : F0;  /* in the order they really came */
+  return {v:1, g:window.GAME.id, o:B.opp, r:VAR, F:SFMT, lv:LVL, pp:PPMAX, s:B.seed, ld:B.lead,
+    me:teamSets().map(v => ({k:v.m.k, mv:v.mv.map(x => x.n), nat:v.nat, ev:Array.isArray(v.ev) ? v.ev : X.evs(v.ev), ab:st(v.ab), i:v.i, lv:v.lv, iv:v.iv, ra:v._real && v._real.ab ? st(v._real.ab) : undefined})),
+    fo:FO.map(x => ({k:x.m.k, lv:x.lv, ab:x.ab, it:x.it, mv:x.mv, nat:x.nat, ev:x.ev, iv:x.iv || undefined})),
+    a:B.acts, p:B.picks, f:B.fa, t:B.turn, ov:B.over ? 1 : 0, need:NEED ? {slot:NEED.slot == null ? null : NEED.slot} : undefined, ck:repCk(),
+    ps:PSEL && multi() ? {k:PSEL.k, L:PSEL.acts.map((a, q) => actOpt(a, sd.mons[sd.act[q]]))} : undefined};
 }
-const bugH = () => `<div class="bar"><button class="sm" data-q="bug">🐞 ${E(tr('bugBtn'))}</button></div><div id="bugo" aria-live="polite"></div>`;
+async function repPack(o) {
+  let u = new TextEncoder().encode(JSON.stringify(o)), z = '0';
+  try { u = new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer()); z = '1'; } catch (e) {}
+  let t = ''; for (const x of u) t += String.fromCharCode(x);
+  return 'CG' + z + '.' + btoa(t).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+/* the report panel: what was wrong, what you'd have done; copy it now or keep it and copy all of them later */
+const REPK = window.GAME.id + 'rep', repGet = () => { try { const v = JSON.parse(localStorage.getItem(REPK) || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; } };
+const repSet = L => { try { localStorage.setItem(REPK, JSON.stringify(L.slice(-15))); } catch (e) {} };
+const REPT = ['repHint', 'repFoe', 'repRule', 'repElse']; let REP = null;
+/* what you could have done this turn, as the simulator's own options */
+function repOpts() {
+  if (!B || B.quiet || B.over || VIEW) return [];
+  try { return NEED ? bench(0, NEED.slot).map(i => ({o:{sw:i}, t:tr('simSw', LP(B.sides[0].mons[i].n))})) : B.fmt && B.fmt !== 's' && B.fmt !== 'r' && !PSEL ? [] : actOpts().map(o => ({o, t:optLab(o)})); } catch (e) { return []; }
+}
+async function repText() {
+  const base = !B || B.quiet ? bugTxtS() : B.over ? bugTxtR() : bugTxt(), d = repData(), O = repOpts(), my = O[REP.my], tm = {repHint:'bad hint', repFoe:'opponent played badly', repRule:'a rule is wrong', repElse:'something else'}[REP.k];
+  if (d) { d.k = REP.k; if (my) d.my = my.o; if (B.over && REP.t) d.at = REP.t; const K = NEED ? repSimKey() : actSimKey(); if (K && B.simC && B.simC[K]) d.R = B.simC[K].map(o => [o.sw != null ? o.sw : o.i != null ? o.i : null, o.mi == null ? null : o.mi, o.tg == null ? null : o.tg, o.w, o.n]); }
+  return [`problem: ${tm}${B && !B.quiet && B.over && REP.t ? ' (turn ' + REP.t + ')' : ''}`, my ? `I would have: ${my.t}` : '', REP.x ? `note: ${REP.x}` : '', base, d ? 'code: ' + await repPack(d) : ''].filter(Boolean).join('\n');
+}
+async function bugRep(how) {
+  if (how === 'copyall' || how === 'clear') { const L = repGet(); if (how === 'clear') { repSet([]); REP = null; render(); return; } return repSend(L.join('\n\n----------\n\n')); }
+  if (!REP) return; const t = await repText();
+  if (how === 'keep') { repSet(repGet().concat(t)); REP = {done:1, key:repKey(), msg:'repKept'}; render(); return; }
+  return repSend(t);
+}
+async function repSend(t) { let ok = false; try { await navigator.clipboard.writeText(t); ok = true; } catch (e) {} REP = {done:1, key:repKey(), msg:ok ? 'bugOk' : 'bugNo', txt:ok ? '' : t}; render(); }
+function bugH() {
+  if (REP && REP.key !== repKey()) REP = null;
+  const n = repGet().length, all = n ? `<div class="bar"><button class="sm" data-q="rep:copyall">📋 ${E(tr('repAll', n))}</button><button class="sm" data-q="rep:clear">🗑️ ${E(tr('repClr'))}</button></div>` : '';
+  if (!REP || REP.done) return `<div class="bar"><button class="sm" data-q="bug">👎 ${E(tr('repBtn'))}</button></div><div id="bugo" aria-live="polite">${REP ? `<p class="${REP.txt ? 'mu sm' : 'adv'}">${REP.txt ? '' : '✅ '}${E(tr(REP.msg))}</p>${REP.txt ? `<textarea readonly rows="8" style="width:100%">${E(REP.txt)}</textarea>` : ''}` : ''}</div>${all}`;
+  const O = repOpts(), fight = B && !B.quiet;
+  return `<div class="adv" id="bugo"><p><b>👎 ${E(tr('repT'))}</b></p><div class="tb">${REPT.map(k => `<button class="sm${REP.k === k ? ' on' : ''}" aria-pressed="${REP.k === k}" data-q="rep:k:${k}">${E(tr(k))}</button>`).join('')}</div>
+${O.length ? `<p class="sm"><label>${E(tr('repMy'))} <select id="repmy"><option value="">–</option>${O.map((x, i) => `<option value="${i}"${REP.my === i ? ' selected' : ''}>${E(x.t)}</option>`).join('')}</select></label></p>` : ''}${fight && B.over ? `<p class="sm"><label>${E(tr('repTurn'))} <select id="reptn"><option value="0">–</option>${Array.from({length:B.turn}, (x, i) => `<option${REP.t === i + 1 ? ' selected' : ''}>${i + 1}</option>`).join('')}</select></label></p>` : ''}
+<p class="sm"><label>${E(tr('repNote'))}<br><input id="reptx" type="text" maxlength="300" style="width:100%;box-sizing:border-box;padding:9px 10px;font:inherit;color:inherit;background:var(--bg);border:1px solid var(--bd);border-radius:10px;margin-top:4px" value="${E(REP.x || '')}"></label></p>
+<div class="bar"><button class="sm on" data-q="rep:copy">📋 ${E(tr('repCopy'))}</button><button class="sm" data-q="rep:keep">📌 ${E(tr('repKeepB'))}</button><button class="sm" data-q="bug" aria-label="${E(tr('repX'))}">✖</button></div><p class="mu sm">${E(tr('repP'))}</p></div>`;
+}
+document.addEventListener('input', e => { if (e.target.id === 'reptx' && REP) REP.x = e.target.value; });
 /* under the ⭐ hint: the biggest danger this turn, from the foe's side (who moves first, and whether it knocks you out) */
 function thrH(P, foes) {
   if (!P || P.hp <= 0) return ''; let b = null;
@@ -2835,7 +2879,7 @@ function ctlHm() {
   if (B.over || VIEW) return ctlH();
   if (BUSY && !NEED) return `<p class="mu">…</p>`;
   const sd = B.sides[0];
-  if (NEED) { const gone = NEED.slot != null ? sd.mons[sd.act[NEED.slot]] : act(0), CR = HINTS() ? repHint(coachRepM(NEED.slot)) : null; return `<p><b>${E(tr('sChooseFor', LP(gone.n)))}</b></p>${coachP(CR)}<div class="bar">${bench(0, NEED.slot).map(i => swBtn(i, 'sw', CR && CR.sw === i)).join('')}</div><div class="bar"><button data-q="close">${E(tr('sGiveUp'))}</button></div>`; }
+  if (NEED) { const gone = NEED.slot != null ? sd.mons[sd.act[NEED.slot]] : act(0), CR = HINTS() ? repHint(coachRepM(NEED.slot)) : null; return `<p><b>${E(tr('sChooseFor', LP(gone.n)))}</b></p>${coachP(CR)}<div class="bar">${bench(0, NEED.slot).map(i => swBtn(i, 'sw', CR && CR.sw === i)).join('')}</div><div class="bar"><button data-q="close">${E(tr('sGiveUp'))}</button></div>${bugH()}`; }
   const foot = `<div class="bar"><button data-q="ai">${E(tr('sAutoT'))}</button><button data-q="auto">⏩ ${E(tr('sToEnd'))}</button><button data-q="close">${E(tr('sGiveUp'))}</button></div>${bugH()}`;
   if (B.fmt === 'r') {
     const fr = act(0); if (fr.rech || fr.chg) return `<div class="bar"><button class="on" data-q="go">${E(tr('sCont'))}</button></div>`;
@@ -3267,8 +3311,9 @@ function render0() {
   if (OPP < 0) { OPP = X.defBoss(); VAR = X.BV[OPP] || 0; }
   if (SRC === 'gen' && !TEAM) SRC = X.real().length ? 'real' : OPT ? 'opt' : 'gen';
   if (SRC === 'real' && !X.real().length) SRC = TEAM ? 'gen' : 'opt';
-  const y = window.scrollY;
+  const y = window.scrollY, fo = document.activeElement, tx = fo && fo.id === 'reptx' ? [fo.selectionStart, fo.selectionEnd] : null;
   el.innerHTML = (B && !B.quiet ? '' : (X.setupH ? X.setupH() : setupH()) + cchSetupH()) + (B && !B.quiet ? (ILW = ilWarn(), masked(1, battleH, 1)) : '') + (RES && !(B && !B.quiet) ? resH() : '') + (OPT && !(B && !B.quiet) ? optH() : '') + (B && !B.quiet ? '' : histH());
+  if (tx) { const i = document.getElementById('reptx'); if (i) { i.focus({preventScroll:true}); i.setSelectionRange(tx[0], tx[1]); } }
   const s = document.getElementById('sbo'); if (s) s.value = String(OPP);
   if (B && !B.quiet) { window.scrollTo(0, y); hpAnim(); }
   if (!(B && !B.quiet) && !PROG && !BUSY && simFmt() !== 's' && teamSets().length > (FN[simFmt()] || 1)) { const key = teamKey(); if ((!LAUTO2 || LAUTO2.key !== key) && LCALC2 !== key) setTimeout(() => { if (!PROG && teamKey() === key && !(B && !B.quiet)) startLead2(key); }, 0); }
@@ -3327,7 +3372,8 @@ document.addEventListener('click', e => {
   if (q === 'start') { readSetup(); RES = null; NEED = null; VIEW = null; SKIP = 0; PSEL = null; RSEL = null; run(newBattle(0, 0)).then(() => { const x = document.getElementById('sbt'); if (x) x.scrollIntoView({block:'start'}); }); }
   else if (q === 'auto') { readSetup(); RES = null; PROG = tr('sProg', 0, 100); render(); let same = 1; bg(() => autoRun(100).then(r => { same = !BG || !BG.chg; return r; })).then(r => { RES = same ? r : null; render(); const x = document.getElementById('sres'); if (x) x.scrollIntoView({block:'start', behavior:'smooth'}); }); }
   else if (q === 'var') { bgEdit(() => { VAR = +v; }); render(); }
-  else if (q === 'bug') bugRep();
+  else if (q === 'bug') { REP = REP && !REP.done ? null : {key:repKey(), k:'repHint', my:null, x:'', t:0}; render(); }
+  else if (q === 'rep') { if (v === 'k') { if (REP) { REP.k = b.dataset.q.split(':')[2]; render(); } } else bugRep(v); }
   else if (q === 'close') { SKIP = 1; VIEW = null; B = null; NEED = null; PSEL = null; RSEL = null; BUSY = 0; render(); }
   else if (!B || B.over) return;
   else if (q === 'sw' && NEED) { msimRep(NEED.slot, +v); const r = NEED.res; NEED = null; r(+v); }
@@ -3340,6 +3386,8 @@ document.addEventListener('click', e => {
   else if (q === 'ai' || q === 'go') { const a = q === 'ai' ? actBest() : pickAI(0); run(a ? doTurn(Object.assign(a, {ai:q === 'ai'})) : aiActs().then(doTurn)); }
 });
 document.addEventListener('change', e => {
+  if (e.target.id === 'repmy') { if (REP) REP.my = e.target.value === '' ? null : +e.target.value; return; }
+  if (e.target.id === 'reptn') { if (REP) REP.t = +e.target.value || 0; return; }
   if (e.target.id === 'sbo') { readSetup(); WI = null; bgEdit(() => { OPP = +e.target.value; VAR = X.BV[OPP] || 0; SFMT = ''; }); render(); }
   else if (e.target.id === 'sld') { readSetup(); render(); }
   else if (e.target.id === 'slv' || e.target.id === 'spp' || e.target.id === 'sopr') readSetup();
@@ -3578,6 +3626,26 @@ return {
     try { await newBattle(0, 0, undefined, d.l); for (const c of d.a || []) { if (B.over) break; await doTurn(actDec(c)); } } finally { REPLAY = null; }
     try { faintOrder(B.log, 0); B.rpl = 1; B.hr = 1; HPV = new WeakMap(); B.pl = B.log.length; if (B.over) await rewatch(); } finally { BUSY = 0; render(); }
     return B.over ? {w:B.win, t:B.turn} : null; },
+  /* a report's code back into the battle it came from (tools/bb2/replay_turn.js): returns whether it matches the reported HP */
+  async loadRep(d) {
+    await loadFx(); const mk = x => ({m:X.BYK.get(x.k), n:X.BYK.get(x.k).n, lv:x.lv, ab:x.ab, it:x.it, mv:x.mv, nat:x.nat, ev:x.ev, iv:x.iv || null, t:X.BYK.get(x.k).t});
+    X.foeLead = null; X.bossFoes = () => d.fo.map(mk); OPP = d.o; VAR = d.r; SFMT = d.F || ''; LVL = d.lv; PPMAX = d.pp; SRC = 'gen'; LEAD = Array.isArray(d.ld) ? d.ld[0] : d.ld;
+    TEAM = {all:d.me.map(v => ({m:X.BYK.get(v.k), mv:v.mv.map(n => ({n})), nat:v.nat, ev:v.ev, ab:{n:v.ab}, i:v.i, lv:v.lv, iv:v.iv, _real:v.ra ? {ab:{n:v.ra}} : undefined})), PL:d.lv, bi:d.o, lead:LEAD};
+    const full = !d.at, A = full ? d.a : d.a.slice(0, d.at - 1); NEED = null; PSEL = null; RSEL = null; VIEW = null; SKIP = 1; BUSY = 1; SEEDNEXT = d.s >>> 0; REPLAY = {picks:(d.p || []).slice(), i:0, f:d.f, stop:full && d.need ? 1 : 0};
+    await newBattle(0, 0, undefined, d.ld);
+    for (const c of A) { if (B.over) break; const p = doTurn(actDec(c)).then(() => 1); while (!(await Promise.race([p, new Promise(r => setTimeout(r, 25))])) && !NEED); if (NEED) break; }
+    REPLAY = null; BUSY = 0; if (d.ps && full) PSEL = {k:0, acts:[], mv:null}; if (PSEL) d.ps.L.forEach((o, i) => { PSEL.acts.push(o ? optAct(o, B.sides[0].mons[B.sides[0].act[i]]) : null); PSEL.k = i + 1; });
+    else if (multi() && B.fmt !== 'r') PSEL = {k:0, acts:[], mv:null};
+    return {ok:!full || repCk() === d.ck, turn:B.turn, need:!!NEED};
+  },
+  repText:() => (!B || B.quiet ? '' : bugTxt()),
+  /* every option of this turn played out n times */
+  async repTest(n, seed, d) {
+    const base = B, sd = B.sides[0], M = multi(), ctx = M && PSEL ? {k:PSEL.k, prev:PSEL.acts.map((a, j) => actOpt(a, sd.mons[sd.act[j]]))} : null, out = [];
+    const L = NEED ? bench(0, NEED.slot).map(i => ({sw:i})) : actOpts(), sm = (a, b) => a && b && (a.sw == null ? null : a.sw) === (b.sw == null ? null : b.sw) && (a.sw != null || (a.mi === b.mi && (a.tg == null || b.tg == null || a.tg === b.tg)));
+    for (const o of L) { const r = NEED ? await rollRep(base, o.sw, NEED.slot, n, seed, 0) : await rollAct(base, o, n, seed, 0, ctx); const h = (d.R || []).find(x => sm({sw:x[0], mi:x[1], tg:x[2]}, Object.assign({}, o, {mi:o.mi == null ? null : o.mi, tg:o.tg == null ? null : o.tg}))); out.push({t:NEED ? 'Switch to ' + sd.mons[o.sw].n : optLab(o), w:r.w, n:r.n, my:sm(d.my, o) ? 1 : 0, phone:h ? h[3] + '/' + h[4] : ''}); }
+    return out;
+  },
   get rpl() { return !!(B && B.rpl); }, stats:(v, f) => { const p = mkP(v, 50); return p.st; }, matchup(v, f) { return matchup(v, f, 50); }, load: loadFx,
   get fmt() { return simFmt(); }, get live() { return !!(B && !B.quiet); }, get busy() { return !!(PROG || BUSY); },
   focus(bi, vi, opt) { bgEdit(() => { OPP = bi; VAR = vi == null ? (X.BV[bi] || 0) : vi; SFMT = ''; B = null; RES = null; NEED = null; }); loadFx(); render(); if (opt) { readSetup(); runOpt(); } },
