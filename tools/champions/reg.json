@@ -1,0 +1,5 @@
+{
+ "reg": "Reg M-D", "from": "2026-12-02", "to": "2027-03-03",
+ "prev": "Reg M-C", "prevFrom": "2026-11-04", "prevTo": "2026-12-01",
+ "new": ["porygonz", "grumpig", "flygon", "zangoose", "seviper", "kecleon", "regirock", "regice", "registeel", "latias", "latiasmega", "latios", "latiosmega", "heatran", "heatranmega", "regigigas", "cryogonal", "cobalion", "terrakion", "virizion", "greninjabond", "regieleki", "regidrago", "dondozo", "tatsugiri", "tatsugiridroopy", "tatsugiristretchy", "tatsugiricurlymega", "tatsugiridroopymega", "tatsugiristretchymega", "flamigo", "grafaiai"]
+}

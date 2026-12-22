@@ -1,10 +1,13 @@
 // Doubles usage and winning teams of the current regulation, from the public tournament data on play.limitlesstcg.com.
 // (Showdown's monthly stats only come out after the month: at the start of a regulation they still show the old one.)
-// Run before usage.js: node limitless.js <guide data dir> <dl dir> <first day of the regulation, YYYY-MM-DD> <name, e.g. "Reg M-D">
+// Run before usage.js: node limitless.js <guide data dir> <dl dir>   (regulation and dates: reg.json; the last 28 days of the current regulation)
+// "node limitless.js <guide data dir> <dl dir> base" counts the previous regulation instead and saves its usage in baseline.json (once per regulation).
 // Reads/writes <dl>/lim/*.json (downloads what is missing) and writes <dl>/lim_stats.json (same shape as pkmn/smogon's stats) + <dl>/lim_teams.json.
 // Tournament lists have moves, item, ability and nature but no stat points: those are taken from the Pokémon's most used Showdown spread
 // with that nature (<dl>/stats_gen9championsvgc2026.json), else from the nature itself.
-const fs = require('fs'), {execFileSync} = require('child_process'), [OUT, DL, FROM, REG] = process.argv.slice(2), LIM = DL + '/lim';
+const fs = require('fs'), {execFileSync} = require('child_process'), [OUT, DL, MODE] = process.argv.slice(2), BASE = MODE === 'base', LIM = DL + '/lim';
+const RG = JSON.parse(fs.readFileSync(__dirname + '/reg.json')), day = d => new Date(d).toISOString().slice(0, 10);
+const REG = BASE ? RG.prev : RG.reg, FROM = BASE ? RG.prevFrom : [RG.from, day(Date.now() - 28 * 864e5)].sort()[1], TO = BASE ? RG.prevTo : RG.to || '9999';
 const API = 'https://play.limitlesstcg.com/api/tournaments', get = u => JSON.parse(execFileSync('curl', ['-s', '--max-time', '60', u], {maxBuffer:1e9}));
 const D = JSON.parse(fs.readFileSync(OUT + '/data.json')), keyOf = JSON.parse(fs.readFileSync(__dirname + '/keyof.json')), PS = JSON.parse(fs.readFileSync(DL + '/stats_gen9championsvgc2026.json')).pokemon;
 const norm = s => String(s).toLowerCase().replace(/[^a-z0-9]/g, ''), MON = {}; for (const m of D.mons) MON[m[0]] = m;
@@ -13,10 +16,13 @@ const BYST = {}; for (const [k, s] of Object.entries(D.megastones)) (BYST[norm(s
 const MV = {}; for (const v of Object.values(D.moves)) MV[norm(v[0])] = v;
 fs.mkdirSync(LIM, {recursive:true});
 // special rules, other regulations and in-person lists without teams are left out
-const SKIP = /mono|draft|theme|banlist|underdog|random|little|single|bss|roster|reg\.? ?m-?[abc]\b|1v1/i;
-let T = []; for (let p = 1; p < 20; p++) { const L = get(`${API}?game=VGC&limit=200&page=${p}`); T.push(...L); if (!L.length || L[L.length - 1].date < FROM) break; }
-T = [...new Map(T.map(t => [t.id, t])).values()].filter(t => t.date >= FROM && t.players >= 8 && !SKIP.test(t.name));
-const P = {}, wins = []; let teams = 0, tours = 0, games = 0, last = '';
+const SKIP = /mono|draft|theme|banlist|underdog|off.?meta|random|little|single(?! elim)|bss|roster|1v1/i;
+// a name that gives another regulation ("Reg M-C") is out; so is an event whose teams (almost) never have, or in base mode often have, a Pokémon new in the regulation
+const LET = REG.slice(-1).toLowerCase(), otherReg = n => { const m = [...n.matchAll(/\breg(?:ulation)?s?\.? ?m-?([a-z])\b/gi)].map(x => x[1].toLowerCase()); return m.length && !m.includes(LET); };
+const NEW = new Set(RG.new), hasNew = x => x.decklist.some(m => NEW.has(String(m.id).toLowerCase().replace(/[^a-z0-9]/g, '')));
+let T = []; for (let p = 1; p < 30; p++) { const L = get(`${API}?game=VGC&limit=200&page=${p}`); T.push(...L); if (!L.length || L[L.length - 1].date < FROM) break; }
+T = [...new Map(T.map(t => [t.id, t])).values()].filter(t => t.date >= FROM && t.date.slice(0, 10) <= TO && t.players >= 8 && !SKIP.test(t.name) && !otherReg(t.name));
+const P = {}, wins = []; let odd = 0, teams = 0, tours = 0, games = 0, last = '';
 const inc = (o, k, v) => { if (k) o[k] = (o[k] || 0) + (v || 1); };
 const isMega = k => !!MON[k][7];
 const spread = (k, nat, mvs) => {
@@ -27,9 +33,14 @@ const spread = (k, nat, mvs) => {
   if (up === 2 || up === 4) { e[0] = 32; e[up] = 32; e[up === 2 ? 4 : 2] = 2; } else if (slow) { e[0] = 32; e[off] = 32; e[s[2] < s[4] ? 2 : 4] = 2; } else { e[0] = 2; e[off] = 32; e[5] = 32; }
   return e.join('/');
 };
+// download what is missing, four at a time; events of the last two days are read again (they may still have been running)
+const need = T.filter(t => { const f = `${LIM}/${t.id}.json`; return !fs.existsSync(f) || fs.statSync(f).mtimeMs < new Date(t.date).getTime() + 2 * 864e5; });
+for (let i = 0; i < need.length; i += 40) execFileSync('curl', ['-s', '-Z', '--parallel-max', '4', '--retry', '3', '--max-time', '60', ...need.slice(i, i + 40).flatMap(t => ['-o', `${LIM}/${t.id}.json`, `${API}/${t.id}/standings`])]);
+let bad = 0; const out0 = [];
 for (const t of T) {
-  const f = `${LIM}/${t.id}.json`; if (!fs.existsSync(f)) fs.writeFileSync(f, JSON.stringify(get(`${API}/${t.id}/standings`)));
-  const L = JSON.parse(fs.readFileSync(f)).filter(x => (x.decklist || []).length === 6); if (!L.length) continue;
+  const f = `${LIM}/${t.id}.json`; let J; try { J = JSON.parse(fs.readFileSync(f)); } catch (e) { bad++; fs.rmSync(f, {force:true}); continue; }
+  const L = (Array.isArray(J) ? J : []).filter(x => (x.decklist || []).length === 6); if (!L.length) continue;
+  const nw = L.filter(hasNew).length / L.length; if (L.length >= 12 && (BASE ? nw > .2 : nw < .2)) { out0.push(t.name + ' ' + Math.round(nw * 100) + '%'); continue; }
   tours++; if (t.date > last) last = t.date;
   for (const x of L) {
     const mons = x.decklist.map(m => {
@@ -37,7 +48,7 @@ for (const t of T) {
       const g = (BYST[norm(m.item || '')] || []).filter(q => MON[q][2] === MON[k][2]); if (g.length) k = g.find(q => ((D.base || {})[q] || q.replace(/-.*/, '-0')) === k) || g[0];
       return {k, id:NAMEOF[k].replace(/mega([xyz]?)$/, (z, l) => isMega(k) ? '-Mega' + (l ? '-' + l : '') : z), m};
     });
-    if (mons.some(m => !m) || new Set(mons.map(m => m.id)).size < 6) continue;
+    if (mons.some(m => !m) || new Set(mons.map(m => m.id)).size < 6) { odd++; continue; }
     teams++; const r = x.record || {}; games += ((r.wins || 0) + (r.losses || 0) + (r.ties || 0)) / 2;
     for (const {k, id, m} of mons) {
       const p = P[id] = P[id] || {c:0, items:{}, abilities:{}, moves:{}, spreads:{}, teammates:{}}; p.c++;
@@ -49,12 +60,19 @@ for (const t of T) {
   }
 }
 const out = {}; for (const [id, p] of Object.entries(P)) { const sh = o => Object.fromEntries(Object.entries(o).sort((a, b) => b[1] - a[1]).map(([k, v]) => [k, v / p.c])); out[id] = {usage:{weighted:p.c / teams}, items:sh(p.items), abilities:sh(p.abilities), moves:sh(p.moves), spreads:sh(p.spreads), teammates:sh(p.teammates)}; }
-fs.writeFileSync(DL + '/lim_stats.json', JSON.stringify({battles:Math.round(games), teams, tours, from:FROM, to:last.slice(0, 10), reg:REG, pokemon:out}));
+if (!BASE) fs.writeFileSync(DL + '/lim_stats.json', JSON.stringify({battles:Math.round(games), teams, tours, from:FROM, to:last.slice(0, 10), reg:REG, pokemon:out}));
+if (bad > T.length * .1) { console.error(`too many failed downloads: ${bad} of ${T.length}`); process.exit(1); }
+if (BASE) { // usage of the previous regulation, for the "rising and falling" list
+  const f = __dirname + '/baseline.json', B = fs.existsSync(f) ? JSON.parse(fs.readFileSync(f)) : {};
+  B.d = {reg:REG, src:'lim', from:FROM, to:last.slice(0, 10), teams, tours, u:Object.fromEntries(Object.entries(P).map(([id, p]) => [keyOf[norm(id)], Math.round(p.c / teams * 1000) / 10]).filter(x => x[0] && x[1] >= .1).sort((a, b) => b[1] - a[1]))};
+  fs.writeFileSync(f, JSON.stringify(B)); console.log('baseline', REG, tours, 'tournaments', teams, 'teams', odd, 'odd', FROM, last.slice(0, 10), 'left out:', out0.join(', ')); process.exit(0);
+}
 // winning teams: the biggest events first, no two teams with more than four Pokémon in common
 wins.sort((a, b) => a.pl - b.pl || b.n - a.n); const pick = [];
 const clean = s => s.replace(/\|.*$/, '').replace(/\[[^\]]*\]|\([^)]*\$[^)]*\)|[$€£]\s?\d.*$|\d+\s?[€$£].*$|\bPrize.*$/gi, '').replace(/[^\p{L}\p{N} #&'’:.\/\-+]/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 40).trim();
 for (const w of wins) { if (pick.length >= 14) break; if (w.n < 64 || pick.some(o => o.ids.filter(k => w.ids.includes(k)).length > 4)) continue; pick.push(w); }
 fs.writeFileSync(DL + '/lim_teams.json', JSON.stringify(pick.map(({ids, tour, ...o}) => Object.assign(o, {tour:clean(tour)}))));
-console.log(tours, 'tournaments', teams, 'teams', Math.round(games), 'games', FROM, last.slice(0, 10));
+if (out0.length) console.log('left out (other rules):', out0.join(', '));
+console.log(tours, 'tournaments', teams, 'teams', odd, 'odd', Math.round(games), 'games', FROM, last.slice(0, 10));
 console.log(Object.entries(out).sort((a, b) => b[1].usage.weighted - a[1].usage.weighted).slice(0, 30).map(([k, p]) => k + ' ' + (p.usage.weighted * 100).toFixed(1)).join(', '));
 for (const w of pick) console.log(w.pl, w.n, w.date, clean(w.tour), '|', w.by, w.rec.join('-'), '|', w.ids.map(k => MON[k][1]).join(', '));
