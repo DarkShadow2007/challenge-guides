@@ -313,17 +313,15 @@ const TTN = 2, TTR1 = [[12, 30], [30, 10], [100, 3], [250, 1]]; let TT = LS.g('t
 const ttKey = () => '2' + JSON.stringify(TEAM.map(t => [t.k, t.mv, t.it, t.ab, t.nat, t.sp])) + (USRC.date || '');
 const ttMine = () => TT && FMT === 'd' && TT.key === ttKey() ? TT : null;
 /* n battles against team t; S = the four you bring, lead first (null: the best pick for this opponent) */
-async function ttVs(t, S, n) {
-  while (SIMX.bg) await sleep(30);
-  const kB = BRING; XO = {id:'tt', g:'tt', n:t.by || '', mons:t.mons}; BRING = {s:[], d:S || []};
-  try { return await battlesVs(XI, n, S && S.length > 1 ? [0, 1] : undefined); } finally { XO = null; BRING = kB; pushTeam(); }
-}
-async function ttPlan(T, tick) {
-  if (TEAM.length < 3) return null;
-  let C = [{S:null, w:0, n:0}]; for (const S of bringAll(TEAM.map(pkInfo))) for (const [a, b] of pairs(S.length)) C.push({S:[S[a], S[b], ...S.filter((x, i) => i !== a && i !== b)], w:0, n:0});
-  const all = TTR1.reduce((s, [n], r) => s + n * (r ? Math.min(C.length, TTR1[r - 1][1]) : C.length), 0); let done = 0;
+const ttVs = (t, S, n, mons) => playT({foe:t, bring:S || [], mons}, n, S && S.length > 1 ? [0, 1] : undefined);
+async function ttPlan(T, tick, mons) {
+  const me = mons || TEAM; if (me.length < 3) return null;
+  let C = [{S:null, w:0, n:0}]; for (const S of bringAll(me.map(pkInfo))) for (const [a, b] of pairs(S.length)) C.push({S:[S[a], S[b], ...S.filter((x, i) => i !== a && i !== b)], w:0, n:0});
+  const all = TTR1.reduce((s, [n], r) => s + n * (r ? Math.min(C.length, TTR1[r - 1][1]) : C.length), 0); let done = 0, stop = 0;
   for (const [n, k] of TTR1) {
-    for (let g = 0; g < n; g++) { const t = T[Math.random() * T.length | 0]; for (const c of C) { const q = await ttVs(t, c.S, 1); c.w += q.w; c.n++; if (++done % 10 === 0) { if (tick(done / all)) return undefined; await sleep(0); } } }
+    const L = []; for (let g = 0; g < n; g++) { const t = T[Math.random() * T.length | 0]; for (const c of C) L.push([c, t]); }
+    await each(L, async ([c, t]) => { const q = await ttVs(t, c.S, 1, mons); c.w += q.w; c.n++; if (++done % 10 === 0 && tick(done / all)) stop = 1; }, () => stop);
+    if (stop) return undefined;
     C.sort((a, b) => b.w / b.n - a.w / a.n); C = C.slice(0, k);
   }
   return C[0].S;
@@ -344,12 +342,11 @@ async function ttRun() {
     const key = ttKey(), old = ttMine(), R = {key, w:0, n:0, by:{}}, off = () => TTR.stop || ttKey() !== key;
     R.plan = old ? old.plan : await ttPlan(WIN.T, p => { TTR.p = p; ttProg(); return off(); }); if (R.plan === undefined) return;
     TTR.p = null; TTR.n = WIN.T.length;
-    for (const t of WIN.T) {
-      if (off()) break;
+    await each(WIN.T, async t => {
       const q = await ttVs(t, R.plan, TTN);
       R.w += q.w; R.n += q.n; for (const k of new Set(t.mons.map(m => m.k))) { const z = R.by[k] || (R.by[k] = [0, 0]); z[0] += q.w; z[1] += q.n; }
-      TTR.i++; ttProg(); await sleep(0);
-    }
+      TTR.i++; ttProg();
+    }, off);
     if (TTR.i === TTR.n && R.n) { if (old) { R.w += old.w; R.n += old.n; for (const k in old.by) { const z = R.by[k] || (R.by[k] = [0, 0]); z[0] += old.by[k][0]; z[1] += old.by[k][1]; } } TT = R; LS.s('tt', TT); }
   } finally { XO = null; JOB = 0; TTR = null; pushTeam(); ttDraw(); }
 }
@@ -668,21 +665,20 @@ function quickLead() {
 }
 async function metaTest() {
   const L = oppList().map((o, i) => [o, i]).filter(([o]) => o.g === 'u' || o.g === 'x'), keep = OPP;
-  if (JOB) return; JOB = 1; while (RATING && SIMX._test.B) await sleep(20);
+  if (JOB) return; JOB = 1;
   MT = {run:1, i:0, n:L.length, res:[], f:FMT, cur:'', ld:MTLD, agg:{}};
   try {
     for (const [o, i] of L) {
       if (MT.stop) break;
-      OPP = i; MT.cur = o.n; pushTeam(); SIMX.render();
-      const r = await SIMX._test.autoRun(MTN, quickLead()), row = {i, n:o.n, w:Math.round(r.w / r.n * 100)};
+      MT.cur = o.n; SIMX.render();
+      const r = await playT({opp:i}, MTN), row = {i, n:o.n, w:Math.round(r.w / r.n * 100)};
       if (MT.ld) {
         const ix = bringIx(), P = FMT === 'd' ? pairs(ix.length) : ix.map((x, a) => [a]);
-        for (const L2 of P) {
-          if (MT.stop) break;
-          const q = await SIMX._test.autoRun(MTL, FMT === 'd' ? L2 : L2[0]), w = Math.round(q.w / q.n * 100), ks = L2.map(a => TEAM[ix[a]].k), id = ks.slice().sort().join('+');
+        await each(P, async L2 => {
+          const q = await playT({opp:i}, MTL, FMT === 'd' ? L2 : L2[0]), w = Math.round(q.w / q.n * 100), ks = L2.map(a => TEAM[ix[a]].k), id = ks.slice().sort().join('+');
           if (!row.lead || w > row.lead.w) row.lead = {w, ks};
           const A = MT.agg[id] || (MT.agg[id] = {ks, w:0, n:0}); A.w += w; A.n++;
-        }
+        }, () => MT.stop);
       }
       MT.res.push(row); MT.i++; { const k = teamKey(); if (RATE.key !== k) RATE = {key:k, r:{}}; RATE.r[i] = {w:Math.round(row.w * MTN / 100), n:MTN}; LS.s('rate', RATE); }
     }
@@ -707,7 +703,25 @@ let RATE = LS.g('rate', {key:'', r:{}}), RATING = 0, JOB = 0;
 const teamKey = () => '2' + FMT + '|' + JSON.stringify(TEAM.map(t => [t.k, t.mv, t.it, t.ab, t.nat, t.sp])) + '|' + JSON.stringify(BRING[FMT] || []) + '|' + (USRC.date || '');
 const simFree = () => SIMX && !JOB && !RPL && !SIMX._test.B && !SIMX.busy;
 /* one step: a few battles against opponent i, then the battle setup is put back exactly as it was */
-async function battlesVs(i, n, lead) { while (SIMX.bg) await new Promise(r => setTimeout(r, 30)); const keep = OPP; OPP = i; pushTeam(); try { return await SIMX._test.autoRun(n, lead === undefined ? quickLead() : lead); } finally { OPP = keep; pushTeam(); } }
+const battlesVs = (i, n, lead) => playT({opp:i}, n, lead);
+/* n test battles with this setup (o.mons = another team than yours, o.bring = who comes, o.opp / o.foe = the opponent). With several cores all battles are
+   set up at once and your own setup is back before the first result is in, so nothing you tap meanwhile can get mixed up with a test */
+async function playT(o, n, lead) {
+  while (SIMX.bg || SIMX.live || SIMX._test.B) await sleep(30);
+  const k = [TEAM, BRING, OPP, XO, PREV], par = SIMX.par(), none = {key:'', foe:[], best:[]};
+  const back = () => { [TEAM, BRING, OPP, XO, PREV] = k; pushTeam(); };
+  if (o.mons) { TEAM = o.mons; BRING = {s:[], d:[]}; PREV = none; } if (o.bring) BRING = {s:[], d:[], [FMT]:o.bring.slice()};
+  if (o.foe) { XO = {id:'tt', g:'tt', n:o.foe.by || '', mons:o.foe.mons}; OPP = XI; } else OPP = o.opp;
+  let p; try { pushTeam(); p = SIMX._test.autoRun(n, lead === undefined ? quickLead() : lead); } catch (e) { back(); throw e; }
+  if (par) { back(); return p; }
+  try { return await p; } finally { back(); }
+}
+/* fn for every item: several at a time with several cores, else one after another; stops early when off() says so */
+async function each(L, fn, off) {
+  const w = SIMX.par() ? 24 : 1; let i = 0;
+  const go = async () => { while (i < L.length) { if (off && off()) return; const j = i++; await fn(L[j], j); if (w === 1 && j % 10 === 9) await sleep(0); } };
+  await Promise.all(Array.from({length:Math.min(w, L.length)}, go));
+}
 async function rateAll() {
   if (RATING || !SIMX || !TEAM.length) return; RATING = 1;
   try {
@@ -776,15 +790,15 @@ async function findCounter(i) {
   if (g1.length === 6) C.push({n:tr('chCtrTeam', core(g1)), mons:g1, gen:1});
   if (top) { const g2 = buildAround(top); if (g2.length === 6) C.push({n:tr('chCtrTeam', core(g2)), mons:g2, gen:1}); }
   CT = {i, id, p:0, n:C.length + 4}; ctShow();
-  const test = async (c, n) => { TEAM = c.mons; BRING = {s:[], d:[]}; PREV = {key:'', foe:[], best:[]}; try { const q = await battlesVs(i, n); c.w = (c.w || 0) + q.w; c.t = (c.t || 0) + q.n; } finally { TEAM = keepT; BRING = keepB; PREV = {key:'', foe:[], best:[]}; } };
+  const test = async (c, n) => { const q = await playT({mons:c.mons, opp:i}, n); c.w = (c.w || 0) + q.w; c.t = (c.t || 0) + q.n; };
   try {
-    for (const c of C) { await test(c, CTN); CT.p++; ctShow(); await sleep(20); }
+    await each(C, async c => { await test(c, CTN); CT.p++; ctShow(); });
     const best3 = C.slice().sort((a, b) => b.w / b.t - a.w / a.t).slice(0, 3);
-    for (const c of best3) { for (let k = 0; k < CTN2 / 8; k++) { await test(c, 8); await sleep(15); } CT.p++; ctShow(); }
+    await each(best3, async c => { for (let k = 0; k < CTN2 / 8; k++) { await test(c, 8); await sleep(5); } CT.p++; ctShow(); });
     const b = best3.sort((a, b) => b.w / b.t - a.w / a.t)[0];
     if (b) {
       const br = bringBest(b.mons, o.mons, 0), P = FMT === 'd' ? pairs(br.length) : br.map((x, a) => [a]); let ld = null;
-      await withTeam(b.mons, async () => { BRING[FMT] = br.slice(); for (const L2 of P) { const q = await battlesVs(i, 12, FMT === 'd' ? L2 : L2[0]); if (!ld || q.w > ld.w) ld = {w:q.w, ix:L2.map(a => br[a])}; await sleep(5); } });
+      await each(P, async L2 => { const q = await playT({mons:b.mons, bring:br, opp:i}, 12, FMT === 'd' ? L2 : L2[0]); if (!ld || q.w > ld.w) ld = {w:q.w, ix:L2.map(a => br[a])}; });
       CTR[id] = {n:b.n, mons:clone(b.mons), w:Math.round(b.w / b.t * 100), gen:b.gen || 0, br, ld:ld ? ld.ix : null}; const ks = Object.keys(CTR); if (ks.length > 40) delete CTR[ks[0]]; LS.s('ctr', CTR); }
   } finally { TEAM = keepT; BRING = keepB; OPP = keepO; PREV = {key:'', foe:[], best:[]}; CT = null; JOB = 0; pushTeam(); ctShow(1); }
 }
@@ -802,7 +816,6 @@ const troubleTx = i => { const T = trouble(i); return T.length ? tr('chTrouble',
 /* ---------- rate my teams: each saved team in quick battles against the most used and shared teams of this format ---------- */
 const MRN = 8;
 let MR = null;
-async function withTeam(mons, fn) { const kT = TEAM, kB = BRING; TEAM = mons; BRING = {s:[], d:[]}; PREV = {key:'', foe:[], best:[]}; try { return await fn(); } finally { TEAM = kT; BRING = kB; PREV = {key:'', foe:[], best:[]}; } }
 async function rateMine() {
   if (JOB || !SIMX || SIMX.live || SIMX.busy || !SAVED.length) return;
   JOB = 1; while (SIMX._test.B) { await sleep(30); if (SIMX.live) { JOB = 0; return; } }
@@ -812,7 +825,7 @@ async function rateMine() {
     for (const o of list) {
       if (MR.stop) break;
       let w = 0, n = 0;
-      for (const i of opps) { const q = await withTeam(o.t, () => battlesVs(i, MRN)); w += q.w; n += q.n; await sleep(5); }
+      await each(opps, async i => { const q = await playT({mons:o.t, opp:i}, MRN); w += q.w; n += q.n; });
       o.sc = o.sc || {}; o.sc[FMT] = {w:Math.round(w / n * 100), d:USRC.date || ''}; MR.p++; save(); rerender();
     }
   } finally { MR = null; JOB = 0; pushTeam(); rerender(); }
@@ -935,7 +948,7 @@ async function rrRun(n, onp, p, q0) {
     if (ai % (q0 || 1) !== (p || 0)) continue;
     for (const [b, bi] of T) {
       if (a === b) continue;
-      const q = await withTeam(a.mons, () => battlesVs(bi, n));
+      const q = await playT({mons:a.mons, opp:bi}, n);
       const A = R[a.id], B = R[b.id];
       A.w += q.w; A.n += q.n; B.n += q.n; B.w += q.n - q.w;
       A.vs[b.id] = (A.vs[b.id] || 0) + q.w; B.vs[a.id] = (B.vs[a.id] || 0) + q.n - q.w;
@@ -974,10 +987,10 @@ function rrMeta(n, R) {
 /* what an average tournament team scores in that test (random ones against each other): refresh.js stores it as usage.d.tt */
 async function ttCal(n) {
   FMT = 'd'; await winLoad(); const T = WIN.T, rnd = () => T[Math.random() * T.length | 0], o = [];
-  for (let i = 0; i < n; i++) o.push(await withTeam(rnd().mons, async () => { const S = await ttPlan(T, () => 0); let w = 0; for (let g = 0; g < 200; g++) w += (await ttVs(rnd(), S, 1)).w; return w / 200; }));
+  for (let i = 0; i < n; i++) { const me = rnd().mons, S = await ttPlan(T, () => 0, me); let w = 0; await each(Array.from({length:200}, rnd), async t => { w += (await ttVs(t, S, 1, me)).w; }); o.push(w / 200); }
   return o;
 }
-window.CHAMPX = {ttCal, t:{oppList:() => oppList(), fmt:f => { FMT = f; pushTeam(); }, withTeam, battlesVs}, rrRun:async (f, n, p, q) => { FMT = f; pushTeam(); return rrRun(n, (a, b) => { if (a % 20 === 0) console.log('rr', f, p, a, Math.round(b / q)); }, p, q); }, rrMeta:(f, n, R) => { FMT = f; pushTeam(); return rrMeta(n, R); }};
+window.CHAMPX = {ttCal, t:{oppList:() => oppList(), fmt:f => { FMT = f; pushTeam(); }, playT, battlesVs}, rrRun:async (f, n, p, q) => { FMT = f; pushTeam(); return rrRun(n, (a, b) => { if (a % 20 === 0) console.log('rr', f, p, a, Math.round(b / q)); }, p, q); }, rrMeta:(f, n, R) => { FMT = f; pushTeam(); return rrMeta(n, R); }};
 /* "how to play it" from the test battles: the lead it used most, its hardest-hitting moves, a support move */
 function how(x) {
   const h = x && x.how; if (!h) return '';

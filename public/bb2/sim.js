@@ -18,7 +18,7 @@ const RU = (window.GAME && window.GAME.rules) || {};
 let RNG = Math.random;
 let AIV = [1791, RU.foeDSW ? 1791 : 255], AIK = {tw:0, tr:0, pr:0, p2:0, su:0, hh:0}; /* AIK: extra points per support move, only for tuning tests */ /* AI version per side: bits: 1 Tailwind, 2 Trick Room, 4 Protect, 8 setup, 16 Helping Hand judged on the whole field, 32 aims at the partner of a foe that will likely Protect; 64 switches out when stuck; 128 Choice-lock aware; 256 singles: expects a stuck foe to switch (off: in AI-vs-AI tests it reads the other side's switch rule perfectly and overstates bosses); 512 singles: switches out of a sure knock-out into a Pokémon that takes the hit well; 1024: plans two turns ahead in real battles (think); 0 = the older one-on-one scoring (kept for A/B tests) */
 const rnd = n => Math.floor(RNG() * n);
-const mulberry = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+const mulberry = a => { const f = () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; f.s = () => a; return f; };
 const EXTRA = {tripleaxel:['Triple Axel','Ice',1,20,90,10], firstimpression:['First Impression','Bug',1,90,100,10], stompingtantrum:['Stomping Tantrum','Ground',1,75,100,10], supercellslam:['Supercell Slam','Electric',1,100,95,15]};
 let STR = null; const struggle = () => STR || (STR = {n:'Struggle', t:T('Normal'), c:1, p:50, a:101, pp:0, k:'struggle'});
 const ALWAYSCRIT = new Set(['stormthrow','frostbreath','wickedblow','surgingstrikes','flowertrick','zippyzap']);
@@ -1923,16 +1923,19 @@ function newBattleS(quiet, autoP, sets, lead) {
 /* lead (optional): a fixed lead for every battle (an index, or an array of indices in doubles) */
 async function autoRun(n, lead) {
   const res = {n, w:0, left:0, fb:{}, turns:0, ko:{}, dm:{}, sm:{}, ld:{}};
+  const add = (r, ld) => {
+    if (r.win) { res.w++; res.left += r.left; }
+    res.turns += r.turn;
+    for (const [k, v] of Object.entries(r.fb)) res.fb[k] = (res.fb[k] || 0) + v;
+    for (const [k, v] of Object.entries(r.koBy)) if (k[0] === '1') res.ko[k.slice(2)] = (res.ko[k.slice(2)] || 0) + v;
+    for (const [k, v] of Object.entries(r.dmv)) res.dm[k] = (res.dm[k] || 0) + v;
+    for (const k in r.smv) res.sm[k] = (res.sm[k] || 0) + 1;
+    if (ld) { const lk = ld.join('+'), q = res.ld[lk] || (res.ld[lk] = [0, 0]); q[0] += r.win; q[1]++; } };
+  if (!PLN.all && poolGet()) { let d = 0; await Promise.all(batMany(n, () => newBattleS(1, 1, undefined, lead)).map(async x => { add(await x.p, x.ld); if (++d % 10 === 0 && n >= 10) { const el = document.querySelector('#sv [role=status]'); if (PROG && el) el.textContent = PROG = tr('sProg', d, n); } })); PROG = ''; return res; }
   for (let i = 0; i < n; i++) {
     await newBattle(1, 1, undefined, lead);
     while (!B.over) await doTurn(PLN.all ? await think(0) : chooseAI(0));
-    if (B.win) { res.w++; res.left += alive(B.sides[0]).filter(m => !m.ally).length; }
-    res.turns += B.turn;
-    for (const [k, v] of Object.entries(B.fb)) res.fb[k] = (res.fb[k] || 0) + v;
-    for (const [k, v] of Object.entries(B.koBy)) if (k[0] === '1') res.ko[k.slice(2)] = (res.ko[k.slice(2)] || 0) + v;
-    for (const [k, v] of Object.entries(B.dmv || {})) res.dm[k] = (res.dm[k] || 0) + v;
-    for (const k in B.smv || {}) res.sm[k] = (res.sm[k] || 0) + 1;
-    if (B.ld) { const lk = B.ld.join('+'), q = res.ld[lk] || (res.ld[lk] = [0, 0]); q[0] += B.win ? 1 : 0; q[1]++; }
+    add(batRes(), B.ld);
     if (i % 10 === 9) { PROG = tr('sProg', i + 1, n); render(); await new Promise(r => setTimeout(r, 0)); }
   }
   B = null; PROG = ''; return res;
@@ -2392,6 +2395,8 @@ function coachRep2(slot) {
 /* who to send in, tested: from the battle exactly as it is now, play it out many times with each pick (the AI plays both sides)
    and star the one that wins most. Runs in the background while you choose; the quick estimate shows until it is done */
 let REPSIM = null;
+/* rounds after the first: [play-outs, starting from, only if it took less than this many ms so far] */
+const simRounds = (a, b) => [[b, a, 4000], ...(poolGet() ? [[80, a + b, 1500], [120, a + b + 80, 2200]] : [])];
 /* a copy of the battle that keeps who-points-to-whom, but shares what never changes (dex entries and moves): many times faster than a full copy */
 function fastCopy(o, seen) {
   if (o === null || typeof o !== 'object') return o;
@@ -2474,6 +2479,99 @@ async function roll(base, first, n, seed0, k0) {
   }
   return {w, n, s:sc};
 }
+/* ---------- several cores ----------
+   Test battles run in background workers, one per spare core, so hints and team tests are ready sooner and the page stays smooth.
+   A worker runs this very file's code (its source is handed over, so page and worker can never be different versions), gets the same battle and the
+   same dice, and so gives the same result as the page itself. Without workers (old browser, blocked, an error) everything runs in the page as before. */
+let POOL = null, POOLX = 0, BID = 0;
+const WORKER = !!X._wk;
+/* a battle as plain data: Pokémon and moves from the data files travel as their keys */
+function wire(o, seen) {
+  if (o === null || typeof o !== 'object') return o;
+  const h = seen.get(o); if (h) return h; let c;
+  if (Array.isArray(o)) { c = new Array(o.length); seen.set(o, c); for (let i = 0; i < o.length; i++) c[i] = wire(o[i], seen); return c; }
+  if (o instanceof Set) { c = new Set(); seen.set(o, c); for (const v of o) c.add(wire(v, seen)); return c; }
+  if (o instanceof Map) { c = new Map(); seen.set(o, c); for (const [k, v] of o) c.set(wire(k, seen), wire(v, seen)); return c; }
+  c = {}; seen.set(o, c); const mvw = v => v && X.MVN[v.k] != null && X.MV[X.MVN[v.k]] === v ? {$v:v.k} : v;
+  for (const k in o) { const v = o[k]; if (typeof v === 'function') continue; c[k] = v === null || typeof v !== 'object' ? v : k === 'm' && v.hp === undefined ? (X.BYK.get(v.k) === v ? {$m:v.k} : v) : k === 'lastMv' ? mvw(v) : k === 'mv' ? (Array.isArray(v) ? v.map(mvw) : mvw(v)) : wire(v, seen); }
+  return c;
+}
+function unwire(o, seen) {
+  if (o === null || typeof o !== 'object' || seen.has(o)) return o; seen.add(o);
+  const r = v => v && typeof v === 'object' ? (v.$m != null ? X.BYK.get(v.$m) : v.$v != null ? X.MV[X.MVN[v.$v]] : unwire(v, seen)) : v;
+  if (Array.isArray(o)) for (let i = 0; i < o.length; i++) o[i] = r(o[i]);
+  else if (o instanceof Set) o.forEach(v => unwire(v, seen)); else if (o instanceof Map) o.forEach((v, k) => { unwire(k, seen); unwire(v, seen); });
+  else for (const k in o) o[k] = r(o[k]);
+  return o;
+}
+/* the stats every form of these Pokémon can have in battle (Mega Evolution, form changes): worked out here, because each game has its own formula */
+const STK = (m, lv, nat, ev, iv) => m.k + '|' + lv + '|' + nat + '|' + ev + '|' + (iv || ''); let BYD = null;
+function statTab() {
+  if (!BYD) { BYD = new Map(); for (const m of X.BYK.values()) { if (!BYD.has(m.d)) BYD.set(m.d, []); BYD.get(m.d).push(m); } }
+  const T = {}; for (const sd of B.sides) for (const p of sd.mons) for (const m of new Set([p.m, ...(BYD.get(p.m.d) || [])])) T[STK(m, p.lv, p.nat, p.ev, p.iv)] = X.stats(m, p.lv, p.nat, p.ev, p.iv);
+  return T;
+}
+function wireB() {
+  const nul = ['fa', 'acts', 'picks', 'review', 'repSim', 'actSim', 'simC', 'msim'], keep = {}; for (const k of [...nul, 'log', 'rec', 'reps']) keep[k] = B[k];
+  for (const k of nul) B[k] = null; B.log = []; B.rec = []; B.reps = [];
+  try { return {B:wire(B, new Map()), ST:statTab()}; } finally { Object.assign(B, keep); }
+}
+const poolOff = () => { POOLX = 1; const P = POOL; POOL = null; if (!P) return; clearTimeout(P.tm); P.W.forEach(w => { try { w.w.terminate(); } catch (e) {} }); [...P.Q.splice(0), ...P.W.flatMap(w => w.job)].forEach(j => j && j.res(null)); };
+const poolN = () => { const c = navigator.hardwareConcurrency || 1; return c < 3 ? 0 : Math.min(6, c - 1); };
+function poolGet() {
+  if (POOL || POOLX || WORKER) return POOL;
+  const n = poolN(); if (n < 2 || typeof Worker !== 'function' || typeof window.SIM !== 'function' || !Object.keys(FX).length) return null;
+  try {
+    const dt = {}, E1 = X.TY.map((x, a) => X.TY.map((y, t) => X.dm(a, [t], '')));
+    for (const a of Object.values(X.AB)) { const k = X.norm(a.n), r = {}; let any = 0; X.TY.forEach((x, i) => { const t = E1[i].findIndex(v => v === 1), f = X.dm(i, [t], a.n); if (f !== 1) { r[i] = f; any = 1; } }); if (any) dt[k] = r; }
+    const slim = o => { const c = {}; for (const k in o) if (k !== 'raw' && k !== 'wh') c[k] = o[k]; return c; };
+    const init = {t:'init', g:{id:window.GAME.id, rules:JSON.parse(JSON.stringify(RU)), files:{}}, fx:FX, x:{TI:X.TI, TY:X.TY, MV:X.MV, MVN:X.MVN, MS:X.MS, AB:Object.fromEntries(Object.entries(X.AB).map(([k, a]) => [k, {id:a.id, n:a.n}])), BYK:[...X.BYK].map(([k, m]) => [k, slim(m)])}, E1, dt};
+    const src = `self.window=self;const N=()=>null;self.document={addEventListener:N,getElementById:N,querySelector:N,querySelectorAll:()=>[],documentElement:{}};self.localStorage={getItem:N,setItem:N};const S=(${window.SIM.toString()});let M;onmessage=async e=>{const d=e.data;try{if(d.t==='init'){self.GAME=d.g;const x=d.x,nm=n=>String(n),T=new Map();x._wk=T;x.BYK=new Map(x.BYK);x.norm=s=>String(s).toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g,'');x.dm=(a,ts,ab)=>{const r=d.dt[x.norm(ab||'')],f=r?r[a]:undefined;if(f===0)return 0;const v=ts.reduce((p,t)=>p*d.E1[a][t],1);return f===undefined?v:v*f};x.LS={g:(k,v)=>v,s:N};x.tr=nm;x.E=x.LP=x.LM=x.LI=x.LA=x.LT=x.nf=nm;x.BOSS={};x.evs=v=>v;M=S(x)._w;M.init(d.fx);postMessage({t:'ready'});return}postMessage({t:'r',r:await M.job(d)})}catch(err){postMessage({t:'r',r:null,e:String(err&&err.stack||err).slice(0,300)})}}`;
+    const url = URL.createObjectURL(new Blob([src], {type:'text/javascript'})), P = POOL = {W:[], Q:[], n, bad:0, jobs:0};
+    P.go = () => { for (let k = 0; k < 12; k++) for (const w of P.W) { if (!w.ok || w.job.length > k) continue; if (!P.Q.length || (k > 2 && P.Q[0].m.t === 'roll')) return; const j = P.Q.shift(); w.job.push(j); const m = j.m; /* a few jobs wait at each worker, so it never idles while the page is busy */ if (j.b) { m.bid = j.b.id; if (w.bid !== j.b.id) { m.base = j.b.d; w.bid = j.b.id; } else delete m.base; } w.w.postMessage(m); } };
+    P.run = (m, b) => new Promise(res => { P.Q.push({m, b, res}); P.go(); });
+    P.drop = id => { P.Q = P.Q.filter(j => { if (j.b && j.b.id === id) { j.res(undefined); return false; } return true; }); };
+    for (let i = 0; i < n; i++) { const w = {w:new Worker(url), ok:0, job:[], bid:0}; P.W.push(w);
+      w.w.onerror = e => { if (e && e.preventDefault) e.preventDefault(); poolOff(); };
+      w.w.onmessage = e => { if (e.data.t === 'ready') { w.ok = 1; } else { const j = w.job.shift(); if (e.data.e) { console.warn('worker', e.data.e); if (++P.bad > 5) { if (j) j.res(null); poolOff(); return; } } P.jobs++; if (j) j.res(e.data.r); } P.go(); };
+      w.w.postMessage(init); }
+    P.tm = setTimeout(() => { if (POOL === P && !P.W.some(w => w.ok)) poolOff(); }, 12000);
+  } catch (e) { console.warn('workers', e); poolOff(); }
+  return POOL;
+}
+/* the worker's side: one job = a few play-outs of a choice, or one whole battle */
+let WB = null;
+const WK = {
+  init(f) { Object.assign(FX, f); fxP = Promise.resolve(); },
+  async job(d) {
+    if (d.base) { unwire(d.base.B, new Set()); WB = d.base.B; } const src = d.base || d.one; if (src) for (const k in src.ST) X._wk.set(k, src.ST[k]);
+    if (d.v) AIV = d.v;
+    if (d.t === 'roll') { B = WB; const r = d.sw != null ? await rollRep(WB, d.sw, d.slot, d.n, d.seed, d.k0) : await rollAct(WB, d.o, d.n, d.seed, d.k0, d.ctx); B = null; return r; }
+    B = unwire(d.one.B, new Set()); RNG = d.rs == null ? Math.random : mulberry(d.rs);
+    while (!B.over) await doTurn(chooseAI(0));
+    const r = batRes(); B = null; return r;
+  }
+};
+if (WORKER) X.stats = (m, lv, nat, ev, iv) => { const v = X._wk.get(STK(m, lv, nat, ev, iv)); if (!v) throw new Error('no stats for ' + m.k); return v.slice(); };
+const batRes = () => ({win:B.win ? 1 : 0, turn:B.turn, left:alive(B.sides[0]).filter(m => !m.ally).length, h:alive(B.sides[0]).filter(m => !m.ally).reduce((a, m) => a + m.hp / m.max, 0), dl:B.sides[1].mons.reduce((a, m) => a + 1 - Math.max(0, m.hp) / m.max, 0) / B.sides[1].mons.length, fb:B.fb, koBy:B.koBy, dmv:B.dmv || {}, smv:B.smv || {}});
+/* n battles, all set up right away (so the caller can put its setup back at once), then played in the workers. rs: the dice, per battle */
+function batMany(n, make) {
+  const P = poolGet(), keep = B, keepR = RNG, L = [];
+  try { for (let i = 0; i < n; i++) { make(i); L.push({one:wireB(), rs:RNG.s ? RNG.s() : null, ld:B.ld}); } } finally { B = keep; RNG = keepR; }
+  return L.map(x => ({ld:x.ld, p:P.run({t:'bat', one:x.one, rs:x.rs, v:AIV}).then(async r => { if (r) return r; /* the worker failed: play it here */
+    while (B && B.quiet) await new Promise(q => setTimeout(q, 20)); const k = B, kr = RNG; try { B = unwire(x.one.B, new Set()); RNG = x.rs == null ? Math.random : mulberry(x.rs); while (!B.over) await doTurn(chooseAI(0)); return batRes(); } finally { B = k; RNG = kr; } })}));
+}
+/* play-outs of several choices of the turn on screen. T: [{o, n, k0}]; one = the same in the page; wk = what a worker needs to know */
+async function rollMany(base, live, T, one, wk, prog) {
+  const P = poolGet(), add = (o, r) => { o.w += r.w; o.n += r.n; o.s += r.s; o.sc = o.s / o.n; };
+  if (!P) { for (const t of T) { const r = await one(t.o, t.n, t.k0); if (!r || !live()) return false; add(t.o, r); prog(t.n); } return true; }
+  const b = {id:++BID, d:wireB()}, C = []; for (const t of T) for (let k = 0; k < t.n; k += 4) C.push({o:t.o, n:Math.min(4, t.n - k), k0:t.k0 + k});
+  let ok = true;
+  await Promise.all(C.map(async c => { const r = await P.run(Object.assign({t:'roll', n:c.n, k0:c.k0, v:AIV}, wk(c.o)), b); if (!ok) return; if (!live()) { ok = false; P.drop(b.id); return; } c.r = r; if (r) prog(c.n); }));
+  if (!ok) return false;
+  for (const c of C) { if (!c.r) { c.r = await one(c.o, c.n, c.k0); if (!c.r || !live()) return false; prog(c.n); } add(c.o, c.r); }
+  return true;
+}
 /* order of tested options: how often they win (a little caution for few play-outs), then how far they get */
 const simRank = o => (o.w + 1) / (o.n + 2) + .02 * (o.sc || 0), simSort = (a, b) => simRank(b) - simRank(a);
 /* is this tested option the one the quick ⭐ picked? */
@@ -2500,10 +2598,12 @@ async function repSimRun() {
   const slot = NEED.slot, cands = bench(0, slot), M = !!(B.fmt && B.fmt !== 's'), N1 = M ? 12 : 16, N2 = M ? 24 : 32, seed = 2024 + base.turn * 31 + (slot || 0) * 101;
   const quick = REPSIM && REPSIM.key === key ? REPSIM.q : null;
   const me = REPSIM = {key, busy:1, i:0, n:cands.length * N1 + Math.min(3, cands.length) * N2, R:cands.map(i => ({i, w:0, n:0, s:0, out:repOut(i, slot) ? 1 : 0})), q:quick};
-  const step = async (o, n, k0) => { const r = await rollRep(base, o.i, slot, n, seed, k0); if (!r || B !== base || repSimKey() !== key || REPSIM !== me) { if (REPSIM === me) REPSIM = null; return false; } o.w += r.w; o.n += r.n; o.s += r.s; o.sc = o.s / o.n; me.i += n; simProg('rsp', 'repTest', me.i, me.n); return true; };
+  const live = () => { const y = B === base && repSimKey() === key && REPSIM === me; if (!y && REPSIM === me) REPSIM = null; return y; };
+  const go = (L, n, k0) => rollMany(base, live, L.map(o => ({o, n, k0})), (o, c, k) => rollRep(base, o.i, slot, c, seed, k), o => ({sw:o.i, slot, seed}), c => { me.i += c; simProg('rsp', 'repTest', me.i, me.n); });
   const T0 = Date.now();
-  for (const o of me.R) if (!(await step(o, N1, 0))) return;
-  if (cands.length > 1 && Date.now() - T0 < 4000) { const ext = (me.R.some(o => !o.out) ? me.R.filter(o => !o.out) : me.R).slice().sort(simSort).slice(0, 2), qo = me.R.find(o => sameOpt(o, quick)); if (qo && !ext.includes(qo)) ext.push(qo); for (const o of ext) if (!(await step(o, N2, N1))) return; }
+  if (!(await go(me.R, N1, 0))) return;
+  /* the best two (and the quick pick) get more; with several cores, more again while it is quick */
+  if (cands.length > 1) for (const [n, k0, ms] of simRounds(N1, N2)) { if (Date.now() - T0 > ms) break; const ext = (me.R.some(o => !o.out) ? me.R.filter(o => !o.out) : me.R).slice().sort(simSort).slice(0, 2), qo = me.R.find(o => sameOpt(o, quick)); if (qo && !ext.includes(qo)) ext.push(qo); if (k0 > N1) { if (ext.every(o => o.w === o.n) || ext.every(o => !o.w)) break; me.n += n * ext.length; } if (!(await go(ext, n, k0))) return; }
   me.busy = 0; me.R.sort(simSort);
   const rows = me.R.map(x => ({i:x.i, w:x.w, n:x.n, sc:x.sc, out:x.out}));
   (base.simC = base.simC || {})[key] = rows; (base.repSim = base.repSim || {})[M ? base.turn + ':' + slot : base.turn] = rows;
@@ -2557,10 +2657,11 @@ async function actSimRun() {
   const R = actOpts().map(o => Object.assign(o, {w:0, n:0, s:0})), N1 = M ? 12 : 20, N2 = M ? 24 : 40, seed = 3030 + base.turn * 31 + (ctx ? ctx.k * 101 : 0), T0 = Date.now();
   const me = ACTSIM = {key, busy:1, i:0, n:R.length * N1 + Math.min(4, R.length) * N2, R, q:quick};
   if (R.length < 2) { me.busy = 0; me.skip = 1; return; }
-  const step = async (o, n, k0) => { const r = await rollAct(base, o, n, seed, k0, ctx); if (!r || B !== base || actSimKey() !== key || ACTSIM !== me) { if (ACTSIM === me) ACTSIM = null; return false; } o.w += r.w; o.n += r.n; o.s += r.s; o.sc = o.s / o.n; me.i += n; simProg('asp', 'actTest', me.i, me.n); return true; };
-  for (const o of R) if (!(await step(o, N1, 0))) return;
-  /* the closest few (and the quick pick) get many more play-outs, skipped on a slow phone if the first round already took long */
-  if (Date.now() - T0 < 4000) { const ext = R.slice().sort(simSort).slice(0, 3), qo = R.find(o => sameOpt(o, quick)); if (qo && !ext.includes(qo)) ext.push(qo); for (const o of ext) if (!(await step(o, N2, N1))) return; }
+  const live = () => { const y = B === base && actSimKey() === key && ACTSIM === me; if (!y && ACTSIM === me) ACTSIM = null; return y; };
+  const go = (L, n, k0) => rollMany(base, live, L.map(o => ({o, n, k0})), (o, c, k) => rollAct(base, o, c, seed, k, ctx), o => ({o:{mi:o.mi, k:o.k, sw:o.sw, st:o.st, mega:o.mega, rot:o.rot, tg:o.tg}, seed, ctx}), c => { me.i += c; simProg('asp', 'actTest', me.i, me.n); });
+  if (!(await go(R, N1, 0))) return;
+  /* the closest few (and the quick pick) get many more play-outs, skipped on a slow phone if the first round already took long; with several cores, more again while it is quick */
+  for (const [n, k0, ms] of simRounds(N1, N2)) { if (Date.now() - T0 > ms) break; const ext = R.slice().sort(simSort).slice(0, k0 === N1 && poolGet() ? 6 : 3), qo = R.find(o => sameOpt(o, quick)); if (qo && !ext.includes(qo)) ext.push(qo); if (k0 > N1) { if (ext.every(o => o.w === o.n) || ext.every(o => !o.w)) break; me.n += n * ext.length; } if (!(await go(ext, n, k0))) return; }
   me.busy = 0; R.sort(simSort);
   const rows = R.map(o => ({mi:o.mi, sw:o.sw, st:o.st, mega:o.mega, rot:o.rot, tg:o.tg, w:o.w, n:o.n, sc:o.sc}));
   (base.simC = base.simC || {})[key] = rows;
@@ -3534,7 +3635,8 @@ function leadH(L, sets) {
   return h + `</ul>${LEAD !== L.k ? `<button data-q="lbest">${E(tr('ldsUse', nm))}</button>` : ''}</div>`;
 }
 async function evalTeam(sets, lead, n, seed, sc) {
-  let w = 0, h = 0, dl = 0;
+  let w = 0, h = 0, dl = 0; await loadFx();
+  if (poolGet()) { for (const x of await Promise.all(batMany(n, i => { RNG = mulberry(seed + i * 7919); newBattleS(1, 1, sets, lead); }).map(x => x.p))) { if (x.win) { w++; h += x.h / sets.length; } dl += x.dl; } return sc ? (w + 0.02 * h + 0.004 * dl) / n : w / n; }
   for (let i = 0; i < n; i++) {
     RNG = mulberry(seed + i * 7919);
     try { await newBattle(1, 1, sets, lead); while (!B.over) await doTurn(chooseAI(0)); if (B.win) { w++; h += alive(B.sides[0]).filter(m => !m.ally).reduce((a, m) => a + m.hp / m.max, 0) / sets.length; } if (sc) { const F = B.sides[1].mons; dl += F.reduce((a, m) => a + 1 - Math.max(0, m.hp) / m.max, 0) / F.length; } } finally { RNG = Math.random; }
@@ -3614,7 +3716,7 @@ async function runOpt(W, P, all) {
   const x = document.getElementById('sopt'); if (x) x.scrollIntoView({block:'start', behavior:'smooth'});
 }
 return {
-  render,
+  render, _w:WK, par:() => !!poolGet(),
   danger, quick, leadFor, leadFor2, scores, duel, testedFor, ttUse, howFor, leadTest,
   vSync() { bgEdit(() => { if (OPP >= 0 && !B) VAR = X.BV[OPP] || 0; }); },
   /* for a game pack's own setup screen: the battle format (s, d, t, r) and whether a battle is on screen */
@@ -3653,6 +3755,6 @@ return {
   setLead(i) { bgEdit(() => { if (!TEAM) return; TEAM.lead = i; if (SRC === 'gen') LEAD = i; }); },
   setTeam(all, PL, bi, lead, def, keep) { bgEdit(() => { if (keep && TEAM) { TEAM = {all, PL, bi, lead}; return; } TEAM = {all, PL, bi, lead}; SRC = 'gen'; OPP = bi >= 0 ? bi : def; VAR = X.BV[OPP] || 0; LVL = Math.max(1, Math.min(100, PL)); LEAD = lead; B = null; RES = null; NEED = null; loadFx(); }); },
   get bg() { return !!BG; },
-  _test: {think, masked, entry, sendIn, hurt, fabSet, setPLN(o) { Object.assign(PLN, o); }, get PLN() { return PLN; }, posVal, simCopy, score, usable, actOpts, seed(n) { RNG = n == null ? Math.random : mulberry(n); }, get B() { return B; }, setAI(a, b) { AIV = [a, b]; }, mist(on) { MIST = on ? {c:{}, act:[0, 0]} : null; return MIST; }, setEK(o) { EK = Object.assign({sash:1, berry:1, spread:1}, o || {}); }, X, getMv, trapped, speed, effOf, mtype, accOf, mon, megaCheck, side, setB(b) { B = b; }, setDSW(o) { DSW = Object.assign({take:.5, hit:.3, hp:.6}, o || {}); }, setK(o) { AIK = Object.assign({tw:0, tr:0, pr:0, p2:0, su:0, hh:0}, o || {}); }, evalTeam, optimize, teamSets, review, coach, coachRep2, pickSwitch, foeLikely, est, calc, critChance, newBattle, doTurn, chooseAI, autoRun, act, field, adjFoes, allies, pickTargets, setFmt(f) { SFMT = f; }, setOpp(i, v) { OPP = i; VAR = v; SFMT = ''; LVL = X.capFor(i); }}
+  _test: {hintReset() { ACTSIM = null; REPSIM = null; CBM = null; CBRo = null; }, batMany, wireB, newBattleS, batRes, doTurn, chooseAI, unwire, mulberry, rng(f) { if (f) RNG = f; return RNG; }, pool:() => POOL, poolOff, rollMany, evalSeq(...a) { const p = POOL, x = POOLX; POOL = null; POOLX = 1; return evalTeam(...a).finally(() => { POOL = p; POOLX = x; }); }, think, masked, entry, sendIn, hurt, fabSet, setPLN(o) { Object.assign(PLN, o); }, get PLN() { return PLN; }, posVal, simCopy, score, usable, actOpts, seed(n) { RNG = n == null ? Math.random : mulberry(n); }, get B() { return B; }, setAI(a, b) { AIV = [a, b]; }, mist(on) { MIST = on ? {c:{}, act:[0, 0]} : null; return MIST; }, setEK(o) { EK = Object.assign({sash:1, berry:1, spread:1}, o || {}); }, X, getMv, trapped, speed, effOf, mtype, accOf, mon, megaCheck, side, setB(b) { B = b; }, setDSW(o) { DSW = Object.assign({take:.5, hit:.3, hp:.6}, o || {}); }, setK(o) { AIK = Object.assign({tw:0, tr:0, pr:0, p2:0, su:0, hh:0}, o || {}); }, evalTeam, optimize, teamSets, review, coach, coachRep2, pickSwitch, foeLikely, est, calc, critChance, newBattle, doTurn, chooseAI, autoRun, act, field, adjFoes, allies, pickTargets, setFmt(f) { SFMT = f; }, setOpp(i, v) { OPP = i; VAR = v; SFMT = ''; LVL = X.capFor(i); }}
 };
 };
