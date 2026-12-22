@@ -64,6 +64,16 @@ for (const [fmt, file] of [['d', 'stats_gen9championsvgc2026.json'], ['s', 'stat
     for (const r of usage[fmt].top) r.push(isNew(r[0]) ? null : B.u[r[0]] || 0); // the share before, for the Pokédex entry
     usage[fmt].ch = {reg:B.reg, nw:ks.filter(k => isNew(k) && now[k] >= 1).map(row).sort((a, b) => b[1] - a[1]).slice(0, 8).map(r => r.slice(0, 2)), up:ch.filter(r => r[1] > r[2]).slice(0, 8), dn:ch.filter(r => r[1] < r[2]).reverse().slice(0, 8)};
   }
+  // win rate: won games of the teams with a Pokémon (at least 100 teams), 1/-1 when it is above/below the average beyond luck
+  if (J.win) {
+    const avg = J.win[0] / J.win[1]; usage[fmt].wr = {avg:pct(avg), m:{}};
+    for (const [s, p] of list) if (p.win && p.win[2] >= 100) { const [w, g] = p.win, r = w / g; usage[fmt].wr.m[keyOf[norm(s)]] = [pct(r), Math.abs(r - avg) > 2 * Math.sqrt(avg * (1 - avg) / g) ? Math.sign(r - avg) : 0]; }
+  }
+  // the last week against the week before; changes that could be chance are left out
+  if (J.week && Math.min(...J.week.n) >= 500) {
+    const [n1, n0] = J.week.n, L = Object.entries(J.week.u).filter(([s]) => MON[keyOf[norm(s)]]).map(([s, [a, b]]) => [keyOf[norm(s)], a / n1, b / n0]).filter(([, a, b]) => { const q = (a * n1 + b * n0) / (n1 + n0); return Math.abs(a - b) >= Math.max(.01, 2.5 * Math.sqrt(q * (1 - q) * (1 / n1 + 1 / n0))); }).sort((x, y) => (y[1] - y[2]) - (x[1] - x[2])).map(([k, a, b]) => [k, pct(a), pct(b)]);
+    usage[fmt].wk = {from:J.week.from, to:J.week.to, up:L.filter(r => r[1] > r[2]).slice(0, 8), dn:L.filter(r => r[1] < r[2]).reverse().slice(0, 8)};
+  }
   // teammates (share of its teams that also have the other Pokémon) for the top 100
   const K = s => keyOf[norm(s)], ok = s => K(s) && MON[K(s)];
   usage[fmt].tm = {};
@@ -126,6 +136,12 @@ const conv = (L, tag) => {
 };
 const rd = f => JSON.parse(fs.readFileSync(DL + '/' + f));
 teams.d = teams.d.concat(LIMS ? conv(rd('lim_teams.json')) : conv(rd('teams_gen9championsvgc2026regmc.json'), 'Reg M-C'));
+// the searchable list of top tournament teams: its own small file, loaded when it is opened. Words are kept once and referred to by number
+if (LIMS) {
+  const words = [], ix = {}, w = s => ix[s] ?? (ix[s] = words.push(s) - 1);
+  const T = conv(rd('lim_top.json')).filter(t => t.mons.every(m => m.mv.length)).map(t => [...t.t, t.a, t.mons.map(m => [m.k, w(m.it), w(m.ab), w(m.nat), m.mv.map(w), m.sp])]);
+  fs.writeFileSync(OUT + '/winners.json', JSON.stringify({date:process.env.UDATE || '', reg:LIMS.reg, words, teams:T})); console.log('top teams', T.length);
+}
 // singles: once the usage is from the current regulation, teams shared before it are left out (a list with a new Pokémon in it is a current one)
 const ou = rd('teams_gen9championsou.json'), ouNew = ou.some(t => t.data.some(m => NEW.has(norm(m.species))));
 if (REGS.s !== RG.reg || ouNew) teams.s = teams.s.concat(conv(ou, 'OU'));

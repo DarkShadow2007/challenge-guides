@@ -4,13 +4,13 @@
 //  3. usage, sets, meta teams, rising/falling (usage.js); singles moves to the current regulation by itself once its stats are out
 //  4. check the result; anything odd: put the old files back and stop (exit code 1)
 //  5. team of the month for the formats whose teams changed (totm.js), then open the page and look for errors
-// It changes only public/champions/sets.json and totm.json. The page shows a "weekly refresh" news entry by itself.
+// It changes only public/champions/sets.json, winners.json and totm.json. The page shows a "weekly refresh" news entry by itself.
 const fs = require('fs'), path = require('path'), {execFileSync, spawn} = require('child_process');
 const ROOT = path.join(__dirname, '../..'), OUT = path.join(ROOT, 'public/champions'), DL = path.resolve(process.argv[2] || path.join(require('os').tmpdir(), 'champions-dl'));
 const RG = JSON.parse(fs.readFileSync(__dirname + '/reg.json')), today = new Date().toISOString().slice(0, 10);
 const read = f => JSON.parse(fs.readFileSync(path.join(OUT, f))), run = (f, a, env) => execFileSync('node', [path.join(__dirname, f), ...a], {env:{...process.env, ...env}, maxBuffer:1e9}).toString();
 const curl = (u, f) => execFileSync('curl', ['-sSf', '--retry', '3', '--max-time', '120', '-o', f, u]);
-const keep = {}; for (const f of ['sets.json', 'totm.json']) keep[f] = fs.readFileSync(path.join(OUT, f));
+const keep = {}; for (const f of ['sets.json', 'totm.json', 'winners.json']) keep[f] = fs.readFileSync(path.join(OUT, f));
 const stop = (msg, code) => { for (const f in keep) fs.writeFileSync(path.join(OUT, f), keep[f]); console.error('STOPPED, nothing changed: ' + msg); process.exit(code); };
 const RAW = 'https://raw.githubusercontent.com/';
 (async () => {
@@ -33,12 +33,14 @@ const RAW = 'https://raw.githubusercontent.com/';
     if (cur && !T.some(t => t.mons.some(m => isNew(m.k)))) bad.push(f + ': no Pokémon new in ' + RG.reg + ' in any team');
     if (old.usageSrc[f].reg === RG.reg && !cur) bad.push(f + ' went back to ' + src[f].reg);
   }
+  const W = read('winners.json'); if (W.teams.length < 100) bad.push('only ' + W.teams.length + ' top tournament teams');
+  if (Object.keys((J.usage.d.wr || {m:{}}).m).length < 30) bad.push('win rates are missing');
   if (bad.length) stop(bad.join('; '), 1);
   /* one web server for the test battles and the page check */
   let srv = null; try { execFileSync('curl', ['-sf', '--noproxy', '*', '-o', '/dev/null', 'http://localhost:8765/champions/']); } catch (e) { srv = spawn('python3', ['-m', 'http.server', '8765'], {cwd:path.join(ROOT, 'public'), stdio:'ignore'}); await new Promise(r => setTimeout(r, 1500)); }
   const end = () => { if (srv) srv.kill(); };
   try {
-    const same = f => JSON.stringify(J.teams[f]) === JSON.stringify(old.teams[f]) && JSON.parse(keep['totm.json'])[f], F = ['d', 's'].filter(f => !same(f)).join('');
+    const bat = L => JSON.stringify(L.map(t => [t.id, t.mons])), same = f => bat(J.teams[f]) === bat(old.teams[f]) && JSON.parse(keep['totm.json'])[f], F = ['d', 's'].filter(f => !same(f)).join('');
     console.log('test battles for:', F || 'nothing (same teams)');
     if (F) await new Promise((ok, no) => spawn('node', [path.join(__dirname, 'totm.js'), process.env.RRN || '100', F], {stdio:'inherit'}).on('exit', c => c ? no(new Error('totm.js failed')) : ok()));
     const tm = read('totm.json'); tm.src = today; fs.writeFileSync(path.join(OUT, 'totm.json'), JSON.stringify(tm));
@@ -50,7 +52,7 @@ const RAW = 'https://raw.githubusercontent.com/';
     if (errs.length || cards !== 2) throw new Error('page check: ' + (errs.join('; ') || cards + ' of 2 team of the month cards'));
     const N = k => M.get(k)[1];
     for (const f of ['d', 's']) { const u = J.usage[f], c = u.ch; console.log(`${f === 'd' ? 'DOUBLES' : 'SINGLES'} ${src[f].reg}${old.usageSrc[f].reg !== src[f].reg ? ' (NEW, was ' + old.usageSrc[f].reg + ')' : ''}: top ${u.top.slice(0, 5).map(x => N(x[0]) + ' ' + x[1] + '%').join(', ')}${c ? ' | up: ' + c.up.slice(0, 3).map(r => `${N(r[0])} ${r[2]}>${r[1]}`).join(', ') + ' | down: ' + c.dn.slice(0, 3).map(r => `${N(r[0])} ${r[2]}>${r[1]}`).join(', ') : ''} | team of the month: ${tm[f].top.mons.map(N).join(', ')} (${tm[f].top.w}%)`); }
-    console.log('DONE, ready to commit: public/champions/sets.json, public/champions/totm.json');
+    console.log('DONE, ready to commit: public/champions/sets.json, winners.json, totm.json');
   } catch (e) { end(); stop(e.message, 1); }
   end();
 })();

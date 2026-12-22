@@ -22,9 +22,9 @@ const LET = REG.slice(-1).toLowerCase(), otherReg = n => { const m = [...n.match
 const NEW = new Set(RG.new), hasNew = x => x.decklist.some(m => NEW.has(String(m.id).toLowerCase().replace(/[^a-z0-9]/g, '')));
 let T = []; for (let p = 1; p < 30; p++) { const L = get(`${API}?game=VGC&limit=200&page=${p}`); T.push(...L); if (!L.length || L[L.length - 1].date < FROM) break; }
 T = [...new Map(T.map(t => [t.id, t])).values()].filter(t => t.date >= FROM && t.date.slice(0, 10) <= TO && t.players >= 8 && !SKIP.test(t.name) && !otherReg(t.name));
-const P = {}, wins = []; let odd = 0, teams = 0, tours = 0, games = 0, last = '';
+const P = {}, wins = []; let odd = 0, W = 0, G = 0, teams = 0, tours = 0, games = 0, last = '';
 const inc = (o, k, v) => { if (k) o[k] = (o[k] || 0) + (v || 1); };
-const isMega = k => !!MON[k][7];
+const days = {}, isMega = k => !!MON[k][7];
 const spread = (k, nat, mvs) => {
   for (const s of Object.keys(PS).filter(s => keyOf[norm(s)] === k)) { const x = Object.entries(PS[s].spreads || {}).filter(([q]) => q.startsWith(nat + ':')).sort((a, b) => b[1] - a[1])[0]; if (x) return x[0].split(':')[1]; }
   const [ph, sp] = [1, 2].map(c => mvs.filter(n => (MV[norm(n)] || [])[2] === c).length), off = sp > ph ? 3 : 1, s = MON[k][4];
@@ -49,18 +49,21 @@ for (const t of T) {
       return {k, id:NAMEOF[k].replace(/mega([xyz]?)$/, (z, l) => isMega(k) ? '-Mega' + (l ? '-' + l : '') : z), m};
     });
     if (mons.some(m => !m) || new Set(mons.map(m => m.id)).size < 6) { odd++; continue; }
-    teams++; const r = x.record || {}; games += ((r.wins || 0) + (r.losses || 0) + (r.ties || 0)) / 2;
+    teams++; const r = x.record || {}, wn = r.wins || 0, gm = wn + (r.losses || 0) + (r.ties || 0), dy = t.date.slice(0, 10); W += wn; G += gm; days[dy] = (days[dy] || 0) + 1; games += ((r.wins || 0) + (r.losses || 0) + (r.ties || 0)) / 2;
     for (const {k, id, m} of mons) {
-      const p = P[id] = P[id] || {c:0, items:{}, abilities:{}, moves:{}, spreads:{}, teammates:{}}; p.c++;
+      const p = P[id] = P[id] || {c:0, items:{}, abilities:{}, moves:{}, spreads:{}, teammates:{}, w:0, g:0, days:{}}; p.c++; p.w += wn; p.g += gm; inc(p.days, dy);
       inc(p.items, m.item); inc(p.abilities, m.ability); (m.attacks || []).forEach(a => inc(p.moves, a)); if (m.nature) inc(p.spreads, m.nature + ':' + spread(k, m.nature, m.attacks || []));
       for (const o of mons) if (o.id !== id) inc(p.teammates, o.id);
     }
-    if (x.placing === 1 || x.placing === 2) wins.push({pl:x.placing, n:t.players, date:t.date.slice(0, 10), tour:t.name, by:x.name, rec:[r.wins || 0, r.losses || 0], ids:mons.map(m => m.k),
+    if (x.placing >= 1 && x.placing <= 4) wins.push({pl:x.placing, n:t.players, date:t.date.slice(0, 10), tour:t.name, by:x.name, rec:[r.wins || 0, r.losses || 0], ids:mons.map(m => m.k),
       data:mons.map(({k, m}) => ({species:NAMEOF[k], item:m.item, ability:m.ability, nature:m.nature, moves:m.attacks, evs:Object.fromEntries(spread(k, m.nature, m.attacks || []).split('/').map((v, i) => [['hp', 'atk', 'def', 'spa', 'spd', 'spe'][i], +v]))}))});
   }
 }
-const out = {}; for (const [id, p] of Object.entries(P)) { const sh = o => Object.fromEntries(Object.entries(o).sort((a, b) => b[1] - a[1]).map(([k, v]) => [k, v / p.c])); out[id] = {usage:{weighted:p.c / teams}, items:sh(p.items), abilities:sh(p.abilities), moves:sh(p.moves), spreads:sh(p.spreads), teammates:sh(p.teammates)}; }
-if (!BASE) fs.writeFileSync(DL + '/lim_stats.json', JSON.stringify({battles:Math.round(games), teams, tours, from:FROM, to:last.slice(0, 10), reg:REG, pokemon:out}));
+const out = {}; for (const [id, p] of Object.entries(P)) { const sh = o => Object.fromEntries(Object.entries(o).sort((a, b) => b[1] - a[1]).map(([k, v]) => [k, v / p.c])); out[id] = {usage:{weighted:p.c / teams}, items:sh(p.items), abilities:sh(p.abilities), moves:sh(p.moves), spreads:sh(p.spreads), teammates:sh(p.teammates), win:[p.w, p.g, p.c]}; }
+// the last 7 days against the 7 days before (counted from the newest tournament day), when the regulation is old enough
+const d0 = n => day(new Date(last.slice(0, 10)).getTime() - n * 864e5), inW = (o, a, b) => Object.entries(o).reduce((s, [d, n]) => s + (d >= d0(a) && d <= d0(b) ? n : 0), 0);
+const week = d0(13) >= FROM ? {from:d0(6), to:d0(0), n:[inW(days, 6, 0), inW(days, 13, 7)], u:Object.fromEntries(Object.entries(P).map(([id, p]) => [id, [inW(p.days, 6, 0), inW(p.days, 13, 7)]]))} : null;
+if (!BASE) fs.writeFileSync(DL + '/lim_stats.json', JSON.stringify({battles:Math.round(games), teams, tours, from:FROM, to:last.slice(0, 10), reg:REG, win:[W, G], week, pokemon:out}));
 if (bad > T.length * .1) { console.error(`too many failed downloads: ${bad} of ${T.length}`); process.exit(1); }
 if (BASE) { // usage of the previous regulation, for the "rising and falling" list
   const f = __dirname + '/baseline.json', B = fs.existsSync(f) ? JSON.parse(fs.readFileSync(f)) : {};
@@ -69,9 +72,12 @@ if (BASE) { // usage of the previous regulation, for the "rising and falling" li
 }
 // winning teams: the biggest events first, no two teams with more than four Pokémon in common
 wins.sort((a, b) => a.pl - b.pl || b.n - a.n); const pick = [];
-const clean = s => s.replace(/\|.*$/, '').replace(/\[[^\]]*\]|\([^)]*\$[^)]*\)|[$€£]\s?\d.*$|\d+\s?[€$£].*$|\bPrize.*$/gi, '').replace(/[^\p{L}\p{N} #&'’:.\/\-+]/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 40).trim();
-for (const w of wins) { if (pick.length >= 14) break; if (w.n < 64 || pick.some(o => o.ids.filter(k => w.ids.includes(k)).length > 4)) continue; pick.push(w); }
-fs.writeFileSync(DL + '/lim_teams.json', JSON.stringify(pick.map(({ids, tour, ...o}) => Object.assign(o, {tour:clean(tour)}))));
+const clean = s => s.replace(/\|.*$/, '').replace(/\[[^\]]*\]|\([^)]*\$[^)]*\)|[$€£]\s?\d.*$|\d+\s?[€$£].*$|\bPrize.*$/gi, '').replace(/[^\p{L}\p{N} #&'’:.\/\-+]/gu, ' ').replace(/\s+/g, ' ').trim().replace(/^(.{0,40})(?:\s.*)?$/, '$1').replace(/[\s\-+:&]+$/, '').slice(0, 48);
+for (const w of wins) { if (pick.length >= 14) break; if (w.pl > 2 || w.n < 64 || pick.some(o => o.ids.filter(k => w.ids.includes(k)).length > 4)) continue; pick.push(w); }
+const bare = L => JSON.stringify(L.map(({ids, tour, ...o}) => Object.assign(o, {tour:clean(tour)})));
+fs.writeFileSync(DL + '/lim_teams.json', bare(pick));
+// every top 4 team of events with 32+ players and the winners of events with 16+, for the searchable list
+fs.writeFileSync(DL + '/lim_top.json', bare(wins.filter(w => w.n >= 32 || (w.pl === 1 && w.n >= 16)).slice(0, 500)));
 if (out0.length) console.log('left out (other rules):', out0.join(', '));
 console.log(tours, 'tournaments', teams, 'teams', odd, 'odd', Math.round(games), 'games', FROM, last.slice(0, 10));
 console.log(Object.entries(out).sort((a, b) => b[1].usage.weighted - a[1].usage.weighted).slice(0, 30).map(([k, p]) => k + ' ' + (p.usage.weighted * 100).toFixed(1)).join(', '));
