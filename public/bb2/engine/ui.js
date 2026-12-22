@@ -107,7 +107,7 @@ const calcH=id=>typeof id==='number'&&G.links.calc?`<p class="sm calc"><a href="
 const BT0=t=>{const b=BOSS.find(x=>x.title===t);return b?BT(b):t};
 /* what a game update changed for a trainer (data: chg): a chip for headers, and the changes for the team shown */
 const updL=c=>tr(c.new?'chgN':'chgC',c.v),updChip=c=>c?` <span class="bchip upd" title="${E(updL(c))}">🆕 ${E(updL(c))}</span>`:'';
-function updH(c,vi){if(!c||c.new)return '';const L=(c.d||[]).filter(e=>e[0]===vi||e[0]===-1);if(!L.length)return '';const by=new Map(),mv=x=>typeof x==='number'?(MV[x]?LM(MV[x].n):'#'+x):LM(String(x));
+function updH(c,vi){if(!c)return '';if(c.new)return c.at?`<div class="updd sm"><b>🆕 ${E(updL(c))}</b><br>📍 ${E(LOs(c.at))}</div>`:'';const L=(c.d||[]).filter(e=>e[0]===vi||e[0]===-1);if(!L.length)return '';const by=new Map(),mv=x=>typeof x==='number'?(MV[x]?LM(MV[x].n):'#'+x):LM(String(x));
 for(const [,k,lv,f,o,n] of L){const m=BYK.get(k),nm=m?LP(m.n):LP(k),g=by.get(nm)||[];by.set(nm,g);
  if(f==='m'){const z=Math.max(o.length,n.length);for(let i=0;i<z;i++)g.push(o[i]!=null&&n[i]!=null?mv(o[i])+' → '+mv(n[i]):o[i]!=null?'− '+mv(o[i]):'+ '+mv(n[i]))}
  else if(f==='a')g.push(tr('chgAb')+': '+LA(o)+' → '+LA(n));else if(f==='i')g.push(tr('chgIt')+': '+(LI(o)||'—')+' → '+(LI(n)||'—'));else if(f==='n')g.push(tr('chgNa')+': '+LN(o)+' → '+LN(n));else if(f==='s')g.push(tr('chgSet'))}
