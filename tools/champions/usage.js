@@ -1,10 +1,12 @@
 // Adds Showdown usage data to the Champions guide's sets.json (run after sets.js):
 //  - a "Most used" set per Pokémon and format (top ability, item, spread and four moves),
 //  - usage teams built from the most used Pokémon and their most common teammates,
-//  - sample teams shared on Smogon,
+//  - sample teams: winning tournament teams (doubles, from limitless.js) and teams shared on Smogon (singles),
 //  - a usage list (share of teams, lead share) for the Pokédex and speed tiers.
 // Source: github.com/pkmn/smogon data/stats + data/teams (Showdown usage stats).
-// node usage.js <out dir> <dl dir>
+// Doubles use <dl>/lim_stats.json + lim_teams.json (limitless.js) when they are there: real tournaments of the current regulation.
+// UREG="Reg M-C" names the regulation Showdown's monthly stats are from (the stats of a month come out after it).
+// UDATE=YYYY-MM-DD UREG="Reg M-C" node usage.js <out dir> <dl dir>
 const fs = require('fs'), OUT = process.argv[2], DL = process.argv[3];
 const D = JSON.parse(fs.readFileSync(OUT + '/data.json')), keyOf = JSON.parse(fs.readFileSync(__dirname + '/keyof.json'));
 const SJ = JSON.parse(fs.readFileSync(OUT + '/sets.json'));
@@ -18,6 +20,8 @@ const baseKey = k => { const m = MON[k]; if (!m[7]) return k; if ((D.base || {})
 const learns = (k, mv) => { const L = new Set([...(MON[k][8] || []), ...(MON[baseKey(k)][8] || [])]); return L.has(mv); };
 const top = o => Object.entries(o || {}).sort((a, b) => b[1] - a[1]);
 const WX = {'Charizard-Mega-Y':'sun', Torkoal:'sun', Ninetales:'sun', Pelipper:'rain', Politoed:'rain', Tyranitar:'sand', 'Tyranitar-Mega':'sand', Hippowdon:'sand', 'Abomasnow-Mega':'snow', Abomasnow:'snow', 'Ninetales-Alola':'snow'};
+const WXN = Object.fromEntries(Object.entries(WX).map(([k, v]) => [norm(k), v])), wxOf = c => WXN[norm(c)];
+const LIMS = fs.existsSync(DL + '/lim_stats.json') ? JSON.parse(fs.readFileSync(DL + '/lim_stats.json')) : null;
 const SP = ['hp', 'atk', 'def', 'spa', 'spd', 'spe'];
 
 function usageSet(k, p, stats, used) {
@@ -28,7 +32,7 @@ function usageSet(k, p, stats, used) {
     ab = (bs && top(bs.abilities).map(x => x[0]).find(a => okA.includes(a))) || okA[0]; }
   else { const okA = MON[k][5].map(i => D.abilities[i][0]); ab = top(p.abilities).map(x => x[0]).find(a => okA.includes(a)) || okA[0]; }
   const its = top(p.items).map(x => ITN[norm(x[0])]).filter(Boolean);
-  const it = mega ? STONE[k] : (its.find(x => !(used && used.has(x)) && !D.items[x][1]) || its[0] || '');
+  const it = mega ? STONE[k] : (its.find(x => !(used && used.has(x)) && D.items[x][1] !== 1) || its[0] || '');
   const mv = top(p.moves).map(x => MVN[norm(x[0])]).filter(x => x && learns(k, x[0])).slice(0, 4).map(x => x[1][0]);
   const [sp0] = top(p.spreads); let nat = 'Hardy', sp = [0, 0, 0, 0, 0, 0];
   if (sp0) { const [n, v] = sp0[0].split(':'); nat = n; sp = v.split('/').map(Number).map(x => Math.min(32, x)); }
@@ -37,9 +41,9 @@ function usageSet(k, p, stats, used) {
 
 const usage = {}, teams = {};
 for (const [fmt, file] of [['d', 'stats_gen9championsvgc2026.json'], ['s', 'stats_gen9championsbattlestadiumsingles.json']]) {
-  const J = JSON.parse(fs.readFileSync(DL + '/' + file)), P = J.pokemon;
+  const J = fmt === 'd' && LIMS ? LIMS : JSON.parse(fs.readFileSync(DL + '/' + file)), P = J.pokemon;
   const list = Object.entries(P).filter(([s]) => keyOf[norm(s)] && MON[keyOf[norm(s)]]).sort((a, b) => b[1].usage.weighted - a[1].usage.weighted);
-  usage[fmt] = {n:J.battles, top:list.slice(0, 100).map(([s, p]) => [keyOf[norm(s)], Math.round(p.usage.weighted * 1000) / 10, Math.round(((p.lead || {}).weighted || 0) * 1000) / 10])};
+  usage[fmt] = {n:J.battles, top:list.slice(0, 100).map(([s, p]) => [keyOf[norm(s)], Math.round(p.usage.weighted * 1000) / 10, p.lead ? Math.round((p.lead.weighted || 0) * 1000) / 10 : null])};
   // teammates (share of its teams that also have the other Pokémon) for the top 100
   const K = s => keyOf[norm(s)], ok = s => K(s) && MON[K(s)];
   usage[fmt].tm = {};
@@ -65,7 +69,7 @@ for (const [fmt, file] of [['d', 'stats_gen9championsvgc2026.json'], ['s', 'stat
       const cand = top(sc).map(x => x[0]).find(c => {
         const k = keyOf[norm(c)]; if (!k || !MON[k]) return false;
         if (/-Mega/.test(c) && mg) return false;
-        if (WX[c] && team.some(t => WX[t] && WX[t] !== WX[c])) return false;
+        if (wxOf(c) && team.some(t => wxOf(t) && wxOf(t) !== wxOf(c))) return false;
         const d = MON[k][2]; return !team.some(t => MON[keyOf[norm(t)]][2] === d);
       });
       if (!cand) break; if (/-Mega/.test(cand)) mg = 1; team.push(cand);
@@ -81,8 +85,8 @@ for (const [fmt, file] of [['d', 'stats_gen9championsvgc2026.json'], ['s', 'stat
 }
 
 // sample teams shared on Smogon (VGC: Reg M-C teams; singles: Smogon's Champions OU teams)
-const conv = (fmt, file, tag) => {
-  const L = JSON.parse(fs.readFileSync(DL + '/' + file)), out = [];
+const conv = (L, tag) => {
+  const out = [];
   L.forEach((t, i) => {
     const used = new Set(), mons = [], bad = [];
     for (const m of t.data) {
@@ -96,15 +100,18 @@ const conv = (fmt, file, tag) => {
       let it = it0 && !used.has(it0) ? it0 : ''; used.add(it);
       mons.push({k, r:'', mv, ab, it, nat:m.nature || 'Hardy', sp});
     }
-    if (mons.length === 6 && !bad.length) out.push(Object.assign({id:'x' + (out.length + 1), g:'x', mons}, t.name ? {n:t.name} : {}, t.author ? {a:t.author} : {}, {tag}));
+    if (mons.length === 6 && !bad.length) out.push(Object.assign({id:'x' + (out.length + 1), g:'x', mons}, t.name ? {n:t.name} : {}, t.author ? {a:t.author} : {}, t.tour ? {a:t.by, t:[t.pl, t.n, t.date, t.tour, t.rec.join('-')]} : {tag}));
   });
   return out;
 };
-teams.d = teams.d.concat(conv('d', 'teams_gen9championsvgc2026regmc.json', 'Reg M-C'));
-teams.s = teams.s.concat(conv('s', 'teams_gen9championsou.json', 'OU'));
+const rd = f => JSON.parse(fs.readFileSync(DL + '/' + f));
+teams.d = teams.d.concat(LIMS ? conv(rd('lim_teams.json')) : conv(rd('teams_gen9championsvgc2026regmc.json'), 'Reg M-C'));
+teams.s = teams.s.concat(conv(rd('teams_gen9championsou.json'), 'OU'));
 // archetype styles stay after these
 for (const f of ['d', 's']) SJ.teams[f] = teams[f].concat(SJ.teams[f].filter(t => !t.g || t.g === 'a').map(t => Object.assign(t, {g:'a'})));
-SJ.usage = usage; SJ.usageSrc = {from:'Pokémon Showdown usage stats via pkmn/smogon', date:process.env.UDATE || ''};
+SJ.usage = usage; const PSR = {src:'ps', reg:process.env.UREG || ''};
+SJ.usageSrc = {from:'play.limitlesstcg.com tournaments (doubles), Pokémon Showdown usage stats via pkmn/smogon', date:process.env.UDATE || '',
+  d:LIMS ? {src:'lim', reg:LIMS.reg, teams:LIMS.teams, tours:LIMS.tours, from:LIMS.from, to:LIMS.to} : PSR, s:PSR};
 fs.writeFileSync(OUT + '/sets.json', JSON.stringify(SJ));
 for (const f of ['d', 's']) console.log(f, SJ.teams[f].map(t => t.id + ':' + t.mons.map(m => MON[m.k][1]).join('/')).join('\n'));
 console.log('usage sets', Object.values(SJ.sets).filter(o => (o.d || [])[0]?.r === 'usage').length, Object.values(SJ.sets).filter(o => (o.s || [])[0]?.r === 'usage').length);

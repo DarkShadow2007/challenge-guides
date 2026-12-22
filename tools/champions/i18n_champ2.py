@@ -1,9 +1,9 @@
 # Second block of Champions UI text (meta teams, usage, speed tiers, calc conditions, saved teams, likely leads).
 # Run by i18n_champ.py after the first block.
 EN2 = {
- "chGrpU": "Most used teams (this month)", "chGrpX": "Teams shared by players", "chGrpA": "Team styles", "chGrpOwn": "Teams you pasted",
+ "chGrpU": "Most used teams ({0})", "chGrpX": "Teams shared by players", "chGrpA": "Team styles", "chGrpOwn": "Teams you pasted",
  "chMetaU": "{0} team",
- "chMetaUD": "Built from Showdown's usage stats ({0} ranked battles this month): the most used Pokémon, their usual teammates and each one's most common set.",
+ "chMetaUD": "Built from Showdown's usage stats ({0} ranked battles, {1}): the most used Pokémon, their usual teammates and each one's most common set.",
  "chMetaXD": "A team shared on Smogon ({0}).", "chMetaXDa": "A team shared on Smogon by {0} ({1}).",
  "chUseTeam": "Use as my team", "chFight": "Battle it",
  "chLeadsT": "Their likely leads and your answer",
@@ -25,9 +25,9 @@ EN2 = {
 }
 TR2 = {
 'de': {
- "chGrpU": "Meistgenutzte Teams (dieser Monat)", "chGrpX": "Von Spielern geteilte Teams", "chGrpA": "Teamstile", "chGrpOwn": "Deine eingefügten Teams",
+ "chGrpU": "Meistgenutzte Teams ({0})", "chGrpX": "Von Spielern geteilte Teams", "chGrpA": "Teamstile", "chGrpOwn": "Deine eingefügten Teams",
  "chMetaU": "Team mit {0}",
- "chMetaUD": "Aus den Nutzungsstatistiken von Showdown ({0} Ranglistenkämpfe diesen Monat): die meistgenutzten Pokémon, ihre üblichen Teampartner und jeweils ihr häufigstes Set.",
+ "chMetaUD": "Aus den Nutzungsstatistiken von Showdown ({0} Ranglistenkämpfe, {1}): die meistgenutzten Pokémon, ihre üblichen Teampartner und jeweils ihr häufigstes Set.",
  "chMetaXD": "Ein auf Smogon geteiltes Team ({0}).", "chMetaXDa": "Ein von {0} auf Smogon geteiltes Team ({1}).",
  "chUseTeam": "Als mein Team nehmen", "chFight": "Dagegen kämpfen",
  "chLeadsT": "Ihre wahrscheinlichen Starter und deine Antwort",
@@ -47,9 +47,9 @@ TR2 = {
  "chNw2T": "Meta-Teams, Nutzung, Initiative-Stufen und mehr",
  "chNw2P": "Die Gegner basieren jetzt auf echter Nutzung: die meistgenutzten Pokémon des Monats mit ihren üblichen Teampartnern (aus rund einer Million Showdown-Kämpfen), dazu Teams, die Spieler auf Smogon geteilt haben. Lade jedes davon als dein eigenes Team, um es zu testen (🏆 Meta-Teams), oder kämpfe dagegen. Beliebte Pokémon haben ein Set „Meistgenutzt“, und der Pokédex zeigt, wie oft jedes genutzt wird, und kann danach sortieren. Außerdem neu: ⚡ Initiative-Stufen mit Rückenwind, Bizarroraum und Wahlschal; Kampfbedingungen im Rechner für Wetter, Felder, Flächenangriffe, Rechte Hand und Bedroher; 💾 Meine Teams zum Speichern und Wechseln; und vor dem Kampf ihre wahrscheinlichen Starter mit deiner besten Antwort. Fix: Mit zwei Mega-Steinen im Team mega-entwickelt sich in Testkämpfen nur noch ein Pokémon."},
 'fr': {
- "chGrpU": "Équipes les plus jouées (ce mois-ci)", "chGrpX": "Équipes partagées par des joueurs", "chGrpA": "Styles d’équipe", "chGrpOwn": "Équipes que tu as collées",
+ "chGrpU": "Équipes les plus jouées ({0})", "chGrpX": "Équipes partagées par des joueurs", "chGrpA": "Styles d’équipe", "chGrpOwn": "Équipes que tu as collées",
  "chMetaU": "Équipe {0}",
- "chMetaUD": "Construite à partir des statistiques d’utilisation de Showdown ({0} combats classés ce mois-ci) : les Pokémon les plus joués, leurs coéquipiers habituels et le set le plus courant de chacun.",
+ "chMetaUD": "Construite à partir des statistiques d’utilisation de Showdown ({0} combats classés, {1}) : les Pokémon les plus joués, leurs coéquipiers habituels et le set le plus courant de chacun.",
  "chMetaXD": "Une équipe partagée sur Smogon ({0}).", "chMetaXDa": "Une équipe partagée sur Smogon par {0} ({1}).",
  "chUseTeam": "Prendre comme mon équipe", "chFight": "L’affronter",
  "chLeadsT": "Leurs leads probables et ta réponse",
@@ -69,9 +69,9 @@ TR2 = {
  "chNw2T": "Équipes méta, utilisation, paliers de vitesse et plus",
  "chNw2P": "Les adversaires viennent maintenant de l’utilisation réelle : les Pokémon les plus joués du mois avec leurs coéquipiers habituels (d’après environ un million de combats sur Showdown), plus des équipes partagées par des joueurs sur Smogon. Charge n’importe laquelle comme ta propre équipe pour la tester (🏆 Équipes méta), ou affronte-la. Les Pokémon populaires ont un set « Le plus joué », et le Pokédex indique la fréquence d’utilisation de chacun et peut trier selon elle. Aussi nouveau : ⚡ paliers de vitesse avec Vent Arrière, Distorsion et Mouchoir Choix ; conditions de combat dans le calcul pour la météo, les champs, les capacités multicibles, Coup d’Main et Intimidation ; 💾 Mes équipes pour enregistrer et changer d’équipe ; et avant un combat, leurs leads probables avec ta meilleure réponse. Correctif : avec deux Méga-Gemmes dans l’équipe, un seul Pokémon méga-évolue dans les combats de test."},
 'es': {
- "chGrpU": "Equipos más usados (este mes)", "chGrpX": "Equipos compartidos por jugadores", "chGrpA": "Estilos de equipo", "chGrpOwn": "Equipos que pegaste",
+ "chGrpU": "Equipos más usados ({0})", "chGrpX": "Equipos compartidos por jugadores", "chGrpA": "Estilos de equipo", "chGrpOwn": "Equipos que pegaste",
  "chMetaU": "Equipo de {0}",
- "chMetaUD": "Creado con las estadísticas de uso de Showdown ({0} combates clasificatorios este mes): los Pokémon más usados, sus compañeros habituales y el set más común de cada uno.",
+ "chMetaUD": "Creado con las estadísticas de uso de Showdown ({0} combates clasificatorios, {1}): los Pokémon más usados, sus compañeros habituales y el set más común de cada uno.",
  "chMetaXD": "Un equipo compartido en Smogon ({0}).", "chMetaXDa": "Un equipo compartido en Smogon por {0} ({1}).",
  "chUseTeam": "Usar como mi equipo", "chFight": "Combatir contra él",
  "chLeadsT": "Sus aperturas probables y tu respuesta",
@@ -91,9 +91,9 @@ TR2 = {
  "chNw2T": "Equipos del meta, uso, escalas de velocidad y más",
  "chNw2P": "Los rivales ahora salen del uso real: los Pokémon más usados del mes con sus compañeros habituales (de cerca de un millón de combates en Showdown), además de equipos que los jugadores compartieron en Smogon. Carga cualquiera como tu propio equipo para probarlo (🏆 Equipos del meta) o combate contra él. Los Pokémon populares tienen un set «Más usado», y la Pokédex muestra cuánto se usa cada uno y puede ordenar por ello. También nuevo: ⚡ escalas de velocidad con Viento Afín, Espacio Raro y Pañuelo Elección; condiciones de combate en la calculadora para clima, campos, movimientos en área, Refuerzo e Intimidación; 💾 Mis equipos para guardar y cambiar de equipo; y antes de un combate, sus aperturas probables con tu mejor respuesta. Arreglo: con dos megapiedras en el equipo, solo un Pokémon megaevoluciona en los combates de prueba."},
 'it': {
- "chGrpU": "Squadre più usate (questo mese)", "chGrpX": "Squadre condivise dai giocatori", "chGrpA": "Stili di squadra", "chGrpOwn": "Squadre che hai incollato",
+ "chGrpU": "Squadre più usate ({0})", "chGrpX": "Squadre condivise dai giocatori", "chGrpA": "Stili di squadra", "chGrpOwn": "Squadre che hai incollato",
  "chMetaU": "Squadra con {0}",
- "chMetaUD": "Creata dalle statistiche d’uso di Showdown ({0} lotte classificate questo mese): i Pokémon più usati, i loro compagni abituali e il set più comune di ciascuno.",
+ "chMetaUD": "Creata dalle statistiche d’uso di Showdown ({0} lotte classificate, {1}): i Pokémon più usati, i loro compagni abituali e il set più comune di ciascuno.",
  "chMetaXD": "Una squadra condivisa su Smogon ({0}).", "chMetaXDa": "Una squadra condivisa su Smogon da {0} ({1}).",
  "chUseTeam": "Usa come mia squadra", "chFight": "Affrontala",
  "chLeadsT": "I loro lead probabili e la tua risposta",
@@ -113,9 +113,9 @@ TR2 = {
  "chNw2T": "Squadre del meta, uso, fasce di velocità e altro",
  "chNw2P": "Gli avversari ora vengono dall’uso reale: i Pokémon più usati del mese con i loro compagni abituali (da circa un milione di lotte su Showdown), più squadre condivise dai giocatori su Smogon. Carica una qualsiasi come tua squadra per provarla (🏆 Squadre del meta) o affrontala. I Pokémon popolari hanno un set «Più usato» e il Pokédex mostra quanto viene usato ciascuno e può ordinarli così. Novità anche: ⚡ fasce di velocità con Ventoincoda, Distortozona e Stolascelta; condizioni di lotta nel calcolo per meteo, campi, mosse ad area, Altruismo e Prepotenza; 💾 Le mie squadre per salvare e cambiare squadra; e prima della lotta, i loro lead probabili con la tua risposta migliore. Correzione: con due Megapietre in squadra, nelle lotte di prova si megaevolve un solo Pokémon."},
 'pt': {
- "chGrpU": "Equipes mais usadas (este mês)", "chGrpX": "Equipes compartilhadas por jogadores", "chGrpA": "Estilos de equipe", "chGrpOwn": "Equipes que você colou",
+ "chGrpU": "Equipes mais usadas ({0})", "chGrpX": "Equipes compartilhadas por jogadores", "chGrpA": "Estilos de equipe", "chGrpOwn": "Equipes que você colou",
  "chMetaU": "Equipe de {0}",
- "chMetaUD": "Montada com as estatísticas de uso do Showdown ({0} batalhas ranqueadas este mês): os Pokémon mais usados, seus parceiros de sempre e o set mais comum de cada um.",
+ "chMetaUD": "Montada com as estatísticas de uso do Showdown ({0} batalhas ranqueadas, {1}): os Pokémon mais usados, seus parceiros de sempre e o set mais comum de cada um.",
  "chMetaXD": "Uma equipe compartilhada no Smogon ({0}).", "chMetaXDa": "Uma equipe compartilhada no Smogon por {0} ({1}).",
  "chUseTeam": "Usar como minha equipe", "chFight": "Batalhar contra ela",
  "chLeadsT": "Os leads prováveis deles e sua resposta",
@@ -135,9 +135,9 @@ TR2 = {
  "chNw2T": "Equipes do meta, uso, faixas de velocidade e mais",
  "chNw2P": "Os adversários agora vêm do uso real: os Pokémon mais usados do mês com seus parceiros de sempre (de cerca de um milhão de batalhas no Showdown), além de equipes que jogadores compartilharam no Smogon. Carregue qualquer uma como sua equipe para testar (🏆 Equipes do meta) ou batalhe contra ela. Pokémon populares têm um set “Mais usado”, e a Pokédex mostra o quanto cada um é usado e pode ordenar por isso. Também novo: ⚡ faixas de velocidade com Tailwind, Trick Room e Choice Scarf; condições de batalha na calculadora para clima, campos, golpes em área, Helping Hand e Intimidate; 💾 Minhas equipes para salvar e trocar de equipe; e antes da batalha, os leads prováveis deles com sua melhor resposta. Correção: com duas Megapedras na equipe, só um Pokémon Megaevolui nas batalhas de teste."},
 'fil': {
- "chGrpU": "Pinakaginagamit na team (ngayong buwan)", "chGrpX": "Mga team na ibinahagi ng players", "chGrpA": "Mga istilo ng team", "chGrpOwn": "Mga team na in-paste mo",
+ "chGrpU": "Pinakaginagamit na team ({0})", "chGrpX": "Mga team na ibinahagi ng players", "chGrpA": "Mga istilo ng team", "chGrpOwn": "Mga team na in-paste mo",
  "chMetaU": "Team ng {0}",
- "chMetaUD": "Gawa mula sa usage stats ng Showdown ({0} ranked battle ngayong buwan): ang pinakaginagamit na Pokémon, ang karaniwan nilang kasama at ang pinakakaraniwang set ng bawat isa.",
+ "chMetaUD": "Gawa mula sa usage stats ng Showdown ({0} ranked battle, {1}): ang pinakaginagamit na Pokémon, ang karaniwan nilang kasama at ang pinakakaraniwang set ng bawat isa.",
  "chMetaXD": "Team na ibinahagi sa Smogon ({0}).", "chMetaXDa": "Team na ibinahagi ni {0} sa Smogon ({1}).",
  "chUseTeam": "Gamitin bilang team ko", "chFight": "Labanan ito",
  "chLeadsT": "Ang malamang nilang lead at ang sagot mo",
@@ -157,9 +157,9 @@ TR2 = {
  "chNw2T": "Meta team, usage, speed tiers at iba pa",
  "chNw2P": "Galing na sa totoong usage ang mga kalaban: ang pinakaginagamit na Pokémon ngayong buwan kasama ang karaniwan nilang kasama (mula sa halos isang milyong laban sa Showdown), pati mga team na ibinahagi ng players sa Smogon. I-load ang kahit alin bilang sarili mong team para subukan (🏆 Mga meta team), o labanan ito. May “Pinakaginagamit” na set ang mga sikat na Pokémon, at ipinapakita ng Pokédex kung gaano kadalas ginagamit ang bawat isa at puwedeng mag-sort ayon dito. Bago rin: ⚡ speed tiers na may Tailwind, Trick Room at Choice Scarf; mga kondisyon ng laban sa calc para sa panahon, terrain, spread move, Helping Hand at Intimidate; 💾 Mga team ko para mag-save at magpalit ng team; at bago ang laban, ang malamang nilang lead kasama ang pinakamahusay mong sagot. Ayos: kapag may dalawang Mega Stone sa team, isang Pokémon lang ang nagme-Mega Evolve sa mga test battle."},
 'ja': {
- "chGrpU": "使用率の高いチーム（今月）", "chGrpX": "プレイヤーが公開したチーム", "chGrpA": "チームの型", "chGrpOwn": "貼り付けたチーム",
+ "chGrpU": "使用率の高いチーム（{0}）", "chGrpX": "プレイヤーが公開したチーム", "chGrpA": "チームの型", "chGrpOwn": "貼り付けたチーム",
  "chMetaU": "{0}のチーム",
- "chMetaUD": "Showdownの使用率データ（今月のランクバトル{0}戦）から作成：使用率の高いポケモン、よく一緒に使われる仲間、それぞれの最も多い型。",
+ "chMetaUD": "Showdownの使用率データ（{1}のランクバトル{0}戦）から作成：使用率の高いポケモン、よく一緒に使われる仲間、それぞれの最も多い型。",
  "chMetaXD": "Smogonで公開されたチーム（{0}）。", "chMetaXDa": "{0}さんがSmogonで公開したチーム（{1}）。",
  "chUseTeam": "自分のチームにする", "chFight": "このチームと戦う",
  "chLeadsT": "相手の初手予想とあなたの答え",
@@ -181,9 +181,9 @@ TR2 = {
 }
 TR2['pt-PT'] = dict(TR2['pt'])
 TR2['pt-PT'].update({
- "chGrpU": "Equipas mais usadas (este mês)", "chGrpX": "Equipas partilhadas por jogadores", "chGrpA": "Estilos de equipa", "chGrpOwn": "Equipas que colaste",
+ "chGrpU": "Equipas mais usadas ({0})", "chGrpX": "Equipas partilhadas por jogadores", "chGrpA": "Estilos de equipa", "chGrpOwn": "Equipas que colaste",
  "chMetaU": "Equipa de {0}", "chMetaXD": "Uma equipa partilhada no Smogon ({0}).", "chMetaXDa": "Uma equipa partilhada no Smogon por {0} ({1}).",
- "chMetaUD": "Feita com as estatísticas de uso do Showdown ({0} combates competitivos este mês): os Pokémon mais usados, os seus parceiros habituais e o set mais comum de cada um.",
+ "chMetaUD": "Feita com as estatísticas de uso do Showdown ({0} combates competitivos, {1}): os Pokémon mais usados, os seus parceiros habituais e o set mais comum de cada um.",
  "chUseTeam": "Usar como a minha equipa", "chFight": "Combater contra ela", "chLeadsT": "Os leads prováveis deles e a tua resposta",
  "chLeadsP": "O adversário muda de lead entre combates. Para cada lead possível, este é o teu melhor lead entre os Pokémon que levas (pelos duelos um contra um).",
  "chMyT": "As minhas equipas", "chMyP": "Equipas guardadas neste navegador. Ao carregar outra equipa, a atual fica guardada aqui primeiro.",
