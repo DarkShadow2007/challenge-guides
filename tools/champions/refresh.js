@@ -44,11 +44,11 @@ const RAW = 'https://raw.githubusercontent.com/';
     const bat = L => JSON.stringify(L.map(t => [t.id, t.mons])), same = f => bat(J.teams[f]) === bat(old.teams[f]) && JSON.parse(keep['totm.json'])[f], F = ['d', 's'].filter(f => !same(f)).join('');
     console.log('test battles for:', F || 'nothing (same teams)');
     if (F) await new Promise((ok, no) => spawn('node', [path.join(__dirname, 'totm.js'), process.env.RRN || '100', F], {stdio:'inherit'}).on('exit', c => c ? no(new Error('totm.js failed')) : ok()));
-    /* what an average top tournament team scores in the "your team against the tournament teams" test: four browsers, 500 random pairings each */
+    /* what an average top tournament team scores in the "your team against the tournament teams" test: four browsers, 8 random teams each: find the team's plan, then 200 battles */
     const {chromium} = require('playwright'), quiet = p => p.route(/raw\.githubusercontent/, r => r.fulfill({status:200, contentType:'image/png', body:Buffer.alloc(0)}));
-    const cal = await Promise.all([0, 1, 2, 3].map(async () => { const b = await chromium.launch(), p = await b.newPage(); await quiet(p); await p.goto('http://localhost:8765/champions/'); await p.waitForFunction(() => window.CHAMPX && window.SIMX, null, {timeout:60000}); await p.waitForTimeout(1500); const r = await p.evaluate(() => window.CHAMPX.ttCal(500)); await b.close(); return r; }));
-    const [cw, cg] = cal.reduce((a, b) => [a[0] + b[0], a[1] + b[1]]), avg = Math.round(cw / cg * 100); console.log('average tournament team in the team test:', avg + '%', `(${cg} battles)`);
-    if (!(avg >= 40 && avg <= 65)) throw new Error('the average in the team test is ' + avg + '%');
+    const cal = await Promise.all([0, 1, 2, 3].map(async () => { const b = await chromium.launch(), p = await b.newPage(); await quiet(p); await p.goto('http://localhost:8765/champions/'); await p.waitForFunction(() => window.CHAMPX && window.SIMX, null, {timeout:60000}); await p.waitForTimeout(1500); const r = await p.evaluate(() => window.CHAMPX.ttCal(8)); await b.close(); return r; }));
+    const cl = cal.flat(), avg = Math.round(cl.reduce((a, b) => a + b, 0) / cl.length * 100); console.log('average tournament team in the team test:', avg + '%', `(${cl.length} teams, ${Math.round(Math.min(...cl) * 100)}-${Math.round(Math.max(...cl) * 100)}%)`);
+    if (!(avg >= 40 && avg <= 70)) throw new Error('the average in the team test is ' + avg + '%');
     J.usage.d.tt = avg; fs.writeFileSync(path.join(OUT, 'sets.json'), JSON.stringify(J));
     const tm = read('totm.json'); tm.src = today; fs.writeFileSync(path.join(OUT, 'totm.json'), JSON.stringify(tm));
     const b = await chromium.launch(), p = await b.newPage({viewport:{width:412, height:900}}), errs = []; p.on('pageerror', e => errs.push(e.message));

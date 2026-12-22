@@ -83,7 +83,45 @@ const oppDesc = o => o.own && !o.t ? tr('chOwnT') : o.g === 'u' ? srcOf(FMT).src
 const oppSel = (L, id, cur) => { const G2 = [['u', 'chGrpU'], ['x', 'chGrpX'], ['a', 'chGrpA'], ['own', 'chGrpOwn'], ['hc', 'chLadHard'], ['rpl', 'chRpT']]; return `<select id="${id}">${G2.map(([g, l]) => { const o = L.map((x, i) => [x, i]).filter(([x]) => x.g === g); return o.length ? `<optgroup label="${E(grpL(l, FMT))}">${o.map(([x, i]) => `<option value="${i}"${i === cur ? ' selected' : ''}>${x.own ? '📋 ' : ''}${rateOf(i) != null ? rateIc(rateOf(i)) + ' ' : ''}${E(x.n)}${rateOf(i) != null ? ' · ' + rateOf(i) + '%' : ''}</option>`).join('')}</optgroup>` : ''; }).join('')}</select>`; };
 const MULTI_N = {s:1, d:2};
 /* team preview: each side brings its best N against the other side's six (by the simulator's one-on-one matchup score); one Mega at most */
+/* doubles: how good a bring (four of six) and a lead (two of those) are. A 1-on-1 matchup says nothing about Tailwind, Fake Out or weather
+   partners, so those count on their own; PKW = weights learned from test battles between tournament teams with random picks (tools/champions/README.md) */
+const WXG = {s:{a:['drought', 'orichalcumpulse'], m:['sunnyday'], t:'Fire', u:['solarbeam', 'solarblade', 'growth', 'morningsun', 'synthesis'], b:['chlorophyll', 'solarpower', 'protosynthesis']}, r:{a:['drizzle'], m:['raindance'], t:'Water', u:['thunder', 'hurricane', 'electroshot', 'bleakwindstorm'], b:['swiftswim', 'raindish', 'dryskin', 'hydration']}, a:{a:['sandstream'], m:['sandstorm'], u:['shoreup'], b:['sandrush', 'sandforce', 'sandveil']}, h:{a:['snowwarning'], m:['snowscape', 'chillyreception'], u:['blizzard', 'auroraveil'], b:['slushrush', 'snowcloak', 'icebody']}};
+const TRG = {g:{a:['grassysurge'], u:['grassyglide'], t:'Grass', i:'grassyseed'}, p:{a:['psychicsurge'], u:['expandingforce'], t:'Psychic', i:'psychicseed'}, e:{a:['electricsurge', 'hadronengine'], u:['risingvoltage'], t:'Electric', i:'electricseed'}, m:{a:['mistysurge'], u:['mistyexplosion'], i:'mistyseed'}};
+const pkInfo = t => {
+  const m = BYK.get(t.k), mv = t.mv.filter(Boolean).map(norm), ab = [norm(t.ab), m.tag ? norm((abOf(m)[0] || {n:t.ab}).n) : ''], it = norm(t.it), has = (...L) => L.some(x => mv.includes(x)) ? 1 : 0, V = mv.map(x => MV[MVN[x]]).filter(v => v && v.p > 0), dmg = V.map(v => v.t);
+  const use = g => (g.t && dmg.includes(g.t)) || g.u.some(x => mv.includes(x)) || (g.b || []).some(x => ab.includes(x)) || g.i === it ? 1 : 0;
+  return {tw:has('tailwind'), tr:has('trickroom'), fo:has('fakeout'), im:ab.includes('intimidate') ? 1 : 0, rd:has('followme', 'ragepowder'), sc:has('auroraveil', 'lightscreen', 'reflect'), pv:has('protect', 'detect', 'spikyshield', 'kingsshield', 'banefulbunker', 'silktrap', 'burningbulwark'), hh:has('helpinghand'), dis:has('encore', 'taunt', 'willowisp', 'thunderwave', 'spore', 'sleeppowder', 'yawn', 'snarl', 'partingshot'), slow:has('icywind', 'electroweb', 'rocktomb', 'bulldoze'),
+    sp:V.some(v => SPREAD.has(v.tg)) ? 1 : 0, sash:it === 'focussash' ? 1 : 0, choice:/^choice/.test(it) ? 1 : 0, mg:m.tag ? 1 : 0, spd:stats(m, G.level, t.nat, t.sp)[5] / 150,
+    ws:Object.keys(WXG).filter(g => WXG[g].a.some(x => ab.includes(x)) || WXG[g].m.some(x => mv.includes(x))), wu:Object.keys(WXG).filter(g => use(WXG[g])), ts:Object.keys(TRG).filter(g => TRG[g].a.some(x => ab.includes(x))), tu:Object.keys(TRG).filter(g => use(TRG[g]))};
+};
+function pkFeat(I, M, S, L) {
+  const nf = M[0].length, c = x => Math.max(-150, Math.min(190, x)) / 100, sum = (A, f) => A.reduce((s, i) => s + f(i), 0), avg = i => M[i].reduce((s, v) => s + c(v), 0) / nf, any = (A, k) => A.some(i => I[i][k]) ? 1 : 0;
+  let cov = 0, cov2 = 0; for (let j = 0; j < nf; j++) { const v = S.map(i => c(M[i][j])).sort((a, b) => b - a); cov += v[0] / nf; cov2 += (v[1] || 0) / nf; }
+  const syn = (A, s, u) => sum(A, i => I[i][s].length ? S.filter(j => j !== i && I[j][u].some(g => I[i][s].includes(g))).length : 0), spd = sum(S, i => I[i].spd) / S.length;
+  return [sum(S, avg) / S.length, cov, cov2, sum(L, avg) / L.length, any(S, 'tw'), any(L, 'tw'), any(S, 'tr') * (1 - spd), any(L, 'tr') * (1 - spd), any(S, 'tr'), sum(S, i => I[i].fo), sum(L, i => I[i].fo), sum(S, i => I[i].im), sum(L, i => I[i].im), any(S, 'rd'), any(L, 'rd'), any(S, 'sc'), any(L, 'sc'), sum(S, i => I[i].dis), sum(L, i => I[i].dis), any(S, 'slow'), any(L, 'slow'), sum(S, i => I[i].sp), sum(L, i => I[i].sp), sum(S, i => I[i].sash), sum(L, i => I[i].sash), sum(L, i => I[i].choice), any(S, 'mg'), any(L, 'mg'), spd, sum(L, i => I[i].spd) / L.length, syn(S, 'ws', 'wu'), syn(L, 'ws', 'wu'), syn(S, 'ts', 'tu'), syn(L, 'ts', 'tu'), any(S, 'hh')];
+}
+const PKW = [0.24,0.94,0.36,0.21,-0.18,0.19,0.18,1.17,-0.18,0.05,-0.04,-0.02,-0.06,-0.07,0.02,0.08,0.11,-0.15,0.16,-0.03,0.1,0.04,-0.03,0.13,-0.05,-0.12,0.27,0.05,0.01,0.39,0.0,0.21,-0.06,0.19,-0.03];
+const pkVal = (I, M, S, L) => pkFeat(I, M, S, L).reduce((s, x, i) => s + x * PKW[i], 0);
+/* the best lead pair out of the picked S; M = matchups of every own Pokémon against every enemy one */
+const pkLead = (I, M, S) => { let b = null; for (const P of pairs(S.length)) { const L = P.map(x => S[x]), v = pkVal(I, M, S, L); if (!b || v > b.v) b = {v, L}; } return b; };
+const pkMx = (mine, theirs) => mine.map(t => theirs.map(f => mu1(t, f)));
+/* every way to bring four of up to six with one Mega at most */
+function bringAll(I) {
+  const n = I.length, k = Math.min(N(), n), all = [];
+  for (let b = 0; b < 1 << n; b++) { const S = I.map((x, i) => i).filter(i => b >> i & 1); if (S.length === k) all.push(S); }
+  const one = all.filter(S => S.filter(i => I[i].mg).length <= 1); return one.length ? one : all;
+}
+/* the best of them against this team: the likeliest lead first, then whoever would lead next */
+function bringN(mine, theirs) {
+  const n = mine.length, I = mine.map(pkInfo), M = pkMx(mine, theirs); if (n < 2) return mine.map((x, i) => i);
+  let best = null;
+  for (const S of bringAll(I)) { const q = pkLead(I, M, S); if (!best || q.v > best.v) best = {v:q.v, S, L:q.L}; }
+  const rest = best.S.filter(i => !best.L.includes(i)), ld = i => Math.max(...best.L.map(j => pkVal(I, M, best.S, [i, j])));
+  return best.L.concat(rest.sort((a, b) => ld(b) - ld(a)));
+}
+/* singles: the sum of the 1-on-1 matchups picks practically as well there */
 function bringBest(mine, theirs, asFoe) {
+  if (FMT === 'd') return bringN(mine, theirs);
   const sc = mine.map((t, i) => ({i, mega:!!BYK.get(t.k).tag, s:theirs.reduce((a, u) => a + (asFoe ? -SIMX.matchup(simSet(u), foeOf(t)) : SIMX.matchup(simSet(t), foeOf(u))), 0)})).sort((a, b) => b.s - a.s);
   const out = []; let mg = 0;
   for (const x of sc) { if (out.length >= N()) break; if (x.mega && mg) continue; if (x.mega) mg = 1; out.push(x.i); }
@@ -91,13 +129,15 @@ function bringBest(mine, theirs, asFoe) {
   return out;
 }
 let PREV = {key:'', foe:[], best:[]};
+const PVC = new Map();  // the last few previews: test runs switch back and forth between two opponents
 function preview() {
   const o = oppAt(OPP); if (!o || !SIMX || !TEAM.length) return PREV;
   const key = FMT + '|' + OPP + '|' + JSON.stringify(TEAM) + '|' + JSON.stringify(o.mons);
   if (PREV.key === key) return PREV;
+  if (PVC.has(key)) return (PREV = PVC.get(key));
   let foe = [], best = [];
   try { foe = bringBest(o.mons, TEAM, 1); best = bringBest(TEAM, o.mons, 0); } catch (e) { console.warn(e); foe = o.mons.map((x, i) => i).slice(0, N()); }
-  return (PREV = {key, foe, best, leads:null});
+  PREV = {key, foe, best, leads:null}; PVC.set(key, PREV); if (PVC.size > 6) PVC.delete(PVC.keys().next().value); return PREV;
 }
 /* the opponent's likely leads (the ones the battles use) and your best lead from your picks against each */
 function leadsOf() {
@@ -107,6 +147,7 @@ function leadsOf() {
   const mu = {}, M = (i, j) => mu[i + ':' + j] ?? (mu[i + ':' + j] = SIMX.matchup(simSet(TEAM[i]), foeOf(o.mons[j])));
   const theirs = (FMT === 'd' ? [[0, 1], [0, 2], [1, 2]] : [[0], [1]]).filter(L => L.every(i => i < p.foe.length)).map(L => L.map(i => p.foe[i]));
   const mine = FMT === 'd' ? ix.flatMap((a, x) => ix.slice(x + 1).map(b => [a, b])) : ix.map(a => [a]);
+  if (FMT === 'd' && ix.length > 2) { const T = ix.map(i => TEAM[i]), I = T.map(pkInfo), L = theirs.map(t => ({t, m:pkLead(I, ix.map(i => t.map(j => M(i, j))), T.map((x, i) => i)).L.map(i => ix[i])})); p.leads = {key, L}; return L; }
   const L = theirs.map(t => { let bv = -1e9, bm = mine[0]; for (const m of mine) { const v = m.reduce((s, i) => s + t.reduce((q, j) => q + M(i, j), 0), 0); if (v > bv) { bv = v; bm = m; } } return {t, m:bm}; });
   p.leads = {key, L}; return L;
 }
@@ -266,25 +307,53 @@ function winH() {
   return `<details class="c wnc" id="cwn"${WNO ? ' open' : ''}><summary><b>🏅 ${E(tr('chWnT'))}</b></summary><p class="mu sm">${E(tr('chWnP', srcOf('d').reg))}</p><input id="cwnq" type="search" autocomplete="off" placeholder="${E(tr('chWnF'))}" aria-label="${E(tr('chWnF'))}" value="${E(WNQ)}"><div id="cwnr" class="res">${winRes()}</div><div id="cwnb">${winB()}</div></details>`;
 }
 document.addEventListener('toggle', e => { if (e.target.id === 'cwn') { WNO = e.target.open ? 1 : 0; if (WNO) { if (WIN && WIN.err) WIN = null; winLoad(); } } }, true);
-/* your team against every top tournament team: two quick battles each, added up over the rounds; which enemy Pokémon it does clearly worse or better against */
-const TTN = 2; let TT = LS.g('tt', null), TTR = null;
-const ttMine = () => TT && FMT === 'd' && TT.key === teamKey() ? TT : null;
+/* your team against every top tournament team. First it finds your game plan (which four, which lead) by playing: every way to bring four with every
+   lead, fewer and fewer of them with more and more battles; "pick for each opponent" is one of the candidates. Then two fresh battles against each team */
+const TTN = 2, TTR1 = [[12, 30], [30, 10], [100, 3], [250, 1]]; let TT = LS.g('tt', null), TTR = null;
+const ttKey = () => '2' + JSON.stringify(TEAM.map(t => [t.k, t.mv, t.it, t.ab, t.nat, t.sp])) + (USRC.date || '');
+const ttMine = () => TT && FMT === 'd' && TT.key === ttKey() ? TT : null;
+/* n battles against team t; S = the four you bring, lead first (null: the best pick for this opponent) */
+async function ttVs(t, S, n) {
+  while (SIMX.bg) await sleep(30);
+  const kB = BRING; XO = {id:'tt', g:'tt', n:t.by || '', mons:t.mons}; BRING = {s:[], d:S || []};
+  try { return await battlesVs(XI, n, S && S.length > 1 ? [0, 1] : undefined); } finally { XO = null; BRING = kB; pushTeam(); }
+}
+async function ttPlan(T, tick) {
+  if (TEAM.length < 3) return null;
+  let C = [{S:null, w:0, n:0}]; for (const S of bringAll(TEAM.map(pkInfo))) for (const [a, b] of pairs(S.length)) C.push({S:[S[a], S[b], ...S.filter((x, i) => i !== a && i !== b)], w:0, n:0});
+  const all = TTR1.reduce((s, [n], r) => s + n * (r ? Math.min(C.length, TTR1[r - 1][1]) : C.length), 0); let done = 0;
+  for (const [n, k] of TTR1) {
+    for (let g = 0; g < n; g++) { const t = T[Math.random() * T.length | 0]; for (const c of C) { const q = await ttVs(t, c.S, 1); c.w += q.w; c.n++; if (++done % 10 === 0) { if (tick(done / all)) return undefined; await sleep(0); } } }
+    C.sort((a, b) => b.w / b.n - a.w / a.n); C = C.slice(0, k);
+  }
+  return C[0].S;
+}
+/* starting a real battle while test battles run: both use the same simulator, so the test stops first, then the battle starts */
+addEventListener('click', async e => {
+  const b = e.target.closest && e.target.closest('[data-q="start"],[data-q="auto"]'); if (!b || !JOB || SIMX.live) return;
+  e.stopPropagation(); e.preventDefault(); const q = b.dataset.q; b.disabled = true; b.textContent = '…';
+  if (TTR) TTR.stop = 1; if (MT && MT.run) MT.stop = 1;
+  while (JOB) await sleep(40);
+  await sleep(60); const x = [...document.querySelectorAll(`[data-q="${q}"]`)].find(y => y.offsetParent); if (x) { x.disabled = false; x.click(); }
+}, true);
 async function ttRun() {
   if (JOB || !SIMX || SIMX.live || !TEAM.length || FMT !== 'd') return; JOB = 1; TTR = {i:0, n:0};
   try {
     ttDraw(); await winLoad(); if (!WIN || !WIN.T) return;
     while (SIMX._test.B || SIMX.busy) await sleep(30);
-    const key = teamKey(), old = ttMine(), R = {key, w:0, n:0, by:{}}; TTR.n = WIN.T.length;
+    const key = ttKey(), old = ttMine(), R = {key, w:0, n:0, by:{}}, off = () => TTR.stop || ttKey() !== key;
+    R.plan = old ? old.plan : await ttPlan(WIN.T, p => { TTR.p = p; ttProg(); return off(); }); if (R.plan === undefined) return;
+    TTR.p = null; TTR.n = WIN.T.length;
     for (const t of WIN.T) {
-      if (TTR.stop || teamKey() !== key) break;
-      XO = {id:'tt', g:'tt', n:t.by, mons:t.mons}; let q; try { q = await battlesVs(XI, TTN); } finally { XO = null; }
+      if (off()) break;
+      const q = await ttVs(t, R.plan, TTN);
       R.w += q.w; R.n += q.n; for (const k of new Set(t.mons.map(m => m.k))) { const z = R.by[k] || (R.by[k] = [0, 0]); z[0] += q.w; z[1] += q.n; }
       TTR.i++; ttProg(); await sleep(0);
     }
     if (TTR.i === TTR.n && R.n) { if (old) { R.w += old.w; R.n += old.n; for (const k in old.by) { const z = R.by[k] || (R.by[k] = [0, 0]); z[0] += old.by[k][0]; z[1] += old.by[k][1]; } } TT = R; LS.s('tt', TT); }
   } finally { XO = null; JOB = 0; TTR = null; pushTeam(); ttDraw(); }
 }
-const ttPt = () => tr('chTtProg', TTR.i, TTR.n || '…'), ttPc = () => TTR.n ? Math.round(TTR.i / TTR.n * 100) : 0;
+const ttPt = () => TTR.p != null ? tr('chTtFind', Math.round(TTR.p * 100) + '%') : tr('chTtProg', TTR.i, TTR.n || '…'), ttPc = () => Math.round(TTR.p != null ? TTR.p * 100 : TTR.n ? TTR.i / TTR.n * 100 : 0);
 function ttProg() { const a = $('#cttp'), b = $('#cttb'); if (a) a.textContent = '⏳ ' + ttPt(); if (b) b.style.width = ttPc() + '%'; }
 function ttB() {
   if (TTR) return `<p class="sm" role="status" id="cttp">⏳ ${E(ttPt())}</p><span class="pbar"><i id="cttb" style="width:${ttPc()}%"></i></span><div class="bar"><button data-c="ttstop" class="sm">⏹ ${E(tr('chMtStop'))}</button></div>`;
@@ -292,7 +361,12 @@ function ttB() {
   const p = r.w / r.n, pc = Math.round(p * 100), er = Math.max(1, Math.round(196 * Math.sqrt(p * (1 - p) / r.n)));
   const by = Object.entries(r.by).filter(([k, z]) => BYK.has(k) && z[1] >= 60).map(([k, [w, n]]) => [k, w / n, (w / n - p) / Math.sqrt(Math.max(.01, p * (1 - p)) / n)]);
   const ls = (t, L) => L.length ? `<p class="sm"><b>${t}</b></p><ul class="cl thr">${L.map(([k, v]) => `<li>${spr(k, 0, 'ps', '')}<b>${E(LP(BYK.get(k).n))}</b> <small class="mu">${Math.round(v * 100)}%</small></li>`).join('')}</ul>` : '';
-  return `<p class="sm" role="status"><b>${pc >= av + 5 ? '👍' : pc >= av - 5 ? '⚖️' : '⚠️'} ${E(tr('chTtRes', pc + '%', nf(r.n), er))}</b></p>${ls('⚠️ ' + E(tr('chTtHard')), by.filter(x => x[2] <= -2).sort((a, b) => a[2] - b[2]).slice(0, 4))}${ls('👍 ' + E(tr('chTtEasy')), by.filter(x => x[2] >= 2).sort((a, b) => b[2] - a[2]).slice(0, 4))}<div class="bar"><button data-c="ttgo" class="sm">▶ ${E(tr('chTtMore'))}</button></div>`;
+  return `<p class="sm" role="status"><b>${pc >= av + 5 ? '👍' : pc >= av - 5 ? '⚖️' : '⚠️'} ${E(tr('chTtRes', pc + '%', nf(r.n), er))}</b></p>${ttPlanH(r.plan)}${ls('⚠️ ' + E(tr('chTtHard')), by.filter(x => x[2] <= -2).sort((a, b) => a[2] - b[2]).slice(0, 4))}${ls('👍 ' + E(tr('chTtEasy')), by.filter(x => x[2] >= 2).sort((a, b) => b[2] - a[2]).slice(0, 4))}<div class="bar"><button data-c="ttgo" class="sm">▶ ${E(tr('chTtMore'))}</button></div>`;
+}
+function ttPlanH(S) {
+  if (!S) return `<p class="sm">⭐ ${E(tr('chTtAny'))}</p>`; if (S.some(i => !TEAM[i])) return '';
+  const nm = i => LP(BYK.get(TEAM[i].k).n), on = (BRING.d || []).join() === S.join();
+  return `<div class="adv"><p class="sm">⭐ <b>${E(tr('chTtPlan', nm(S[0]) + ' + ' + nm(S[1]), S.slice(2).map(nm).join(' + ')))}</b></p><div>${S.map(i => spr(TEAM[i].k, 0, 'ps', '')).join('')}</div>${S.length === N() && TEAM.length > N() ? `<div class="bar">${on ? `<span class="sm">✅ ${E(tr('chTtUsed'))}</span>` : `<button data-c="ttuse" class="sm">${E(tr('chTtUse'))}</button>`}</div>` : ''}</div>`;
 }
 function ttDraw() { const e = $('#cttx'); if (e) e.innerHTML = ttB(); }
 function ttH() { return TEAM.length && FMT === 'd' && srcOf('d').src === 'lim' ? `<details class="c ttc"${TTR || ttMine() ? ' open' : ''}><summary><b>🎯 ${E(tr('chTtT'))}</b></summary><p class="mu sm">${E(tr('chTtP', (USE.d.tt || 50) + '%'))}</p><div id="cttx">${ttB()}</div></details>` : ''; }
@@ -586,6 +660,7 @@ let MT = null;
 /* the lead for a quick test: the two (singles: one) of your picks with the best 1-on-1 matchups against the Pokémon the opponent brings */
 function quickLead() {
   const o = oppAt(OPP), p = preview(), ix = bringIx(); if (!o || !p.foe.length) return undefined;
+  if (FMT === 'd' && ix.length > 2) { const T = ix.map(i => TEAM[i]); return pkLead(T.map(pkInfo), pkMx(T, o.mons), T.map((x, i) => i)).L; }
   const v = ix.map(i => p.foe.reduce((s, j) => s + mu1(TEAM[i], o.mons[j]), 0));
   if (FMT !== 'd') return v.indexOf(Math.max(...v));
   let best = [0, 1], bv = -1e9; for (const [a, b] of pairs(ix.length)) if (v[a] + v[b] > bv) { bv = v[a] + v[b]; best = [a, b]; }
@@ -629,7 +704,7 @@ function ldBest(R) {
 /* ---------- matchup ratings: quick battles (in small steps, in the background) of your team against every opponent of this format ---------- */
 const RTN = 16, RTC = 4, sleep = ms => new Promise(r => setTimeout(r, ms));
 let RATE = LS.g('rate', {key:'', r:{}}), RATING = 0, JOB = 0;
-const teamKey = () => FMT + '|' + JSON.stringify(TEAM.map(t => [t.k, t.mv, t.it, t.ab, t.nat, t.sp])) + '|' + JSON.stringify(BRING[FMT] || []) + '|' + (USRC.date || '');
+const teamKey = () => '2' + FMT + '|' + JSON.stringify(TEAM.map(t => [t.k, t.mv, t.it, t.ab, t.nat, t.sp])) + '|' + JSON.stringify(BRING[FMT] || []) + '|' + (USRC.date || '');
 const simFree = () => SIMX && !JOB && !RPL && !SIMX._test.B && !SIMX.busy;
 /* one step: a few battles against opponent i, then the battle setup is put back exactly as it was */
 async function battlesVs(i, n, lead) { while (SIMX.bg) await new Promise(r => setTimeout(r, 30)); const keep = OPP; OPP = i; pushTeam(); try { return await SIMX._test.autoRun(n, lead === undefined ? quickLead() : lead); } finally { OPP = keep; pushTeam(); } }
@@ -898,9 +973,9 @@ function rrMeta(n, R) {
 }
 /* what an average tournament team scores in that test (random ones against each other): refresh.js stores it as usage.d.tt */
 async function ttCal(n) {
-  FMT = 'd'; await winLoad(); const T = WIN.T, rnd = () => T[Math.random() * T.length | 0]; let w = 0, g = 0;
-  for (let i = 0; i < n; i++) { XO = {id:'tt', g:'tt', n:'', mons:rnd().mons}; const q = await withTeam(rnd().mons, () => battlesVs(XI, TTN)); w += q.w; g += q.n; }
-  XO = null; return [w, g];
+  FMT = 'd'; await winLoad(); const T = WIN.T, rnd = () => T[Math.random() * T.length | 0], o = [];
+  for (let i = 0; i < n; i++) o.push(await withTeam(rnd().mons, async () => { const S = await ttPlan(T, () => 0); let w = 0; for (let g = 0; g < 200; g++) w += (await ttVs(rnd(), S, 1)).w; return w / 200; }));
+  return o;
 }
 window.CHAMPX = {ttCal, t:{oppList:() => oppList(), fmt:f => { FMT = f; pushTeam(); }, withTeam, battlesVs}, rrRun:async (f, n, p, q) => { FMT = f; pushTeam(); return rrRun(n, (a, b) => { if (a % 20 === 0) console.log('rr', f, p, a, Math.round(b / q)); }, p, q); }, rrMeta:(f, n, R) => { FMT = f; pushTeam(); return rrMeta(n, R); }};
 /* "how to play it" from the test battles: the lead it used most, its hardest-hitting moves, a support move */
@@ -1112,7 +1187,7 @@ document.addEventListener('pointermove', wcMove); document.addEventListener('poi
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-c]'); if (!b) return;
   const [q, v, w, x] = b.dataset.c.split(':');
-  if ((JOB || (MT && MT.run)) && ['fmt', 'br', 'brbest', 'padd', 'pdel', 'add', 'addset', 'set', 'up', 'del', 'clear', 'imp', 'tload', 'tmeta', 'useopp', 'tmuse', 'tmvs', 'tmct', 'ba', 'mtest', 'tvs', 'mopp', 'edit', 'fixok', 'wiok', 'shload', 'ctr', 'ctgo', 'fix', 'share', 'tsave', 'mrate', 'lnew', 'lgo', 'tload', 'tdel', 'dgo', 'rpgo', 'wgo', 'wnuse', 'wnvs', 'rise', 'riseok', 'ttgo'].includes(q)) return;
+  if ((JOB || (MT && MT.run)) && ['fmt', 'br', 'brbest', 'padd', 'pdel', 'add', 'addset', 'set', 'up', 'del', 'clear', 'imp', 'tload', 'tmeta', 'useopp', 'tmuse', 'tmvs', 'tmct', 'ba', 'mtest', 'tvs', 'mopp', 'edit', 'fixok', 'wiok', 'shload', 'ctr', 'ctgo', 'fix', 'share', 'tsave', 'mrate', 'lnew', 'lgo', 'tload', 'tdel', 'dgo', 'rpgo', 'wgo', 'wnuse', 'wnvs', 'rise', 'riseok', 'ttgo', 'ttuse'].includes(q)) return;
   if (q === 'fix') { b.disabled = true; b.textContent = '…'; setTimeout(() => { FIX = fixTeam(); rerender(); }, 30); return; }
   if (q === 'rise') { b.disabled = true; b.textContent = '…'; setTimeout(() => { RISE = fixTeam(+v, risers()); rerender(); }, 30); return; }
   if (q === 'riseok') { if (!RISE || RISE.none || THR.key !== RISE.key) return; FIX = RISE; RISE = null; }
@@ -1162,6 +1237,7 @@ document.addEventListener('click', e => {
   if (q === 'wnv') { WNV = +v; WNN = 8; winDraw(); return; }
   if (q === 'wnfav') { const t = winGet(v); if (!t) return; const i = favIx(t); if (i >= 0) FAVS.splice(i, 1); else FAVS = [clone(t)].concat(FAVS).slice(0, 60); LS.s('favs', FAVS); winDraw(); return; }
   if (q === 'ttgo') { ttRun(); return; }
+  if (q === 'ttuse') { const r = ttMine(); if (!r || !r.plan) return; BRING.d = r.plan.slice(); save(); pushTeam(); SIMX.render(); ttDraw(); return; }
   if (q === 'ttstop') { if (TTR) TTR.stop = 1; return; }
   if (q === 'wnmore') { WNN += 12; winDraw(); return; }
   if (q === 'wngo') { WNF = v.split('+').filter(k => BYK.has(k)); WNV = 0; WNQ = ''; WNN = 8; WNO = 1; TAB = 'team'; LS.s('tab', TAB); show(); winLoad(); const el = $('#cwn'); if (el) el.scrollIntoView({block:'start'}); return; }
@@ -1223,7 +1299,8 @@ async function boot() {
   SETS = s.sets; ARCH = s.teams; if (s.usage) USE = s.usage; USRC = s.usageSrc || {};
   fetch('totm.json').then(r => r.ok ? r.json() : null).then(j => { if (j && j.src === (USRC.date || '')) { TOTM = j; rerender(); } }).catch(() => {});
   TEAM = TEAM.filter(t => BYK.has(t.k)); readShare(); readReplay();
-  if (window.SIM) { SIMX = window.SIM(X); window.SIMX = SIMX; await SIMX.load(); }
+  /* nothing may use the simulator before the move effects are in: matchups would count multi-hit and similar moves wrong, and be kept */
+  if (window.SIM) { const S = window.SIM(X); await S.load(); SIMX = window.SIMX = S; }
   const tro = $('#tour'); if (tro) { tro.addEventListener('click', e => { const b = e.target.closest('[data-tu]'); if (!b) return; const k = b.dataset.tu; if (k === 'x') tourEnd(); else if (k === 'n') tourGo(TOURI + 1); else if (k === 'b') tourGo(TOURI - 1); }); addEventListener('resize', () => requestAnimationFrame(tourPos)); addEventListener('scroll', () => requestAnimationFrame(tourPos), {passive:true}); }
   document.body.classList.add("ready"); const st = $("#st"); if (st) st.hidden = true; show();
   if (!LS.g('tour', 0) && !navigator.webdriver && !RPLIN && !SHARED) setTimeout(() => tourGo(0), 500);
