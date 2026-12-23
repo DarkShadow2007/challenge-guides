@@ -7,7 +7,7 @@ Serve `public/` on port 8765 first (`cd public && python3 -m http.server 8765 &`
 2. `node parse.js <folder> d.jsonl`: one line per battle (preview, sets seen, position and choices of every turn).
 3. **Leads** (`public/champions/people.json`): `node extract_lead.js d.jsonl ld.jsonl`, then `python3 fit_lead.py ld.jsonl d lead_d.json ../../../public/champions/people.json`; the same with `s`. Prints how often the real lead is guessed on held-out battles; `check_lead.js` measures the same inside the page. Redo it for a new regulation (and whenever the leads feel old).
    Then `node bias_s.js s.jsonl ../../../public/champions/people.json` (after `fit_lead.py`, which writes the file anew): what the simulator overrates in singles, for "fix my weak spot".
-4. **Network** (`NETB` in `public/bb2/sim.js`; 50 numbers about the situation and one choice -> 32 -> 16 -> 1; no Pokémon names, so it fits every guide):
+4. **Network** (`NETB` in `public/bb2/sim.js`; 81 numbers (singles: 70) about the situation, the field, the partner and one choice -> 32 -> 16 -> 1; no Pokémon names, so it fits every guide):
    - `node extract_pol.js d.jsonl pd <part> 4` for parts 0-3, `python3 train_pol.py pol_d.json pd?.jsonl`: learns which choice good players take. Join both formats as `{"d":..., "s":...}`.
    - `node rl.js d 600 net.json rl_d.json d.jsonl .03 2e-3`: then it plays itself on the real match-ups. `node rl.js s 240 net_rl.json bb_s.json bb2 .02 3e-3`: against the bosses of Boundless Black 2 (those play by simple rules, so other habits win).
    - `node ab.js d 50 nets.json '[{"net":0,"b":0.7}]'` and `node ab_bb2.js s 40 nets.json '[{"old":1},{"net":0,"b":0.7}]'`: new against old. Only publish a clear win, then `python3 embed.py rl_d.json rl_s.json bb_d.json`.
@@ -31,3 +31,17 @@ Beware: in real battles count the Pokémon that never came out too (everyone bri
 Don't judge several turns at once in one page (`Promise.all`): they share the battle. The workers take one job at a time.
 
 - `replay.js` (Champions) reads any Showdown replay in the browser; `parse.js` is the same reader for the learning. A change to one belongs in the other.
+
+## Weather, terrain, Trick Room, Tailwind
+- `node wx_rate.js d 60`: how often teams with each of them win between real people and how often the engine wins with them from the same match-ups ("gap", 0 = plays them as well as people). `BY=1/2` by Pokémon, `NETF=net.json` with another network.
+- `node field_use.js d 40`: how often, how early and in what state people and the engine use field moves, Protect, switches ...
+- `fldLook` in `sim.js` works out what weather, terrain, Trick Room and Tailwind are worth to each side; both networks see that, how long it lasts, and (doubles) what the partner is going to do (`PMATE`).
+- `node ab_net.js d 60 net.json`: a new move-choice network against the one on the site.
+- `node calib.js d 60`: how sure the engine is of a match-up against how often it really went that way (the slope `BTK` in `champ.js`).
+
+Field and partner update, 23 December 2026 (new networks against the live ones):
+- Quick play: doubles 55.1% +-0.9, singles 52.0% +-0.6, BB2 double bosses 83.9 -> 85.7% (`rlb2`, trained on BB2).
+- Planning on both sides: no measurable gain (49.1% +-3.8). So `NETQ`, the smaller networks from before, still plays out the planning's battles: same strength (48.7% +-4.5, singles 51.4% +-4.1) and as fast as before.
+- Tried without gain, so not used: value network with 5 more field numbers per side (51.4% +-6.7), choosing both Pokemon's moves jointly in planning (+-0), trusting the quick choice more in planning (`pr`: clearly worse).
+- Still weaker than people with rain, sun, sand, Psychic Terrain and Trick Room teams (`wx_rate.js`).
+- `calib.js`: a match-up the engine calls 80-100% was won by people 55% of the time (slope .10), so "How to beat this team" shows both numbers.

@@ -9,7 +9,7 @@ const SKIP = new Set(['zoroark', 'zoroarkhisui', 'ditto', 'mew', 'zorua']);
 function parse(txt) {
   const L = txt.split('\n'), h = L[0].slice(1).split(' '), g = {r:+h[0], bot:+h[2], f:'', w:-1, P:[[], []], S:[[], []], T:[]};
   const sides = [0, 1].map(() => ({by:{}, act:[null, null], tw:0, ref:0, ls:0, av:0, haz:{sr:0, sp:0, ts:0, web:0}}));
-  const fd = {wx:'', ter:'', tr:0}; let turn = 0, cur = null, up = 0, bad = 0;
+  const fd = {wx:'', ter:'', tr:0, wt:0, et:0}; let turn = 0, cur = null, up = 0, bad = 0;
   const ref = s => { const m = /^p([12])([ab])?: (.*)$/.exec(s || ''); return m ? [m[1] - 1, m[2] === 'b' ? 1 : 0, m[3]] : null; };
   const mon = r => r && g.S[r[0]][sides[r[0]].by[r[2]]];
   const setHp = (m, s) => { if (!m || !s) return; const x = /^(\d+)(?:\/(\d+))?(?: (\w+))?/.exec(s); if (!x) return; m.hp = x[3] === 'fnt' ? 0 : Math.round(x[1] / (x[2] || 100) * 100); m.st = x[3] && x[3] !== 'fnt' ? x[3] : ''; };
@@ -30,7 +30,7 @@ function parse(txt) {
     }
     else if (k === 'replace' || k === '-transform') bad = 1;
     else if (k === 'turn') { if (cur) for (const s of [0, 1]) for (const i of sides[s].act) { const x = g.S[s][i]; if (x && !(cur.c[s].some((c, z) => c && c.pr && sides[s].act[z] === i))) x.pr = 0; } turn = +p[2]; up = 0; cur = snap(); g.T.push(cur); for (const s of [0, 1]) for (const x of g.S[s]) x.fr = 0; }
-    else if (k === 'upkeep') { up = 1; for (const s of sides) for (const z of ['tw', 'ref', 'ls', 'av']) if (s[z]) s[z]--; if (fd.tr) fd.tr--; }
+    else if (k === 'upkeep') { up = 1; for (const s of sides) for (const z of ['tw', 'ref', 'ls', 'av']) if (s[z]) s[z]--; for (const z of ['tr', 'wt', 'et']) if (fd[z]) fd[z]--; }
     else if (k === 'move' && m) {
       const mv = p[3], t = ref(p[4]); if (/\[from\]/.test(L[q]) && !/lockedmove/.test(L[q])) continue;
       if (id(mv) !== 'struggle') m.mv[mv] = 1; m.lk = id(mv);
@@ -48,8 +48,8 @@ function parse(txt) {
     else if (k === '-start' && m && /Substitute/.test(p[3])) m.sub = 1; else if (k === '-end' && m && /Substitute/.test(p[3])) m.sub = 0;
     else if (k === '-enditem' && m) { if (!m.it) m.it = p[3]; m.itg = 1; } else if (k === '-item' && m) { if (!m.it && !m.itg) m.it = p[3]; }
     else if (k === '-ability' && m && !m.mg && !m.ab) m.ab = p[3];
-    else if (k === '-weather') { fd.wx = WX[p[2]] || ''; const a = /\[from\] ability: ([^|]+)/.exec(L[q]), o = /\[of\] (p[12][ab]?: [^|]*)/.exec(L[q]); if (a && o) { const w = mon(ref(o[1])); if (w && !w.ab && !w.mg) w.ab = a[1]; } }
-    else if (k === '-fieldstart') { if (/Trick Room/.test(p[2])) fd.tr = 5; else { const t = /(Grassy|Electric|Psychic|Misty) Terrain/.exec(p[2]); if (t) fd.ter = t[1].toLowerCase(); } }
+    else if (k === '-weather') { fd.wx = WX[p[2]] || ''; if (!/\[upkeep\]/.test(L[q])) fd.wt = fd.wx ? 5 : 0; const a = /\[from\] ability: ([^|]+)/.exec(L[q]), o = /\[of\] (p[12][ab]?: [^|]*)/.exec(L[q]); if (a && o) { const w = mon(ref(o[1])); if (w && !w.ab && !w.mg) w.ab = a[1]; } }
+    else if (k === '-fieldstart') { if (/Trick Room/.test(p[2])) fd.tr = 5; else { const t = /(Grassy|Electric|Psychic|Misty) Terrain/.exec(p[2]); if (t) { fd.ter = t[1].toLowerCase(); fd.et = 5; } } }
     else if (k === '-fieldend') { if (/Trick Room/.test(p[2])) fd.tr = 0; else if (/Terrain/.test(p[2])) fd.ter = ''; }
     else if (k === '-sidestart' || k === '-sideend') { const s = sides[p[2][1] - 1], on = k === '-sidestart', x = id(p[3].replace(/^move: /, '')); if (x === 'tailwind') s.tw = on ? 4 : 0; else if (x === 'reflect') s.ref = on ? 5 : 0; else if (x === 'lightscreen') s.ls = on ? 5 : 0; else if (x === 'auroraveil') s.av = on ? 5 : 0; else { const z = {stealthrock:'sr', spikes:'sp', toxicspikes:'ts', stickyweb:'web'}[x]; if (z) s.haz[z] = on ? s.haz[z] + 1 : 0; } }
     else if (k === 'win') g.w = p[2] === 'p1' ? 0 : p[2] === 'p2' ? 1 : -1;

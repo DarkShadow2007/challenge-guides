@@ -310,32 +310,89 @@ let WIN = null, WNF = [], WNN = 8, WNQ = '', WNO = 0, WNV = 0, FAVS = LS.g('favs
 /* favourites are saved whole in this browser: they stay when a team drops out of the list. A row's id is its place in the list, or "f" + its place in the favourites */
 const favKey = t => [t.date, t.tour, t.by].join('|'), favIx = t => FAVS.findIndex(x => favKey(x) === favKey(t));
 const favOk = () => FAVS.filter(t => t && t.mons && t.mons.every(m => BYK.has(m.k)));
-const winGet = v => v[0] === 'f' ? FAVS[+v.slice(1)] : WIN && WIN.T && WIN.T[+v];
+const winGet = v => v[0] === 'f' ? FAVS[+v.slice(1)] : v[0] === 'm' ? MAJ && MAJ.T && MAJ.T[+v.slice(1)] : WIN && WIN.T && WIN.T[+v];
 let WINP = null;
 function winLoad() {
   if (WIN && !WIN.err) return WINP; WIN = {load:1};
   return WINP = fetch('winners.json').then(r => r.ok ? r.json() : Promise.reject()).then(j => { const w = j.words; WIN = {T:j.teams.map(([pl, n, date, tour, rec, by, M]) => ({pl, n, date, tour, rec, by, mons:M.map(([k, it, ab, nat, mv, sp]) => ({k, it:w[it], ab:w[ab], nat:w[nat], mv:mv.map(x => w[x]), sp, r:''})).filter(t => BYK.has(t.k))})).filter(t => t.mons.length === 6)}; }).catch(() => { WIN = {err:1}; }).then(() => { winDraw(); ttDraw(); });
 }
+/* the big official tournaments (majors.json, tools/champions/majors.js): the best teams of every Regional, International and Worlds since the game came out */
+let MAJ = null, MJE = '';
+function majLoad() {
+  if (MAJ && !MAJ.err) return; MAJ = {load:1};
+  fetch('majors.json').then(r => r.ok ? r.json() : Promise.reject()).then(j => { const w = j.words; MAJ = {ev:j.ev, use:j.use, T:j.teams.map(([e, pl, by, M, rt]) => ({ev:e, pl, n:j.ev[e][4], date:j.ev[e][1], tour:j.ev[e][0], reg:j.ev[e][3], rec:'', by, rt, mons:M.map(([k, it, ab, nat, mv]) => ({k, it:w[it], ab:w[ab], nat:w[nat], mv:mv.map(x => w[x]), sp:null, r:''})).filter(t => BYK.has(t.k))})).filter(t => t.mons.length === 6)};
+    for (const t of MAJ.T) for (const m of t.mons) { let v = null; Object.defineProperty(m, 'sp', {enumerable:true, configurable:true, get() { if (!v) { const g = FMT; FMT = 'd'; try { v = fillSp(m); } finally { FMT = g; } } return v; }, set(x) { v = x; }}); } }).catch(() => { MAJ = {err:1}; }).then(winDraw);
+}
 const winHas = (t, k) => t.mons.some(m => m.k === k || baseOf(BYK.get(m.k)).k === k);
-const winHits = () => (WNV ? favOk() : WIN && WIN.T || []).filter(t => WNF.every(k => winHas(t, k)));
-const winRow = (t, i) => `<li><b>${t.pl === 1 ? '🥇' : t.pl === 2 ? '🥈' : '🥉'} ${t.pl}/${t.n} · ${E(t.tour)}</b> <small class="mu">${E(t.by)} · ${E(t.rec)} · ${E(dayL(t.date))}</small> <button data-c="wnfav:${i}" class="sm fav" aria-pressed="${favIx(t) >= 0}" aria-label="${E(tr('chWnSt'))}">${favIx(t) >= 0 ? '⭐' : '☆'}</button><div class="pkr sm2">${t.mons.map(m => `<span class="pk br${WNF.some(k => m.k === k || baseOf(BYK.get(m.k)).k === k) ? ' hl' : ''}">${spr(m.k, 0, 'ps', '')}<small>${E(LP(BYK.get(m.k).n))}</small></span>`).join('')}</div><div class="bar"><button data-c="wnuse:${i}" class="sm">📥 ${E(tr('chUseTeam'))}</button><button data-c="wnvs:${i}" class="sm">⚔️ ${E(tr('chFight'))}</button></div></li>`;
+const winHits = () => (WNV === 2 ? (MAJ && MAJ.T || []).filter(t => MJE === '' || t.ev === +MJE) : WNV ? favOk() : WIN && WIN.T || []).filter(t => WNF.every(k => winHas(t, k)));
+const winRow = (t, i) => `<li><b>${t.pl === 1 ? '🥇' : t.pl === 2 ? '🥈' : t.pl < 5 ? '🥉' : '🏅'} ${t.pl}/${t.n} · ${E(t.tour)}</b> <small class="mu">${E([t.by, t.rec, dayL(t.date), t.reg].filter(Boolean).join(' · '))}</small>${t.rt != null ? ` <small class="rtl">${t.rt >= 55 ? '👍' : t.rt >= 45 ? '⚖️' : '⚠️'} ${E(tr('chMjRt', t.rt + '%'))}</small>` : ''} <button data-c="wnfav:${i}" class="sm fav" aria-pressed="${favIx(t) >= 0}" aria-label="${E(tr('chWnSt'))}">${favIx(t) >= 0 ? '⭐' : '☆'}</button><div class="pkr sm2">${t.mons.map(m => `<span class="pk br${WNF.some(k => m.k === k || baseOf(BYK.get(m.k)).k === k) ? ' hl' : ''}">${spr(m.k, 0, 'ps', '')}<small>${E(LP(BYK.get(m.k).n))}</small></span>`).join('')}</div><div class="bar"><button data-c="wnuse:${i}" class="sm">📥 ${E(tr('chUseTeam'))}</button><button data-c="wnvs:${i}" class="sm">⚔️ ${E(tr('chFight'))}</button>${btH(t, i)}</li>`;
 function winRes() {
   const v = snorm(WNQ), hit = winHits(); if (!v || WNF.length >= 3) return '';
   const R = MONS.filter(m => !WNF.includes(m.k) && (norm(m.n).includes(v) || snorm(LP(m.n)).includes(v))).map(m => [m, hit.filter(t => winHas(t, m.k)).length]).filter(x => x[1]).sort((a, b) => b[1] - a[1]).slice(0, 8);
   return R.map(([m, c]) => `<button data-c="wnf:${m.k}" class="rr">${spr(m.k, 0, 'ps', '')}<span>${E(LP(m.n))}</span> ${tb(m.t)} <small class="mu">${c}</small></button>`).join('') || `<p class="mu sm">${E(tr('chNone'))}</p>`;
 }
+/* the event picker and which Pokémon got far, per set of rules, next to how common they are today */
+function majTop() {
+  const u = Object.entries(MAJ.use), now = new Map(USE.d.top), pc = v => v == null ? '–' : Math.round(v) + '%';
+  return `<p class="mu sm">${E(tr('chMjP'))}</p><label class="sm">${E(tr('chMjE'))} <select id="cmje"><option value="">${E(tr('chAll'))}</option>${MAJ.ev.map((e, i) => `<option value="${i}"${MJE === String(i) ? ' selected' : ''}>${E(e[0])} · ${E(dayL(e[1]))} · ${E(e[3])}</option>`).join('')}</select></label>
+<details class="mjs"><summary><b>📈 ${E(tr('chMjU'))}</b></summary><p class="mu sm">${E(tr('chMjUP'))}</p>${u.map(([r, z]) => `<p class="sm"><b>${E(r)}</b> <small class="mu">${E(tr('chMjN', nf(z.n)))}</small></p><table class="tbl sm"><tr><th></th><th>${E(tr('chMjA'))}</th><th>${E(tr('chMjB'))}</th><th>${E(tr('chMjC'))}</th></tr>${Object.entries(z.a).filter(([k]) => BYK.has(k)).slice(0, 12).map(([k, a]) => `<tr><td><span class="mjn">${spr(k, 0, 'ps', '')} ${E(LP(BYK.get(k).n))}</span></td><td>${pc(a)}</td><td>${pc(z.b[k] || 0)}${(z.b[k] || 0) > a * 1.2 ? ' ⬆️' : (z.b[k] || 0) < a * .8 ? ' ⬇️' : ''}</td><td>${pc(majNow(now, k))}</td></tr>`).join('')}</table>`).join('')}</details>${majSty()}`;
+}
+/* how the top teams play: weather, terrain, Trick Room, Tailwind, screens; per set of rules: share of the teams here, of the top 16, and tournaments won */
+const STY = [['Sunny Day', i => i.ws.includes('s')], ['Rain Dance', i => i.ws.includes('r')], ['Sandstorm', i => i.ws.includes('a')], ['Snowscape', i => i.ws.includes('h')], ['Grassy Terrain', i => i.ts.includes('g')], ['Psychic Terrain', i => i.ts.includes('p')], ['Trick Room', i => i.tr], ['Tailwind', i => i.tw], ['Aurora Veil', (i, t) => t.mv.includes('Aurora Veil')]];
+function majSty() {
+  if (!MAJ.sty) { MAJ.sty = {}; for (const t of MAJ.T) { const z = MAJ.sty[t.reg] = MAJ.sty[t.reg] || {n:0, t:0, w:0, v:STY.map(() => [0, 0, 0])}, I = t.mons.map(m => [pkInfo(m), m]); z.n++; if (t.pl <= 16) z.t++; if (t.pl === 1) z.w++; STY.forEach(([, f], j) => { if (I.some(([i, m]) => f(i, m))) { z.v[j][0]++; if (t.pl <= 16) z.v[j][1]++; if (t.pl === 1) z.v[j][2]++; } }); } }
+  const pc = (a, b) => Math.round(a / b * 100) + '%';
+  return `<details class="mjs"><summary><b>🌦️ ${E(tr('chMjS'))}</b></summary><p class="mu sm">${E(tr('chMjSP'))}</p>${Object.entries(MAJ.sty).map(([r, z]) => `<p class="sm"><b>${E(r)}</b> <small class="mu">${E(tr('chMjN', nf(z.n)))}</small></p><table class="tbl sm"><tr><th></th><th>${E(tr('chMjA'))}</th><th>${E(tr('chMjB'))}</th><th>${E(tr('chMjW'))}</th></tr>${STY.map(([n], j) => [n, z.v[j]]).filter(x => x[1][0]).sort((a, b) => b[1][2] - a[1][2] || b[1][1] - a[1][1]).map(([n, v]) => `<tr><td>${E(LM(n))}</td><td>${pc(v[0], z.n)}</td><td>${pc(v[1], z.t)}</td><td>${v[2]}/${z.w}</td></tr>`).join('')}</table>`).join('')}</details>`;
+}
+const majNow = (now, k) => { let t = 0; for (const m of MONS) if (baseOf(m).k === k || m.k === k) t += now.get(m.k) || 0; return t || null; };
+/* how to beat one tournament team: every known good team plays it, fewer and fewer with more and more battles; the last three (and your own) then play fresh battles,
+   so a lucky team can't win by luck, and also a mixed bag of tournament teams, so that you see whether it is good at more than this */
+const BTR = [[4, 90], [10, 30], [24, 10], [60, 3]], BTN = 200; let BT = null, BTO = {};
+/* how much a match-up the engine is sure of was really worth between people (tools/champions/people/calib.js: 2,980 real battles) */
+const BTK = .1, btReal = (p, n) => { const q = (p * n + .5) / (n + 1); return 1 / (1 + ((1 - q) / q) ** BTK); };
+const btId = t => favKey(t);
+async function btRun(i) {
+  const o = winGet(i); if (!o || JOB || !SIMX || SIMX.live || SIMX.busy) return; JOB = 1; BT = {id:btId(o), p:0}; const off = () => BT.stop; FMT = 'd';
+  try {
+    winDraw(); await winLoad(); const T = WIN && WIN.T || []; if (!T.length) return; while (SIMX._test.B || SIMX.busy) await sleep(30);
+    const ks = JSON.stringify(o.mons.map(m => m.k).sort()), seen = new Set([ks]); let C = [];
+    const add = (t, n) => { const k = JSON.stringify(t.mons.map(m => m.k).sort()); if (seen.has(k)) return; seen.add(k); C.push({n, mons:t.mons, w:0, t:0}); };
+    for (const t of T) add(t, t.by + ' · ' + t.tour); if (MAJ && MAJ.T) for (const t of MAJ.T) if (t.rt >= 50) add(t, t.by + ' · ' + t.tour);
+    const me = TEAM.length >= 4 ? {me:1, mons:TEAM.slice()} : null, all = BTR.reduce((s, [n], r) => s + n * (r ? BTR[r - 1][1] : C.length), 0) + (me ? 4 : 3) * BTN * 2 + 3000; let done = 0;
+    const tick = () => { if (++done % 20 === 0) { BT.p = Math.min(.99, done / all); btProg(); } };
+    for (const [n, k] of BTR) { const J = []; for (let g = 0; g < n; g++) for (const c of C) J.push(c); await each(J, async c => { const g = c.g = (c.g || 0) + 1, q = await vsOne(c.mons, o, 1, g); c.w += q.w; c.t += q.n; tick(); }, off); if (off()) return; C.sort((a, b) => b.w / b.t - a.w / a.t); C = C.slice(0, k); }
+    const best = C[0], plan = await ttPlan(foeVars(o, best.mons).foes, p => { BT.p = Math.min(.99, (done + p * 3000) / all); btProg(); return off(); }, best.mons, 1); if (plan === undefined) return; best.S = plan; done += 3000;
+    if (me && (BRING.d || []).length === N()) me.S = BRING.d.slice();
+    const F = me ? [...C, me] : C, J = []; for (const c of F) c.w = c.t = c.aw = c.at = 0; for (let g = 0; g < BTN; g++) { const r = T[Math.random() * T.length | 0]; for (const c of F) J.push([c, 0, g], [c, r]); }
+    await each(J, async ([c, t, g]) => { if (!t) { const q = await vsOne(c.mons, o, 1, g, c.S); c.w += q.w; c.t += q.n; } else { const q = await playT({mons:c.mons, foe:t}, 1); c.aw += q.w; c.at += q.n; } tick(); }, off); if (off()) return;
+    C.sort((a, b) => b.w / b.t - a.w / a.t);
+    BTO[BT.id] = {L:C.map(c => ({n:c.n, mons:clone(c.mons), S:c.S || null, w:c.w / c.t, a:c.aw / c.at})), me:me ? me.w / me.t : null};
+  } finally { XO = null; JOB = 0; BT = null; pushTeam(); winDraw(); }
+}
+const btPt = () => tr('chBtProg', Math.round(BT.p * 100) + '%');
+function btProg() { const a = $('#cbtp'), b = $('#cbtb'); if (a) a.textContent = '⏳ ' + btPt(); if (b) b.style.width = Math.round(BT.p * 100) + '%'; }
+/* the button (inside the row's button bar, which it closes) and the answer below it */
+function btH(t, i) {
+  const id = btId(t), r = BTO[id], pc = x => Math.round(x * 100) + '%';
+  if (BT && BT.id === id) return `</div><p class="sm" role="status" id="cbtp">⏳ ${E(btPt())}</p><span class="pbar"><i id="cbtb" style="width:${Math.round(BT.p * 100)}%"></i></span><div class="bar"><button data-c="btstop" class="sm">⏹ ${E(tr('chMtStop'))}</button></div>`;
+  const go = `<button data-c="btgo:${i}" class="sm"${JOB ? ' disabled' : ''}>🎯 ${E(tr(r ? 'chSwAgain' : 'chBtGo'))}</button></div>`; if (!r) return go;
+  const nm = (c, j) => LP(BYK.get(c.mons[j].k).n);
+  return `${go}<div class="ctr"><p class="sm"><b>🎯 ${E(tr('chBtT'))}</b></p>${r.L.map((c, j) => `<div class="adv"><p class="sm"><b>${['🥇', '🥈', '🥉'][j]} ${E(tr('chBtRes', pc(c.w)))}</b> <small class="mu">${E(tr('chBtAll', pc(c.a), '50%'))} · ${E(tr('chBtReal', pc(btReal(c.w, BTN))))}</small><br><small class="mu">${E(c.n)}</small></p><div class="pkr sm2">${c.mons.map(m => `<span class="pk br">${spr(m.k, 0, 'ps', '')}<small>${E(LP(BYK.get(m.k).n))}</small></span>`).join('')}</div>${c.S ? `<p class="sm">⭐ ${E(tr('chTtPlan', nm(c, c.S[0]) + ' + ' + nm(c, c.S[1]), c.S.slice(2).map(x => nm(c, x)).join(' + ')))}</p>` : ''}<div class="bar"><button data-c="btuse:${i}:${j}" class="sm${j ? '' : ' on'}">⚔️ ${E(tr('chCtrUse'))}</button></div></div>`).join('')}${r.me != null ? `<p class="sm">${r.me >= .5 ? '👍' : r.me >= .4 ? '⚖️' : '⚠️'} ${E(tr('chBtMe', pc(r.me)))}</p>` : ''}<p class="mu sm">${E(tr('chBtN', BTN))}</p></div>`;
+}
 function winB() {
-  const tabs = `<div class="tb"><button data-c="wnv:0" class="sm${WNV ? '' : ' on'}">${E(tr('chAll'))}</button><button data-c="wnv:1" class="sm${WNV ? ' on' : ''}">⭐ ${E(tr('chWnFv', favOk().length))}</button></div>`;
+  let tabs = `<div class="tb"><button data-c="wnv:0" class="sm${WNV ? '' : ' on'}">${E(tr('chAll'))}</button><button data-c="wnv:1" class="sm${WNV === 1 ? ' on' : ''}">⭐ ${E(tr('chWnFv', favOk().length))}</button><button data-c="wnv:2" class="sm${WNV === 2 ? ' on' : ''}">🏟️ ${E(tr('chMjT'))}</button></div>`;
+  if (WNV === 2) { if (!MAJ || MAJ.load) return tabs + '<p class="mu sm">…</p>'; if (MAJ.err) return tabs + `<p class="sm">${E(tr('chWnE'))}</p>`; tabs += majTop(); }
+  if (!WNV) tabs += `<p class="mu sm">${E(tr('chWnP', srcOf('d').reg))}</p>`;
   if (!WNV && (!WIN || WIN.load)) return tabs + '<p class="mu sm">…</p>';
   if (!WNV && WIN.err) return tabs + `<p class="sm">${E(tr('chWnE'))}</p>`;
-  if (WNV && !favOk().length) return tabs + `<p class="mu sm">${E(tr('chWnNo'))}</p>`;
+  if (WNV === 1 && !favOk().length) return tabs + `<p class="mu sm">${E(tr('chWnNo'))}</p>`;
   const H = winHits();
-  return `${tabs}${WNF.length ? `<div class="tb">${WNF.map(k => `<button data-c="wnf:${k}" class="sm on">${E(LP(BYK.get(k).n))} ✖</button>`).join('')}</div>` : ''}<p class="sm" role="status"><b>${E(tr('chWnC', H.length, H.filter(t => t.pl === 1).length))}</b></p><ul class="cl">${H.slice(0, WNN).map(t => winRow(t, WNV ? 'f' + FAVS.indexOf(t) : WIN.T.indexOf(t))).join('')}</ul>${H.length > WNN ? `<div class="bar"><button data-c="wnmore" class="sm">${E(tr('chWnM'))}</button></div>` : ''}`;
+  return `${tabs}${WNF.length ? `<div class="tb">${WNF.map(k => `<button data-c="wnf:${k}" class="sm on">${E(LP(BYK.get(k).n))} ✖</button>`).join('')}</div>` : ''}<p class="sm" role="status"><b>${E(tr('chWnC', H.length, H.filter(t => t.pl === 1).length))}</b></p><ul class="cl">${H.slice(0, WNN).map(t => winRow(t, WNV === 2 ? 'm' + MAJ.T.indexOf(t) : WNV ? 'f' + FAVS.indexOf(t) : WIN.T.indexOf(t))).join('')}</ul>${H.length > WNN ? `<div class="bar"><button data-c="wnmore" class="sm">${E(tr('chWnM'))}</button></div>` : ''}`;
 }
 function winDraw() { const a = $('#cwnb'), r = $('#cwnr'); if (a) a.innerHTML = winB(); if (r) r.innerHTML = winRes(); }
 function winH() {
   if (srcOf('d').src !== 'lim') return '';
-  return `<details class="c wnc" id="cwn"${WNO ? ' open' : ''}><summary><b>🏅 ${E(tr('chWnT'))}</b></summary><p class="mu sm">${E(tr('chWnP', srcOf('d').reg))}</p><input id="cwnq" type="search" autocomplete="off" placeholder="${E(tr('chWnF'))}" aria-label="${E(tr('chWnF'))}" value="${E(WNQ)}"><div id="cwnr" class="res">${winRes()}</div><div id="cwnb">${winB()}</div></details>`;
+  return `<details class="c wnc" id="cwn"${WNO ? ' open' : ''}><summary><b>🏅 ${E(tr('chWnT'))}</b></summary><input id="cwnq" type="search" autocomplete="off" placeholder="${E(tr('chWnF'))}" aria-label="${E(tr('chWnF'))}" value="${E(WNQ)}"><div id="cwnr" class="res">${winRes()}</div><div id="cwnb">${winB()}</div></details>`;
 }
 document.addEventListener('toggle', e => { if (e.target.id === 'cwn') { WNO = e.target.open ? 1 : 0; if (WNO) { if (WIN && WIN.err) WIN = null; winLoad(); } } }, true);
 /* your team against every top tournament team. First it finds your game plan (which four, which lead) by playing: every way to bring four with every
@@ -345,9 +402,9 @@ const ttKey = () => '2' + JSON.stringify(TEAM.map(t => [t.k, t.mv, t.it, t.ab, t
 const ttMine = () => TT && FMT === 'd' && TT.key === ttKey() ? TT : null;
 /* n battles against team t; S = the four you bring, lead first (null: the best pick for this opponent) */
 const ttVs = (t, S, n, mons) => playT({foe:t, bring:S || [], mons}, n, S && S.length > 1 ? [0, 1] : undefined);
-async function ttPlan(T, tick, mons) {
+async function ttPlan(T, tick, mons, fix) { /* fix: T are the ways one opponent can come, so no choosing after seeing them */
   const me = mons || TEAM; if (me.length < 3) return null;
-  let C = [{S:null, w:0, n:0}]; for (const S of bringAll(me.map(pkInfo))) for (const [a, b] of pairs(S.length)) C.push({S:[S[a], S[b], ...S.filter((x, i) => i !== a && i !== b)], w:0, n:0});
+  let C = fix ? [] : [{S:null, w:0, n:0}]; for (const S of bringAll(me.map(pkInfo))) for (const [a, b] of pairs(S.length)) C.push({S:[S[a], S[b], ...S.filter((x, i) => i !== a && i !== b)], w:0, n:0});
   const all = TTR1.reduce((s, [n], r) => s + n * (r ? Math.min(C.length, TTR1[r - 1][1]) : C.length), 0); let done = 0, stop = 0;
   for (const [n, k] of TTR1) {
     const L = []; for (let g = 0; g < n; g++) { const t = T[Math.random() * T.length | 0]; for (const c of C) L.push([c, t]); }
@@ -361,7 +418,7 @@ async function ttPlan(T, tick, mons) {
 addEventListener('click', async e => {
   const b = e.target.closest && e.target.closest('[data-q="start"],[data-q="auto"]'); if (!b || !JOB || SIMX.live) return;
   e.stopPropagation(); e.preventDefault(); const q = b.dataset.q; b.disabled = true; b.textContent = '…';
-  if (TTR) TTR.stop = 1; if (SWT) SWT.stop = 1; if (MT && MT.run) MT.stop = 1; if (window.VIDC) window.VIDC.stop();
+  if (TTR) TTR.stop = 1; if (BT) BT.stop = 1; if (SWT) SWT.stop = 1; if (MT && MT.run) MT.stop = 1; if (window.VIDC) window.VIDC.stop();
   while (JOB) await sleep(40);
   await sleep(60); const x = [...document.querySelectorAll(`[data-q="${q}"]`)].find(y => y.offsetParent); if (x) { x.disabled = false; x.click(); }
 }, true);
@@ -798,6 +855,25 @@ async function each(L, fn, off) {
   const go = async () => { while (i < L.length) { if (off && off()) return; const j = i++; await fn(L[j], j); if (w === 1 && j % 10 === 9) await sleep(0); } };
   await Promise.all(Array.from({length:Math.min(w, L.length)}, go));
 }
+/* many battles against one and the same team: it must not always bring the same four, or a team that only beats that one choice looks unbeatable.
+   So it brings what real players would, or one of its best six choices against you; your own picks and lead only know its six, as in a real battle */
+const FVC = new WeakMap();
+function foeVars(o, mons) {
+  let m = FVC.get(o.mons); if (!m) FVC.set(o.mons, m = new Map()); const id = FMT + JSON.stringify(mons.map(t => [t.k, t.it, t.mv, t.sp])); if (m.has(id)) return m.get(id);
+  const six = o.mons, n = N(), out = [], add = S => out.push({by:o.by || o.n || '', mons:S.map(i => six[i])}); let mine;
+  if (six.length <= n || mons.length <= 1) { add(six.map((x, i) => i)); mine = mons.map((x, i) => i).slice(0, n); }
+  else {
+    const I = six.map(pkInfo), M = pkMx(six, mons), H = bringBest(six, mons, 1); add(H); add(H);
+    const v = FMT === 'd' ? bringAll(I).map(S => { const q = pkLead(I, M, S); return {v:q.v, S:q.L.concat(S.filter(i => !q.L.includes(i)))}; }) : bringAll(I).map(S => { const r = i => M[i].reduce((a, b) => a + b, 0), q = S.slice().sort((a, b) => r(b) - r(a)); return {v:q.reduce((t, i) => t + r(i), 0), S:q}; });
+    v.sort((a, b) => b.v - a.v).slice(0, 6).forEach(x => add(x.S)); mine = mons.length > n ? bringBest(mons, six, 0) : mons.map((x, i) => i);
+  }
+  const r = {foes:out, mine}; if (m.size > 600) m.clear(); m.set(id, r); return r;
+}
+/* n such battles, from number g on; S = who comes, lead first (null: the engine's own pick) */
+async function vsOne(mons, o, n, g, S) {
+  const V = foeVars(o, mons), b = (S || V.mine).slice(), t = {w:0, n:0}, L = FMT === 'd' && b.length > 1 ? [0, 1] : FMT === 'd' ? undefined : S ? 0 : undefined;
+  for (let i = 0; i < n; i++) { const q = await playT({mons, bring:b, foe:V.foes[(g + i) % V.foes.length]}, 1, L); t.w += q.w; t.n += q.n; } return t;
+}
 async function rateAll() {
   if (RATING || !SIMX || !TEAM.length) return; RATING = 1;
   try {
@@ -866,7 +942,7 @@ async function findCounter(i) {
   if (g1.length === 6) C.push({n:tr('chCtrTeam', core(g1)), mons:g1, gen:1});
   if (top) { const g2 = buildAround(top); if (g2.length === 6) C.push({n:tr('chCtrTeam', core(g2)), mons:g2, gen:1}); }
   CT = {i, id, p:0, n:C.length + 4}; ctShow();
-  const test = async (c, n) => { const q = await playT({mons:c.mons, opp:i}, n); c.w = (c.w || 0) + q.w; c.t = (c.t || 0) + q.n; };
+  const test = async (c, n) => { const q = await vsOne(c.mons, o, n, c.t || 0); c.w = (c.w || 0) + q.w; c.t = (c.t || 0) + q.n; };
   try {
     await each(C, async c => { await test(c, CTN); CT.p++; ctShow(); });
     const best3 = C.slice().sort((a, b) => b.w / b.t - a.w / a.t).slice(0, 3);
@@ -874,7 +950,7 @@ async function findCounter(i) {
     const b = best3.sort((a, b) => b.w / b.t - a.w / a.t)[0];
     if (b) {
       const br = bringBest(b.mons, o.mons, 0), P = FMT === 'd' ? pairs(br.length) : br.map((x, a) => [a]); let ld = null;
-      await each(P, async L2 => { const q = await playT({mons:b.mons, bring:br, opp:i}, 12, FMT === 'd' ? L2 : L2[0]); if (!ld || q.w > ld.w) ld = {w:q.w, ix:L2.map(a => br[a])}; });
+      await each(P, async L2 => { const q = await vsOne(b.mons, o, 24, 0, [...L2, ...br.map((x, a) => a).filter(a => !L2.includes(a))].map(a => br[a])); if (!ld || q.w > ld.w) ld = {w:q.w, ix:L2.map(a => br[a])}; });
       CTR[id] = {n:b.n, mons:clone(b.mons), w:Math.round(b.w / b.t * 100), gen:b.gen || 0, br, ld:ld ? ld.ix : null}; const ks = Object.keys(CTR); if (ks.length > 40) delete CTR[ks[0]]; LS.s('ctr', CTR); }
   } finally { TEAM = keepT; BRING = keepB; OPP = keepO; PREV = {key:'', foe:[], best:[]}; CT = null; JOB = 0; pushTeam(); ctShow(1); }
 }
@@ -1063,7 +1139,7 @@ function rrMeta(n, R) {
 /* what an average tournament team scores in that test (random ones against each other): refresh.js stores it as usage.d.tt */
 async function ttCal(n) {
   FMT = 'd'; await winLoad(); const T = WIN.T, rnd = () => T[Math.random() * T.length | 0], o = [];
-  for (let i = 0; i < n; i++) { const me = rnd().mons, S = await ttPlan(T, () => 0, me); let w = 0; await each(Array.from({length:200}, rnd), async t => { w += (await ttVs(t, S, 1, me)).w; }); o.push(w / 200); }
+  for (let i = 0; i < n; i++) { const me = rnd().mons, S = await ttPlan(T, () => 0, me); let w = 0; await each(Array.from({length:200}, rnd), async t => { const q = await ttVs(t, S, 1, me); w += q.w; }); o.push(w / 200); }
   return o;
 }
 /* what the replay review (replay.js) and the video check (video.js) use of this page */
@@ -1280,7 +1356,7 @@ document.addEventListener('pointermove', wcMove); document.addEventListener('poi
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-c]'); if (!b) return;
   const [q, v, w, x] = b.dataset.c.split(':');
-  if ((JOB || (MT && MT.run)) && ['fmt', 'br', 'brbest', 'padd', 'pdel', 'add', 'addset', 'set', 'up', 'del', 'clear', 'imp', 'tload', 'tmeta', 'useopp', 'tmuse', 'tmvs', 'tmct', 'ba', 'mtest', 'tvs', 'mopp', 'edit', 'fixok', 'wiok', 'shload', 'ctr', 'ctgo', 'fix', 'share', 'tsave', 'mrate', 'lnew', 'lgo', 'tload', 'tdel', 'dgo', 'rpgo', 'wgo', 'wnuse', 'wnvs', 'rise', 'riseok', 'ttgo', 'ttuse'].includes(q)) return;
+  if ((JOB || (MT && MT.run)) && ['fmt', 'br', 'brbest', 'padd', 'pdel', 'add', 'addset', 'set', 'up', 'del', 'clear', 'imp', 'tload', 'tmeta', 'useopp', 'tmuse', 'tmvs', 'tmct', 'ba', 'mtest', 'tvs', 'mopp', 'edit', 'fixok', 'wiok', 'shload', 'ctr', 'ctgo', 'fix', 'share', 'tsave', 'mrate', 'lnew', 'lgo', 'tload', 'tdel', 'dgo', 'rpgo', 'wgo', 'wnuse', 'wnvs', 'btgo', 'btuse', 'rise', 'riseok', 'ttgo', 'ttuse'].includes(q)) return;
   if (q.startsWith('rv') && window.RPLV && window.RPLV.click(q, v)) return;
   if (q.startsWith('vc') && window.VIDC && window.VIDC.click(q, v, w)) return;
   if (q === 'fix') { b.disabled = true; b.textContent = '…'; setTimeout(() => { FIX = fixTeam(); rerender(); }, 30); return; }
@@ -1329,7 +1405,10 @@ document.addEventListener('click', e => {
   if (q === 'imp') { const r = parseText($('#cio').value); if (r.out.length) { TEAM = r.out.slice(0, 6); BRING = {s:[], d:[]}; save(); rerender(); } const m = $('#ciom'); if (m) m.textContent = r.out.length ? tr('chImported', r.out.length) + (r.bad.length ? ' ' + tr('chNotFound', r.bad.join(', ')) : '') : tr('chPasteBad'); return; }
   if (q === 'copy') { const t = $('#cio'); t.select(); try { navigator.clipboard.writeText(t.value); } catch (e) { document.execCommand('copy'); } $('#ciom').textContent = tr('chCopied'); return; }
   if (q === 'wnf') { WNF = WNF.includes(v) ? WNF.filter(k => k !== v) : WNF.concat(v).slice(0, 3); WNQ = ''; WNN = 8; const i = $('#cwnq'); if (i) i.value = ''; winDraw(); return; }
-  if (q === 'wnv') { WNV = +v; WNN = 8; winDraw(); return; }
+  if (q === 'wnv') { WNV = +v; WNN = 8; if (WNV === 2) majLoad(); winDraw(); return; }
+  if (q === 'btgo') { btRun(v); return; }
+  if (q === 'btstop') { if (BT) BT.stop = 1; return; }
+  if (q === 'btuse') { const t = winGet(v), r = t && BTO[btId(t)]; if (!r || JOB || (SIMX && SIMX.live)) return; FMT = 'd'; const c = r.L[+w], kept = loadTeam(c.mons), n = t.by + ' · ' + t.tour; if (c.S) BRING.d = c.S.slice(); OPPS = OPPS.filter(o => !o.w); OPPS.push({f:'d', w:1, n, a:t.by, t:[t.pl, t.n, t.date, t.tour, t.rec], mons:clone(t.mons)}); OPP = oppList().findIndex(o => o.w); MYMSG = tr('chCtrLoaded', c.n) + (kept ? ' ' + tr('chKept') : ''); save(); TAB = 'battle'; LS.s('tab', TAB); show(); window.scrollTo(0, 0); const m = $('#cum'); if (m) m.textContent = MYMSG; return; }
   if (q === 'wnfav') { const t = winGet(v); if (!t) return; const i = favIx(t); if (i >= 0) FAVS.splice(i, 1); else FAVS = [clone(t)].concat(FAVS).slice(0, 60); LS.s('favs', FAVS); winDraw(); return; }
   if (q === 'ttgo') { ttRun(); return; }
   if (q === 'swgo') { swRun(); return; }
@@ -1372,6 +1451,7 @@ document.addEventListener('input', e => {
   else if (t.id === 'cdq') { DQ = t.value; rerender(1); }
 });
 document.addEventListener('change', e => {
+  if (e.target.id === 'cmje') { MJE = e.target.value; WNN = 8; winDraw(); return; }
   const t = e.target;
   if (t.id === 'lang') { LANG = t.value; LS.s('lang', LANG); loadNames().then(() => { DEX = DEX; MONS.forEach(m => m.L = null); show(); }); return; }
   if ((JOB || (MT && MT.run)) && (t.id === 'cop' || t.dataset.e)) return;

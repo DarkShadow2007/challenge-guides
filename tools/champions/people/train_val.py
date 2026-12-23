@@ -2,11 +2,11 @@
 # With start.json it goes on from that network, gently (real battles are few and noisy): first only how sure it is, then the rest.
 # The same network looks at both sides and the difference counts, so it can't prefer a side.
 import json, sys, numpy as np
-rng = np.random.default_rng(1); A, B, G, Y, P, gid = [], [], [], [], [], []
+rng = np.random.default_rng(1); A, B, G, Y, P, gid, A2, B2 = [], [], [], [], [], [], [], []
 for i, l in enumerate(open(sys.argv[2])):
     w, L = json.loads(l)
-    for a, b, g, p in L: A.append(a); B.append(b); G.append(g); Y.append(w); P.append(p); gid.append(i)
-A, B, G, Y, P = [np.array(v, 'f4') for v in (A, B, G, Y, P)]; gid = np.array(gid); X0 = np.concatenate([A, B, G], 1); X1 = np.concatenate([B, A, G], 1); te = gid % 10 == 0; tr = np.where(~te)[0]
+    for a, b, g, a2, b2, p in L: A.append(a); B.append(b); A2.append(a2); B2.append(b2); G.append(g); Y.append(w); P.append(p); gid.append(i)
+A, B, G, Y, P, A2, B2 = [np.array(v, 'f4') for v in (A, B, G, Y, P, A2, B2)]; gid = np.array(gid); X0 = np.concatenate([A, B, G, A2, B2], 1); X1 = np.concatenate([B, A, G, B2, A2], 1); te = gid % 10 == 0; tr = np.where(~te)[0]
 IN = json.load(open(sys.argv[3])) if len(sys.argv) > 3 else None; d = X0.shape[1]; H1, H2 = 24, 12; EP = 6 if IN else 10; print(gid.max() + 1, 'battles', X0.shape, 'win', Y.mean().round(3), flush=True)
 W = [rng.normal(0, 1, (d, H1)) * np.sqrt(2 / d), np.zeros(H1), rng.normal(0, 1, (H1, H2)) * np.sqrt(2 / H1), np.zeros(H2), rng.normal(0, .1, (H2, 1)), np.zeros(1)]; W = [w.astype('f4') for w in W]; M = [np.zeros_like(w) for w in W]; V = [np.zeros_like(w) for w in W]; st = 0
 def fwd(x): a = x @ W[0] + W[1]; h = np.maximum(a, 0); b = h @ W[2] + W[3]; g = np.maximum(b, 0); return a, h, b, g, (g @ W[4] + W[5])[:, 0]

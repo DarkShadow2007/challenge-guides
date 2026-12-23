@@ -9,7 +9,7 @@ const ST = {atk:1, def:2, spa:3, spd:4, spe:5, accuracy:6, evasion:7}, WX = {Sun
 /* the battle log -> both teams, and for every turn the position and what each side chose (the same reader as tools/champions/people/parse.js) */
 function parse(txt) {
   const L = txt.split('\n'), g = {f:'', w:-1, P:[[], []], S:[[], []], T:[], bad:'', gen:''};
-  const sides = [0, 1].map(() => ({by:{}, act:[null, null], tw:0, ref:0, ls:0, av:0, haz:{sr:0, sp:0, ts:0, web:0}})), who = {}, fd = {wx:'', ter:'', tr:0}; let turn = 0, cur = null, up = 0;
+  const sides = [0, 1].map(() => ({by:{}, act:[null, null], tw:0, ref:0, ls:0, av:0, haz:{sr:0, sp:0, ts:0, web:0}})), who = {}, fd = {wx:'', ter:'', tr:0, wt:0, et:0}; let turn = 0, cur = null, up = 0;
   const ref = s => { const m = /^p([12])([ab])?: (.*)$/.exec(s || ''); return m ? [m[1] - 1, m[2] === 'b' ? 1 : 0, m[3]] : null; }, mon = r => r && g.S[r[0]][sides[r[0]].by[r[2]]];
   const setHp = (m, s) => { if (!m || !s) return; const x = /^(\d+)(?:\/(\d+))?(?: (\w+))?/.exec(s); if (!x) return; m.hp = x[3] === 'fnt' ? 0 : Math.round(x[1] / (x[2] || 100) * 100); m.st = x[3] && x[3] !== 'fnt' ? x[3] : ''; };
   const snap = () => ({t:turn, fd:Object.assign({}, fd), s:sides.map((sd, i) => ({a:sd.act.slice(0, g.f === 'd' ? 2 : 1), tw:sd.tw, ref:sd.ref, ls:sd.ls, av:sd.av, hz:Object.assign({}, sd.haz), m:g.S[i].map(m => ({hp:m.hp, st:m.st, b:m.b.slice(), mg:m.mg, itg:m.itg, pr:m.pr, sub:m.sub, lk:m.lk, fr:m.fr, enc:m.enc, dis:m.dis, tnt:m.tnt, cf:m.cf, ps:m.ps, cm:m.cm}))})), c:[[null, null], [null, null]]});
@@ -30,7 +30,7 @@ function parse(txt) {
     else if (k === 'swap' && r && g.f === 'd') { const a = sides[r[0]].act; [a[0], a[1]] = [a[1], a[0]]; }
     else if (k === 'replace' || k === '-transform') { g.cut = g.cut || turn; }
     else if (k === 'turn') { if (cur) for (const s of [0, 1]) for (const i of sides[s].act) { const x = g.S[s][i]; if (x && !cur.c[s].some((c, z) => c && c.pr && sides[s].act[z] === i)) x.pr = 0; } turn = +p[2]; up = 0; if (g.cut) break; cur = snap(); g.T.push(cur); for (const s of [0, 1]) for (const x of g.S[s]) x.fr = 0; }
-    else if (k === 'upkeep') { up = 1; for (const s of sides) for (const z of ['tw', 'ref', 'ls', 'av']) if (s[z]) s[z]--; if (fd.tr) fd.tr--; }
+    else if (k === 'upkeep') { up = 1; for (const s of sides) for (const z of ['tw', 'ref', 'ls', 'av']) if (s[z]) s[z]--; for (const z of ['tr', 'wt', 'et']) if (fd[z]) fd[z]--; }
     else if (k === 'move' && m) {
       const mv = p[3], t = ref(p[4]); if (/\[from\]/.test(l) && !/lockedmove/.test(l)) continue; if (norm(mv) === 'struggle') { if (cur && !up && !cur.c[r[0]][r[1]]) cur.c[r[0]][r[1]] = {no:1}; continue; } m.mv[mv] = 1; m.lk = norm(mv);
       if (cur && !up && !cur.c[r[0]][r[1]]) cur.c[r[0]][r[1]] = {m:norm(mv), t:t ? [t[0], (z => z != null ? z : sides[t[0]].by[t[2]])(cur.s[t[0]].a[t[1]])] : null}; /* who was chosen: whoever stood in that place when the turn began */
@@ -48,8 +48,8 @@ function parse(txt) {
     else if (k === '-activate' && m && /Commander/.test(p[3])) m.cm = 1;
     else if (k === '-enditem' && m) { if (!m.it) m.it = p[3]; m.itg = 1; } else if (k === '-item' && m) { if (!m.it && !m.itg) m.it = p[3]; }
     else if (k === '-ability' && m && !m.mg && !m.ab) m.ab = p[3];
-    else if (k === '-weather') { fd.wx = WX[p[2]] || ''; const a = /\[from\] ability: ([^|]+)/.exec(l), o = /\[of\] (p[12][ab]?: [^|]*)/.exec(l); if (a && o) { const w = mon(ref(o[1])); if (w && !w.ab && !w.mg) w.ab = a[1]; } }
-    else if (k === '-fieldstart') { if (/Trick Room/.test(p[2])) fd.tr = 5; else { const t = /(Grassy|Electric|Psychic|Misty) Terrain/.exec(p[2]); if (t) fd.ter = t[1].toLowerCase(); } }
+    else if (k === '-weather') { fd.wx = WX[p[2]] || ''; if (!/\[upkeep\]/.test(l)) fd.wt = fd.wx ? 5 : 0; const a = /\[from\] ability: ([^|]+)/.exec(l), o = /\[of\] (p[12][ab]?: [^|]*)/.exec(l); if (a && o) { const w = mon(ref(o[1])); if (w && !w.ab && !w.mg) w.ab = a[1]; } }
+    else if (k === '-fieldstart') { if (/Trick Room/.test(p[2])) fd.tr = 5; else { const t = /(Grassy|Electric|Psychic|Misty) Terrain/.exec(p[2]); if (t) { fd.ter = t[1].toLowerCase(); fd.et = 5; } } }
     else if (k === '-fieldend') { if (/Trick Room/.test(p[2])) fd.tr = 0; else if (/Terrain/.test(p[2])) fd.ter = ''; }
     else if (k === '-sidestart' || k === '-sideend') { const s = sides[p[2][1] - 1], on = k === '-sidestart', x = norm(p[3].replace(/^move: /, '')); if (x === 'tailwind') s.tw = on ? 4 : 0; else if (x === 'reflect') s.ref = on ? 5 : 0; else if (x === 'lightscreen') s.ls = on ? 5 : 0; else if (x === 'auroraveil') s.av = on ? 5 : 0; else { const z = {stealthrock:'sr', spikes:'sp', toxicspikes:'ts', stickyweb:'web'}[x]; if (z) s.haz[z] = on ? s.haz[z] + 1 : 0; } }
     else if (k === 'win') g.w = p[2] in who ? who[p[2]] : p[2] === 'p1' ? 0 : p[2] === 'p2' ? 1 : -1;
@@ -74,7 +74,7 @@ function setOf(m, f, own) {
 function pos(g, t, me) {
   const T = g.T[t], sd = s => { const Q = T.s[s]; let mega = 0; const m = g.S[s].map((x, i) => { const v = g.V[s][i], q = Q.m[i]; if (q && q.mg) mega = 1; const use = v.g && (s !== me || (q && q.mg)) ? v.g : v.b; return Object.assign({v:use}, q || {hp:100, fr:1}); });
     return {a:Q.a.filter(i => i != null), tw:Q.tw, hz:Q.hz, scr:{reflect:Q.ref, lightscreen:Q.ls, auroraveil:Q.av}, mega:mega || s !== me, m}; };
-  return {f:g.f, turn:T.t - 1, wx:T.fd.wx, ter:T.fd.ter, tr:T.fd.tr, s:[sd(me), sd(1 - me)]};
+  return {f:g.f, turn:T.t - 1, wx:T.fd.wx, wxT:T.fd.wt, ter:T.fd.ter, terT:T.fd.et, tr:T.fd.tr, s:[sd(me), sd(1 - me)]};
 }
 /* Encore left no choice of move, or it sits in Dondozo's mouth */
 const forced = q => !!(q && (q.enc || q.cm));
