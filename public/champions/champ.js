@@ -237,11 +237,20 @@ function toText(L) {
 }
 const SDN = new Map();
 function findMon(name, item) {
-  const n = norm(name.replace(/\(.*?\)/g, '').replace(/[-–]Mega([-–]?[XYZ])?$/i, ''));
+  const n = norm(name.replace(/\(.*?\)/g, '').replace(/[-–]Mega([-–]?[XYZ])?$/i, '').replace(/^Eternal Flower /i, 'Eternal ')); /* Limitless calls it Eternal Flower Floette */
   let base = SDN.get(n) || MONS.find(m => norm(m.n) === n || norm(LP(m.n)) === n || norm(m.sd) === n);
   if (!base) return null;
   const mega = item && MONS.find(m => m.tag && MS[m.k] === item && m.d === base.d);
   return mega || base;
+}
+/* a team sheet shows no Stat Points (tournament sheets never do): take them from the known set with the same nature and the most moves in common, else what the nature is for */
+function fillSp(t) {
+  const m = BYK.get(t.k), ks = [t.k, ...MONS.filter(x => x.d === m.d && x.k !== t.k).map(x => x.k)], inn = (x, y) => (y || []).filter(n => x.some(z => norm(z) === norm(n))).length;
+  const L = ks.flatMap((k, j) => ['d', 's'].flatMap(f => ((SETS[k] || {})[f] || []).filter(x => x.nat === t.nat).map(x => ({x, v:inn(t.mv, x.mv) * 4 + (x.it === t.it ? 2 : 0) + (f === FMT ? 1 : 0) - (j ? 1 : 0)})))).sort((a, b) => b.v - a.v);
+  if (L.length) return L[0].x.sp.slice();
+  const n = NATS[t.nat], ph = t.mv.filter(x => (MV[MVN[norm(x)]] || {}).c === 1).length, sc = t.mv.filter(x => (MV[MVN[norm(x)]] || {}).c === 2).length, atk = ph > sc ? 1 : 3, sp = [0, 0, 0, 0, 0, 0];
+  if (n && (n[0] === 2 || n[0] === 4)) { sp[0] = G.sp.max; sp[n[0]] = G.sp.max; } else { sp[atk] = G.sp.max; sp[n && n[1] === 5 ? 0 : 5] = G.sp.max; }
+  sp[sp[0] ? (sp[2] ? 4 : 2) : 0] += G.sp.total - 2 * G.sp.max; return sp;
 }
 function parseText(txt) {
   const out = [], bad = [];
@@ -250,15 +259,16 @@ function parseText(txt) {
     const h = /^(?:.*\(([^()]+)\)|([^@(]+?))(?:\s*\((?:M|F)\))?\s*(?:@\s*(.+))?$/.exec(L[0]); if (!h) continue;
     const name = (h[1] && !/^(M|F)$/.test(h[1]) ? h[1] : (h[2] || L[0].split('@')[0])).trim(), item = h[3] ? h[3].trim() : '';
     const m = findMon(name, item); if (!m) { bad.push(name); continue; }
-    const t = fromSet(m.k, setOf(m.k, FMT)); t.it = item || t.it; t.mv = []; t.sp = [0,0,0,0,0,0]; t.r = '';
+    const t = fromSet(m.k, setOf(m.k, FMT)); t.it = item || t.it; t.mv = []; t.sp = [0,0,0,0,0,0]; t.r = ''; let pts = 0;
     for (const l of L.slice(1)) {
       let x;
       if ((x = /^Ability:\s*(.+)$/i.exec(l))) t.ab = x[1].trim();
       else if ((x = /^(\w+)\s+Nature$/i.exec(l)) && NATS[x[1][0].toUpperCase() + x[1].slice(1).toLowerCase()] !== undefined) t.nat = x[1][0].toUpperCase() + x[1].slice(1).toLowerCase();
-      else if ((x = /^(?:EVs|SPs|Stat Points):\s*(.+)$/i.exec(l))) { const e = evs(x[1]); const big = Math.max(...e) > G.sp.max; t.sp = e.map(v => big ? Math.min(G.sp.max, Math.round(v / 8)) : Math.min(G.sp.max, v)); }
+      else if ((x = /^(?:EVs|SPs|Stat Points):\s*(.+)$/i.exec(l))) { pts = 1; const e = evs(x[1]); const big = Math.max(...e) > G.sp.max; t.sp = e.map(v => big ? Math.min(G.sp.max, Math.round(v / 8)) : Math.min(G.sp.max, v)); }
       else if ((x = /^[-–]\s*(.+)$/.exec(l))) { const n = x[1].replace(/\s*\[.*\]$/, '').trim(), mv = MV[MVN[norm(n)]]; if (mv && t.mv.length < 4) t.mv.push(mv.n); }
     }
     if (!t.mv.length) t.mv = fromSet(m.k, setOf(m.k, FMT)).mv;
+    if (!pts) t.sp = fillSp(t);
     out.push(t);
   }
   return {out, bad};
