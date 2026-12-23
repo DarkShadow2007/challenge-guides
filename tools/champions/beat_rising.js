@@ -5,7 +5,7 @@ const {open} = require('./people/page.js'), fs = require('fs'), path = require('
 (async () => {
   const H = JSON.parse(fs.readFileSync(P)); H.cr = {};
   const pg = []; for (let i = 0; i < PG; i++) pg.push(await open());
-  await Promise.all(pg.map(({p}) => p.evaluate(() => DBG('hisLoad()'))));
+  await Promise.all(pg.map(async ({p}) => { await p.evaluate(() => { DBG('hisLoad()'); }); await p.waitForFunction(() => DBG('!!(HIS && HIS.d)'), null, {timeout:20000}); }));
   for (const f of ['d', 's']) {
     const R = await pg[0].p.evaluate(f => DBG(`(FMT='${f}',rising().filter(x=>x[3]&&x[1]>x[2]&&setOf(x[0],'${f}')).slice(0,8).map(x=>x[0]))`), f); if (R.length < 3) { console.log(f, 'too few rising'); continue; }
     const C = await pg[0].p.evaluate(f => DBG(`metaFoes('${f}',80).map(t=>t.k)`), f), out = {};
