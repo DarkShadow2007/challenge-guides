@@ -16,6 +16,7 @@ Run from the repo root with the site served locally: `(cd public && python3 -m h
 
 - `rules_check.js`, `rare_check.js bb2|champions`: exact checks of battle rules and rarer effects; run after changing `sim.js`, every line should start with "ok".
 - AI bit 1024 (`think` in `sim.js`): plans two turns ahead in real battles. On for both sides in Champions, only for your side (auto-play) in BB2, off in test battles because it is slow (`_test.setPLN({all:1})` turns it on for A/B tests).
+- `i18n_ws.py`: texts of "Fix my weak spot" (`WSO`, `wsRun` in `sim.js`) in all languages, written into `i18n-battle.js`.
 - `clean_changes.py [--check]`: tidies the "changed in vX" labels of trainers (no-op changes, moves stored by name). Run after a hack update adds new labels.
 
 ## Player reports (👎 button)

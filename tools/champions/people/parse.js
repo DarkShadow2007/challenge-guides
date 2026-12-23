@@ -1,6 +1,6 @@
 // parse.js <folder of logs> <out.jsonl>: public Showdown battles -> one line each: teams, who came, every turn's position and what both sides chose.
 // No player names or nicknames are kept.
-const fs = require('fs'), path = require('path'), KEY = require('../keyof.json');
+const fs = require('fs'), path = require('path'), KEY = require('../../../public/champions/keyof.json');
 const id = s => String(s).toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '');
 const alias = {basculegionf:'basculegionf', tatsugiridroopy:'tatsugiri', tatsugiristretchy:'tatsugiri'};
 const keyOf = d => { let k = id(d); if (KEY[k]) return KEY[k]; k = alias[k] || k; if (KEY[k]) return KEY[k]; for (let n = d; n.includes('-');) { n = n.slice(0, n.lastIndexOf('-')); if (KEY[id(n)]) return KEY[id(n)]; } return null; };
@@ -34,7 +34,7 @@ function parse(txt) {
     else if (k === 'move' && m) {
       const mv = p[3], t = ref(p[4]); if (/\[from\]/.test(L[q]) && !/lockedmove/.test(L[q])) continue;
       if (id(mv) !== 'struggle') m.mv[mv] = 1; m.lk = id(mv);
-      if (cur && !up && !cur.c[r[0]][r[1]]) cur.c[r[0]][r[1]] = {m:id(mv), t:t ? [t[0], sides[t[0]].by[t[2]]] : null};
+      if (cur && !up && !cur.c[r[0]][r[1]]) cur.c[r[0]][r[1]] = {m:id(mv), t:t ? [t[0], (z => z != null ? z : sides[t[0]].by[t[2]])(cur.s[t[0]].a[t[1]])] : null}; /* who was chosen: whoever stood in that place when the turn began */
     }
     else if (k === '-mega' && m) { m.mg = 1; m.it = p[4]; if (cur && !up) (cur.mg = cur.mg || []).push(r[0]); }
     else if (k === 'detailschange' && m) { const kk = keyOf(p[3].split(',')[0]); if (/-Mega/.test(p[3])) m.mk = kk; }

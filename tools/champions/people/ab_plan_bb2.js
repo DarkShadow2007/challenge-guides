@@ -1,0 +1,9 @@
+// ab_plan_bb2.js <d|s> <seconds> '<[{}, {"vn":1,...}]>' [nets.json]: does planning help the player in Boundless Black 2? The guide's own tested teams, cut to a few Pokémon, against the bosses; every setting gets the same battles
+const {open} = require('./page.js'), fs = require('fs'); const [,, F, secs, vars, nets] = process.argv, V = JSON.parse(vars), VN = nets ? JSON.parse(fs.readFileSync(nets)) : null;
+(async () => {
+  const R = await Promise.all(Array.from({length:+process.env.PAGES || 2}, async () => { const {b, p} = await open('bb2'); if (VN) await p.evaluate(v => SIMX._test.setVal(v), VN); const r = await p.evaluate(([F, secs, V]) => SDBG(`(async () => { const F = ${JSON.stringify(F)}, V = ${JSON.stringify(V)}, G = await HX.bossList(F), end = performance.now() + ${secs} * 1000, out = V.map(() => [0, 0, 0]), k0 = PLN; SIMX._test.poolOff();
+    while (performance.now() < end) { const g = G[Math.random() * G.length | 0], n = F === "s" ? 1 + (Math.random() * 3 | 0) : 3, sd = Math.random() * 1e9 | 0;
+      for (let i = 0; i < V.length; i++) { AIV = [3839, 255]; PLN = Object.assign({}, k0, V[i], V[i].off ? {} : {all:1}); if (V[i].off) AIV = [3839 - 1024, 255]; const t0 = performance.now(); try { RNG = mulberry(sd); await HX.boss(g, F, n); let t = 0; while (!B.over && t++ < 80) await doTurn(await think(0)); out[i][0] += B.win ? 1 : 0; out[i][1]++; } catch (e) { out[i][3] = e.message; } out[i][2] += performance.now() - t0; } }
+    PLN = k0; return out; })()`), [F, +secs, V]); await b.close(); return r; }));
+  V.forEach((v, i) => { const s = k => R.reduce((t, r) => t + r[i][k], 0), n = s(1), q = s(0) / n; console.log(F, JSON.stringify(v), (q * 100).toFixed(1) + '%', '±' + (196 * Math.sqrt(q * (1 - q) / n)).toFixed(1), n, 'battles', (s(2) / n).toFixed(0), 'ms/battle', R.map(r => r[i][3]).filter(Boolean)[0] || ''); });
+})();

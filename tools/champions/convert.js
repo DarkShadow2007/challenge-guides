@@ -132,7 +132,7 @@ const data = {base, types: TYPES, colours: old.colours, moves, abilities, items,
 fs.mkdirSync(OUT, {recursive: true});
 fs.writeFileSync(OUT + '/data.json', JSON.stringify(data));
 fs.writeFileSync(OUT + '/fx.json', JSON.stringify(fx));
-fs.writeFileSync('keyof.json', JSON.stringify(keyOf));
+fs.writeFileSync('keyof.json', JSON.stringify(keyOf)); fs.writeFileSync(OUT + '/keyof.json', JSON.stringify(keyOf)); /* the page's copy is for reading Showdown replays */
 console.log('mons', mons.length, 'megas', Object.keys(megastones).length, 'moves', moveKeys.length, 'abilities', abKeys.length, 'items', Object.keys(items).length, 'new fx', moveKeys.filter(k => !oldFx[k]).length);
 console.log('no picture:', missingPic.join(', ') || 'none');
 const nde = JSON.parse(fs.readFileSync(BB2 + 'names-de.json'));

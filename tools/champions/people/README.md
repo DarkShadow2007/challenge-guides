@@ -16,3 +16,18 @@ Serve `public/` on port 8765 first (`cd public && python3 -m http.server 8765 &`
 Results, December 2026 (old engine = 50%): doubles 65.8% (3,814 battles), singles 58.3% (8,650). BB2 bosses, teams cut to 2-6 Pokémon: singles 79.8% -> 82.2%, doubles 82.8% -> 84.3%; full tested teams (`tools/bb2/ai_ab.js`): singles 91.9% -> 91.9% with big swings on single bosses (14:4 went from 45 to 2 wins of 60), doubles 88.4% -> 91.4%. So BB2 uses it in doubles only.
 Same choice as the real player (held-out battles): old engine 35.8% / 43.0%, network before self-play 42.9% / 48.8%.
 Real lead guessed at the first try (held-out battles, only what the preview shows): doubles 9.2% -> 23.9%, singles 21.7% -> 40.4%. Beware of leaks: a Mega or item seen during the battle already tells that the Pokémon came.
+
+## "Who is ahead" (`winVal`, `VNB` in `public/bb2/sim.js`)
+A second small network (20 numbers per side + 5 about the field -> 24 -> 12 -> 1, the same for both sides): the chance to win from a position. Planning (`PLP`) and the replay review use it, in every guide.
+
+1. `node val_rec.js d 60 vd.jsonl` (needs `d.jsonl`; `bb2` at the end: battles against BB2's bosses), `python3 train_val.py val_d.json vd.jsonl`: learns from the engine's own battles.
+2. `node val_real.js d vr_d.jsonl`, `python3 train_val.py vh_d.json vr_d.jsonl val_d.json`: goes on with real battles. `python3 embed_val.py d=vh_d.json s=vh_s.json`.
+3. `node check_val.js d 400`: chance shown against who really won, on battles kept out of the training.
+4. `node ab_plan.js d 240 vals.json '[{"vn":1,"os":1}]'` and `node ab_plan_bb2.js s 120 '[{"off":1},{}]' vals.json`: planning against planning. Only turn on a clear win.
+5. `node check_judge.js s 600`: does the replay review rate turns fairly (what "mistakes" really cost)?
+
+Results, December 2026: real battles fit much better after step 2 (logloss doubles .599 -> .502, singles .753 -> .549; shown 80-90% -> won 85-93%). New planning against the old one: doubles 66.5% +-7, singles 60.5% +-6; BB2's player side against the bosses (teams cut short) 83.4 -> 86.0% and 57.2 -> 61.1%; a network trained on BB2 only was no better (87.2%, 61.4%), so there is one for all.
+Beware: in real battles count the Pokémon that never came out too (everyone brings four, three in singles). Leaving them out made every close battle look lost.
+Don't judge several turns at once in one page (`Promise.all`): they share the battle. The workers take one job at a time.
+
+- `replay.js` (Champions) reads any Showdown replay in the browser; `parse.js` is the same reader for the learning. A change to one belongs in the other.

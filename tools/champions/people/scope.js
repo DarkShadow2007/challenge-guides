@@ -62,4 +62,15 @@ HX.rl = async (w, wh, G, o) => {
   }
   PNP.rec = null; B = null; return {g:gr.map(a => Array.from(a)), st};
 };
+/* positions of whole battles and who won, for the network that says who is ahead (val_rec.js). Small random changes of the choices, so that it sees more than its own habits */
+HX.valRec = async (G, F) => {
+  const out = [], T = SIMX._test; T.poolOff(); if (!G) { const L = HX.bl = HX.bl || await HX.bossList(F); G = Array.from({length:120}, () => L[Math.random() * L.length | 0]); } T.setAI(3839, RU.foeDSW ? 3839 : 255);
+  const r3 = v => v.map(a => Math.round(a * 1000) / 1000);
+  for (const g of G) { try {
+    if (g.S) { const V = g.S.map(s => s.map(m => HX.set(m, F))); if (V.flat().some(v => !v || !v.mv.length) || V.some(s => s.length < (F === 'd' ? 3 : 2))) continue; HX.battle(V[0], V[1], F); } else await HX.boss(g, F, 2 + (Math.random() * 5 | 0));
+    const P = []; let t = 0; while (!B.over && t++ < 100) { if (t > 1 || Math.random() < .5) P.push([...valX().map(r3), Math.round(posVal(0) * 100) / 100]); const b = PNP.b; PNP.b = Math.random() < .25 ? .15 : .7; const a = chooseAI(0); PNP.b = b; await doTurn(a); }
+    if (B.over) out.push([B.win ? 1 : 0, P]);
+  } catch (e) { console.log('valRec', e.message); } }
+  B = null; return out;
+};
 })();

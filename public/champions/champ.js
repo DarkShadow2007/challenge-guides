@@ -280,7 +280,7 @@ function teamH() {
   }).join('');
   return `${sharedH()}<section class="c"><h2>${E(tr('chTeamT'))}</h2><p class="mu sm">${E(tr('chTeamP', G.level, G.sp.total, G.sp.max))}</p>${megas > 1 ? `<p class="mu sm">🧬 ${E(tr('chMegaOne'))}</p>` : ''}${TOPMSG ? `<p class="adv" role="status">✅ ${E(TOPMSG)}</p>` : ''}${TEAM.length ? `<div class="bar"><button data-c="share" class="sm">🔗 ${E(tr('chShare'))}</button></div><p class="mu sm" id="cshm" role="status">${E(SHMSG)}</p>` : ''}</section>
 ${cards}${TEAM.length < 6 ? `<section class="c"><label for="cadd"><b>${E(tr('chAdd', TEAM.length + 1))}</b></label><input id="cadd" type="search" autocomplete="off" placeholder="${E(tr('chSearch'))}"><div id="caddr" class="res"></div></section>` : ''}
-${repH()}${ttH()}${swH()}${baH()}${myH()}${totmH()}${winH()}${metaH()}
+${repH()}${ttH()}${swH()}${baH()}${myH()}${totmH()}${winH()}${metaH()}${window.VIDC ? window.VIDC.html() : ''}
 <details class="c"><summary><b>📤 ${E(tr('chIO'))}</b></summary><p class="mu sm">${E(tr('chIOP'))}</p><textarea id="cio" rows="10" spellcheck="false">${E(toText(TEAM))}</textarea><div class="bar"><button data-c="imp">${E(tr('chImport'))}</button><button data-c="copy">${E(tr('chCopy'))}</button>${TEAM.length ? `<button data-c="clear">${E(tr('chClear'))}</button>` : ''}</div><p class="mu sm" id="ciom" role="status"></p></details>`;
 }
 /* My teams: teams saved in this browser */
@@ -351,7 +351,7 @@ async function ttPlan(T, tick, mons) {
 addEventListener('click', async e => {
   const b = e.target.closest && e.target.closest('[data-q="start"],[data-q="auto"]'); if (!b || !JOB || SIMX.live) return;
   e.stopPropagation(); e.preventDefault(); const q = b.dataset.q; b.disabled = true; b.textContent = '…';
-  if (TTR) TTR.stop = 1; if (SWT) SWT.stop = 1; if (MT && MT.run) MT.stop = 1;
+  if (TTR) TTR.stop = 1; if (SWT) SWT.stop = 1; if (MT && MT.run) MT.stop = 1; if (window.VIDC) window.VIDC.stop();
   while (JOB) await sleep(40);
   await sleep(60); const x = [...document.querySelectorAll(`[data-q="${q}"]`)].find(y => y.offsetParent); if (x) { x.disabled = false; x.click(); }
 }, true);
@@ -1056,6 +1056,10 @@ async function ttCal(n) {
   for (let i = 0; i < n; i++) { const me = rnd().mons, S = await ttPlan(T, () => 0, me); let w = 0; await each(Array.from({length:200}, rnd), async t => { w += (await ttVs(t, S, 1, me)).w; }); o.push(w / 200); }
   return o;
 }
+/* what the replay review (replay.js) and the video check (video.js) use of this page */
+window.CHK = {pplOf, E, tr, LP, LM, LI, LA, LN, norm, snorm, nf, spr, abOf, fromSet, simSet, parseText, winLoad, loadTeam, wrOf, wrL, playT, each, rerender, spread:mv => SPREAD.has(mv.tg), oppList,
+  job(on) { if (on == null) return JOB; JOB = on; }, msg(t) { TOPMSG = t; save(); rerender(); TOPMSG = ''; window.scrollTo(0, 0); }, restore() { pushTeam(); },
+  get BYK() { return BYK; }, get MONS() { return MONS; }, get MS() { return MS; }, get MV() { return MV; }, get MVN() { return MVN; }, get SETS() { return SETS; }, get USE() { return USE; }, get TEAM() { return TEAM; }, get FMT() { return FMT; }, get PPL() { return PPL; }, get WIN() { return WIN; }, get LANG() { return LANG; }};
 window.CHAMPX = {ttCal, async engRate(secs) { FMT = 'd'; await winLoad(); SIMX._test.poolOff(); const L = WIN.T, o = {}, end = performance.now() + secs * 1000; while (performance.now() < end) { const a = L[Math.random() * L.length | 0], c = L[Math.random() * L.length | 0]; if (a === c) continue; const q = await playT({mons:a.mons, foe:c}, 1); for (const [t, w] of [[a, q.w], [c, 1 - q.w]]) for (const m of t.mons) { const x = o[m.k] = o[m.k] || [0, 0]; x[0] += w; x[1]++; } } return o; }, t:{oppList:() => oppList(), fmt:f => { FMT = f; pushTeam(); }, playT, battlesVs}, rrRun:async (f, n, p, q) => { FMT = f; pushTeam(); return rrRun(n, (a, b) => { if (a % 20 === 0) console.log('rr', f, p, a, Math.round(b / q)); }, p, q); }, rrMeta:(f, n, R) => { FMT = f; pushTeam(); return rrMeta(n, R); }};
 /* "how to play it" from the test battles: the lead it used most, its hardest-hitting moves, a support move */
 function how(x) {
@@ -1248,7 +1252,7 @@ function show() {
   $('#nav').innerHTML = TABS.map(([k, ic, l]) => `<button data-c="tab:${k}" class="${TAB === k ? 'on' : ''}" aria-current="${TAB === k ? 'page' : 'false'}"><i aria-hidden="true">${ic}</i><span>${E(tr(l))}</span></button>`).join('');
   $('#lang').value = LANG;
   for (const k of ['team', 'dex', 'calc', 'news']) { const el = $('#p-' + k); el.hidden = TAB !== k; }
-  $('#sv').hidden = TAB !== 'battle';
+  $('#sv').hidden = TAB !== 'battle'; $('#p-rv').hidden = TAB !== 'battle'; if (TAB === 'battle' && window.RPLV) $('#p-rv').innerHTML = window.RPLV.html();
   if (TAB === 'team') $('#p-team').innerHTML = teamH();
   if (TAB === 'dex') $('#p-dex').innerHTML = dexH();
   if (TAB === 'calc') $('#p-calc').innerHTML = calcH();
@@ -1267,6 +1271,8 @@ document.addEventListener('click', e => {
   const b = e.target.closest('[data-c]'); if (!b) return;
   const [q, v, w, x] = b.dataset.c.split(':');
   if ((JOB || (MT && MT.run)) && ['fmt', 'br', 'brbest', 'padd', 'pdel', 'add', 'addset', 'set', 'up', 'del', 'clear', 'imp', 'tload', 'tmeta', 'useopp', 'tmuse', 'tmvs', 'tmct', 'ba', 'mtest', 'tvs', 'mopp', 'edit', 'fixok', 'wiok', 'shload', 'ctr', 'ctgo', 'fix', 'share', 'tsave', 'mrate', 'lnew', 'lgo', 'tload', 'tdel', 'dgo', 'rpgo', 'wgo', 'wnuse', 'wnvs', 'rise', 'riseok', 'ttgo', 'ttuse'].includes(q)) return;
+  if (q.startsWith('rv') && window.RPLV && window.RPLV.click(q, v)) return;
+  if (q.startsWith('vc') && window.VIDC && window.VIDC.click(q, v, w)) return;
   if (q === 'fix') { b.disabled = true; b.textContent = '…'; setTimeout(() => { FIX = fixTeam(); rerender(); }, 30); return; }
   if (q === 'rise') { b.disabled = true; b.textContent = '…'; setTimeout(() => { RISE = fixTeam(+v, risers()); rerender(); }, 30); return; }
   if (q === 'riseok') { if (!RISE || RISE.none || THR.key !== RISE.key) return; FIX = RISE; RISE = null; }
