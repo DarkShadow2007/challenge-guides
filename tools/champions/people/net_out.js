@@ -1,0 +1,2 @@
+// net_out.js <champions|bb2> <out.json>: the move-choice networks that are on the site now, as {d, s}
+const {open} = require('./page.js'); (async () => { const {b, p} = await open(process.argv[2]); const n = await p.evaluate(() => { const N = SIMX._test.net(), o = {}; for (const f of ['d', 's']) if (N[f]) o[f] = {d:N[f].d, h:N[f].h, w:N[f].w.map(a => Array.from(a))}; return o; }); require('fs').writeFileSync(process.argv[3], JSON.stringify(n)); console.log(Object.keys(n), n.d.w.map(a => a.length)); await b.close(); })();

@@ -22,6 +22,7 @@ const RAW = 'https://raw.githubusercontent.com/';
   for (const f of ['stats/gen9championsvgc2026', 'stats/gen9championsbattlestadiumsingles', 'teams/gen9championsou']) curl(`${RAW}pkmn/smogon/main/data/${f}.json`, `${DL}/${f.replace('/', '_')}.json`);
   console.log(run('limitless.js', [OUT, DL]).split('\n').filter(l => /tournaments|left out/.test(l)).join('\n'));
   const old = JSON.parse(keep['sets.json']); run('usage.js', [OUT, DL], {UDATE:today});
+  try { console.log(run('history.js', [DL]).trim().split('\n').pop()); } catch (e) { console.log('history.json not updated: ' + String(e.message).split('\n')[0]); } // the usage charts; not worth stopping for
   const J = read('sets.json'), D = read('data.json'), M = new Map(D.mons.map(m => [m[0], m])), src = J.usageSrc, bad = [];
   if (src.d.src !== 'lim' || src.d.reg !== RG.reg || src.d.teams < 500) bad.push('too few doubles teams: ' + src.d.teams);
   if (new Date(today) - new Date(src.d.to) > 5 * 864e5) bad.push('the newest tournament is from ' + src.d.to);

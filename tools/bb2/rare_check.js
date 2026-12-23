@@ -2,7 +2,7 @@
 const {chromium}=require('playwright');
 (async()=>{const b=await chromium.launch(),p=await b.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.stack.slice(0,400)));
 await p.route(/raw\.githubusercontent/,r=>r.fulfill({status:200,contentType:'image/png',body:Buffer.alloc(0)}));
-await p.goto('http://localhost:8765/'+process.argv[2]+'/');await p.waitForTimeout(3000);
+await p.goto('http://localhost:8765/'+process.argv[2]+'/');await p.waitForFunction(() => typeof SIMX !== 'undefined' && SIMX, null, {timeout:60000}); await p.waitForTimeout(3000);
 const r=await p.evaluate(async(G)=>{const T=SIMX._test,X=T.X;const out=[];const ok=(n,c,x)=>out.push([c?'ok  ':'FAIL',n,x===undefined?'':JSON.stringify(x),c?'':'\n     '+T.B.log.map(l=>l[1]+':'+l[2].map(z=>z&&z.n||(typeof z==='object'?JSON.stringify(z).slice(0,40):z)).join(',')).join(' / ').slice(0,700)].join(' '));
  const BN=n=>[...X.BYK.values()].find(m=>m.n===n);if(!BN('Pikachu'))throw 'x';
  const M=(n,ab,it,mv)=>({m:BN(n),mv:mv.map(n=>({n})),nat:'Hardy',ev:[0,0,0,0,0,0],ab:{n:ab},i:it||'',lv:50});

@@ -17,7 +17,8 @@ let NMS = {};
 /* the name files spell some moves and abilities the old way (SolarBeam, Lightningrod, Hi Jump Kick): compare without spaces and case */
 const nk = x => String(x).toLowerCase().replace(/[^a-z0-9]/g, '').replace(/^highjumpkick$/, 'hijumpkick');
 const nm = (k, x) => { const T = NMS[k]; if (!T || !x) return x; if (T[x]) return T[x]; if (k !== 'm' && k !== 'a' && k !== 'ad') return x; let N = NMS['~' + k]; if (!N || N.T !== T) { N = NMS['~' + k] = {T, m:new Map(Object.entries(T).map(([a, b]) => [nk(a), b]))}; } return N.m.get(nk(x)) || x; };
-const LAdd = a => { const x = nm('ad', a.n); return x === a.n ? a.d : x; }; /* an ability's description */
+const SNW = [['no granizo', 'na neve'], ['O granizo', 'A neve'], ['Cria granizo', 'Faz nevar'], ['hail', 'snow']]; /* Champions has snow, not hail */
+const LAdd = a => { let x = nm('ad', a.n); if (x === a.n) return a.d; if (/^(pt|fil)/.test(LANG)) for (const [b, c] of SNW) x = x.replace(b, c); return x; }; /* an ability's description */
 /* stat and nature names in the reader's language (text exports stay English) */
 const LS6 = i => { const T = I18[LANG]; return T && LANG !== 'en' && T['n' + i] || STN[i]; }, LN = n => nm('n', n);
 const LP = n => nm('p', n), LM = n => nm('m', n), LA = n => nm('a', n), LI = n => nm('i', n), LT = i => nm('t', TY[i]);
@@ -298,7 +299,7 @@ function teamH() {
   }).join('');
   return `${sharedH()}<section class="c"><h2>${E(tr('chTeamT'))}</h2><p class="mu sm">${E(tr('chTeamP', G.level, G.sp.total, G.sp.max))}</p>${megas > 1 ? `<p class="mu sm">🧬 ${E(tr('chMegaOne'))}</p>` : ''}${TOPMSG ? `<p class="adv" role="status">✅ ${E(TOPMSG)}</p>` : ''}${TEAM.length ? `<div class="bar"><button data-c="share" class="sm">🔗 ${E(tr('chShare'))}</button></div><p class="mu sm" id="cshm" role="status">${E(SHMSG)}</p>` : ''}</section>
 ${cards}${TEAM.length < 6 ? `<section class="c"><label for="cadd"><b>${E(tr('chAdd', TEAM.length + 1))}</b></label><input id="cadd" type="search" autocomplete="off" placeholder="${E(tr('chSearch'))}"><div id="caddr" class="res"></div></section>` : ''}
-${repH()}${ttH()}${swH()}${baH()}${myH()}${totmH()}${winH()}${metaH()}${window.VIDC ? window.VIDC.html() : ''}
+${repH()}${ttH()}${tpH()}${swH()}${baH()}${myH()}${totmH()}${winH()}${metaH()}${window.VIDC ? window.VIDC.html() : ''}
 <details class="c"><summary><b>📤 ${E(tr('chIO'))}</b></summary><p class="mu sm">${E(tr('chIOP'))}</p><textarea id="cio" rows="10" spellcheck="false">${E(toText(TEAM))}</textarea><div class="bar"><button data-c="imp">${E(tr('chImport'))}</button><button data-c="copy">${E(tr('chCopy'))}</button>${TEAM.length ? `<button data-c="clear">${E(tr('chClear'))}</button>` : ''}</div><p class="mu sm" id="ciom" role="status"></p></details>`;
 }
 /* My teams: teams saved in this browser */
@@ -322,7 +323,7 @@ const winGet = v => v[0] === 'f' ? FAVS[+v.slice(1)] : v[0] === 'm' ? MAJ && MAJ
 let WINP = null;
 function winLoad() {
   if (WIN && !WIN.err) return WINP; WIN = {load:1};
-  return WINP = fetch('winners.json').then(r => r.ok ? r.json() : Promise.reject()).then(j => { const w = j.words; WIN = {T:j.teams.map(([pl, n, date, tour, rec, by, M]) => ({pl, n, date, tour, rec, by, mons:M.map(([k, it, ab, nat, mv, sp]) => ({k, it:w[it], ab:w[ab], nat:w[nat], mv:mv.map(x => w[x]), sp, r:''})).filter(t => BYK.has(t.k))})).filter(t => t.mons.length === 6)}; }).catch(() => { WIN = {err:1}; }).then(() => { winDraw(); ttDraw(); });
+  return WINP = fetch('winners.json').then(r => r.ok ? r.json() : Promise.reject()).then(j => { const w = j.words; WIN = {T:j.teams.map(([pl, n, date, tour, rec, by, M]) => ({pl, n, date, tour, rec, by, mons:M.map(([k, it, ab, nat, mv, sp]) => ({k, it:w[it], ab:w[ab], nat:w[nat], mv:mv.map(x => w[x]), sp, r:''})).filter(t => BYK.has(t.k))})).filter(t => t.mons.length === 6)}; }).catch(() => { WIN = {err:1}; }).then(() => { winDraw(); ttDraw(); tpDraw(); });
 }
 /* the big official tournaments (majors.json, tools/champions/majors.js): the best teams of every Regional, International and Worlds since the game came out */
 let MAJ = null, MJE = '';
@@ -405,12 +406,12 @@ function winH() {
 document.addEventListener('toggle', e => { if (e.target.id === 'cwn') { WNO = e.target.open ? 1 : 0; if (WNO) { if (WIN && WIN.err) WIN = null; winLoad(); } } }, true);
 /* your team against every top tournament team. First it finds your game plan (which four, which lead) by playing: every way to bring four with every
    lead, fewer and fewer of them with more and more battles; "pick for each opponent" is one of the candidates. Then two fresh battles against each team */
-const TTN = 2, TTR1 = [[12, 30], [30, 10], [100, 3], [250, 1]]; let TT = LS.g('tt', null), TTR = null;
+const TTN = 2, TTRD = [[12, 30], [30, 10], [100, 3], [250, 1]]; let TT = LS.g('tt', null), TTR = null;
 const ttKey = () => '2' + JSON.stringify(TEAM.map(t => [t.k, t.mv, t.it, t.ab, t.nat, t.sp])) + (USRC.date || '');
 const ttMine = () => TT && FMT === 'd' && TT.key === ttKey() ? TT : null;
 /* n battles against team t; S = the four you bring, lead first (null: the best pick for this opponent) */
 const ttVs = (t, S, n, mons) => playT({foe:t, bring:S || [], mons}, n, S && S.length > 1 ? [0, 1] : undefined);
-async function ttPlan(T, tick, mons, fix) { /* fix: T are the ways one opponent can come, so no choosing after seeing them */
+async function ttPlan(T, tick, mons, fix, TTR1 = TTRD) { /* fix: T are the ways one opponent can come, so no choosing after seeing them */
   const me = mons || TEAM; if (me.length < 3) return null;
   let C = fix ? [] : [{S:null, w:0, n:0}]; for (const S of bringAll(me.map(pkInfo))) for (const [a, b] of pairs(S.length)) C.push({S:[S[a], S[b], ...S.filter((x, i) => i !== a && i !== b)], w:0, n:0});
   const all = TTR1.reduce((s, [n], r) => s + n * (r ? Math.min(C.length, TTR1[r - 1][1]) : C.length), 0); let done = 0, stop = 0;
@@ -426,7 +427,7 @@ async function ttPlan(T, tick, mons, fix) { /* fix: T are the ways one opponent 
 addEventListener('click', async e => {
   const b = e.target.closest && e.target.closest('[data-q="start"],[data-q="auto"]'); if (!b || !JOB || SIMX.live) return;
   e.stopPropagation(); e.preventDefault(); const q = b.dataset.q; b.disabled = true; b.textContent = '…';
-  if (TTR) TTR.stop = 1; if (BT) BT.stop = 1; if (SWT) SWT.stop = 1; if (MT && MT.run) MT.stop = 1; if (window.VIDC) window.VIDC.stop();
+  if (TTR) TTR.stop = 1; if (BT) BT.stop = 1; if (SWT) SWT.stop = 1; if (TPR) TPR.stop = 1; if (MT && MT.run) MT.stop = 1; if (window.VIDC) window.VIDC.stop();
   while (JOB) await sleep(40);
   await sleep(60); const x = [...document.querySelectorAll(`[data-q="${q}"]`)].find(y => y.offsetParent); if (x) { x.disabled = false; x.click(); }
 }, true);
@@ -463,6 +464,53 @@ function ttPlanH(S) {
 }
 function ttDraw() { const e = $('#cttx'); if (e) e.innerHTML = ttB(); }
 function ttH() { return TEAM.length && FMT === 'd' && srcOf('d').src === 'lim' ? `<details class="c ttc"${TTR || ttMine() ? ' open' : ''}><summary><b>🎯 ${E(tr('chTtT'))}</b></summary><p class="mu sm">${E(tr('chTtP', (USE.d.tt || 50) + '%'))}</p><div id="cttx">${ttB()}</div></details>` : ''; }
+/* tournament prep: the ten kinds of team you meet most (the top tournament teams that share at least four Pokémon), and for each of them the best four, the best
+   lead and how that goes in fresh battles */
+const TPR1 = [[6, 20], [14, 6], [40, 2]], TPN = 240; let TP = LS.g('tprep', null), TPR = null, TPT = null;
+const tpMine = () => TP && FMT === 'd' && TP.key === ttKey() ? TP : null;
+function tpTypes() {
+  if (TPT && TPT.w === WIN) return TPT.L; const A = WIN.T.map(t => new Set(t.mons.map(m => BYK.get(m.k).d))), free = new Set(A.keys()), L = [];
+  for (let r = 0; r < 10; r++) { let best = [], bi = -1; for (const i of free) { const M = []; for (const j of free) { let c = 0; for (const x of A[i]) if (A[j].has(x)) c++; if (c >= 4) M.push(j); } if (M.length > best.length) { best = M; bi = i; } }
+    if (best.length < 4) break; best.forEach(j => free.delete(j)); L.push({i:bi, L:best}); }
+  TPT = {w:WIN, L}; return L;
+}
+const tpId = t => WIN.T[t.i].by + '|' + WIN.T[t.i].tour + '|' + t.L.length;
+async function tpRun() {
+  if (JOB || !SIMX || SIMX.live || TEAM.length < 4 || FMT !== 'd') return; JOB = 1; TPR = {p:0, i:0, n:0};
+  try {
+    tpDraw(); await winLoad(); if (!WIN || !WIN.T) return; while (SIMX._test.B || SIMX.busy) await sleep(30);
+    const key = ttKey(), off = () => TPR.stop || ttKey() !== key, Y = tpTypes(), o = tpMine(), R = o && o.L.length < Y.length && o.L.every(x => Y.some(y => tpId(y) === x.id)) ? o : {key, L:[]}; TPR.n = Y.length; /* stopped before: go on there */
+    for (const [i, y] of Y.entries()) {
+      if (R.L.some(x => x.id === tpId(y))) continue; TPR.i = i; const T = y.L.map(j => WIN.T[j]), S = await ttPlan(T, p => { TPR.p = (i + p * .85) / Y.length; tpProg(); return off(); }, null, 1, TPR1); if (S === undefined) return;
+      let w = 0, n = 0; await each(Array.from({length:TPN}, (_, a) => T[a % T.length]), async t => { const q = await ttVs(t, S, 1); w += q.w; n++; if (n % 20 === 0) { TPR.p = (i + .85 + .15 * n / TPN) / Y.length; tpProg(); } }, off); if (off()) return;
+      R.L.push({id:tpId(y), S, w:w / n, n:y.L.length}); TP = R; LS.s('tprep', TP); tpDraw();
+    }
+  } finally { JOB = 0; TPR = null; pushTeam(); tpDraw(); }
+}
+const tpPt = () => tr('chTpProg', Math.min(TPR.n || 10, TPR.i + 1), TPR.n || 10);
+function tpProg() { const a = $('#ctpp'), b = $('#ctpb'); if (a) a.textContent = '⏳ ' + tpPt(); if (b) b.style.width = Math.round(TPR.p * 100) + '%'; }
+/* what to know about a kind of team: what it sets up, which of its Pokémon is the most dangerous for your four and who of yours answers it best */
+const TPM = ['Trick Room', 'Tailwind', 'Rain Dance', 'Sunny Day', 'Sandstorm', 'Snowscape', 'Aurora Veil', 'Electric Terrain', 'Grassy Terrain', 'Misty Terrain', 'Psychic Terrain', 'Follow Me', 'Rage Powder', 'Fake Out', 'Wide Guard', 'Perish Song'], TPA = ['Drizzle', 'Drought', 'Sand Stream', 'Snow Warning', 'Electric Surge', 'Grassy Surge', 'Misty Surge', 'Psychic Surge', 'Intimidate', 'Commander'];
+function tpNotes(y, S) {
+  const T = y.L.map(j => WIN.T[j]), cnt = new Map(), add = (z, n) => { const k = z + n; cnt.set(k, (cnt.get(k) || 0) + 1); };
+  for (const t of T) { const m = new Set(t.mons.flatMap(x => x.mv).filter(x => TPM.includes(x))), a = new Set(t.mons.flatMap(x => [x.ab, ...(BYK.get(x.k).tag ? abOf(BYK.get(x.k)).map(q => q.n) : [])]).filter(x => TPA.includes(x))); m.forEach(x => add('m', x)); a.forEach(x => add('a', x)); }
+  const set = [...cnt].filter(x => x[1] >= T.length * .5).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([k]) => k[0] === 'm' ? LM(k.slice(1)) : LA(k.slice(1)));
+  const F = WIN.T[y.i].mons, me = S.map(i => TEAM[i]).filter(Boolean), D = F.map(f => [f, me.reduce((s, t) => s + mu1(t, f), 0)]).sort((a, b) => a[1] - b[1]).map(([f]) => [f, me.slice().sort((a, b) => mu1(b, f) - mu1(a, f))[0]]).filter(([f, a]) => a && BYK.get(a.k).d !== BYK.get(f.k).d).slice(0, 2);
+  return {set, D};
+}
+function tpB() {
+  const run = TPR ? `<p class="sm" role="status" id="ctpp">⏳ ${E(tpPt())}</p><span class="pbar"><i id="ctpb" style="width:${Math.round(TPR.p * 100)}%"></i></span><div class="bar"><button data-c="tpstop" class="sm">⏹ ${E(tr('chMtStop'))}</button></div>` : '';
+  const r = tpMine(); if (!r) return run || `<div class="bar"><button data-c="tpgo" class="on">▶ ${E(tr('chTpGo'))}</button></div>`;
+  if (!WIN || !WIN.T) { if (!WIN) setTimeout(winLoad, 0); return run; }
+  const Y = tpTypes(), nm = i => LP(BYK.get(TEAM[i].k).n), av = USE.d.tt || 50, R = r.L.map((x, j) => ({x, j, y:Y.find(y => tpId(y) === x.id)})).filter(z => z.y && z.x.S.every(i => TEAM[i])); if (!R.length) return run || `<div class="bar"><button data-c="tpgo" class="on">▶ ${E(tr('chTpGo'))}</button></div>`;
+  const sum = R.reduce((s, z) => s + z.x.n, 0), all = R.reduce((s, z) => s + z.x.w * z.x.n, 0) / sum, ic = w => w * 100 >= av + 5 ? '👍' : w * 100 >= av - 5 ? '⚖️' : '⚠️';
+  return `${run}${TPR ? '' : `<p class="sm" role="status"><b>${ic(all)} ${E(tr('chTpRes', Math.round(all * 100) + '%', Math.round(sum / WIN.T.length * 100) + '%'))}</b></p>`}${R.map(({x, j, y}) => { const t = WIN.T[y.i], N = tpNotes(y, x.S);
+    return `<details class="tpt" data-tp="${j}"><summary><span class="tpw">${ic(x.w)} <b>${Math.round(x.w * 100)}%</b><br><small class="mu">${E(tr('chTpN', y.L.length))}</small></span><span class="tps">${t.mons.map(m => spr(m.k, 0, 'ps', LP(BYK.get(m.k).n))).join('')}</span></summary>
+<p class="sm">⭐ <b>${E(tr('chTtPlan', nm(x.S[0]) + ' + ' + nm(x.S[1]), x.S.slice(2).map(nm).join(' + ')))}</b></p>${N.D.map(([f, a]) => `<p class="sm">⚠️ ${E(tr('chTpD', LP(BYK.get(f.k).n), LP(BYK.get(a.k).n)))}</p>`).join('')}${N.set.length ? `<p class="sm">🌀 ${E(tr('chTpSet', N.set.join(' · ')))}</p>` : ''}
+<div class="bar"><button data-c="tpvs:${j}" class="sm on">⚔️ ${E(tr('chTpVs'))}</button></div></details>`; }).join('')}${TPR ? '' : `<div class="bar"><button data-c="tpgo" class="${r.L.length < Y.length ? 'on' : 'sm'}">▶ ${E(r.L.length < Y.length ? tr('chTpMore', r.L.length, Y.length) : tr('chSwAgain'))}</button></div>`}`;
+}
+function tpDraw() { const e = $('#ctpx'); if (!e) return; const op = new Set([...e.querySelectorAll('.tpt[open]')].map(x => x.dataset.tp)); e.innerHTML = tpB(); op.forEach(i => { const d = e.querySelector(`.tpt[data-tp="${i}"]`); if (d) d.open = true; }); }
+function tpH() { return TEAM.length > 3 && FMT === 'd' && srcOf('d').src === 'lim' ? `<details class="c tpc"${TPR || tpMine() ? ' open' : ''}><summary><b>🏟️ ${E(tr('chTpT'))}</b></summary><p class="mu sm">${E(tr('chTpP'))}</p><div id="ctpx">${tpB()}</div></details>` : ''; }
 /* fix my weak spot: every popular Pokémon in place of every one of yours, by playing: fewer and fewer swaps, more and more battles, all against the same
    opponents. The best two and your team as it is then play the same fresh battles, so a lucky swap can't win by luck alone */
 const SWR = [[10, 100], [24, 30], [60, 8], [160, 2]], SWN = 800; let SWT = null, SWO = null;
@@ -536,14 +584,47 @@ let CO = LS.g('copt', {spread:0, hh:0, int:0, wx:'', ter:''}), SPT = LS.g('spt',
 let DQ = '', DT = -1, DS = LS.g('dsort', 'u');
 const useOf = (k, f) => (USE[f].top.find(x => x[0] === k) || null);
 const useRank = (k, f) => { const i = USE[f].top.findIndex(x => x[0] === k); return i < 0 ? 999 : i; };
+/* how common each Pokémon was since the game came out: history.json (tools/champions/history.js) = d/s: {p:[[from, to, rules, teams or battles]], m:{k:[% per point]}} */
+let HIS = null;
+function hisLoad() { if (HIS && !HIS.err) return; HIS = {load:1}; fetch('history.json').then(r => r.ok ? r.json() : Promise.reject()).then(j => { HIS = j; }).catch(() => { HIS = {err:1}; }).then(() => { if (TAB === 'dex') rerender(); }); }
+const hisOf = (k, f) => HIS && HIS[f] && HIS[f].m[k] || null;
+/* the last point and the one about a month before it */
+const hisBack = f => { const P = HIS[f].p, n = P.length - 1, d = x => new Date(x[1]) - 0; let j = n - 1; while (j > 0 && d(P[n]) - d(P[j]) < 24 * 864e5) j--; return [j, n]; };
+function rising() { /* [[k, now, before, clear]], biggest rise first; clear = more than the luck of who entered */
+  if (!HIS || !HIS[FMT]) return []; const [j, n] = hisBack(FMT), P = HIS[FMT].p, N1 = Math.min(P[j][3], 3000), N2 = Math.min(P[n][3], 3000), S2 = FMT === 'd' ? 2 : 1;
+  return Object.entries(HIS[FMT].m).filter(([k, v]) => BYK.has(k) && Math.max(v[j] || 0, v[n] || 0) >= 1).map(([k, v]) => { const a = v[n] || 0, b = v[j] || 0, p = (a + b) / 200, d = a - b; return [k, a, b, Math.abs(d) >= .5 && Math.abs(d) / 100 > 1.96 * Math.sqrt(S2 * p * (1 - p) * (1 / N1 + 1 / N2))]; }).sort((x, y) => (y[1] - y[2]) - (x[1] - x[2]));
+}
+/* the middle of a point's time; two sets of rules in one month stand next to each other */
+const hMid = (P, i) => (new Date(P[i][0]) - 0 + (new Date(P[i][1]) - 0)) / 2 + (P[i + 1] && P[i + 1][0] === P[i][0] ? -7 : P[i - 1] && P[i - 1][0] === P[i][0] ? 7 : 0) * 864e5;
+function hisGeo(k, f, W, H, L, T, B) { const P = HIS[f].p, v = hisOf(k, f), t0 = hMid(P, 0), t1 = hMid(P, P.length - 1), mx = Math.max(...v.map(x => x || 0)), top = [2, 5, 10, 20, 30, 40, 50, 60, 80, 100].find(x => x >= mx) || 100, X = P.map((x, i) => L + (hMid(P, i) - t0) / (t1 - t0) * (W - L - 8)), Y = v.map(x => H - B - (x || 0) / top * (H - B - T)); return {P, v, top, X, Y}; }
+const hPath = (X, Y) => X.map((x, i) => (i ? 'L' : 'M') + x.toFixed(1) + ' ' + Y[i].toFixed(1)).join('');
+const spark = (k, f) => { if (!hisOf(k, f)) return ''; const g = hisGeo(k, f, 64, 22, 3, 3, 3); return `<svg class="hsk" viewBox="0 0 64 22" width="64" height="22" aria-hidden="true"><path d="${hPath(g.X, g.Y)}"/><circle cx="${g.X[g.X.length - 1].toFixed(1)}" cy="${g.Y[g.Y.length - 1].toFixed(1)}" r="2.5"/></svg>`; };
+function hisSvg(k, f) {
+  if (!hisOf(k, f)) return ''; const W = 340, H = 128, L = 30, T = 18, B = 18, {P, v, top, X, Y} = hisGeo(k, f, W, H, L, T, B), n = P.length - 1, R = [];
+  P.forEach((x, i) => { const r = R[R.length - 1]; if (r && r[0] === x[2]) r[2] = X[i]; else R.push([x[2], i ? (X[i] + X[i - 1]) / 2 : L, X[i]]); }); R.forEach((r, i) => { r[2] = R[i + 1] ? R[i + 1][1] : W - 2; });
+  const yl = q => { const y = H - B - q * (H - B - T); return `<line class="hgr" x1="${L}" x2="${W - 2}" y1="${y}" y2="${y}"/><text x="${L - 4}" y="${y + 3.5}" text-anchor="end">${Math.round(top * q * 10) / 10}%</text>`; };
+  const say = i => dayL(P[i][0]) + ' – ' + dayL(P[i][1]) + ' · ' + P[i][2] + ': ' + (v[i] || 0) + '%';
+  return `<div class="hsb"><p class="sm"><b>${E(tr(f === 'd' ? 'chFmtD' : 'chFmtS'))}</b> <span class="mu hsr" aria-live="polite">${E(say(n))}</span></p><svg class="hsg" data-hk="${k}" data-hf="${f}" tabindex="0" role="img" viewBox="0 0 ${W} ${H}" aria-label="${E(tr('chHsA', LP(BYK.get(k).n), v[0] || 0, v[n] || 0))}">${R.map((r, i) => `${i % 2 ? '' : `<rect class="hrg" x="${r[1]}" y="${T - 14}" width="${r[2] - r[1]}" height="${H - B - T + 14}"/>`}<text x="${(r[1] + r[2]) / 2}" y="${T - 4}" text-anchor="middle">${E(r[0].replace('Reg ', ''))}</text>`).join('')}${yl(0)}${yl(.5)}${yl(1)}<path d="${hPath(X, Y)}"/><line class="hcr" x1="0" x2="0" y1="${T}" y2="${H - B}" hidden/><circle class="hdt" cx="${X[n]}" cy="${Y[n]}" r="4"/><text x="${L}" y="${H - 4}">${E(dayL(P[0][0]))}</text><text x="${W - 2}" y="${H - 4}" text-anchor="end">${E(dayL(P[n][1]))}</text></svg></div>`;
+}
+function hisH(k) {
+  if (!HIS) { setTimeout(hisLoad, 0); return ''; } const a = HIS.d && hisSvg(k, 'd'), b = HIS.s && hisSvg(k, 's'); if (!a && !b) return '';
+  const tab = f => hisOf(k, f) ? `<table class="tbl sm"><tr><th>${E(tr(f === 'd' ? 'chFmtD' : 'chFmtS'))}</th><th></th><th>%</th></tr>${HIS[f].p.map((x, i) => `<tr><td>${E(dayL(x[0]) + ' – ' + dayL(x[1]))}</td><td>${E(x[2])}</td><td>${hisOf(k, f)[i] || 0}</td></tr>`).reverse().join('')}</table>` : '';
+  return `<h3>📈 ${E(tr('chHsT'))}</h3>${a || ''}${b || ''}<details class="hst"><summary class="sm">${E(tr('chHsN'))}</summary>${tab('d')}${tab('s')}</details>`;
+}
+/* touch or arrow keys on a chart: the values of that time */
+function hisAt(g, i) { const k = g.dataset.hk, f = g.dataset.hf, q = hisGeo(k, f, 340, 128, 30, 18, 18); i = Math.max(0, Math.min(q.P.length - 1, i)); g.dataset.hi = i; const c = g.querySelector('.hdt'), l = g.querySelector('.hcr'); c.setAttribute('cx', q.X[i]); c.setAttribute('cy', q.Y[i]); l.removeAttribute('hidden'); l.setAttribute('x1', q.X[i]); l.setAttribute('x2', q.X[i]); const x = q.P[i], r = g.closest('.hsb').querySelector('.hsr'); r.textContent = dayL(x[0]) + ' – ' + dayL(x[1]) + ' · ' + x[2] + ': ' + (q.v[i] || 0) + '%'; }
+for (const ev of ['pointermove', 'pointerdown']) addEventListener(ev, e => { const g = e.target.closest && e.target.closest('.hsg'); if (!g) return; const r = g.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 340, q = hisGeo(g.dataset.hk, g.dataset.hf, 340, 128, 30, 18, 18); let b = 0; q.X.forEach((a, i) => { if (Math.abs(a - x) < Math.abs(q.X[b] - x)) b = i; }); hisAt(g, b); });
+addEventListener('keydown', e => { const g = e.target.closest && e.target.closest('.hsg'); if (!g || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return; e.preventDefault(); const n = HIS[g.dataset.hf].p.length - 1; hisAt(g, +(g.dataset.hi ?? n) + (e.key === 'ArrowLeft' ? -1 : 1)); });
 function dexH() {
   const v = snorm(DQ), L = MONS.filter(m => (!v || norm(m.n).includes(v) || snorm(LP(m.n)).includes(v)) && (DT < 0 || m.t.includes(DT)));
   if (DS === 'u') L.sort((a, b) => Math.min(useRank(a.k, 'd'), useRank(a.k, 's') + .5) - Math.min(useRank(b.k, 'd'), useRank(b.k, 's') + .5));
   if (DS === 'w') L.sort((a, b) => (wrOf(b.k, 'd') || [0])[0] - (wrOf(a.k, 'd') || [0])[0] || useRank(a.k, 'd') - useRank(b.k, 'd'));
-  const list = L.map(m => `<button data-c="dex:${m.k}" class="rr${DEX === m.k ? ' on' : ''}">${spr(m.k, 0, 'ps', '')}<span>${E(LP(m.n))}${DS === 'w' && wrOf(m.k, 'd') ? `<br><small class="mu">📈 ${useOf(m.k, 'd') ? useOf(m.k, 'd')[1] + '%' : ''}</small>${wrS(m.k)}` : ''}</span> ${tb(m.t)}${DS === 'w' ? '' : ` <small class="mu">${m.bst}</small>`}</button>${DEX === m.k ? dexCard(m) : ''}`).join('');
+  let RS = null, RP = ''; if (DS === 'r') { if (!HIS) setTimeout(hisLoad, 0); RS = new Map(); rising().forEach((x, i) => RS.set(x[0], [...x, i])); if (HIS && HIS[FMT]) { const [j, n] = hisBack(FMT), P = HIS[FMT].p; RP = tr('chRsP', dayL(P[n][0]) + ' – ' + dayL(P[n][1]), dayL(P[j][0]) + ' – ' + dayL(P[j][1])).replace('..', '.'); } for (let i = L.length; i--;) if (!RS.has(L[i].k)) L.splice(i, 1); L.sort((a, b) => RS.get(a.k)[4] - RS.get(b.k)[4]); }
+  const rsS = k => { const [, a, b, c] = RS.get(k), d = a - b; return `<br><small class="mu">${b}% → ${a}%</small> <b class="sm ${c ? d > 0 ? 'cup' : 'cdn' : 'mu'}">${d > 0 ? '▲' : d < 0 ? '▼' : '='} ${Math.abs(d).toFixed(1)}</b>`; };
+  const list = L.map(m => RS ? `<button data-c="dex:${m.k}" class="rr rsr${DEX === m.k ? ' on' : ''}">${spr(m.k, 0, 'ps', '')}<span>${E(LP(m.n))}${rsS(m.k)}</span>${spark(m.k, FMT)}</button>${DEX === m.k ? dexCard(m) : ''}` : `<button data-c="dex:${m.k}" class="rr${DEX === m.k ? ' on' : ''}">${spr(m.k, 0, 'ps', '')}<span>${E(LP(m.n))}${DS === 'w' && wrOf(m.k, 'd') ? `<br><small class="mu">📈 ${useOf(m.k, 'd') ? useOf(m.k, 'd')[1] + '%' : ''}</small>${wrS(m.k)}` : ''}</span> ${tb(m.t)}${DS === 'w' ? '' : ` <small class="mu">${m.bst}</small>`}</button>${DEX === m.k ? dexCard(m) : ''}`).join('');
   return `${chgH()}${pairH()}<section class="c"><h2>${E(tr('chDexT'))}</h2><p class="mu sm">${E(tr('chDexP', MONS.length, MONS.filter(m => m.tag).length))}</p>
 <input id="cdq" type="search" autocomplete="off" placeholder="${E(tr('chSearch'))}" value="${E(DQ)}"><div class="tb">${['<button data-c="dt:-1" class="sm' + (DT < 0 ? ' on' : '') + '">' + E(tr('chAll')) + '</button>'].concat(TY.map((t, i) => `<button data-c="dt:${i}" class="sm${DT === i ? ' on' : ''}" style="border-color:${TC[i]}">${E(LT(i))}</button>`)).join('')}</div>
-<div class="tb"><button data-c="dsort:u" class="sm${DS === 'u' ? ' on' : ''}">📈 ${E(tr('chSortU'))}</button>${USE.d.wr ? `<button data-c="dsort:w" class="sm${DS === 'w' ? ' on' : ''}">🏅 ${E(tr('chSortW'))}</button>` : ''}<button data-c="dsort:n" class="sm${DS === 'n' ? ' on' : ''}">#️⃣ ${E(tr('chSortN'))}</button></div>
+<div class="tb"><button data-c="dsort:u" class="sm${DS === 'u' ? ' on' : ''}">📈 ${E(tr('chSortU'))}</button><button data-c="dsort:r" class="sm${DS === 'r' ? ' on' : ''}">🚀 ${E(tr('chSortR'))}</button>${USE.d.wr ? `<button data-c="dsort:w" class="sm${DS === 'w' ? ' on' : ''}">🏅 ${E(tr('chSortW'))}</button>` : ''}<button data-c="dsort:n" class="sm${DS === 'n' ? ' on' : ''}">#️⃣ ${E(tr('chSortN'))}</button></div>${DS === 'r' ? `<div class="tb">${['d', 's'].map(f => `<button data-c="fmt:${f}" class="sm${FMT === f ? ' on' : ''}">${E(tr(f === 'd' ? 'chFmtD' : 'chFmtS'))}</button>`).join('')}</div><p class="mu sm">${E(RP)}</p>` : ''}
 <p class="mu sm">${E(tr('chCount', L.length))}</p>${DS === 'w' && USE.d.wr ? `<p class="mu sm">${E(tr('chSortWP') + ' ' + tr('chWrP', USE.d.wr.avg + '%'))}</p>` : ''}<div class="dexl">${list}</div></section>`;
 }
 /* rising and falling since the previous regulation: usage[f].ch = {reg, nw:[[k, now]], up/dn:[[k, now, before]]} (tools/champions/usage.js) */
@@ -583,7 +664,7 @@ function dexCard(m) {
   const abl = abOf(m.tag ? m : b).map(a => `<li><b>${E(LA(a.n))}</b> <span class="mu">${E(LAdd(a))}</span></li>`).join('');
   const setL = f => (S[f] || []).map((s, j) => `<div class="set"><p><b>${E(roleL(s.r))}${s.u ? ' · ' + s.u + '%' : ''}</b> <small class="mu">${E(LI(s.it))} · ${E(LA(s.ab))} · ${E(LN(s.nat))} · ${E(spLine(s.sp))}</small></p><p class="sm">${s.mv.map(n => E(LM(n))).join(' · ')}</p>${TEAM.length < 6 ? `<button data-c="addset:${m.k}:${f}:${j}" class="sm">➕ ${E(tr('chAddSet'))}</button>` : ''}</div>`).join('') || `<p class="mu sm">${E(tr('chNoSet'))}</p>`;
   return `<div class="c dexc">${spr(m.k, 0, 'csp', LP(m.n))}<div class="sbs">${bars}<p class="mu sm">${E(tr('chBst', m.bst))}${MS[m.k] ? ' · 🧬 ' + E(LI(MS[m.k])) : ''}</p></div>
-${['d', 's'].map(f => { const u = useOf(m.k, f); return u ? `<p class="sm">📈 ${E(u[2] == null ? tr(f === 'd' ? 'chUseDn' : 'chUseSn', u[1] + '%', srcOf(f).reg) : tr(f === 'd' ? 'chUseD' : 'chUseS', u[1] + '%', u[2] + '%') + (srcOf(f).reg ? ' (' + srcOf(f).reg + ')' : ''))}${chgL(u, f)}</p>${wrL(m.k, f)}${pplL(m.k, f)}` : ''; }).join('')}${srcOf('d').src === 'lim' && useOf(m.k, 'd') ? `<div class="bar"><button data-c="wngo:${m.k}" class="sm">🏅 ${E(tr('chWnGo'))}</button></div>${wdH(m.k)}` : ''}
+${['d', 's'].map(f => { const u = useOf(m.k, f); return u ? `<p class="sm">📈 ${E(u[2] == null ? tr(f === 'd' ? 'chUseDn' : 'chUseSn', u[1] + '%', srcOf(f).reg) : tr(f === 'd' ? 'chUseD' : 'chUseS', u[1] + '%', u[2] + '%') + (srcOf(f).reg ? ' (' + srcOf(f).reg + ')' : ''))}${chgL(u, f)}</p>${wrL(m.k, f)}${pplL(m.k, f)}` : ''; }).join('')}${srcOf('d').src === 'lim' && useOf(m.k, 'd') ? `<div class="bar"><button data-c="wngo:${m.k}" class="sm">🏅 ${E(tr('chWnGo'))}</button></div>${wdH(m.k)}` : ''}${hisH(m.k)}
 ${bf ? `<p class="sm">ℹ️ ${E(tr('chBtlForm', LP(BYK.get(teamK(m.k)).n)))}</p>` : ''}${ctrLine(dexCtr(m.k))}<h3>${E(tr('chAbilities'))}</h3><ul class="abl">${abl}</ul>
 <h3>${E(tr('chSetsD'))}</h3>${setL('d')}<h3>${E(tr('chSetsS'))}</h3>${setL('s')}
 <details><summary>${E(tr('chMovesL', learn(m).length))}</summary><p class="sm">${learn(m).map(x => `<span class="mvc"><span class="cdot" style="background:${TC[x.t]}"></span>${E(LM(x.n))}</span>`).join(' ')}</p></details></div>`;
@@ -1364,7 +1445,7 @@ document.addEventListener('pointermove', wcMove); document.addEventListener('poi
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-c]'); if (!b) return;
   const [q, v, w, x] = b.dataset.c.split(':');
-  if ((JOB || (MT && MT.run)) && ['fmt', 'br', 'brbest', 'padd', 'pdel', 'add', 'addset', 'set', 'up', 'del', 'clear', 'imp', 'tload', 'tmeta', 'useopp', 'tmuse', 'tmvs', 'tmct', 'ba', 'mtest', 'tvs', 'mopp', 'edit', 'fixok', 'wiok', 'shload', 'ctr', 'ctgo', 'fix', 'share', 'tsave', 'mrate', 'lnew', 'lgo', 'tload', 'tdel', 'dgo', 'rpgo', 'wgo', 'wnuse', 'wnvs', 'btgo', 'btuse', 'rise', 'riseok', 'ttgo', 'ttuse'].includes(q)) return;
+  if ((JOB || (MT && MT.run)) && ['fmt', 'br', 'brbest', 'padd', 'pdel', 'add', 'addset', 'set', 'up', 'del', 'clear', 'imp', 'tload', 'tmeta', 'useopp', 'tmuse', 'tmvs', 'tmct', 'ba', 'mtest', 'tvs', 'mopp', 'edit', 'fixok', 'wiok', 'shload', 'ctr', 'ctgo', 'fix', 'share', 'tsave', 'mrate', 'lnew', 'lgo', 'tload', 'tdel', 'dgo', 'rpgo', 'wgo', 'wnuse', 'wnvs', 'btgo', 'btuse', 'rise', 'riseok', 'ttgo', 'ttuse', 'tpgo', 'tpvs'].includes(q)) return;
   if (q.startsWith('rv') && window.RPLV && window.RPLV.click(q, v)) return;
   if (q.startsWith('vc') && window.VIDC && window.VIDC.click(q, v, w)) return;
   if (q === 'fix') { b.disabled = true; b.textContent = '…'; setTimeout(() => { FIX = fixTeam(); rerender(); }, 30); return; }
@@ -1419,6 +1500,9 @@ document.addEventListener('click', e => {
   if (q === 'btuse') { const t = winGet(v), r = t && BTO[btId(t)]; if (!r || JOB || (SIMX && SIMX.live)) return; FMT = 'd'; const c = r.L[+w], kept = loadTeam(c.mons), n = t.by + ' · ' + t.tour; if (c.S) BRING.d = c.S.slice(); OPPS = OPPS.filter(o => !o.w); OPPS.push({f:'d', w:1, n, a:t.by, t:[t.pl, t.n, t.date, t.tour, t.rec], mons:clone(t.mons)}); OPP = oppList().findIndex(o => o.w); MYMSG = tr('chCtrLoaded', c.n) + (kept ? ' ' + tr('chKept') : ''); save(); TAB = 'battle'; LS.s('tab', TAB); show(); window.scrollTo(0, 0); const m = $('#cum'); if (m) m.textContent = MYMSG; return; }
   if (q === 'wnfav') { const t = winGet(v); if (!t) return; const i = favIx(t); if (i >= 0) FAVS.splice(i, 1); else FAVS = [clone(t)].concat(FAVS).slice(0, 60); LS.s('favs', FAVS); winDraw(); return; }
   if (q === 'ttgo') { ttRun(); return; }
+  if (q === 'tpgo') { tpRun(); return; }
+  if (q === 'tpstop') { if (TPR) TPR.stop = 1; return; }
+  if (q === 'tpvs') { const r = tpMine(), z = r && r.L[+v], y = z && tpTypes().find(y => tpId(y) === z.id); if (!y || (SIMX && SIMX.live)) return; const t = WIN.T[y.i], n = t.by + ' · ' + t.tour; BRING.d = z.S.slice(); OPPS = OPPS.filter(o => !o.w); OPPS.push({f:'d', w:1, n, a:t.by, t:[t.pl, t.n, t.date, t.tour, t.rec], mons:clone(t.mons)}); OPP = oppList().findIndex(o => o.w); save(); TAB = 'battle'; LS.s('tab', TAB); show(); window.scrollTo(0, 0); return; }
   if (q === 'swgo') { swRun(); return; }
   if (q === 'swstop') { if (SWT) SWT.stop = 1; return; }
   if (q === 'swok') { const r = swMine(), x = r && r.L[+v]; if (!x) return; keepTeam(); TEAM[x.i] = clone(x.t); BRING = {s:[], d:[]}; SWO = null; TOPMSG = tr('chFixDone'); save(); rerender(); TOPMSG = ''; window.scrollTo(0, 0); return; }

@@ -45,3 +45,18 @@ Field and partner update, 23 December 2026 (new networks against the live ones):
 - Tried without gain, so not used: value network with 5 more field numbers per side (51.4% +-6.7), choosing both Pokemon's moves jointly in planning (+-0), trusting the quick choice more in planning (`pr`: clearly worse).
 - Still weaker than people with rain, sun, sand, Psychic Terrain and Trick Room teams (`wx_rate.js`).
 - `calib.js`: a match-up the engine calls 80-100% was won by people 55% of the time (slope .10), so "How to beat this team" shows both numbers.
+
+## Networks only for field teams (`NETX`, `fldPlan` in `sim.js`)
+A side built around the field plays doubles with its own network: `w` rain, sun or sand, `t` Trick Room, `p` Psychic Terrain. Every other team, the quick play-outs of planning (`NETQ`) and singles use the normal ones, so nothing else can get worse.
+
+1. Split `d.jsonl` in training and test battles (`tr.jsonl`, `te.jsonl`), `node net_out.js champions live.json` (the networks on the site).
+2. `FX=rain,sun,sand HUMAN=live.json node rl.js d 540 live.json fw.json tr.jsonl .015 2e-3`: only the side with such a plan learns, the other plays with the network on the site. Then `tr` and `psychic` the same way (`tr` went on from the weather network, `psychic` started from the site's).
+3. `node ab_fx.js 60 fw.json te.jsonl rain,sun,sand`: gain on battles it never saw. `NEED=sun,tr` = only teams with both plans, `EMB=1` = what is embedded now on against off, `THINK=1` = with planning.
+4. `python3 embed_x.py w=fw.json t=ft.json p=fp.json`, then `node plan_check.js` (does the simulator see the same plans?).
+
+Results, 23 December 2026 (15,532 match-ups never seen in training, plan's side now -> new): all 45.0 -> 51.7% (+6.8 +-0.9), rain 40.0 -> 50.0, sun 46.6 -> 53.6, sand 35.2 -> 50.3, Trick Room 49.4 -> 53.9, Psychic Terrain 47.5 -> 50.9.
+- Two plans at once: rain or sun with Trick Room is played best by the normal network (new ones -2 to -10), sand with Trick Room by `t`, Psychic Terrain with Trick Room by `p`, sun with Psychic Terrain by `w`.
+- One network for all plans was weaker (Trick Room +2.9, Psychic Terrain -2.7).
+- Not used in Boundless Black 2: these networks lose against its bosses (-3.7), and its own training had nothing to gain (such teams already win 95% there).
+- With planning on both sides (867 match-ups): +2.2 +-2.8, rain +10.6 +-5.9, nothing clearly worse. Planning already made up for part of the weakness.
+- Boundless Black 2, second try with only its field teams: 91.4 -> 91.0%, so nothing is embedded for it.

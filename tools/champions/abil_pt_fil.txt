@@ -1,0 +1,329 @@
+Stench|O mau cheiro pode fazer o alvo hesitar.|Dahil sa baho, maaaring mag-flinch ang target.
+Drizzle|Faz chover quando entra em batalha.|Nagpapaulan kapag pumasok sa laban.
+Speed Boost|A Velocidade sobe um pouco a cada turno.|Unti-unting tumataas ang Speed nito bawat turn.
+Battle Armor|Protege o Pokémon de acertos críticos.|Protektado ito laban sa mga critical hit.
+Sturdy|Não pode ser nocauteado com um só golpe.|Hindi ito mapapatumba sa isang tira lang.
+Damp|Impede golpes de autodestruição.|Pinipigilan ang mga move na nagpapasabog sa sarili.
+Limber|Protege o Pokémon da paralisia.|Hindi ito napaparalisa.
+Sand Veil|Aumenta a evasão em tempestades de areia.|Tumataas ang evasion nito sa sandstorm.
+Static|O contato com ele pode causar paralisia.|Maaaring maparalisa ang dumidikit dito.
+Volt Absorb|Recupera HP ao ser atingido por golpes do tipo Elétrico.|Bumabalik ang HP nito kapag tinamaan ng Electric na move.
+Water Absorb|Recupera HP ao ser atingido por golpes do tipo Água.|Bumabalik ang HP nito kapag tinamaan ng Water na move.
+Oblivious|Impede que ele se apaixone.|Hindi ito naaakit (infatuation).
+Cloud Nine|Elimina os efeitos do clima.|Inaalis ang epekto ng weather.
+Compoundeyes|Aumenta a precisão do Pokémon.|Tumataas ang accuracy nito.
+Insomnia|Impede que o Pokémon adormeça.|Hindi ito nakakatulog.
+Color Change|Muda para o tipo do golpe que recebeu.|Nagiging type nito ang type ng move na tumama dito.
+Immunity|Impede que o Pokémon seja envenenado.|Hindi ito nalalason.
+Flash Fire|Os golpes do tipo Fogo ficam mais fortes depois que ele é atingido por um.|Lumalakas ang mga Fire na move nito kapag tinamaan ito ng isa.
+Shield Dust|Bloqueia os efeitos adicionais dos ataques recebidos.|Hinaharang ang mga dagdag na epekto ng mga atakeng tumatama dito.
+Own Tempo|Impede que o Pokémon fique confuso.|Hindi ito nalilito.
+Suction Cups|Anula golpes que forçam a troca.|Walang epekto dito ang mga move na nagpapalit ng Pokémon.
+Intimidate|Reduz o Ataque dos oponentes.|Ibinababa ang Attack ng kalaban.
+Shadow Tag|Impede que o oponente fuja ou seja trocado.|Hindi makaalis ang kalaban.
+Rough Skin|Causa dano a quem o ataca com contato.|Nasasaktan ang umaatakeng dumidikit dito.
+Wonder Guard|Só golpes supereficazes o atingem.|Tanging mga super effective na move ang tumatama dito.
+Levitate|Dá imunidade total a golpes do tipo Terrestre.|Ganap itong ligtas sa mga Ground na move.
+Effect Spore|O contato pode envenenar, paralisar ou adormecer.|Maaaring malason, maparalisa o makatulog ang dumidikit dito.
+Synchronize|Passa queimadura, veneno ou paralisia ao oponente.|Ipinapasa sa kalaban ang burn, poison o paralysis.
+Clear Body|Impede que outros Pokémon reduzam seus atributos.|Hindi maibababa ng ibang Pokémon ang stats nito.
+Natural Cure|Todos os problemas de status se curam quando ele é trocado.|Gumagaling ang lahat ng status problem kapag umalis ito.
+Lightningrod|Atrai os golpes do tipo Elétrico e aumenta o Ataque Especial.|Sinasalo ang lahat ng Electric na move at tumataas ang Sp. Atk nito.
+Serene Grace|Os efeitos adicionais dos golpes acontecem mais vezes.|Mas madalas lumabas ang mga dagdag na epekto ng move.
+Swift Swim|Aumenta a Velocidade na chuva.|Bumibilis ito sa ulan.
+Chlorophyll|Aumenta a Velocidade sob sol forte.|Bumibilis ito sa sikat ng araw.
+Illuminate|Aumenta a chance de encontrar Pokémon selvagens.|Mas madalas makasalubong ng mga ligaw na Pokémon.
+Trace|Copia a habilidade de um oponente.|Kinokopya ang Ability ng kalaban.
+Huge Power|Aumenta muito o Ataque do Pokémon.|Lubos na mataas ang Attack nito.
+Poison Point|O contato com ele pode envenenar o atacante.|Maaaring malason ang umaatakeng dumidikit dito.
+Inner Focus|Impede que o Pokémon hesite.|Hindi ito nagfi-flinch.
+Magma Armor|Impede que o Pokémon seja congelado.|Hindi ito nagyeyelo.
+Water Veil|Impede que o Pokémon sofra queimaduras.|Hindi ito nabu-burn.
+Magnet Pull|Impede que Pokémon do tipo Aço escapem.|Hindi makaalis ang mga Steel na Pokémon.
+Soundproof|Dá imunidade total a golpes de som.|Ganap itong ligtas sa mga move na gumagamit ng tunog.
+Rain Dish|Recupera HP aos poucos na chuva.|Unti-unting bumabalik ang HP nito sa ulan.
+Sand Stream|Cria uma tempestade de areia quando entra em batalha.|Nagpapalabas ng sandstorm kapag pumasok sa laban.
+Pressure|Faz o oponente gastar mais PP.|Mas maraming PP ang nagagamit ng kalaban.
+Thick Fat|Aumenta a resistência a golpes dos tipos Fogo e Gelo.|Mas matibay ito laban sa mga Fire at Ice na move.
+Early Bird|Acorda mais rápido do sono.|Mabilis itong magising.
+Flame Body|O contato com ele pode queimar o atacante.|Maaaring ma-burn ang umaatakeng dumidikit dito.
+Run Away|Garante a fuga de Pokémon selvagens.|Siguradong makakatakas sa mga ligaw na Pokémon.
+Keen Eye|Impede que outros Pokémon reduzam sua precisão.|Hindi maibababa ng ibang Pokémon ang accuracy nito.
+Hyper Cutter|Impede que outros Pokémon reduzam seu Ataque.|Hindi maibababa ng ibang Pokémon ang Attack nito.
+Pickup|O Pokémon pode encontrar itens.|Maaari itong makapulot ng mga item.
+Truant|Não consegue atacar em turnos seguidos.|Hindi ito makaatake nang dalawang turn na magkasunod.
+Hustle|Aumenta o Ataque, mas reduz a precisão.|Tumataas ang Attack, pero bumababa ang accuracy.
+Cute Charm|O contato com ele pode causar paixão.|Maaaring maakit ang dumidikit dito.
+Plus|Aumenta o Ataque Especial se um aliado tiver Plus ou Minus.|Tumataas ang Sp. Atk kapag may kakamping may Plus o Minus.
+Minus|Aumenta o Ataque Especial se um aliado tiver Plus ou Minus.|Tumataas ang Sp. Atk kapag may kakamping may Plus o Minus.
+Forecast|Castform se transforma conforme o clima.|Nagbabago ang anyo ng Castform ayon sa weather.
+Sticky Hold|Impede que o item do Pokémon seja roubado.|Hindi maaagaw ang item nito.
+Shed Skin|O Pokémon pode curar os próprios problemas de status.|Maaari nitong pagalingin ang sariling status problem.
+Guts|Aumenta o Ataque se houver um problema de status.|Tumataas ang Attack kapag may status problem ito.
+Marvel Scale|Aumenta a Defesa se houver um problema de status.|Tumataas ang Defense kapag may status problem ito.
+Liquid Ooze|Fere quem tenta drenar seu HP.|Nasasaktan ang sumisipsip ng HP nito.
+Overgrow|Com pouco HP, os golpes do tipo Planta ficam mais fortes.|Lumalakas ang mga Grass na move kapag kaunti na ang HP.
+Blaze|Com pouco HP, os golpes do tipo Fogo ficam mais fortes.|Lumalakas ang mga Fire na move kapag kaunti na ang HP.
+Torrent|Com pouco HP, os golpes do tipo Água ficam mais fortes.|Lumalakas ang mga Water na move kapag kaunti na ang HP.
+Swarm|Com pouco HP, os golpes do tipo Inseto ficam mais fortes.|Lumalakas ang mga Bug na move kapag kaunti na ang HP.
+Rock Head|Protege o Pokémon do dano de recuo.|Hindi ito nasasaktan ng recoil.
+Drought|Cria sol forte quando entra em batalha.|Nagpapasikat ng matinding araw kapag pumasok sa laban.
+Arena Trap|Impede que o oponente fuja.|Hindi makatakas ang kalaban.
+Vital Spirit|Impede que o Pokémon adormeça.|Hindi ito nakakatulog.
+White Smoke|Impede que outros Pokémon reduzam seus atributos.|Hindi maibababa ng ibang Pokémon ang stats nito.
+Pure Power|Aumenta muito o Ataque do Pokémon.|Lubos na mataas ang Attack nito.
+Shell Armor|Protege o Pokémon de acertos críticos.|Protektado ito laban sa mga critical hit.
+Air Lock|Elimina os efeitos do clima.|Inaalis ang epekto ng weather.
+Tangled Feet|Aumenta a evasão se o Pokémon estiver confuso.|Tumataas ang evasion kapag nalilito ito.
+Motor Drive|Aumenta a Velocidade ao ser atingido por golpes do tipo Elétrico.|Bumibilis ito kapag tinamaan ng Electric na move.
+Rivalry|Causa mais dano a Pokémon do mesmo gênero.|Mas malakas ang tama sa Pokémon na kapareho ng kasarian.
+Steadfast|A Velocidade sobe cada vez que o Pokémon hesita.|Bumibilis ito tuwing nagfi-flinch.
+Snow Cloak|Aumenta a evasão no granizo.|Tumataas ang evasion nito sa hail.
+Gluttony|Come a Berry que segura mais cedo.|Mas maagang kinakain ang hawak na Berry.
+Anger Point|Um acerto crítico recebido leva o Ataque ao máximo.|Umaabot sa pinakamataas ang Attack kapag tinamaan ng critical hit.
+Unburden|Aumenta a Velocidade depois de usar ou perder o item.|Bumibilis ito kapag naubos o nawala ang hawak na item.
+Heatproof|Enfraquece os golpes do tipo Fogo recebidos.|Humihina ang mga Fire na move na tumatama dito.
+Simple|As mudanças de atributos têm efeito dobrado.|Doble ang epekto ng mga pagbabago sa stats nito.
+Dry Skin|Perde HP no calor. A água recupera HP.|Nababawasan ang HP sa init. Bumabalik ang HP sa tubig.
+Download|Ajusta seu poder conforme as defesas do oponente.|Iniaayon ang lakas nito sa depensa ng kalaban.
+Iron Fist|Aumenta o poder dos golpes de soco.|Mas malakas ang mga suntok na move.
+Poison Heal|Recupera HP se o Pokémon estiver envenenado.|Bumabalik ang HP nito kapag nalason.
+Adaptability|Fortalece os golpes do mesmo tipo do Pokémon.|Mas malakas ang mga move na kapareho ng type nito.
+Skill Link|Golpes múltiplos acertam o máximo de vezes.|Laging buo ang bilang ng tama ng mga move na maraming hit.
+Hydration|Cura problemas de status se estiver chovendo.|Gumagaling ang status problem kapag umuulan.
+Solar Power|Sob sol forte, o Ataque Especial sobe, mas o HP diminui.|Sa sikat ng araw, tumataas ang Sp. Atk pero nababawasan ang HP.
+Quick Feet|Aumenta a Velocidade se houver um problema de status.|Bumibilis ito kapag may status problem.
+Normalize|Todos os golpes do Pokémon viram do tipo Normal.|Nagiging Normal type ang lahat ng move nito.
+Sniper|Acertos críticos ficam ainda mais fortes.|Mas malakas pa ang mga critical hit nito.
+Magic Guard|O Pokémon só sofre dano de ataques diretos.|Mga atake lang ang nakakasakit dito.
+No Guard|Os ataques dele e contra ele sempre acertam.|Laging tumatama ang mga atake nito at ng kalaban nito.
+Stall|O Pokémon age depois de todos os outros.|Huli itong kumikilos sa lahat.
+Technician|Fortalece os golpes mais fracos do Pokémon.|Pinalalakas ang mga mahihinang move nito.
+Leaf Guard|Evita problemas de status sob sol forte.|Hindi ito nagkakaroon ng status problem sa sikat ng araw.
+Klutz|O Pokémon não consegue usar o item que segura.|Hindi nito magamit ang hawak na item.
+Mold Breaker|Usa golpes sem ser afetado por habilidades.|Hindi napipigilan ng Ability ng kalaban ang mga move nito.
+Super Luck|Aumenta a chance de acertos críticos.|Mas madalas ang critical hit.
+Aftermath|Fere o atacante que o nocauteou.|Nasasaktan ang nakapagpatumba dito.
+Anticipation|Percebe os golpes perigosos do oponente.|Nararamdaman ang mapanganib na move ng kalaban.
+Forewarn|Descobre um golpe que o oponente tem.|Nalalaman ang isang move ng kalaban.
+Unaware|Ignora as mudanças de atributos do oponente.|Hindi pinapansin ang mga pagbabago sa stats ng kalaban.
+Tinted Lens|Fortalece golpes “pouco eficazes”.|Pinalalakas ang mga “not very effective” na move.
+Filter|Reduz o dano de ataques supereficazes.|Binabawasan ang damage ng mga super effective na atake.
+Slow Start|Por alguns turnos, Ataque e Velocidade caem pela metade.|Pansamantalang hati ang Attack at Speed nito.
+Scrappy|Permite acertar Pokémon do tipo Fantasma com golpes Normal e Lutador.|Tinatamaan ng Normal at Fighting na move ang mga Ghost.
+Storm Drain|Atrai os golpes do tipo Água e aumenta o Ataque Especial.|Sinasalo ang lahat ng Water na move at tumataas ang Sp. Atk nito.
+Ice Body|Recupera HP aos poucos no granizo.|Unti-unting bumabalik ang HP nito sa hail.
+Solid Rock|Reduz o dano de ataques supereficazes.|Binabawasan ang damage ng mga super effective na atake.
+Snow Warning|Cria granizo quando entra em batalha.|Nagpapalabas ng hail kapag pumasok sa laban.
+Honey Gather|O Pokémon pode encontrar Honey.|Maaari itong makakuha ng Honey.
+Frisk|Revela o item que o oponente segura.|Nakikita ang hawak na item ng kalaban.
+Reckless|Fortalece golpes que causam dano de recuo.|Mas malakas ang mga move na may recoil.
+Multitype|Muda de tipo conforme a Plate que segura.|Nagbabago ang type ayon sa hawak na Plate.
+Flower Gift|Fortalece o próprio time sob sol forte.|Pinalalakas ang sariling panig sa sikat ng araw.
+Bad Dreams|Reduz o HP dos oponentes que dormem.|Nababawasan ang HP ng natutulog na kalaban.
+Pickpocket|Rouba o item de quem o atinge com contato.|Inaagaw ang item ng dumidikit na umaatake.
+Sheer Force|Remove os efeitos adicionais para aumentar o dano dos golpes.|Inaalis ang mga dagdag na epekto kapalit ng mas malakas na tama.
+Contrary|As mudanças de atributos têm o efeito contrário.|Baligtad ang epekto ng mga pagbabago sa stats.
+Unnerve|Deixa os oponentes nervosos demais para comer Berries.|Hindi makakain ng Berry ang mga kalaban.
+Defiant|O Ataque sobe muito quando um oponente reduz seus atributos.|Lubos na tumataas ang Attack kapag ibinaba ang stats nito.
+Defeatist|Enfraquece quando o HP cai para a metade ou menos.|Humihina ito kapag kalahati o mas mababa na ang HP.
+Cursed Body|Pode bloquear o golpe que o atingiu.|Maaaring ma-disable ang move na tumama dito.
+Healer|Pode curar os problemas de status de um aliado.|Maaaring gumaling ang status problem ng kakampi.
+Friend Guard|Reduz o dano causado aos aliados.|Binabawasan ang damage sa mga kakampi.
+Weak Armor|Ataques físicos reduzem a Defesa e aumentam a Velocidade.|Kapag tinamaan ng physical, bumababa ang Defense at tumataas ang Speed.
+Heavy Metal|Dobra o peso do Pokémon.|Doble ang bigat nito.
+Light Metal|Reduz o peso do Pokémon pela metade.|Kalahati ang bigat nito.
+Multiscale|Reduz o dano recebido com o HP cheio.|Nababawasan ang damage kapag puno ang HP.
+Toxic Boost|Fortalece ataques físicos quando está envenenado.|Mas malakas ang physical na atake kapag nalason.
+Flare Boost|Fortalece ataques especiais quando está queimado.|Mas malakas ang special na atake kapag na-burn.
+Harvest|Pode recriar uma Berry depois de usá-la.|Maaaring bumalik ang Berry pagkatapos gamitin.
+Telepathy|Prevê os ataques dos aliados e desvia deles.|Naiilagan ang mga atake ng kakampi.
+Moody|Aumenta um atributo e reduz outro a cada turno.|Bawat turn, tumataas ang isang stat at bumababa ang isa pa.
+Overcoat|Protege o Pokémon do dano do clima.|Hindi ito nasasaktan ng weather.
+Poison Touch|Pode envenenar o alvo ao fazer contato.|Maaaring malason ang target kapag dumikit ito.
+Regenerator|Recupera um pouco de HP ao sair da batalha.|Bumabalik ang kaunting HP kapag umalis ito sa laban.
+Big Pecks|Protege o Pokémon de reduções de Defesa.|Hindi maibababa ang Defense nito.
+Sand Rush|Aumenta a Velocidade em tempestades de areia.|Bumibilis ito sa sandstorm.
+Wonder Skin|Golpes de status erram o Pokémon com mais frequência.|Mas madalas sumablay dito ang mga status move.
+Analytic|O golpe fica mais forte quando o Pokémon age por último.|Mas malakas ang move kapag huli itong kumilos.
+Illusion|Aparece disfarçado do último Pokémon do time.|Lumalabas na nakabalatkayo bilang huling Pokémon ng team.
+Imposter|Transforma-se no Pokémon que está à sua frente.|Nagiging kagaya ng Pokémon na kaharap nito.
+Infiltrator|Atravessa as barreiras do oponente para atacar.|Nakakalusot sa mga harang ng kalaban.
+Mummy|O contato com ele espalha esta habilidade.|Nahahawa sa Ability na ito ang dumidikit.
+Moxie|Aumenta o Ataque depois de nocautear um Pokémon.|Tumataas ang Attack kapag nakapagpatumba ito.
+Justified|Aumenta o Ataque ao ser atingido por golpes do tipo Sombrio.|Tumataas ang Attack kapag tinamaan ng Dark na move.
+Rattled|Golpes de certos tipos o assustam e aumentam a Velocidade.|Natatakot sa ilang type ng move at bumibilis.
+Magic Bounce|Reflete golpes de status.|Ibinabalik ang mga status move.
+Sap Sipper|Aumenta o Ataque ao ser atingido por golpes do tipo Planta.|Tumataas ang Attack kapag tinamaan ng Grass na move.
+Prankster|Dá prioridade aos golpes de status.|May priority ang mga status move nito.
+Sand Force|Fortalece certos golpes em tempestades de areia.|Mas malakas ang ilang move sa sandstorm.
+Iron Barbs|Causa dano a quem faz contato com ele.|Nasasaktan ang dumidikit dito.
+Zen Mode|Muda de forma quando o HP cai pela metade.|Nagbabago ang anyo kapag kalahati na ang HP.
+Victory Star|Aumenta a precisão dele e dos aliados.|Tumataas ang accuracy nito at ng mga kakampi.
+Turboblaze|Usa golpes sem ser afetado por habilidades.|Hindi napipigilan ng Ability ng kalaban ang mga move nito.
+Teravolt|Usa golpes sem ser afetado por habilidades.|Hindi napipigilan ng Ability ng kalaban ang mga move nito.
+Aroma Veil|Protege os aliados de interferências mentais.|Pinoprotektahan ang mga kakampi sa mga epekto sa isip, gaya ng Taunt.
+Flower Veil|Protege aliados do tipo Planta de status e de reduções de atributos.|Protektado sa status at pagbaba ng stats ang mga kakamping Grass.
+Cheek Pouch|Comer uma Berry recupera um terço do HP máximo.|Bumabalik ang sangkatlo ng max HP kapag kumain ng Berry.
+Protean|Uma vez por entrada, muda para o tipo do golpe que usa.|Isang beses kada pasok, nagiging type ng move nito ang type nito.
+Fur Coat|Dobra a Defesa contra ataques físicos.|Doble ang Defense laban sa physical na atake.
+Magician|Rouba o item do alvo depois de causar dano.|Inaagaw ang item ng tinamaan nito.
+Bulletproof|Bloqueia golpes de bola e de bomba.|Hinaharang ang mga move na bola at bomba.
+Competitive|O Ataque Especial sobe muito quando um oponente reduz seus atributos.|Lubos na tumataas ang Sp. Atk kapag ibinaba ng kalaban ang stats nito.
+Strong Jaw|Aumenta o poder dos golpes de mordida.|Mas malakas ang mga move na kagat.
+Refrigerate|Fortalece golpes Normal e os torna do tipo Gelo.|Pinalalakas ang mga Normal na move at ginagawang Ice.
+Sweet Veil|Impede que ele e os aliados adormeçam.|Hindi nakakatulog ito at ang mga kakampi.
+Stance Change|Muda de forma para atacar ou se defender.|Nagbabago ang anyo para umatake o dumepensa.
+Gale Wings|Golpes do tipo Voador ganham prioridade com o HP cheio.|May priority ang mga Flying na move kapag puno ang HP.
+Mega Launcher|Fortalece golpes de pulso e a cura de Heal Pulse.|Mas malakas ang mga pulse na move at ang galing ng Heal Pulse.
+Grass Pelt|Grassy Terrain aumenta a Defesa do Pokémon.|Tumataas ang Defense nito sa Grassy Terrain.
+Symbiosis|Passa seu item a um aliado que usou o dele.|Ibinibigay ang hawak na item sa kakamping naubusan ng item.
+Tough Claws|Aumenta o poder dos golpes de contato.|Mas malakas ang mga move na dumidikit.
+Pixilate|Fortalece golpes Normal e os torna do tipo Fada.|Pinalalakas ang mga Normal na move at ginagawang Fairy.
+Gooey|O contato reduz a Velocidade do atacante.|Bumabagal ang umaatakeng dumidikit dito.
+Aerilate|Fortalece golpes Normal e os torna do tipo Voador.|Pinalalakas ang mga Normal na move at ginagawang Flying.
+Parental Bond|Ataca duas vezes. O segundo golpe é mais fraco.|Dalawang beses tumatama. Mas mahina ang ikalawa.
+Dark Aura|Fortalece os golpes do tipo Sombrio de todos em batalha.|Mas malakas ang mga Dark na move ng lahat sa laban.
+Fairy Aura|Fortalece os golpes do tipo Fada de todos em batalha.|Mas malakas ang mga Fairy na move ng lahat sa laban.
+Aura Break|Inverte os efeitos de Fairy Aura e Dark Aura.|Binabaligtad ang epekto ng Fairy Aura at Dark Aura.
+Primordial Sea|Cria chuva pesada. Ataques do tipo Fogo se apagam.|Nagpapabuhos ng malakas na ulan. Namamatay ang mga Fire na atake.
+Desolate Land|Cria sol extremo. Ataques do tipo Água evaporam.|Nagpapasikat ng matinding araw. Natutuyo ang mga Water na atake.
+Delta Stream|Ventos fortes protegem as fraquezas do tipo Voador.|Pinoprotektahan ng malakas na hangin ang mga kahinaan ng Flying.
+Stamina|Aumenta a Defesa ao ser atingido por um ataque.|Tumataas ang Defense kapag tinamaan ng atake.
+Wimp Out|Recua quando o dano deixa o HP na metade ou menos.|Umaatras kapag bumaba sa kalahati ang HP dahil sa damage.
+Emergency Exit|Recua quando o dano deixa o HP na metade ou menos.|Umaatras kapag bumaba sa kalahati ang HP dahil sa damage.
+Water Compaction|Golpes do tipo Água aumentam muito a Defesa.|Lubos na tumataas ang Defense kapag tinamaan ng Water.
+Merciless|Sempre dá acertos críticos em alvos envenenados.|Laging critical hit sa mga nalason na target.
+Shields Down|A casca bloqueia status. Com metade do HP, revela o núcleo.|Hinaharang ng balat ang status. Sa kalahating HP, lumalabas ang core.
+Stakeout|Dano dobrado contra quem acabou de entrar.|Doble ang damage sa kalabang kapapasok lang.
+Water Bubble|Fortalece Água, reduz o dano de Fogo pela metade e evita queimaduras.|Malakas ang Water, kalahati ang Fire, at hindi nabu-burn.
+Steelworker|Aumenta o poder dos golpes do tipo Aço.|Mas malakas ang mga Steel na move.
+Berserk|O Ataque Especial sobe quando um golpe deixa o HP na metade ou menos.|Tumataas ang Sp. Atk kapag bumaba sa kalahati ang HP dahil sa tama.
+Slush Rush|Dobra a Velocidade no granizo.|Doble ang Speed sa hail.
+Long Reach|Usa todos os golpes sem fazer contato.|Hindi dumidikit ang mga move nito.
+Liquid Voice|Golpes de som viram do tipo Água.|Nagiging Water ang mga move na gumagamit ng tunog.
+Triage|Dá prioridade alta aos golpes de cura.|Mataas ang priority ng mga move na nagpapagaling.
+Galvanize|Fortalece golpes Normal e os torna do tipo Elétrico.|Pinalalakas ang mga Normal na move at ginagawang Electric.
+Surge Surfer|Dobra a Velocidade em Electric Terrain.|Doble ang Speed sa Electric Terrain.
+Schooling|Forma um cardume a partir do Lv. 20 com mais de um quarto do HP.|Bumubuo ng kawan mula Lv. 20 kapag higit sa sangkapat ang HP.
+Disguise|Bloqueia um golpe ao custo de um oitavo do HP.|Hinaharang ang isang tama kapalit ng ikawalong bahagi ng HP.
+Battle Bond|Um nocaute revela a forma Greninja do Ash.|Lumalabas ang anyong Ash-Greninja kapag nakapagpatumba ito.
+Power Construct|Com metade do HP, reúne células e chega à Forma Completa.|Sa kalahating HP, nagiging Complete Forme.
+Corrosion|Consegue envenenar Pokémon dos tipos Venenoso e Aço.|Kaya nitong lasunin ang mga Poison at Steel.
+Comatose|Age sempre como se dormisse, mas consegue atacar.|Parang laging tulog, pero nakakaatake pa rin.
+Queenly Majesty|Protege os aliados de golpes de prioridade dos oponentes.|Protektado ang mga kakampi sa mga priority move ng kalaban.
+Innards Out|Ao ser nocauteado, causa ao atacante o HP que perdeu.|Kapag napatumba, sinasaktan ang umatake ayon sa nawalang HP.
+Dancer|Copia na hora os golpes de dança dos outros.|Agad kinokopya ang mga sayaw na move ng iba.
+Battery|Fortalece os golpes especiais dos aliados.|Mas malakas ang special na move ng mga kakampi.
+Fluffy|Reduz o dano de contato pela metade. O dano de Fogo dobra.|Kalahati ang damage ng dumidikit. Doble ang damage ng Fire.
+Dazzling|Protege os aliados de golpes de prioridade dos oponentes.|Protektado ang mga kakampi sa mga priority move ng kalaban.
+Soul-Heart|Aumenta o Ataque Especial quando outro Pokémon desmaia.|Tumataas ang Sp. Atk kapag may napatumbang Pokémon.
+Tangling Hair|O contato reduz a Velocidade do atacante.|Bumabagal ang umaatakeng dumidikit dito.
+Receiver|Copia a habilidade de um aliado que desmaiou.|Kinokopya ang Ability ng napatumbang kakampi.
+Power of Alchemy|Copia a habilidade de um aliado que desmaiou.|Kinokopya ang Ability ng napatumbang kakampi.
+Beast Boost|Aumenta seu melhor atributo ao nocautear um Pokémon.|Tumataas ang pinakamataas na stat kapag nakapagpatumba ito.
+RKS System|Muda de tipo conforme a Memory que segura.|Nagbabago ang type ayon sa hawak na Memory.
+Electric Surge|Cria Electric Terrain ao entrar em batalha.|Naglalatag ng Electric Terrain kapag pumasok sa laban.
+Psychic Surge|Cria Psychic Terrain ao entrar em batalha.|Naglalatag ng Psychic Terrain kapag pumasok sa laban.
+Misty Surge|Cria Misty Terrain ao entrar em batalha.|Naglalatag ng Misty Terrain kapag pumasok sa laban.
+Grassy Surge|Cria Grassy Terrain ao entrar em batalha.|Naglalatag ng Grassy Terrain kapag pumasok sa laban.
+Full Metal Body|Impede que outros reduzam seus atributos.|Hindi maibababa ng iba ang stats nito.
+Shadow Shield|Com o HP cheio, o dano recebido cai pela metade.|Kalahati ang damage kapag puno ang HP.
+Prism Armor|Reduz o dano de ataques supereficazes.|Binabawasan ang damage ng mga super effective na atake.
+Neuroforce|Aumenta o dano de golpes supereficazes.|Mas malakas ang mga super effective na move.
+Intrepid Sword|Aumenta o Ataque na primeira vez que entra em batalha.|Tumataas ang Attack sa unang pasok sa laban.
+Dauntless Shield|Aumenta a Defesa na primeira vez que entra em batalha.|Tumataas ang Defense sa unang pasok sa laban.
+Libero|Uma vez por entrada, muda para o tipo do golpe que usa.|Isang beses kada pasok, nagiging type ng move nito ang type nito.
+Ball Fetch|Traz de volta a primeira bola que falhou na captura.|Ibinabalik ang unang bolang hindi nakahuli.
+Cotton Down|Ao ser atingido, reduz a Velocidade dos outros Pokémon.|Kapag tinamaan, bumabagal ang ibang Pokémon.
+Propeller Tail|Ignora efeitos que desviam seus golpes.|Hindi naililihis ang mga move nito.
+Mirror Armor|Devolve as reduções de atributos a quem as causou.|Ibinabalik sa gumawa ang pagbaba ng stats.
+Gulp Missile|Captura uma presa e a cospe em quem o atinge.|Humuhuli ng biktima at iniluluwa ito sa umatake.
+Stalwart|Ignora efeitos que desviam seus golpes.|Hindi naililihis ang mga move nito.
+Steam Engine|Golpes de Fogo ou Água aumentam a Velocidade em seis estágios.|Anim na stage ang taas ng Speed kapag tinamaan ng Fire o Water.
+Punk Rock|Fortalece golpes de som e recebe só metade do dano deles.|Malakas ang mga move na tunog at kalahati lang ang damage nito mula sa mga ito.
+Sand Spit|Cria uma tempestade de areia ao ser atingido.|Nagpapalabas ng sandstorm kapag tinamaan ng atake.
+Ice Scales|Reduz o dano de ataques especiais pela metade.|Kalahati ang damage ng special na atake.
+Ripen|Dobra os efeitos das Berries.|Doble ang epekto ng mga Berry.
+Ice Face|Bloqueia um golpe físico. O granizo restaura o gelo.|Hinaharang ang isang physical na tama. Ibinabalik ng hail ang yelo.
+Power Spot|Fortalece os golpes dos aliados.|Mas malakas ang mga move ng kakampi.
+Mimicry|Muda de tipo conforme o terreno ativo.|Nagbabago ang type ayon sa terrain.
+Screen Cleaner|Remove as barreiras de proteção dos dois lados.|Inaalis ang mga harang ng magkabilang panig.
+Steely Spirit|Fortalece os golpes do tipo Aço dele e dos aliados.|Mas malakas ang mga Steel na move nito at ng mga kakampi.
+Perish Body|O contato faz os dois desmaiarem após três turnos.|Kapag may dumikit, parehong babagsak pagkaraan ng tatlong turn.
+Wandering Spirit|O contato troca sua habilidade com a do atacante.|Nagpapalit ng Ability sa umaatakeng dumidikit.
+Gorilla Tactics|Aumenta o Ataque, mas só permite um golpe por entrada.|Mataas ang Attack, pero isang move lang ang magagamit hanggang umalis.
+Neutralizing Gas|Anula as habilidades dos outros Pokémon.|Walang bisa ang Ability ng ibang Pokémon.
+Pastel Veil|Protege a si e aos aliados do veneno.|Hindi nalalason ito at ang mga kakampi.
+Hunger Switch|Muda de forma no fim de cada turno.|Nagbabago ang anyo sa dulo ng bawat turn.
+Quick Draw|Às vezes ataca primeiro dentro da mesma prioridade.|Minsan ay nauuna itong umatake.
+Unseen Fist|Golpes de contato atravessam proteções como Protect.|Tumatagos sa Protect ang mga move na dumidikit.
+Curious Medicine|Restaura os atributos dos aliados ao entrar em batalha.|Ibinabalik sa dati ang stats ng mga kakampi kapag pumasok.
+Transistor|Aumenta o poder dos golpes do tipo Elétrico.|Mas malakas ang mga Electric na move.
+Dragon's Maw|Aumenta o poder dos golpes do tipo Dragão.|Mas malakas ang mga Dragon na move.
+Chilling Neigh|Aumenta o Ataque ao nocautear um Pokémon.|Tumataas ang Attack kapag nakapagpatumba ito.
+Grim Neigh|Aumenta o Ataque Especial ao nocautear um Pokémon.|Tumataas ang Sp. Atk kapag nakapagpatumba ito.
+As One|Tem Unnerve e Grim Neigh ao mesmo tempo.|Taglay ang Unnerve at Grim Neigh.
+Lingering Aroma|O contato passa esta habilidade ao atacante.|Nahahawa sa Ability na ito ang umaatakeng dumidikit.
+Seed Sower|Cria Grassy Terrain ao ser atingido por um ataque.|Naglalatag ng Grassy Terrain kapag tinamaan ng atake.
+Thermal Exchange|Golpes de Fogo aumentam o Ataque. Evita queimaduras.|Tumataas ang Attack kapag tinamaan ng Fire. Hindi nabu-burn.
+Anger Shell|Com metade do HP, ataques e Velocidade sobem e as defesas caem.|Sa kalahating HP, tumataas ang mga atake at Speed at bumababa ang mga depensa.
+Purifying Salt|Evita problemas de status. Dano de Fantasma pela metade.|Walang status problem. Kalahati ang damage ng Ghost.
+Well-Baked Body|Golpes de Fogo aumentam a Defesa e não causam dano.|Tumataas ang Defense sa Fire na move at walang damage.
+Wind Rider|Golpes de vento e Tailwind aumentam o Ataque.|Tumataas ang Attack sa mga move na hangin at sa Tailwind.
+Guard Dog|Intimidate aumenta o Ataque. Não pode ser forçado a trocar.|Tumataas ang Attack sa Intimidate. Hindi ito mapapaalis.
+Rocky Payload|Aumenta o poder dos golpes do tipo Pedra.|Mas malakas ang mga Rock na move.
+Wind Power|Golpes de vento ou Tailwind carregam seus golpes elétricos.|Kinakargahan ng hangin o Tailwind ang mga Electric na move nito.
+Zero to Hero|Ao ser trocado, revela sua poderosa Forma Heroica.|Kapag umalis, lumalabas ang malakas nitong Hero Form.
+Electromorphosis|Receber um golpe carrega seu próximo golpe elétrico.|Kapag tinamaan, nakakargahan ang susunod na Electric na move.
+Protosynthesis|Sol forte ou Booster Energy aumenta seu melhor atributo.|Tumataas ang pinakamataas na stat sa araw o Booster Energy.
+Quark Drive|Electric Terrain ou Booster Energy aumenta seu melhor atributo.|Tumataas ang pinakamataas na stat sa Electric Terrain o Booster Energy.
+Good as Gold|Bloqueia golpes de status dos outros.|Hinaharang ang mga status move ng iba.
+Vessel of Ruin|Reduz o Ataque Especial dos outros Pokémon.|Humihina ang Sp. Atk ng ibang Pokémon.
+Sword of Ruin|Reduz a Defesa dos outros Pokémon.|Humihina ang Defense ng ibang Pokémon.
+Tablets of Ruin|Reduz o Ataque dos outros Pokémon.|Humihina ang Attack ng ibang Pokémon.
+Beads of Ruin|Reduz a Defesa Especial dos outros Pokémon.|Humihina ang Sp. Def ng ibang Pokémon.
+Orichalcum Pulse|Cria sol forte. Com sol, o Ataque é maior.|Nagpapasikat ng araw. Mas mataas ang Attack habang maaraw.
+Hadron Engine|Cria Electric Terrain, que aumenta seu Ataque Especial.|Naglalatag ng Electric Terrain na nagpapataas ng Sp. Atk nito.
+Opportunist|Copia os aumentos de atributos dos oponentes.|Kinokopya ang pagtaas ng stats ng kalaban.
+Cud Chew|Come de novo, no turno seguinte, a Berry que usou.|Muling kinakain ang nagamit na Berry sa susunod na turn.
+Sharpness|Aumenta o poder dos golpes de corte.|Mas malakas ang mga move na humihiwa.
+Supreme Overlord|Fica mais forte por cada aliado que desmaiou.|Lumalakas ito sa bawat napatumbang kakampi.
+Costar|Copia as mudanças de atributos do aliado ao entrar em batalha.|Kinokopya ang pagbabago ng stats ng kakampi kapag pumasok.
+Toxic Debris|Golpes físicos recebidos espalham Toxic Spikes no lado oponente.|Nagkakalat ng Toxic Spikes sa panig ng kalaban kapag tinamaan ng physical.
+Armor Tail|Protege os aliados de golpes de prioridade dos oponentes.|Protektado ang mga kakampi sa mga priority move ng kalaban.
+Earth Eater|Golpes do tipo Terrestre recuperam HP em vez de ferir.|Bumabalik ang HP sa halip na masaktan sa mga Ground na move.
+Mycelium Might|Golpes de status agem por último e ignoram habilidades.|Huli ang mga status move at hindi napipigilan ng Ability.
+Mind's Eye|Acerta Fantasmas e ignora evasão. A precisão não pode cair.|Tinatamaan ang mga Ghost at walang bisa ang evasion. Hindi bumababa ang accuracy.
+Supersweet Syrup|Reduz a evasão dos oponentes na primeira entrada em batalha.|Ibinababa ang evasion ng kalaban sa unang pasok nito.
+Hospitality|Recupera HP de um aliado ao entrar em batalha.|Binabalikan ng HP ang kakampi kapag pumasok sa laban.
+Toxic Chain|Os ataques podem envenenar gravemente o alvo.|Maaaring malubhang malason ang target ng mga atake.
+Tera Shift|Muda para a Forma Terastal ao entrar em batalha.|Nagiging Terastal Form kapag pumasok sa laban.
+Tera Shell|Com o HP cheio, resiste a todos os ataques.|Matibay ito sa lahat ng atake kapag puno ang HP.
+Teraform Zero|Remove o clima e o terreno ao entrar.|Inaalis ang weather at terrain kapag pumasok.
+Poison Puppeteer|Confunde os alvos que envenena com seus golpes.|Nalilito ang mga nalason ng move nito.
+Piercing Drill|Golpes de contato atravessam proteções com dano reduzido.|Tumatagos sa proteksiyon ang dumidikit na move, pero mas mahina.
+Dragonize|Fortalece golpes Normal e os torna do tipo Dragão.|Pinalalakas ang mga Normal na move at ginagawang Dragon.
+Mega Sol|Seus golpes agem sempre como sob sol forte.|Laging parang nasa matinding araw ang mga move nito.
+Spicy Spray|Queima quem o atinge com um golpe que causa dano.|Nabu-burn ang umaatakeng nakakasakit dito.
+Eelevate|Flutua. Nocautes aumentam seu melhor atributo.|Lumulutang. Tumataas ang pinakamataas na stat kapag nakapagpatumba.
+Fire Mane|Aumenta Ataque e Ataque Especial ao usar golpes de Fogo.|Mas mataas ang Attack at Sp. Atk kapag gumagamit ng Fire na move.
+Aura Guard|Reduz o dano de golpes de contato pela metade.|Kalahati ang damage ng mga move na dumidikit.
+Canopy|Anula o clima e cria Grassy Terrain.|Inaalis ang weather at naglalatag ng Grassy Terrain.
+Deadeye|Aumenta a chance e o dano de acertos críticos.|Mas madalas at mas malakas ang critical hit.
+Boiler|Ataques de Água e Fogo aumentam muito a Velocidade.|Lubos na bumibilis kapag tinamaan ng Water o Fire.
+Quicksand|Cria uma tempestade de areia e prende oponentes no chão.|Nagpapalabas ng sandstorm at hindi makaalis ang mga kalabang nasa lupa.
+Stun Shock|Fortalece golpes de som. Golpes de contato podem envenenar.|Malakas ang mga move na tunog. Maaaring makalason ang mga dumidikit na move.
+One Blow|Golpes de contato são mais fortes e atravessam proteções.|Mas malakas at tumatagos sa proteksiyon ang mga move na dumidikit.
+Rapid Flow|Golpes de contato atravessam proteções. É rápido na chuva.|Tumatagos sa proteksiyon ang mga move na dumidikit. Mabilis sa ulan.
+Soul Engine|O Ataque Especial sobe quando alguém desmaia. Não sofre as próprias reduções.|Tumataas ang Sp. Atk kapag may bumagsak. Hindi nito naibababa ang sariling stats.
+Underdog|Causa mais dano a quem tem atributos base maiores.|Mas malakas ang tama sa kalabang mas mataas ang base stats.
+Molten Core|Golpes de Fogo e Terrestre recebidos fortalecem seus golpes de Fogo.|Pinalalakas ng Fire at Ground na move ang mga Fire na move nito.
+Thunder Fist|Absorve golpes elétricos. Fortalece golpes de soco.|Sinisipsip ang mga Electric na move. Mas malakas ang mga suntok.
+Storm Commander|Atrai golpes de Água. A chuva fortalece Água e Dragão.|Sinasalo ang mga Water na move. Pinalalakas ng ulan ang Water at Dragon.
+Nihil Core|Seus golpes de Dragão ignoram aumentos e atingem Fadas.|Hindi pinapansin ng mga Dragon na move nito ang boosts at tinatamaan ang Fairy.
+Endless Nightmare|Atormenta os oponentes a cada turno, mais ainda os que dormem.|Pinahihirapan ang bawat kalaban kada turn, lalo na ang mga tulog.
+Commander|Com Dondozo como aliado, entra na boca dele: não age nem é atingido, e todos os atributos de Dondozo sobem muito.|Kapag kakampi ang Dondozo, pumapasok sa bibig nito: hindi kumikilos at hindi tinatamaan, at lubos na tumataas ang lahat ng stats ng Dondozo.
+Special Order|O Ataque Especial sobe um estágio ao entrar em batalha.|Tumataas ng isang stage ang Sp. Atk kapag pumasok sa laban.
+Compound Eyes|=Compoundeyes
+Lightning Rod|=Lightningrod

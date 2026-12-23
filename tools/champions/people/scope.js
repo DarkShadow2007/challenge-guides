@@ -47,22 +47,25 @@ HX.battle = (V0, V1, F) => { SFMT = F; LVL = 50; OPP = 0; X.foeLead = null; cons
 HX.boss = async (g, F, n) => { const T = SIMX._test; T.setOpp(g.b, g.v); T.setFmt(F); await T.newBattle(1, 1, g.sets.slice(0, F === 'd' ? Math.max(3, n) : n)); if (!B) throw new Error('no battle'); };
 HX.bossList = async F => { const tt = await (await fetch('tested.json')).json(); return Object.keys(tt.T).filter(k => (tt.T[k].fmt || 's') === 's' || F === 'd').map(k => { const [b, v] = k.split(':').map(Number); return {b, v, sets:tt.T[k].sets.map(v => ({m:BYK.get(v.k), mv:v.mv.map(n => ({n})), nat:v.nat, ev:v.ev, ab:{n:v.ab}, i:v.i, iv:v.iv, lv:v.lv, r:v.r, role:v.role, tested:1}))}; }); };
 const sg = x => 1 / (1 + Math.exp(-x));
+/* does a team (sets) have this plan? rain, sun, tr (Trick Room), sand, psychic; "a,b" = one of them */
+HX.PL = {rain:[['drizzle'], ['raindance']], sun:[['drought', 'orichalcumpulse'], ['sunnyday']], sand:[['sandstream'], ['sandstorm']], psychic:[['psychicsurge'], ['psychicterrain']], tr:[[], ['trickroom']]};
+HX.plan = (S, w) => w.split(',').some(k => { const [a, m] = HX.PL[k]; return S.some(x => { const M = x.m, ab = M && M.tag ? M.a.map(i => X.AB[i] && X.norm(X.AB[i].n)) : []; return a.includes(X.norm(x.ab.n)) || ab.some(q => a.includes(q)) || (x.mv || []).some(z => m.includes(X.norm(z.n))); }); });
 HX.rl = async (w, wh, G, o) => {
-  const F = o.F, N = {w}, H = {w:wh}, gr = w.map(a => new Float64Array(a.length)), st = {n:0, dec:0, w0:0, nb:0, wb:0, k:0, kn:0, vl:0}, m1 = w[1].length, m2 = w[3].length; NET = {[F]:N};
+  const F = o.F, N = {w}, H = {w:wh}, gr = w.map(a => new Float64Array(a.length)), st = {n:0, dec:0, w0:0, nb:0, wb:0, k:0, kn:0, vl:0}, m1 = w[1].length, m2 = w[3].length; const live = o.fx && (HX.live = HX.live || NET[F]); if (!o.fx) NET = {[F]:N};
   const back = (x, c) => { const n = x.length, a = new Float64Array(m1), b = new Float64Array(m2); for (let j = 0; j < m1; j++) { let t = w[1][j]; for (let i = 0; i < n; i++) if (x[i]) t += x[i] * w[0][i * m1 + j]; a[j] = t > 0 ? t : 0; } for (let j = 0; j < m2; j++) { let t = w[3][j]; for (let i = 0; i < m1; i++) if (a[i]) t += a[i] * w[2][i * m2 + j]; b[j] = t > 0 ? t : 0; }
     gr[5][0] += c; const db = new Float64Array(m2), da = new Float64Array(m1); for (let j = 0; j < m2; j++) { gr[4][j] += c * b[j]; if (b[j] > 0) { db[j] = c * w[4][j]; gr[3][j] += db[j]; } }
     for (let i = 0; i < m1; i++) { let t = 0; for (let j = 0; j < m2; j++) if (db[j]) { t += db[j] * w[2][i * m2 + j]; gr[2][i * m2 + j] += db[j] * a[i]; } if (a[i] > 0) { da[i] = t; gr[1][i] += t; } } for (let i = 0; i < n; i++) if (x[i]) for (let j = 0; j < m1; j++) if (da[j]) gr[0][i * m1 + j] += da[j] * x[i]; };
   for (const g of G) {
     if (!o.bb2) { if (!g._v) g._v = g.S.map(s => s.map(m => HX.set(m, F, s))); if (g._v.flat().some(v => !v || !v.mv.length) || g.S.some(s => s.length < (F === 'd' ? 3 : 2))) continue; }
-    const vsOld = o.bb2 || Math.random() < o.old, me = o.bb2 ? 0 : Math.random() < .5 ? 0 : 1, rec = [[], []], val = [[], []];
-    AIV = o.bb2 ? [3839, 255] : vsOld ? (me ? [1791, 3839] : [3839, 1791]) : [3839, 3839];
+    const fs = o.fx && [0, 1].filter(s => HX.plan(o.bb2 ? s ? [] : g.sets : g._v[s], o.fx)); if (fs && !fs.length) continue; const vsOld = o.fx || o.bb2 || Math.random() < o.old, me = o.fx ? fs[Math.random() * fs.length | 0] : o.bb2 ? 0 : Math.random() < .5 ? 0 : 1, rec = [[], []], val = [[], []];
+    if (o.fx) { PNP.n = me ? [live, N] : [N, live]; PNP.rs = me; } AIV = o.bb2 ? [3839, 255] : o.fx ? [3839, 3839] : vsOld ? (me ? [1791, 3839] : [3839, 1791]) : [3839, 3839];
     PNP.rec = (s, M, p) => { let r = Math.random(), i = 0; while (i < p.length - 1 && (r -= p[i]) > 0) i++; const V = val[s]; if (!V.length || V[V.length - 1][0] !== B.turn) V.push([B.turn, sg(o.k * (() => { const q = winVal(s); return q == null ? posVal(s) : Math.log(Math.max(.003, q) / Math.max(.003, 1 - q)); })())]); rec[s].push([V.length - 1, p, i]); return M[i]; };
     try { if (o.bb2) await HX.boss(g, F, 2 + (Math.random() * 5 | 0)); else HX.battle(g._v[0], g._v[1], F); let t = 0; while (!B.over && t++ < 100) await doTurn(chooseAI(0)); } catch (e) { console.log('rl', e.message); continue; }
     if (!B.over) continue; st.n++; st.w0 += B.win ? 1 : 0; if (vsOld) { st.nb++; st.wb += (B.win ? 0 : 1) === me ? 1 : 0; }
     for (const s of [0, 1]) { if (vsOld && s !== me) continue; const V = val[s].map(x => x[1]), R = (B.win ? 0 : 1) === s ? 1 : 0, adv = new Array(V.length); let q = 0; for (let i = V.length - 1; i >= 0; i--) { const nx = i + 1 < V.length ? V[i + 1] : R; q = nx - V[i] + .9 * q; adv[i] = q; st.vl -= Math.log(Math.max(1e-6, R ? V[i] : 1 - V[i])); st.kn++; const pv = Math.log(V[i] / (1 - V[i] + 1e-12)) / o.k; if (isFinite(pv)) st.k += (R - V[i]) * pv; }
       for (const [ti, p, i] of rec[s]) { const z = p.X.map(x => netRun(H, x)), mx = Math.max(...z), e = z.map(v => Math.exp(v - mx)), t = e.reduce((a, b) => a + b, 0); st.dec++; for (let c = 0; c < p.length; c++) { const co = adv[ti] * ((c === i ? 1 : 0) - p[c]) + o.pull * (e[c] / t - p[c]); if (Math.abs(co) > 1e-5) back(p.X[c], co); } } }
   }
-  PNP.rec = null; B = null; return {g:gr.map(a => Array.from(a)), st};
+  PNP.rec = null; PNP.rs = PNP.n = null; B = null; return {g:gr.map(a => Array.from(a)), st};
 };
 /* what planning ahead picks, as rows for the training of the move-choice network (think_rec.js): the quick AI learns to play like the slow one */
 HX.thinkRec = async (G, F, w) => {
