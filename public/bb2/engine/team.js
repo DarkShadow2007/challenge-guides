@@ -126,6 +126,27 @@ function ldTestR(){const el=$('#ldt'),T=LASTT;if(!el||!T||T.bi==null||T.bi<0||!S
  (async()=>{const n1=24,n2=80,a=await SIMX.leadTest(bi,vi,all,n1);const top=a.map((w,i)=>[w,i]).filter(x=>x[0]!=null).sort((x,y)=>y[0]-x[0]).slice(0,2).map(x=>x[1]);if(!top.includes(h0))top.push(h0);
   const b2=await SIMX.leadTest(bi,vi,all,n2,top);let b=h0;for(const i of top)if(b2[i]-b2[b]>1.96*Math.sqrt((b2[i]*(1-b2[i])+b2[b]*(1-b2[b]))/n2+1e-9))b=i;
   const r={b,w:b2[b],w0:b2[h0],n:n2};LDC.set(key,r);show(r)})().catch(e=>{console.warn(e);LDC.delete(key);const e2=$('#ldt');if(e2)e2.innerHTML=''})}
+/* your team against the next bosses: the team on screen, at each boss's level limit (evolved if that only takes levels), plays every one of the next five:
+   all leads first, then the best three with more battles, then the best one again with fresh ones (so luck in choosing doesn't flatter it) */
+const NBC=new Map();let NBR=null;
+const nbL=()=>{const f=BOSS.findIndex(b=>b.st>=ST),o=[];if(f<0)return o;for(let i=f;i<BOSS.length&&o.length<5;i++)if(!BEAT[i])o.push(i);return o};
+const nbKey=()=>LASTT&&LASTT.all?ST+'|'+nbL().map(i=>i+':'+(BV[i]||0)).join()+'|'+LASTT.all.map(v=>v.m.k+'/'+v.mv.map(x=>x.n).join('.')+'/'+(v.i||'')+'/'+v.nat).join(','):'';
+function nbSets(bi){const cap=capFor(bi),foes=bossFoes(bi,BV[bi]).filter(f=>f.m),s=Math.min(BOSS[bi].st,POST);return LASTT.all.map(v=>{let m=v.m;for(let g=0;g<2;g++){const e=(KIDE.get(m.k)||[]).find(([k,h])=>{const x=/^Lv (\d+)$/.exec(String(h));return x&&+x[1]<=cap&&BYK.get(k)});if(!e)break;m=BYK.get(e[0])}
+ if(m!==v.m){try{const n=genSet(m,autoRole(m),{cap,egg:!!($('#eg')||{}).checked,foes,s});if(n.mv&&n.mv.length){n.lv=cap;return n}}catch(e){}}return Object.assign({},v,{lv:cap})})}
+const nbNm=bi=>{const b=BOSS[bi];return LTN(b.bn,b.bc)};
+async function nbRun(){if(NBR||!LASTT||!LASTT.all||!SIMX)return;const key=nbKey(),L=nbL(),R=(NBC.get(key)||{}).L||[];NBR={i:0,n:L.length};const off=()=>NBR.stop||nbKey()!==key,cmb=(n,k)=>{const o=[],go=(s,a)=>{if(a.length===k){o.push(a);return}for(let i=s;i<n;i++)go(i+1,a.concat(i))};go(0,[]);return o};
+ try{for(const [i,bi] of L.entries()){if(R.some(x=>x.bi===bi))continue;NBR.i=i;nbDraw();const vi=BV[bi]||0,S=nbSets(bi),f=fmtOf(BOSS[bi].tag),k=Math.min(S.length,{d:2,t:3,r:3}[f]||1);
+  let C=k>1?cmb(S.length,k):S.map((v,j)=>f?[j]:j),W=[];for(const c of C){const w=await SIMX.bossVs(bi,vi,S,c,k>1?6:10,4100,off);if(w==null)return;W.push([w,c])}
+  W.sort((a,b)=>b[0]-a[0]);const T=[];for(const [,c] of W.slice(0,3)){const w=await SIMX.bossVs(bi,vi,S,c,40,4300,off);if(w==null)return;T.push([w,c])}T.sort((a,b)=>b[0]-a[0]);
+  const w=await SIMX.bossVs(bi,vi,S,T[0][1],100,4500,off);if(w==null)return;R.push({bi,w,c:T[0][1],S});NBC.set(key,{L:R})}}
+ catch(e){console.warn(e)}finally{NBR=null;nbDraw()}}
+function nbDraw(){const el=$('#nbx');if(el)el.innerHTML=nbIn()}
+function nbIn(){const r=NBC.get(nbKey()),L=nbL(),run=NBR?`<p class="sm" role="status">⏳ ${E(tr('nbProg',NBR.i+1,NBR.n))}</p><div class="tb"><button type="button" data-nb="stop">⏹ ${E(tr('nbStop'))}</button></div>`:`<div class="tb"><button type="button" class="on" data-nb="go">▶ ${E(tr(r&&r.L.length<L.length?'nbMore':'nbGo'))}</button></div>`;
+ return `<p class="mu sm">${E(tr('nbP'))}</p>${(r?r.L:[]).map((x,i)=>{const ld=(Array.isArray(x.c)?x.c:[x.c]).map(j=>LP(x.S[j].m.n)).join(' + '),pc=Math.round(x.w*100),b=BOSS[x.bi];
+  return `<div class="nbr"><b>${pc>=85?'✅':pc>=60?'⚖️':'⚠️'} ${pc}% · ${E(nbNm(x.bi))}</b> <span class="mu sm">${E(tr('nbLv',capFor(x.bi))+(b.v.length>1?' · '+vLab(b,BV[x.bi]||0):''))}</span><p class="sm">${E(tr('nbLead',ld))}</p>${pc<85?`<p class="sm">${E(tr('nbWeak'))}</p>`:''}<div class="tb"><button type="button" data-nb="${i}">${E(tr(pc<85?'nbFix':'nbOpen'))}</button></div></div>`}).join('')}${r&&r.L.length>=L.length&&!NBR?'':run}`}
+const nbH=()=>nbL().length&&SIMX&&SIMX.bossVs?`<details class="c" id="nbd"${NBR||NBC.has(nbKey())?' open':''}><summary><b>🗺️ ${E(tr('nbT'))}</b></summary><div id="nbx">${nbIn()}</div></details>`:'';
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-nb]');if(!b)return;const q=b.dataset.nb;if(q==='go'){nbRun();return}if(q==='stop'){if(NBR)NBR.stop=1;return}
+ const r=NBC.get(nbKey()),x=r&&r.L[+q];if(!x)return;if(NBR)NBR.stop=1;SIMX.useVs(x.bi,BV[x.bi]||0,x.S,x.c,x.w);tab='s';show();window.scrollTo(0,0)});
 /* the same tips for the team on screen (the guide's own team): tested live in the page, 40 quiet battles, kept per team */
 const HOWC=new Map();
 function howLive(bi,fmt,lead){const all=LASTT&&LASTT.all||[],vi=BV[bi]||0;if(!all.length||!SIMX||!SIMX.howFor)return '';
@@ -226,7 +247,7 @@ let head='';if(boss){const ace=Math.max(...foes.map(f=>f.lv));head=`<div class="
 else head=`<div class="tgt">${E(tr('hMoves',cap,STG[s])+flt)}</div>`;head+=avWarnH(mine.map(v=>v.m),s,boss?BT(boss):'');if(boss)head+='<div id="ttbox"></div>';if(FB!=='s')head=head.replace('</div>',` · <b>${E(tr({d:'fmDd',t:'fmTt',r:'fmRr'}[FB]))}</b></div>`);
 const PL=s<POST?CAPS[s]:boss?Math.max(...foes.map(f=>f.lv)):100;LAST=sdText(all,PL);const LB=leadBox(all,foes,Math.min(100,PL));LASTT={all,PL,bi,lead:LB.i};if(SIMX)SIMX.setTeam(all,PL,bi,LB.i,Math.max(0,BOSS.findIndex(b=>b.st>=s)),ns===1);setTimeout(ttBoxR,0);if(boss&&FB==='s')setTimeout(ldTestR,60);if(boss&&FB!=='s')ldAuto(0);
 const FBOX=FB!=='s'?fmtH(boss&&fmtOf(boss.tag)?boss.tag:{d:'Double battle',t:'Triple battle',r:'Rotation battle'}[FB],foes||[],{P:all,src:'team'},boss&&boss.src,bi>=0?{bi,vi:BV[bi],fo:boss&&fmtOf(boss.tag)?'':FB}:null):'';
-o.innerHTML=head+(free>0?frH(free):'')+lkBar(all)+(FB!=='s'?FBOX:LB.h)+mine.map(v=>card(v,1,matchup(v,foes),ctx)).join('')+mates.map(v=>card(v,0,matchup(v,foes),ctx)).join('')+whyNH(WN,mine.length)+`<p class="mu">${E((sw.length?tr('sumW',sw.join(', ')):tr('sumNoW'))+(miss.length?tr('sumCov',miss.join(', ')):tr('sumCovAll'))+(nores.length?tr('sumNoRes',nores.join(', ')):tr('sumAllRes'))+(megas>1?tr('sumMega'):'')+(!opt.keep&&pick.length<tpl.length?tr('sumShort'):''))}</p>`+(boss?plan(all,foes,PL,BT(boss),boss.v[BV[bi]][0]):'')+`<div class="c"><button class="on" data-copy="1">${E(tr('copy'))}</button> <span class="mu" id="cpm" role="status"></span><textarea id="cpt" readonly hidden rows="12" aria-label="${E(tr('teamTxt'))}"></textarea></div>`;
+o.innerHTML=head+(free>0?frH(free):'')+lkBar(all)+(FB!=='s'?FBOX:LB.h)+mine.map(v=>card(v,1,matchup(v,foes),ctx)).join('')+mates.map(v=>card(v,0,matchup(v,foes),ctx)).join('')+whyNH(WN,mine.length)+`<p class="mu">${E((sw.length?tr('sumW',sw.join(', ')):tr('sumNoW'))+(miss.length?tr('sumCov',miss.join(', ')):tr('sumCovAll'))+(nores.length?tr('sumNoRes',nores.join(', ')):tr('sumAllRes'))+(megas>1?tr('sumMega'):'')+(!opt.keep&&pick.length<tpl.length?tr('sumShort'):''))}</p>`+(boss?plan(all,foes,PL,BT(boss),boss.v[BV[bi]][0]):'')+nbH()+`<div class="c"><button class="on" data-copy="1">${E(tr('copy'))}</button> <span class="mu" id="cpm" role="status"></span><textarea id="cpt" readonly hidden rows="12" aria-label="${E(tr('teamTxt'))}"></textarea></div>`;
 BUILT=1;mpSync();if(!ns){bsub('team');o.scrollIntoView({behavior:'smooth',block:'start'})}}
 const evRole=r=>/Wall|Tank|Stall/.test(r[0])?(/SpD/.test(r[4])&&!/Def/.test(r[4])?3:2):/SpA/.test(r[4])?1:/Atk/.test(r[4])?0:4;
 /* ---------- locks, swaps, real sets, history ---------- */

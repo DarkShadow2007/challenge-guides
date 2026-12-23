@@ -2228,6 +2228,23 @@ async function leadTest(bi, vi, sets, n, only) {
   } finally { put(); }
   return out;
 }
+/* one lineup (lead = its place in the team, or a list of places in doubles and triples) against a boss: n quiet battles, the win rate.
+   Like leadTest, but for any format; off() stops it. The battle on screen stays as it is */
+async function bossVs(bi, vi, sets, lead, n, sd, off) {
+  let w = 0, N = 0;
+  for (let i = 0; i < n; i++) {
+    if (off && off()) return null; const keep = {B, RNG, OPP, VAR, SFMT, LVL};
+    try {
+      OPP = bi; VAR = vi || 0; SFMT = ''; LVL = X.capFor(bi); RNG = mulberry(sd + i); await loadFx(); newBattleS(1, 1, sets, lead); const b = B; if (!b) return null;
+      let t = 0; while (!b.over && t < 150) { await doTurn(chooseAI(0)); t++; }
+      N++; if (b.win) w++;
+    } finally { ({B, RNG, OPP, VAR, SFMT, LVL} = keep); }
+    if (i % 4 === 3) await new Promise(r => setTimeout(r, 0));
+  }
+  return N ? w / N : null;
+}
+/* open the simulator with this team against this boss */
+function useVs(bi, vi, sets, lead, wr) { OPT = {sets, lead:Array.isArray(lead) ? lead[0] : lead, wr, opp:bi, vr:vi || 0, base:null}; bgEdit(() => { SRC = 'opt'; LEAD = OPT.lead; OPP = bi; VAR = vi || 0; SFMT = ''; B = null; }); LEADM = Array.isArray(lead) ? {key:teamKey(), ix:lead.slice()} : null; RES = null; NEED = null; NX = null; VIEW = null; loadFx(); }
 const sameTeam = (a, b) => a.length === b.length && a.every(v => b.some(w => w.m.k === v.m.k));
 function ttSetupH(sets) {
   const t = OPP >= 0 ? testedFor(OPP, VAR) : null; if (!t) return ''; const pc = w => Math.round(w * 100);
@@ -4115,7 +4132,7 @@ function wsH(sets) {
 }
 return {
   render, _w:WK, par:() => !!poolGet(), judge, targetsFoe,
-  danger, quick, leadFor, leadFor2, scores, duel, testedFor, ttUse, howFor, leadTest,
+  danger, quick, leadFor, leadFor2, scores, duel, testedFor, ttUse, howFor, leadTest, bossVs, useVs,
   vSync() { bgEdit(() => { if (OPP >= 0 && !B) VAR = X.BV[OPP] || 0; }); },
   /* for a game pack's own setup screen: the battle format (s, d, t, r) and whether a battle is on screen */
   setFmt(f) { bgEdit(() => { SFMT = f || ''; if (!(B && !B.quiet)) { B = null; RES = null; NEED = null; } }); },

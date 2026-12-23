@@ -52,6 +52,7 @@ const RAW = 'https://raw.githubusercontent.com/';
     if (!(avg >= 40 && avg <= 70)) throw new Error('the average in the team test is ' + avg + '%');
     J.usage.d.tt = avg; fs.writeFileSync(path.join(OUT, 'sets.json'), JSON.stringify(J));
     console.log(run('bias.js', ['75']).trim()); // which Pokémon the simulator overrates (for "fix my weak spot")
+    try { console.log(run('beat_rising.js', [])); } catch (e) { console.log('who beats the rising ones: not updated: ' + String(e.message).split('\n')[0]); }
     const tm = read('totm.json'); tm.src = today; fs.writeFileSync(path.join(OUT, 'totm.json'), JSON.stringify(tm));
     const b = await chromium.launch(), p = await b.newPage({viewport:{width:412, height:900}}), errs = []; p.on('pageerror', e => errs.push(e.message));
     await quiet(p); await p.goto('http://localhost:8765/champions/'); await p.waitForSelector('details.totm', {timeout:30000});
@@ -60,7 +61,7 @@ const RAW = 'https://raw.githubusercontent.com/';
     if (errs.length || cards !== 2) throw new Error('page check: ' + (errs.join('; ') || cards + ' of 2 team of the month cards'));
     const N = k => M.get(k)[1];
     for (const f of ['d', 's']) { const u = J.usage[f], c = u.ch; console.log(`${f === 'd' ? 'DOUBLES' : 'SINGLES'} ${src[f].reg}${old.usageSrc[f].reg !== src[f].reg ? ' (NEW, was ' + old.usageSrc[f].reg + ')' : ''}: top ${u.top.slice(0, 5).map(x => N(x[0]) + ' ' + x[1] + '%').join(', ')}${c ? ' | up: ' + c.up.slice(0, 3).map(r => `${N(r[0])} ${r[2]}>${r[1]}`).join(', ') + ' | down: ' + c.dn.slice(0, 3).map(r => `${N(r[0])} ${r[2]}>${r[1]}`).join(', ') : ''} | team of the month: ${tm[f].top.mons.map(N).join(', ')} (${tm[f].top.w}%)`); }
-    console.log('DONE, ready to commit: public/champions/sets.json, winners.json, totm.json');
+    console.log('DONE, ready to commit: public/champions/sets.json, winners.json, totm.json, history.json');
   } catch (e) { end(); stop(e.message, 1); }
   end();
 })();
