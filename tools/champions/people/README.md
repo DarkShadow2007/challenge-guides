@@ -70,4 +70,6 @@ Results, 23 December 2026 (15,532 match-ups never seen in training, plan's side 
 | singles `s` | +1.4 ±0.5 | +1.0 ±0.5 | +0.3 ±0.4 |
 | BB2 bosses `bd` | +0.8 ±0.3 | | |
 
+With planning on both sides (`THINK=1`, 1,896 match-ups) doubles is +0.1 ±1.8: no harm, no measurable gain. `THINK=1` leaves the planning its own network (`NETQ`), as on the site; before that fix the numbers were wrong.
+
 BB2 singles: -0.1 ±0.2, not used. A second round for singles was no better than the first.
