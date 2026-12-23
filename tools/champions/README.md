@@ -3,7 +3,7 @@
 Scripts that build `public/champions/` data. Node + Python, run from this folder.
 
 1. `convert.js`: data.json + fx.json from a Pokémon Showdown checkout (`data/` and `config/`), `PS=<checkout> PSC=<commit> node convert.js ../../public/champions`
-2. `sets.js`: recommended sets and team styles, `PS=<checkout> node sets.js ../../public/champions`
+2. `sets.js`: recommended sets and team styles, `PS=<checkout> node sets.js ../../public/champions`. The nature and stat points follow the attacks that count (not Fake Out, U-turn, fixed damage; Body Press = Defense), and an item that clashes with the moves (Choice + Protect, Assault Vest + status) is replaced. Forms without sets of their own take those of a sister form; battle-only forms show the normal form's sets
 3. **`refresh.js` (weekly, does everything)**: `node tools/champions/refresh.js [dl dir]`, about 5 minutes, needs the host `play.limitlesstcg.com` allowed. It checks that Showdown has no newer regulation, downloads the data, runs `limitless.js`, `usage.js` and `totm.js` and checks the page. Afterwards only `sets.json`, `winners.json` and `totm.json` are changed: commit them. Exit code 3 = new regulation (see below), 1 = something odd; in both cases the old files are put back. No news text is needed: the page makes a "weekly refresh" entry from the data. The parts:
    - `limitless.js`: doubles usage and winning teams from real tournaments of the last 28 days (`dl/lim/` keeps the downloads). Events with special rules or another regulation are left out.
    - `usage.js`: usage sets, most-used teams, shared teams, win rates (counted per player, so one person with one team in many events isn't many proofs), what wins with each Pokémon (items, moves, partners) and the best pairs, the "rising and falling" lists (since the last regulation, and the last week) and `winners.json` (searchable top tournament teams, loaded when opened). Doubles from `limitless.js`, singles from Showdown's monthly stats (pkmn/smogon, out on the 1st or 2nd). It reads off the data which regulation the singles stats are from: once the regulation's new Pokémon are in there, singles switches over by itself; until then the page shows a note.
@@ -18,3 +18,7 @@ Scripts that build `public/champions/` data. Node + Python, run from this folder
 
 ## Picks (doubles)
 Which four to bring and who leads (`bringN`, `pkLead`, `pkFeat` in `champ.js`) uses the weights `PKW`, learned from 51,000 random battles between tournament teams. To learn them again after a big change of the battle AI or the regulation: `node picks.js 60 out1.json` (a few side by side), then `python3 picks_fit.py out*.json`, put the printed line into `champ.js`, and rerun `totm.js 100 d`. Check old against new picks before publishing (new ones won 5 points more).
+
+**Comparing two versions of the AI** (`people/ab.js`, `ab_net.js`, `ab_plan.js`): both battles of a pair must have the same enemy lead (`SDBG('FLN = ' + g)`), or the newer version looks about 1.4 points worse. A run of a version against itself must give 50%.
+
+**Turn order**: `RU.dynSpeed` (in `game-champions.js`) sorts the rest of the turn again after every action, as in the newer games; BB2 (Gen 5 rules) doesn't have it.

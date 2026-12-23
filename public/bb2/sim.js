@@ -35,6 +35,7 @@ const NOPROT = new Set(['feint','phantomforce','shadowforce','hyperspacefury','h
 const SELFHALF = new Set(['mindblown','steelbeam','chloroblast']);
 const BOOM = new Set(['explosion','selfdestruct','mistyexplosion']);
 const MB = new Set(['moldbreaker','teravolt','turboblaze']);
+const NOCALL = new Set('metronome copycat mirrormove naturepower assist mefirst sketch mimic transform struggle sleeptalk snore protect detect endure kingsshield spikyshield banefulbunker obstruct silktrap burningbulwark maxguard counter mirrorcoat metalburst comeuppance destinybond followme ragepowder spotlight helpinghand allyswitch instruct afteryou quash focuspunch beakblast shelltrap trick switcheroo thief covet bestow snatch magiccoat feint celebrate holdhands chatter wideguard quickguard matblock craftyshield revivalblessing batonpass roar whirlwind dragontail circlethrow'.split(' '));
 const HAZ = {stealthrock:'sr', spikes:'sp', toxicspikes:'ts', stickyweb:'web'};
 const HAZMAX = {sr:1, sp:3, ts:2, web:1};
 const WXM = {raindance:'rain', sunnyday:'sun', sandstorm:'sand', hail:'hail', snowscape:'hail', chillyreception:'hail'};
@@ -46,8 +47,8 @@ const TERAB = {grassysurge:'grassy', electricsurge:'electric', psychicsurge:'psy
 const TERN = {grassy:'Grassy Terrain', electric:'Electric Terrain', psychic:'Psychic Terrain', misty:'Misty Terrain'}, TERI = {grassy:'🌿', electric:'⚡', psychic:'🔮', misty:'🌫️'};
 const TERSEED = {grassy:['Grassy Seed', 2], electric:['Electric Seed', 2], psychic:['Psychic Seed', 4], misty:['Misty Seed', 4]};
 const SCR = new Set(['reflect','lightscreen','auroraveil']);
-const FOEST = new Set(['quash','strengthsap','soak','magicpowder','speedswap','transform','meanlook','block','spiderweb','octolock','taunt','trick','switcheroo','painsplit','encore','disable','torment','leechseed','yawn','worryseed','gastroacid','skillswap','simplebeam','entrainment','memento','attract','spite','nightmare','roar','whirlwind']);
-const DONE = new Set(['imprison','quash','instruct','luckychant','protect','detect','kingsshield','spikyshield','banefulbunker','obstruct','silktrap','burningbulwark','endure','stealthrock','spikes','toxicspikes','stickyweb','defog','tidyup','raindance','sunnyday','sandstorm','hail','snowscape','chillyreception','reflect','lightscreen','auroraveil','trickroom','tailwind','taunt','substitute','rest','bellydrum','painsplit','haze','healbell','aromatherapy','refresh','trick','switcheroo','memento','healingwish','lunardance','batonpass','partingshot','teleport','destinybond','encore','focusenergy','aquaring','ingrain','wish','curse','psychup','strengthsap','revivalblessing','coaching','transform','soak','magicpowder','disable','speedswap','stockpile','magnetrise','safeguard','healpulse','growth','noretreat','meanlook','block','spiderweb','worryseed','gastroacid','entrainment','shedtail','perishsong','electerrain','grassyterrain','electricterrain','psychicterrain','mistyterrain','simplebeam','charge','sleeptalk','roar','whirlwind','filletaway','clangoroussoul']);
+const FOEST = new Set(['toxicthread','topsyturvy','trickortreat','forestscurse','electrify','powerswap','guardswap','heartswap','powersplit','guardsplit','reflecttype','conversion2','roleplay','doodle','lockon','mindreader','foresight','odorsleuth','miracleeye','corrosivegas','psychoshift','mirrormove','quash','strengthsap','soak','magicpowder','speedswap','transform','meanlook','block','spiderweb','octolock','taunt','trick','switcheroo','painsplit','encore','disable','torment','leechseed','yawn','worryseed','gastroacid','skillswap','simplebeam','entrainment','memento','attract','spite','nightmare','roar','whirlwind']);
+const DONE = new Set(['splash','celebrate','holdhands','toxicthread','decorate','aromaticmist','magneticflux','dragoncheer','acupressure','afteryou','allyswitch','skillswap','roleplay','doodle','gravity','topsyturvy','powerswap','guardswap','heartswap','powersplit','guardsplit','powertrick','powershift','torment','courtchange','corrosivegas','teatime','stuffcheeks','recycle','fairylock','trickortreat','forestscurse','conversion','conversion2','reflecttype','electrify','copycat','metronome','mirrormove','naturepower','magiccoat','foresight','odorsleuth','miracleeye','lockon','mindreader','mist','spite','nightmare','psychoshift','imprison','quash','instruct','luckychant','protect','detect','kingsshield','spikyshield','banefulbunker','obstruct','silktrap','burningbulwark','endure','stealthrock','spikes','toxicspikes','stickyweb','defog','tidyup','raindance','sunnyday','sandstorm','hail','snowscape','chillyreception','reflect','lightscreen','auroraveil','trickroom','tailwind','taunt','substitute','rest','bellydrum','painsplit','haze','healbell','aromatherapy','refresh','trick','switcheroo','memento','healingwish','lunardance','batonpass','partingshot','teleport','destinybond','encore','focusenergy','aquaring','ingrain','wish','curse','psychup','strengthsap','revivalblessing','coaching','transform','soak','magicpowder','disable','speedswap','stockpile','magnetrise','safeguard','healpulse','growth','noretreat','meanlook','block','spiderweb','worryseed','gastroacid','entrainment','shedtail','perishsong','electerrain','grassyterrain','electricterrain','psychicterrain','mistyterrain','simplebeam','charge','sleeptalk','roar','whirlwind','filletaway','clangoroussoul']);
 const AIL = {1:'par', 2:'slp', 3:'frz', 4:'brn', 5:'psn'};
 const isStone = it => !!it && Object.values(X.MS).includes(it);
 let MSR = null; const MSREV = () => { if (MSR) return MSR; const r = {}; for (const [k, v] of Object.entries(X.MS)) (r[v] = r[v] || []).push(k); return MSR = r; };
@@ -59,13 +60,13 @@ const autoFmt = () => { const b = X.BOSS[OPP]; const f = b && X.fmtOf ? X.fmtOf(
 const simFmt = () => SFMT || autoFmt();
 let B = null, TEAM = null, OPP = -1, VAR = 0, LVL = 50, LEAD = 0, PPMAX = 0, SRC = 'gen', OPT = null, OPREAL = 1, NEED = null, BUSY = 0, RES = null, PROG = '';
 const FAILK = new Set(['lgFail','lgImm','lgAlready','lgMaxUp','lgMaxDn','lgNoTgt','lgFullHP','lgNoCh','lgTauntB']);
-const snapV = () => ({act:B.sides.map(sd => sd.act ? sd.act.slice() : null), hp:B.sides.map(sd => sd.mons.map(m => m.hp)), s:B.sides.map(sd => sd.mons.map(m => m.s)), b:B.sides.map(sd => sd.mons.map(m => m.b.slice())), v:B.sides.map(sd => sd.mons.map(m => (m.conf ? 1 : 0) | (m.seed ? 2 : 0) | (m.sub ? 4 : 0) | (m.taunt ? 8 : 0) | (m.chg ? 16 : 0) | (m.rech ? 32 : 0))), it:B.sides.map(sd => sd.mons.map(m => { const d = m.side === 1 && m.ill != null ? ilOn(m) : null; return d ? d.it : m.it; })), il:B.sides.map(sd => sd.mons.map(m => m.side === 1 && m.ill != null && ilOn(m) ? m.ill : -1)), a:B.sides.map(sd => sd.a), f:{wx:B.wx, wxT:B.wxT, ter:B.ter, terT:B.terT, tr:B.tr, s:B.sides.map(sd => ({tw:sd.tw, scr:Object.assign({}, sd.scr), haz:Object.assign({}, sd.haz)}))}});
+const snapV = () => ({act:B.sides.map(sd => sd.act ? sd.act.slice() : null), hp:B.sides.map(sd => sd.mons.map(m => m.hp)), s:B.sides.map(sd => sd.mons.map(m => m.s)), b:B.sides.map(sd => sd.mons.map(m => m.b.slice())), v:B.sides.map(sd => sd.mons.map(m => (m.conf ? 1 : 0) | (m.seed ? 2 : 0) | (m.sub ? 4 : 0) | (m.taunt ? 8 : 0) | (m.chg ? 16 : 0) | (m.rech ? 32 : 0))), it:B.sides.map(sd => sd.mons.map(m => { const d = m.side === 1 && m.ill != null ? ilOn(m) : null; return d ? d.it : m.it; })), il:B.sides.map(sd => sd.mons.map(m => m.side === 1 && m.ill != null && ilOn(m) ? m.ill : -1)), a:B.sides.map(sd => sd.a), f:{wx:B.wx, wxT:B.wxT, ter:B.ter, terT:B.terT, tr:B.tr, grv:B.grv, s:B.sides.map(sd => ({tw:sd.tw, scr:Object.assign({}, sd.scr), haz:Object.assign({}, sd.haz)}))}});
 /* a silent step after each hit of a multi-hit move, so the HP bar drains hit by hit */
 const hitStep = () => { if (!B || B.quiet) return; const v = snapV(); if (v) B.log.push([B.turn, 'hit', [], v]); };
 /* MIST: the AI mistake counter (tests only, off on the site): wasted moves per side, by result and move */
 let MIST = null;
 const mistAdd = (s, k) => { if (MIST && s >= 0) { const q = s + ':' + k; MIST.c[q] = (MIST.c[q] || 0) + 1; if (MIST.ex) { const L = MIST.ex[q] = MIST.ex[q] || []; if (L.length < 3) try { L.push(MIST.ex.f(s)); } catch (e) {} } } };
-const log = (k, ...a) => { if (!B) return; if (B.actor === 0 && FAILK.has(k)) B.pFail = 1; if (MIST && FAILK.has(k) && B.actor >= 0) { let av = ''; try { const A = act(B.actor), D = act(1 - B.actor); if (!multi() && A && D && A.hp > 0 && D.hp > 0 && usable(A).some(m => m.k !== B.curMv && score(A, D, m) > -20)) av = '*'; } catch (e) {} mistAdd(B.actor, k + av + '|' + (B.curMv || '?')); } if (!B.quiet) B.log.push([B.turn, k, a, snapV()]); };
+const log = (k, ...a) => { if (!B) return; if (FAILK.has(k)) { B.mvF = 1; if (B.actor === 0) B.pFail = 1; } if (MIST && FAILK.has(k) && B.actor >= 0) { let av = ''; try { const A = act(B.actor), D = act(1 - B.actor); if (!multi() && A && D && A.hp > 0 && D.hp > 0 && usable(A).some(m => m.k !== B.curMv && score(A, D, m) > -20)) av = '*'; } catch (e) {} mistAdd(B.actor, k + av + '|' + (B.curMv || '?')); } if (!B.quiet) B.log.push([B.turn, k, a, snapV()]); };
 /* Illusion: a foe's disguise is what you see (name, picture, item) until it is hit; your own Pokémon always go by their real name */
 const ilOn = m => m.ill != null && !m.illK && m.hp > 0 && B && !B.over ? B.sides[m.side].mons[m.ill] : null;
 const ilN = m => { const d = m.side === 1 ? ilOn(m) : null; return d ? d.n : m.n; };
@@ -87,13 +88,32 @@ const SLICE = KS('aerialace aircutter airslash aquacutter behemothblade bitterbl
 const BULLET = KS('acidspray aurasphere barrage beakblast bulletseed eggbomb electroball energyball focusblast gyroball iceball magnetbomb mistball mudbomb octazooka pollenpuff pyroball rockblast rockwrecker searingshot seedbomb shadowball sludgebomb syrupbomb weatherball zapcannon');
 const WIND = KS('aeroblast aircutter bleakwindstorm blizzard fairywind gust heatwave hurricane icywind petalblizzard sandsearstorm springtidestorm twister whirlwind wildboltstorm');
 const RAGE = KS('outrage thrash petaldance ragingfury'), NODEF = KS('sacredsword darkestlariat chipaway'), ROLLS = KS('furycutter rollout iceball echoedvoice');
-const DAZ = new Set(['armortail','queenlymajesty','dazzling']), NOAB = KS('trace receiver powerofalchemy imposter illusion disguise stancechange zerotohero battlebond schooling shieldsdown powerconstruct multitype rkssystem commander iceface wonderguard flowergift forecast hungerswitch asone goodasgold neutralizinggas protosynthesis quarkdrive terashift terashell');
+const NOGRV = new Set('fly bounce highjumpkick jumpkick flyingpress magnetrise splash telekinesis skydrop'.split(' ')), DAZ = new Set(['armortail','queenlymajesty','dazzling']), NOAB = KS('trace receiver powerofalchemy imposter illusion disguise stancechange zerotohero battlebond schooling shieldsdown powerconstruct multitype rkssystem commander iceface wonderguard flowergift forecast hungerswitch asone goodasgold neutralizinggas protosynthesis quarkdrive terashift terashell');
 const everyone = () => multi() ? [...field(0), ...field(1)] : [act(0), act(1)].filter(m => m && m.hp > 0);
 /* an ability that works on everyone on the field (Fairy Aura, Sword of Ruin...); B.fab says whether anyone in this battle has one */
 const FAB = KS('fairyaura darkaura aurabreak swordofruin beadsofruin tabletsofruin vesselofruin');
 const onF = (ab, not) => !!B.fab && everyone().some(m => m !== not && m.ab === ab);
 const fabSet = () => { B.gas = B.sides.some(sd => sd.mons.some(m => m.ab === 'neutralizinggas')) ? 1 : 0; B.fab = B.sides.some(sd => sd.mons.some(m => FAB.has(m.ab) || (X.MS && MSREV()[m.it] || []).some(k => { const mm = X.BYK.get(k), a = mm && X.AB[mm.a[0]]; return a && FAB.has(X.norm(a.n)); }))) ? 1 : 0; };
-const kgOf = m => { let w = (FX._w && FX._w[m.m.k]) || 60; if (m.ab === 'heavymetal') w *= 2; if (m.ab === 'lightmetal' || m.it === 'Float Stone') w /= 2; return Math.max(.1, w); };
+const kgOf = m => { let w = (FX._w && FX._w[m.m.k]) || 60; if (m.ab === 'heavymetal') w *= 2; if (m.ab === 'lightmetal' || m.it === 'Float Stone') w /= 2; if (m.lite) w -= 100 * m.lite; return Math.max(.1, w); };
+/* moves with rules of their own: Fling throws the held item, Natural Gift uses up the Berry and takes its type, some moves are physical or special, whichever hits harder */
+const FLING = {70:['Dragon Fang', 'Poison Barb'], 80:['Assault Vest', 'Heavy-Duty Boots', 'Quick Claw', 'Razor Claw', 'Safety Goggles', 'Weakness Policy'], 60:['Damp Rock', 'Heat Rock', 'Leek', 'Rocky Helmet', 'Terrain Extender'], 100:['Hard Stone'], 40:['Icy Rock'], 130:['Iron Ball'], 50:['Sharp Beak'],
+  30:['Adrenaline Orb', 'Black Belt', 'Black Glasses', 'Black Sludge', 'Booster Energy', 'Charcoal', 'Eject Button', 'Flame Orb', "King's Rock", 'Life Orb', 'Light Ball', 'Light Clay', 'Magnet', 'Metal Coat', 'Metronome', 'Miracle Seed', 'Mirror Herb', 'Mystic Water', 'Never-Melt Ice', 'Razor Fang', 'Scope Lens', 'Shell Bell', 'Spell Tag', 'Toxic Orb', 'Twisted Spoon']};
+const flingP = it => { for (const p in FLING) if (FLING[p].includes(it)) return +p; return / Plate$/.test(it) ? 90 : 10; };
+const GIFTT = {Aspear:'Ice', Babiri:'Steel', Charti:'Rock', Cheri:'Fire', Chesto:'Water', Chilan:'Normal', Chople:'Fighting', Coba:'Flying', Colbur:'Dark', Grepa:'Flying', Haban:'Dragon', Hondew:'Ground', Kasib:'Ghost', Kebia:'Poison', Kelpsy:'Fighting', Leppa:'Fighting', Lum:'Flying', Occa:'Fire', Oran:'Poison', Passho:'Water', Payapa:'Psychic', Pecha:'Electric', Persim:'Ground', Pomeg:'Ice', Qualot:'Poison', Rawst:'Grass', Rindo:'Grass', Roseli:'Fairy', Shuca:'Ground', Sitrus:'Psychic', Tamato:'Psychic', Tanga:'Bug', Wacan:'Electric', Yache:'Ice'};
+const giftT = it => / Berry$/.test(it || '') ? GIFTT[it.replace(/ Berry$/, '')] : null;
+const MINIH = KS('bodyslam dragonrush flyingpress heatcrash heavyslam steamroller stomp supercellslam maliciousmoonsault');
+const isPhys = (A, D, mv) => { const k = mv.k; if (k !== 'photongeyser' && k !== 'terastarstorm' && k !== 'shellsidearm') return mv.c === 1; const v = (m, i) => m.st[i] * bm(m.b[i]); return k === 'shellsidearm' ? v(A, 1) / v(D, 2) > v(A, 3) / v(D, 4) : v(A, 1) > v(A, 3); };
+/* moves that need something first: they fail without it (the AI knows it too) */
+function cantDo(A, D, mv) {
+  switch (mv.k) {
+    case 'lastresort': return A.mv.length < 2 || A.mv.some(x => x.k !== 'lastresort' && !(A.usd || []).includes(x.k));
+    case 'belch': return !A.ateE;
+    case 'spitup': case 'swallow': return !A.stock;
+    case 'fling': return !A.it || isStone(A.it);
+    case 'naturalgift': return !giftT(A.it);
+  }
+  return false;
+}
 const isContact = (A, mv) => !!(fx(mv)[12] & 1) && A.ab !== 'longreach' && A.it !== 'Protective Pads' && !(A.it === 'Punching Glove' && fx(mv)[12] & 8);
 /* Protosynthesis (sun) and Quark Drive (Electric Terrain), or Booster Energy: the best stat goes up */
 const pdx = m => { if (!((m.ab === 'protosynthesis' && (m.pdxB || wx() === 'sun')) || (m.ab === 'quarkdrive' && (m.pdxB || (RU.terrain && B.ter === 'electric'))))) return 0; let bi = 1, bv = -1; for (let i = 1; i <= 5; i++) { const v = m.st[i] * bm(m.b[i]); if (v > bv) { bv = v; bi = i; } } return bi; };
@@ -104,6 +124,7 @@ const prBlk = (A, D, mv) => D.side !== A.side && prio(A, mv) > 0 && (terOn(D, 'p
 function trapped(m) {
   if (!m || m.hp <= 0) return 0;
   if (m.rage || m.cmd || m.cmdBy) return 1;
+  if (B && B.flk && !has(m, 'Ghost') && m.it !== 'Shed Shell') return 1;
   if (has(m, 'Ghost') || m.it === 'Shed Shell' || (RU.runAway && m.ab === 'runaway')) return 0;
   if (m.bind || m.trp) return 1;
   return (multi() ? adjFoes(m) : [act(1 - m.side)]).some(o => o && o.hp > 0 && ((o.ab === 'shadowtag' && m.ab !== 'shadowtag') || ((o.ab === 'arenatrap' || o.ab === 'quicksand') && grounded(m)) || (o.ab === 'magnetpull' && has(m, 'Steel')))) ? 1 : 0;
@@ -142,7 +163,7 @@ const side = mons => ({mons, a:0, act:[0], haz:{sr:0, sp:0, ts:0, web:0}, scr:{r
 const wx = () => { if (!B.wx) return ''; for (const s of [0,1]) for (const m of (multi() ? actsOf(s) : [act(s)])) if (m && m.hp > 0 && (m.ab === 'cloudnine' || m.ab === 'airlock' || m.ab === 'canopy')) return ''; return B.wx; };
 /* the weather as this Pokémon's own moves feel it (Mega Sol: always sunlight) */
 const wxA = A => A && A.ab === 'megasol' ? 'sun' : wx();
-const grounded = m => m.it === 'Iron Ball' || !!m.smk || (!has(m, 'Flying') && m.ab !== 'levitate' && m.ab !== 'eelevate' && !m.airB && !m.semi && !m.mgr);
+const grounded = m => (B && B.grv > 0) || m.it === 'Iron Ball' || !!m.smk || (!has(m, 'Flying') && m.ab !== 'levitate' && m.ab !== 'eelevate' && !m.airB && !m.semi && !m.mgr);
 function speed(m) {
   let s = m.st[5] * bm(m.b[5]); const w = wx();
   if (m.it === 'Choice Scarf') s *= 1.5;
@@ -170,9 +191,14 @@ function prio(m, mv) {
 }
 function mtype(A, mv) {
   let t = mv.t;
+  if (A.elec && mv.c) return [T('Electric'), 1];
   if (mv.k === 'weatherball') { const w = wxA(A); t = w === 'rain' ? T('Water') : w === 'sun' ? T('Fire') : w === 'sand' ? T('Rock') : w === 'hail' ? T('Ice') : T('Normal'); }
   if (mv.k === 'terrainpulse' && RU.terrain && B && B.ter && grounded(A)) t = T({grassy:'Grass', electric:'Electric', psychic:'Psychic', misty:'Fairy'}[B.ter]);
   if (mv.k === 'judgment' && TYPEITEM[A.it]) t = T(TYPEITEM[A.it]);
+  if (mv.k === 'naturalgift' && giftT(A.it)) t = T(giftT(A.it));
+  if (mv.k === 'multiattack' && /^Silvally/.test(A.m.n)) t = A.m.t[0];
+  if (mv.k === 'technoblast') t = T({'Douse Drive':'Water', 'Shock Drive':'Electric', 'Burn Drive':'Fire', 'Chill Drive':'Ice'}[A.it] || 'Normal');
+  if (mv.k === 'ivycudgel') t = T(/Wellspring/.test(A.m.n) ? 'Water' : /Hearthflame/.test(A.m.n) ? 'Fire' : /Cornerstone/.test(A.m.n) ? 'Rock' : 'Grass');
   if (mv.k === 'revelationdance' && A.t.length) t = A.t[0];
   if (mv.k === 'aurawheel' && !!A.hang !== /^Hangry/.test(A.n)) t = T('Dark');
   if (A.ab === 'liquidvoice' && fx(mv)[12] & 16) return [T('Water'), 1];
@@ -181,6 +207,7 @@ function mtype(A, mv) {
   return [t, 1];
 }
 const secondary = mv => { const f = fx(mv); return (f[7] > 0 && f[6] > 0 && f[6] !== 8) || f[8] > 0 || (f[10].length && (f[13] === 6 || (f[13] === 7 && f[10].every(x => x[1] > 0)))); };
+const beatL = A => B.sides[A.side].mons.filter(m => m === A || (m.hp > 0 && !m.s));
 function power(A, D, mv) {
   let p = mv.p; const k = mv.k;
   switch (k) {
@@ -198,7 +225,7 @@ function power(A, D, mv) {
     case 'assurance': if (D.hitThis) p *= 2; break;
     case 'retaliate': if (B.sides[A.side].mons.some(m => m.ko && m.koT === B.turn - 1)) p *= 2; break;
     case 'pursuit': if (B.purs) p *= 2; break;
-    case 'furycutter': case 'rollout': case 'iceball': case 'echoedvoice': { const n = A.cons && A.cons.k === k ? A.cons.n : 0; p = k === 'furycutter' ? Math.min(160, p * 2 ** n) : k === 'echoedvoice' ? Math.min(200, p * (1 + n)) : p * 2 ** Math.min(4, n); break; }
+    case 'furycutter': case 'rollout': case 'iceball': case 'echoedvoice': { const n = A.cons && A.cons.k === k ? A.cons.n : 0; if (A.curl && (k === 'rollout' || k === 'iceball')) p *= 2; p = k === 'furycutter' ? Math.min(160, p * 2 ** n) : k === 'echoedvoice' ? Math.min(200, p * (1 + n)) : p * 2 ** Math.min(4, n); break; }
     case 'wakeupslap': if (D.s === 'slp') p *= 2; break;
     case 'triplekick': p = 20; break;
     case 'ficklebeam': p *= 1.3; break;
@@ -213,6 +240,17 @@ function power(A, D, mv) {
     case 'knockoff': if (D.it && !isStone(D.it)) p = Math.floor(p * 1.5); break;
     case 'weatherball': if (wxA(A)) p = 100; break;
     case 'brine': if (D.hp * 2 <= D.max) p *= 2; break;
+    case 'stompingtantrum': case 'temperflare': if (A.flT && A.flT === B.turn - 1) p *= 2; break;
+    case 'lashout': if (A.lowT === B.turn && B.turn) p *= 2; break;
+    case 'punishment': p = Math.min(200, 60 + 20 * D.b.slice(1).reduce((s, x) => s + Math.max(0, x), 0)); break;
+    case 'trumpcard': { const i = A.mv.indexOf(mv), l = (A.pp ? A.pp[i] : 5) - (B.actor === A.side && B.curMv === k ? 0 : 1); p = l <= 0 ? 200 : l === 1 ? 80 : l === 2 ? 60 : l === 3 ? 50 : 40; break; }
+    case 'spitup': p = 100 * (A.stock || 1); break;
+    case 'fling': p = flingP(A.it); break;
+    case 'naturalgift': p = 80; break;
+    case 'beatup': { const L = beatL(A); p = L.reduce((s, m) => s + 5 + Math.floor((m.m.s ? m.m.s[1] : 80) / 10), 0) / L.length; break; }
+    case 'fusionbolt': case 'fusionflare': if (B.lastU && B.lastUT === B.turn && B.lastU.k === (k === 'fusionbolt' ? 'fusionflare' : 'fusionbolt')) p *= 2; break;
+    case 'gravapple': if (B.grv) p *= 1.5; break;
+    case 'ivycudgel': if (/Mask Ogerpon/.test(A.m.n)) p *= 1.2; break;
     case 'avalanche': case 'revenge': if (A.hitThis) p *= 2; break;
     case 'solarbeam': case 'solarblade': { const w = wxA(A); if (w && w !== 'sun') p /= 2; break; }
     case 'hiddenpower': p = 60; break;
@@ -233,7 +271,7 @@ const bst = m => m.m.s ? m.m.s.reduce((a, b) => a + b, 0) : 0;
 /* Parental Bond: single hits strike twice, the second at a quarter of the damage */
 const pbond = (A, mv) => { const f = fx(mv); return A.ab === 'parentalbond' && mv.c && !(f[2] > 1) && !(f[12] & 2) && f[13] !== 9 && !BOOM.has(mv.k) && !['fling', 'finalgambit', 'endeavor', 'rollout', 'iceball', 'futuresight', 'doomdesire', 'struggle'].includes(mv.k); };
 function calc(A, D, mv, o) {
-  const [t, ate] = mtype(A, mv), ph = mv.c === 1, k = mv.k, f = fx(mv), fl = f[12], dab = ign(A) ? '' : D.ab;
+  const [t, ate] = mtype(A, mv), ph = isPhys(A, D, mv), k = mv.k, f = fx(mv), fl = f[12], dab = ign(A) ? '' : D.ab;
   let p = power(A, D, mv) * ate;
   if (RU.terrain && B.ter) {
     if ((terOn(A, 'grassy') && t === T('Grass')) || (terOn(A, 'electric') && t === T('Electric')) || (terOn(A, 'psychic') && t === T('Psychic'))) p *= 1.3;
@@ -253,8 +291,6 @@ function calc(A, D, mv, o) {
   if (A.hp * 3 <= A.max && {overgrow:T('Grass'), blaze:T('Fire'), torrent:T('Water'), swarm:T('Bug')}[A.ab] === t) p *= 1.5;
   if (A.ab === 'sharpness' && SLICE.has(k)) p *= 1.5;
   if (A.ab === 'supremeoverlord') p *= 1 + .1 * Math.min(5, B.sides[A.side].mons.filter(m => m.hp <= 0).length);
-  if ({dragonsmaw:T('Dragon'), rockypayload:T('Rock'), steelworker:T('Steel'), firemane:T('Fire')}[A.ab] === t) p *= 1.5;
-  if (A.ab === 'transistor' && t === T('Electric')) p *= 1.3;
   if (t === T('Steel')) { if (A.ab === 'steelyspirit') p *= 1.5; for (const o of allies(A)) if (o.ab === 'steelyspirit') p *= 1.5; }
   if (multi()) for (const o of allies(A)) { if (o.ab === 'powerspot' || (o.ab === 'battery' && !ph)) p *= 1.3; }
   if (A.ab === 'analytic' && (D.moved || (!A.moved && !faster(A, D) && prio(A, mv) <= 0))) p *= 1.3;
@@ -267,6 +303,7 @@ function calc(A, D, mv, o) {
   if (B.fab && ((t === T('Fairy') && onF('fairyaura')) || (t === T('Dark') && onF('darkaura')))) p *= onF('aurabreak') ? .75 : 1.33;
   if (A.it === 'Punching Glove' && fl & 8) p *= 1.1;
   if (A.it === 'Soul Dew' && /^Lati[ao]s/.test(A.m.n.replace(/^Mega /, '')) && (t === T('Psychic') || t === T('Dragon'))) p *= 1.2;
+  if (A.it === 'Griseous Orb' && /Giratina/.test(A.m.n) && (t === T('Ghost') || t === T('Dragon')) || A.it === 'Adamant Crystal' && /Dialga/.test(A.m.n) && (t === T('Steel') || t === T('Dragon')) || A.it === 'Lustrous Globe' && /Palkia/.test(A.m.n) && (t === T('Water') || t === T('Dragon'))) p *= 1.2;
   if (A.it === 'Metronome' && A.cons && A.cons.k === k) p *= Math.min(2, 1 + .2 * A.cons.n);
   if (A.ff && t === T('Fire')) p *= 1.5;
   if (A.charged && t === T('Electric')) p *= 2;
@@ -286,6 +323,8 @@ function calc(A, D, mv, o) {
   if (!ph && (A.ab === 'plus' || A.ab === 'minus') && allies(A).some(x => x.ab === 'plus' || x.ab === 'minus')) a *= 1.5;
   if (!ph && A.ab === 'solarpower' && wx() === 'sun') a *= 1.5;
   if (A.ab === 'waterbubble' && t === T('Water')) a *= 2;
+  if ({dragonsmaw:T('Dragon'), rockypayload:T('Rock'), steelworker:T('Steel'), firemane:T('Fire')}[A.ab] === t) a *= 1.5;
+  if (A.ab === 'transistor' && t === T('Electric')) a *= 1.3;
   if (ph && A.ab === 'gorillatactics') a *= 1.5;
   if (ph && A.ab === 'orichalcumpulse' && wx() === 'sun') a *= 1.33;
   if (!ph && A.ab === 'hadronengine' && RU.terrain && B.ter === 'electric') a *= 1.33;
@@ -293,6 +332,7 @@ function calc(A, D, mv, o) {
   if (ph && slow(A)) a *= .5;
   if (A.ab === 'stakeout' && D.inT === B.turn && B.turn) a *= 2;
   if (A.it === 'Light Ball' && /Pikachu/.test(A.m.n)) a *= 2;
+  if (A.it === 'DeepSeaTooth' && !ph && A.m.n === 'Clamperl') a *= 2;
   if (A.it === 'Thick Club' && ph && /Cubone|Marowak/.test(A.m.n)) a *= 2;
   if (pdx(U) === si) a *= 1.3;
   if (B.fab && onF(ph ? 'tabletsofruin' : 'vesselofruin', A) && A.ab !== (ph ? 'tabletsofruin' : 'vesselofruin')) a *= .75;
@@ -302,6 +342,7 @@ function calc(A, D, mv, o) {
   if (w === 'sand' && di === 4 && has(D, 'Rock')) d *= 1.5;
   if (RU.snow && w === 'hail' && di === 2 && has(D, 'Ice')) d *= 1.5;
   if (D.it === 'Eviolite' && D.m.nfe) d *= 1.5;
+  if (D.it === 'DeepSeaScale' && di === 4 && D.m.n === 'Clamperl') d *= 2;
   if (D.it === 'Assault Vest' && di === 4) d *= 1.5;
   if (dab === 'grasspelt' && di === 2 && RU.terrain && B.ter === 'grassy') d *= 1.5;
   if (pdx(D) === di) d *= 1.3;
@@ -334,6 +375,7 @@ function calc(A, D, mv, o) {
   if (dab === 'auraguard' && isContact(A, mv)) m *= .5;
   if (A.ab === 'neuroforce' && te > 1) m *= 1.25;
   if (D.gr) m *= 2;
+  if (D.mini && MINIH.has(k)) m *= 2;
   if (o.pierce) m *= .25;
   if (o.pb) m *= .25;
   if (multi() && !ign(A)) for (const q of allies(D)) if (q !== A && q.ab === 'friendguard') m *= .75;
@@ -353,12 +395,13 @@ function effOf(A, D, mv, t) {
   if (k === 'flyingpress') e *= X.dm(T('Flying'), D.t, '');
   if (t === T('Ground')) {
     if (k === 'thousandarrows' && !grounded(D)) e = has(D, 'Flying') ? 1 : X.dm(t, D.t, '');
-    else if (D.smk && !e) e = X.dm(t, D.t.filter(x => x !== T('Flying')), '');
+    else if ((D.smk || B.grv) && !e) e = X.dm(t, D.t.filter(x => x !== T('Flying')), '');
     else if (D.mgr && !D.smk) e = 0;
   }
-  if (!e && (A.ab === 'scrappy' || A.ab === 'mindseye') && (t === T('Normal') || t === T('Fighting')) && has(D, 'Ghost')) e = X.dm(t, D.t.filter(x => x !== T('Ghost')), mb ? '' : D.abN);
+  if (!e && D.mir && t === T('Psychic') && has(D, 'Dark')) e = X.dm(t, D.t.filter(x => x !== T('Dark')), mb ? '' : D.abN);
+  if (!e && (A.ab === 'scrappy' || A.ab === 'mindseye' || D.fore) && (t === T('Normal') || t === T('Fighting')) && has(D, 'Ghost')) e = X.dm(t, D.t.filter(x => x !== T('Ghost')), mb ? '' : D.abN);
   if (k === 'freezedry' && has(D, 'Water')) e *= 4;
-  if (t === T('Ground') && D.airB && !mb) e = 0;
+  if (t === T('Ground') && D.airB && !B.grv && k !== 'thousandarrows') e = 0; // an item: Mold Breaker doesn't go through it
   if (!mb && D.ab === 'moltencore' && (t === T('Fire') || t === T('Ground'))) e = 0;
   if (B.wxS && wx() && mv.c) { if ((B.wxS === 'primordialsea' && t === T('Fire')) || (B.wxS === 'desolateland' && t === T('Water'))) return 0; if (B.wxS === 'deltastream' && has(D, 'Flying') && X.dm(t, [T('Flying')], '') > 1) e /= 2; }
   if (!mb && D.ab === 'wonderguard' && e <= 1) e = 0;
@@ -387,7 +430,7 @@ const accMul = (A, D) => { let st = Math.max(-6, Math.min(6, A.b[6] - (A.ab === 
 function accOf(A, D, mv) {
   const k = mv.k, w = wx();
   if (fx(mv)[13] === 9) return A.lv < D.lv ? 0 : Math.min(1, (30 + A.lv - D.lv) / 100);
-  if (mv.a > 100 || A.ab === 'noguard' || D.ab === 'noguard' || D.gr) return 1;
+  if (mv.a > 100 || A.ab === 'noguard' || D.ab === 'noguard' || D.gr || (D.mini && MINIH.has(k)) || (A.lko && A.lko.n === D.n && A.lko.t >= B.turn - 1)) return 1;
   let acc = mv.a;
   if (k === 'thunder' || k === 'hurricane') { if (w === 'rain') return 1; if (w === 'sun') acc = 50; }
   if (w === 'rain' && (k === 'bleakwindstorm' || k === 'wildboltstorm' || k === 'sandsearstorm')) return 1;
@@ -396,6 +439,7 @@ function accOf(A, D, mv) {
   if (!mv.c && D.ab === 'wonderskin' && !ign(A)) acc = Math.min(50, acc);
   acc *= accMul(A, NODEF.has(k) ? {b:[0,0,0,0,0,0,0,0], ab:D.ab, it:D.it} : D);
   if (A.ab === 'hustle' && mv.c === 1) acc *= .8;
+  if (B.grv) acc *= 5 / 3;
   if (A.it === 'Zoom Lens' && D.moved) acc *= 1.2;
   if (A.ab === 'victorystar' || allies(A).some(o => o.ab === 'victorystar')) acc *= 1.1;
   if ((w === 'sand' && D.ab === 'sandveil') || (w === 'hail' && D.ab === 'snowcloak')) acc *= .8;
@@ -408,17 +452,17 @@ function critChance(A, D, mv) {
   if (!mv || !mv.c) return 0;
   if ((['battlearmor','shellarmor'].includes(D.ab) && !ign(A)) || B.sides[D.side].lc) return 0;
   if (ALWAYSCRIT.has(mv.k) || (A.ab === 'merciless' && (D.s === 'psn' || D.s === 'tox'))) return 1;
-  const st = fx(mv)[5] + (A.fe ? 2 : 0) + (A.ab === 'superluck' || A.ab === 'deadeye' ? 1 : 0) + (A.it === 'Scope Lens' || A.it === 'Razor Claw' ? 1 : 0)
+  const st = fx(mv)[5] + (A.fe ? 2 : A.dc || 0) + (A.ab === 'superluck' || A.ab === 'deadeye' ? 1 : 0) + (A.it === 'Scope Lens' || A.it === 'Razor Claw' ? 1 : 0)
     + ((A.it === 'Leek' || A.it === 'Stick') && /farfetch|sirfetch/i.test(A.m.n) ? 2 : 0) + (A.it === 'Lucky Punch' && /^Chansey$/.test(A.m.n) ? 2 : 0);
   return 1 / CRIT_TABLE[Math.min(4, st)];
 }
 const critRoll = (A, D, mv) => RNG() < critChance(A, D, mv);
 /* expected number of hits of a multi-hit move */
-const hitAvg = (A, mv) => { const f = fx(mv); if (!(f[2] > 1)) return 1; if (mv.k === 'populationbomb') return A.ab === 'skilllink' ? 10 : 5.9; return A.ab === 'skilllink' ? f[2] : f[1] === f[2] ? f[1] : f[2] === 5 ? (A.it === 'Loaded Dice' ? 4.5 : 3) : (f[1] + f[2]) / 2; };
+const hitAvg = (A, mv) => { const f = fx(mv); if (!(f[2] > 1)) return 1; if (mv.k === 'beatup') return beatL(A).length; if (mv.k === 'populationbomb') return A.ab === 'skilllink' ? 10 : 5.9; return A.ab === 'skilllink' ? f[2] : f[1] === f[2] ? f[1] : f[2] === 5 ? (A.it === 'Loaded Dice' ? 4.5 : 3) : (f[1] + f[2]) / 2; };
 const noBerry = m => (multi() ? field(1 - m.side) : [act(1 - m.side)]).some(o => o && o.hp > 0 && (o.ab === 'unnerve' || o.ab === 'asone'));
 /* EK: what the estimate counts besides plain damage (switched off one by one only in A/B tests): a full-HP Focus Sash or Sturdy, damage-halving
    Berries and Gems, and the weaker hits of a move that strikes several Pokémon */
-let EK = {sash:1, berry:1, spread:1};
+let EK = {sash:1, berry:1, spread:1, dis:[.6, 1], sub:[1, 1]};
 /* raw = 1: the plain damage range for the buttons, without Focus Sash and Disguise */
 /* damage estimates already worked out for one decision (nothing on the field changes while the AI thinks one through) */
 let EMC = null;
@@ -429,6 +473,7 @@ function est(A, D, mv, raw) {
 function est0(A, D, mv, raw) {
   const z = {min:0, max:0, avg:0, acc:1};
   if (!mv || !mv.c || !D || D.hp <= 0) return z;
+  if (cantDo(A, D, mv)) return z;
   const [t] = mtype(A, mv), e = effOf(A, D, mv, t); if (!e) return z;
   const f = fx(mv), sp1 = multi() && spreadMv(mv) && field(1 - A.side).length + (SPRA.has(mv.k) ? allies(A).length : 0) > 1, pb = !sp1 && pbond(A, mv), n = pb ? 2 : hitAvg(A, mv);
   let lo, hi; const fd = fixedDmg(A, D, mv), dab = ign(A) ? '' : D.ab;
@@ -446,9 +491,12 @@ function est0(A, D, mv, raw) {
       if (x.berry || x.gem) { lo += c(85, x) - lo / n1; hi += c(100, x) - hi / n1; }
     }
   }
-  if (!raw && dab === 'disguise' && !D.bust) lo = hi = D.max / 8;
+  /* an intact Disguise: the first hit only breaks it (1/8), further hits of the same move count in full. Breaking it is worth something too, so the average is higher (dz).
+     Tested with Mimikyu teams: 55.6% wins in singles and 58.8% in doubles against the version that saw no point in it */
+  let dz = 0; if (!raw && !D.bust && (dab === 'disguise' || (dab === 'iceface' && mv.c === 1))) { const q = pb ? .2 : n > 1 ? (n - 1) / n : 0; dz = (1 - q) * EK.dis[multi() ? 1 : 0] * Math.min((lo + hi) / 2, D.max); const br = dab === 'disguise' ? D.max / 8 : 0; lo = br + lo * q; hi = br + hi * q; }
+  else if (!raw && EK.sub[A.side] && D.sub && !(f[12] & 16) && A.ab !== 'infiltrator') { const a = (lo + hi) / 2, h = a / Math.max(1, n), k0 = Math.min(n, Math.ceil(D.sub / Math.max(1, h))), q = (n - k0) / n; dz = Math.min(a * (1 - q), D.sub) * EK.sub[A.side]; lo *= q; hi *= q; } /* a Substitute takes the first hits */
   else if (!raw && EK.sash && D.hp === D.max && n === 1 && (D.it === 'Focus Sash' || dab === 'sturdy')) { lo = Math.min(lo, D.hp - 1); hi = Math.min(hi, D.hp - 1); }
-  return {min:Math.floor(lo), max:Math.floor(hi), avg:(lo + hi) / 2, acc:accOf(A, D, mv)};
+  return {min:Math.floor(lo), max:Math.floor(hi), avg:(lo + hi) / 2 + dz, acc:accOf(A, D, mv)};
 }
 
 /* ---------- HP, status, stats ---------- */
@@ -461,7 +509,7 @@ function hurt(m, d, by) {
   return d;
 }
 /* a held Berry is used up (Cheek Pouch heals, Harvest and Cud Chew remember it) */
-function eat(m) { const it = m.it; log('lgBerry', M(m), I(it)); m.it = ''; m.ate = it; m.ateT = B.turn; if (m.ab === 'cheekpouch') heal(m, m.max / 3); return it; }
+function eat(m) { const it = m.it; m.ateE = 1; log('lgBerry', M(m), I(it)); m.it = ''; m.ate = it; m.ateT = B.turn; if (m.ab === 'cheekpouch') heal(m, m.max / 3); return it; }
 function berryFx(m, it) {
   const r = m.ab === 'ripen' ? 2 : 1;
   if (it === 'Sitrus Berry') heal(m, m.max / 4 * r); else if (it === 'Oran Berry') heal(m, 10 * r); else if (PINCH.has(it)) heal(m, m.max / 3 * r);
@@ -537,6 +585,7 @@ function boost(Tm, ch, src, loud, cp) {
   for (let [i, c] of ch) {
     if (Tm.ab === 'contrary') c = -c;
     if (Tm.ab === 'simple') c *= 2;
+    if (c < 0 && src && src.side !== Tm.side && B.sides[Tm.side].mist && src.ab !== 'infiltrator') { log('lgNoCh', M(Tm)); continue; }
     if (c < 0 && src && src !== Tm) {
       if (['clearbody','whitesmoke','fullmetalbody'].includes(Tm.ab) && !ign(src)) { log('lgAb', M(Tm), Ab(Tm.abN)); log('lgNoCh', M(Tm)); continue; }
       if ((Tm.ab === 'hypercutter' && i === 1) || (sharpE(Tm) && i === 6) || (Tm.ab === 'bigpecks' && i === 2)) { log('lgAb', M(Tm), Ab(Tm.abN)); continue; }
@@ -546,6 +595,7 @@ function boost(Tm, ch, src, loud, cp) {
     }
     const o = Tm.b[i], n = Math.max(-6, Math.min(6, o + c));
     if (n === o) { if (loud) log(c > 0 ? 'lgMaxUp' : 'lgMaxDn', M(Tm), S(i)); continue; }
+    if (n < o) Tm.lowT = B.turn;
     Tm.b[i] = n; any = 1; if (n > o) ups.push([i, n - o]);
     log(c >= 3 ? 'lgUp3' : c === 2 ? 'lgUp2' : c > 0 ? 'lgUp' : c <= -2 ? 'lgDown2' : 'lgDown', M(Tm), S(i));
     if (c < 0 && src && src.side !== Tm.side) {
@@ -583,13 +633,15 @@ function setWx(w, src) {
 /* Mega Evolution. The opponent's Pokémon change when they come in. Yours change only when you press 🧬 Mega Evolve
    (or the computer plays your turn): at the start of the turn, before anyone moves, once per battle.
    Quick test battles (lead finder, 100-battle runs) start your Megas already changed, as before. */
+/* the forms it can Mega Evolve into: by its Mega Stone, or your Rayquaza by knowing Dragon Ascent (no stone needed) */
+const megaKs = P => MSREV()[P.it] || (P.side === 0 && P.m.k === '384-0' && P.mv.some(x => x.k === 'dragonascent') ? ['384-1'] : null);
 function canMega(P) {
-  if (!B || !P || P.side !== 0 || B.sides[0].mega || !P.it || P.hp <= 0) return false;
-  const ks = MSREV()[P.it]; return !!ks && ks.some(k => { const mm = X.BYK.get(k); return mm && mm.d === P.m.d && mm.k !== P.m.k; });
+  if (!B || !P || P.side !== 0 || B.sides[0].mega || P.hp <= 0) return false;
+  const ks = megaKs(P); return !!ks && ks.some(k => { const mm = X.BYK.get(k); return mm && mm.d === P.m.d && mm.k !== P.m.k; });
 }
 /* a copy of P in its Mega form (same HP, PP, boosts), to judge it as it will fight: a Pokémon holding its Mega Stone always Mega Evolves */
 function megaPrev(P) {
-  const ks = MSREV()[P.it], mm = ks && ks.map(k => X.BYK.get(k)).find(x => x && x.d === P.m.d && x.k !== P.m.k); if (!mm) return null;
+  const ks = megaKs(P), mm = ks && ks.map(k => X.BYK.get(k)).find(x => x && x.d === P.m.d && x.k !== P.m.k); if (!mm) return null;
   const a = X.AB[mm.a[0]]; return Object.assign({}, P, {m:mm, n:mm.n, t:mm.t.slice(), st:[P.st[0], ...X.stats(mm, P.lv, P.nat, P.ev, P.iv).slice(1)]}, a ? {abN:a.n, ab:X.norm(a.n)} : {});
 }
 /* would Mega Evolving this turn make a real difference? (a KO, moving first, surviving its best hit, or a much bigger hit) */
@@ -621,14 +673,14 @@ function megaHint(P, Fs) {
 const advMega = (P, F) => canMega(P) ? megaHint(P, F) : '';
 function megaCheck(m, force) {
   if (m.side === 0 && !B.quiet && !force) return;
-  const sd = B.sides[m.side]; if (sd.mega || !m.it) return;
-  const ks = MSREV()[m.it]; if (!ks) return;
+  const sd = B.sides[m.side]; if (sd.mega) return;
+  const ks = megaKs(m); if (!ks) return;
   for (const k of ks) {
     const mm = X.BYK.get(k);
     if (mm && mm.d === m.m.d && mm.k !== m.m.k) {
       const old = m.n; m.m = mm; m.n = mm.n; m.t = mm.t.slice();
       const a = X.AB[mm.a[0]]; if (a) { m.abN = a.n; m.ab = X.norm(a.n); m.abB = a.n; }
-      const st = X.stats(mm, m.lv, m.nat, m.ev, m.iv); m.st = [m.st[0], ...st.slice(1)];
+      const st = X.stats(mm, m.lv, m.nat, m.ev, m.iv); m.st = [m.st[0], ...st.slice(1)]; m.stO = null;
       sd.mega = 1; log('lgMega', {m:1, s:m.side, n:old}, N(m)); m.gs = null; if (B.gas) gasIn();
       /* the new ability starts working right away (Drought, Intimidate...); on the way in, sendIn does that */
       if (force) { if (B.wxS) wxsOut(); entry(m); } return;
@@ -763,9 +815,10 @@ function switchOut(s, m0) {
   if (m.ab === 'naturalcure') m.s = '';
   log('lgBack', M(m)); const ab0 = m.ab; m.ill = null; m.ilQ = null;
   for (const o of B.sides[1 - s].mons) if (o.trp === m.n) o.trp = null;
+  if (m.stO) { m.st = m.stO; m.stO = null; } // Speed Swap, Power Split ... end when it leaves
   if (m.tf) { Object.assign(m, {st:m.tf.st, mv:m.tf.mv, pp:m.tf.pp, ppm:m.tf.ppm}); m.tf = null; }
   Object.assign(m, {b:[0,0,0,0,0,0,0,0], conf:0, seed:0, sub:0, lock:null, rech:0, chg:null, semi:0, prot:0, protN:0, taunt:0, yawn:0, ff:0, fe:0, ring:0, curse:0, bind:0, enc:0, dbond:0, charged:0, tox:0, flinch:0,
-    lastMv:null, t:m.m.t.slice(), abN:m.abB, ab:X.norm(m.abB || ''), dis:null, tc:0, hb:0, smk:0, gr:0, rage:null, salt:0, trp:null, prt:0, cons:null, pdxB:0, mgr:0, stock:0, hitThis:null, perish:0, gs:null, gulp:0, impr:0, quash:0, cmd:0, hang:0});
+    lastMv:null, t:m.m.t.slice(), abN:m.abB, ab:X.norm(m.abB || ''), dis:null, tc:0, hb:0, smk:0, gr:0, rage:null, salt:0, trp:null, prt:0, cons:null, pdxB:0, mgr:0, stock:0, hitThis:null, perish:0, gs:null, gulp:0, impr:0, quash:0, cmd:0, hang:0, dc:0, torm:0, fore:0, mir:0, lko:null, mcoat:0, elec:0, ay:0, ngt:0, spl:0, mini:0, curl:0, lite:0, usd:null, lowT:0, flT:0});
   if (ab0 === 'neutralizinggas' || WXS[ab0] || m.cmdBy) { leaves(m, ab0); m.b = [0,0,0,0,0,0,0,0]; }
   if (m.ab === 'zerotohero' && !m.hero) heroForm(m);
   if (m.ab === 'stancechange') stance(m, 0);
@@ -789,29 +842,35 @@ function drag(s, D) {
 const targetsFoe = mv => { const f = fx(mv), c = f[13]; return mv.c > 0 || c === 1 || c === 5 || c === 12 || (c === 2 && !f[11] && f[10].length > 0) || FOEST.has(mv.k); };
 /* only one move while it stays in: a Choice item or Gorilla Tactics */
 const chL = A => (!!A.it && A.it.startsWith('Choice')) || A.ab === 'gorillatactics';
-async function useMove(A, D, mv, ctx) {
-  A.moved = 1; A.gr = 0; B.curMv = mv.k; if (MIST) { MIST.act[A.side]++; const f = fx(mv); if (!mv.c && f[13] === 2 && f[11]) A.suT = B.turn; }
-  if (A.rech) { A.rech = 0; log('lgRech', M(A)); return; }
+/* does something keep this Pokémon from using its move (recharging, sleep, freeze, flinch, confusion, paralysis, Taunt ...)? */
+function stopped(A, mv, ctx) {
+  if (A.rech) { A.rech = 0; log('lgRech', M(A)); return 1; }
   if (A.s === 'slp') {
     A.sT -= A.ab === 'earlybird' ? 2 : 1;
     if (A.sT <= 0) { A.s = ''; log('lgWake', M(A)); }
-    else if (mv.k !== 'sleeptalk' && mv.k !== 'snore') { log('lgAsleep', M(A)); A.chg = null; A.semi = 0; A.rage = null; return; }
+    else if (mv.k !== 'sleeptalk' && mv.k !== 'snore') { log('lgAsleep', M(A)); A.chg = null; A.semi = 0; A.rage = null; return 1; }
   }
-  if (A.s === 'frz') { A.fzT = (A.fzT || 0) + 1; if ((RU.frz ? A.fzT >= RU.frz.max || RNG() < RU.frz.thaw : RNG() < .2) || ['flamewheel','sacredfire','flareblitz','scald','steameruption','fusionflare','pyroball'].includes(mv.k)) { A.s = ''; log('lgThaw', M(A)); } else { log('lgFroz', M(A)); return; } }
-  if (A.flinch) { if (A.ab === 'steadfast') boost(A, [[5, 1]], null); log('lgFlinch', M(A)); B.luck.fl[A.side]++; A.chg = null; A.semi = 0; return; }
+  if (A.s === 'frz') { A.fzT = (A.fzT || 0) + 1; if ((RU.frz ? A.fzT >= RU.frz.max || RNG() < RU.frz.thaw : RNG() < .2) || ['flamewheel','sacredfire','flareblitz','scald','steameruption','fusionflare','pyroball'].includes(mv.k)) { A.s = ''; log('lgThaw', M(A)); } else { log('lgFroz', M(A)); return 1; } }
+  if (A.flinch) { if (A.ab === 'steadfast') boost(A, [[5, 1]], null); log('lgFlinch', M(A)); B.luck.fl[A.side]++; A.chg = null; A.semi = 0; return 1; }
   if (A.conf) {
     if (--A.conf <= 0) { A.conf = 0; log('lgSnap', M(A)); }
-    else { log('lgConfd', M(A)); if (RNG() < 1/3) { log('lgSelf'); B.luck.self[A.side]++; const st = A.st; const dd = Math.floor(Math.floor(Math.floor(2 * A.lv / 5 + 2) * 40 * Math.floor(st[1] * bm(A.b[1])) / Math.max(1, Math.floor(st[2] * bm(A.b[2])))) / 50) + 2; hurt(A, dd * (85 + rnd(16)) / 100, null); A.chg = null; A.semi = 0; return; } }
+    else { log('lgConfd', M(A)); if (RNG() < 1/3) { log('lgSelf'); B.luck.self[A.side]++; const st = A.st; const dd = Math.floor(Math.floor(Math.floor(2 * A.lv / 5 + 2) * 40 * Math.floor(st[1] * bm(A.b[1])) / Math.max(1, Math.floor(st[2] * bm(A.b[2])))) / 50) + 2; hurt(A, dd * (85 + rnd(16)) / 100, null); A.chg = null; A.semi = 0; return 1; } }
   }
-  if (A.s === 'par' && RNG() < (RU.par || .25)) { log('lgFull', M(A)); B.luck.para[A.side]++; A.chg = null; A.semi = 0; return; }
-  if (A.ab === 'truant') { if (A.loaf) { A.loaf = 0; log('lgLoaf', M(A)); return; } A.loaf = 1; }
-  if (A.taunt && !mv.c) { log('lgTauntB', M(A), V(mv)); return; }
-  if ((!ctx.dance && mv.k !== 'struggle' && adjFoes(A).some(x => x.impr && x.mv.some(z => z.k === mv.k))) || (A.dis && A.dis.k === mv.k) || (A.tc && fx(mv)[12] & 16)) { log('lgDisB', M(A), V(mv)); return; }
-  if (mv.k === 'focuspunch' && A.hitThis) { log('lgFocus', M(A)); return; }
-  if (!PROT.has(mv.k) && mv.k !== 'endure') A.protN = 0;
+  if (A.s === 'par' && RNG() < (RU.par || .25)) { log('lgFull', M(A)); B.luck.para[A.side]++; A.chg = null; A.semi = 0; return 1; }
+  if (A.ab === 'truant') { if (A.loaf) { A.loaf = 0; log('lgLoaf', M(A)); return 1; } A.loaf = 1; }
+  if (A.taunt && !mv.c) { log('lgTauntB', M(A), V(mv)); return 1; }
+  if ((!ctx.dance && mv.k !== 'struggle' && adjFoes(A).some(x => x.impr && x.mv.some(z => z.k === mv.k))) || (A.dis && A.dis.k === mv.k) || (A.tc && fx(mv)[12] & 16)) { log('lgDisB', M(A), V(mv)); return 1; }
+  if (mv.k === 'focuspunch' && A.hitThis) { log('lgFocus', M(A)); return 1; }
+  return 0;
+}
+async function useMove(A, D, mv, ctx) {
+  A.moved = 1; A.gr = 0; B.curMv = mv.k; if (MIST) { MIST.act[A.side]++; const f = fx(mv); if (!mv.c && f[13] === 2 && f[11]) A.suT = B.turn; }
+  B.mvF = 0; if (!ctx.called && stopped(A, mv, ctx)) { A.flT = B.turn; return; }
+  if (A.usd) { if (!A.usd.includes(mv.k)) A.usd.push(mv.k); } else A.usd = [mv.k];
+  if (!PROT.has(mv.k) && mv.k !== 'endure' && mv.k !== 'allyswitch') A.protN = 0;
   if (A.dbond && mv.k !== 'destinybond') A.dbond = 0;
   const pi = A.mv.indexOf(mv);
-  if (pi >= 0 && !A.chg) { const pres = D && D.hp > 0 && D.side !== A.side && D.ab === 'pressure' && (targetsFoe(mv) || HAZ[mv.k]); A.pp[pi] = Math.max(0, A.pp[pi] - (pres ? 2 : 1)); }
+  if (pi >= 0 && !A.chg) { const pres = D && D.hp > 0 && D.side !== A.side && D.ab === 'pressure' && (targetsFoe(mv) || HAZ[mv.k]); A.pp[pi] = Math.max(0, A.pp[pi] - (pres ? 2 : 1)); if (!A.pp[pi] && A.it === 'Leppa Berry' && !noBerry(A)) { eat(A); A.pp[pi] = Math.min(10, A.ppm ? A.ppm[pi] : 10); } }
   if (mv.k === 'struggle') log('lgNoPP', M(A));
   if (mv.k === 'sleeptalk') {
     log('lgUse', M(A), V(mv));
@@ -833,7 +892,7 @@ async function useMove(A, D, mv, ctx) {
       }
     } else log('lgUse', M(A), V(mv));
   } else log('lgUse', M(A), V(mv));
-  A.chg = null; A.semi = 0; A.lastMv = mv; if (DANCE.has(mv.k) && !ctx.dance) B.dnc = mv;
+  A.chg = null; A.semi = 0; A.lastMv = mv;  if (DANCE.has(mv.k) && !ctx.dance) B.dnc = mv;
   /* a move its disguise doesn't have gives an Illusion away: from then on both sides know */
   if (A.ill != null && !A.illK && mv.k !== 'struggle') { const d = B.sides[A.side].mons[A.ill]; if (d && !d.mv.some(x => x.k === mv.k)) { const o = M(A); A.illK = 1; if (A.side === 1) log('lgIllK', o, M(A)); } }
   if (A.ab === 'stancechange') { if (mv.c && A.stB && A.st !== A.stB) { stance(A, 1); log('lgAb', M(A), Ab(A.abN)); } else if (mv.k === 'kingsshield') stance(A, 0); }
@@ -852,6 +911,8 @@ async function useMove(A, D, mv, ctx) {
     if (BOOM.has(mv.k) && A.hp > 0) { A.lastBy = null; faint(A); }
   } else if (D && D.side !== A.side && B.sides[D.side].qg && prio(A, mv) > 0 && (mv.c || targetsFoe(mv))) log('lgProtd', M(D));
   else if (mv.c) { const h0 = D ? D.hp : 0, p0 = D ? D.prot : 0; await attack(A, D, mv, ctx); if (B.mr && D) mrHit(A, D, mv, h0, p0, false); } else await statusMove(A, D, mv, ctx);
+  if (mv.k !== 'copycat') { B.lastU = mv; B.lastUT = B.turn; }
+  if (B.mvF) A.flT = B.turn;
   if (A.charged && mv.c && mv.t === T('Electric')) A.charged = 0;
   A.cons = A.cons && A.cons.k === mv.k ? {k:mv.k, n:A.cons.n + 1} : {k:mv.k, n:1};
   /* Outrage and co.: locked in for two or three turns, then confused */
@@ -937,6 +998,8 @@ async function attack(A, D, mv, ctx) {
   if (protBlock(A, D, mv)) return;
   if (terOn(D, 'psychic') && D.side !== A.side && prio(A, mv) > 0) { log('lgPsyT', M(D)); return; }
   if (prBlk(A, D, mv)) { const o = [D, ...allies(D)].find(x => DAZ.has(x.ab)); log('lgAb', M(o), Ab(o.abN)); log('lgFail'); return; }
+  if (cantDo(A, D, mv)) { log('lgFail'); return; }
+  if (k === 'upperhand' && !(ctx.dAct && ctx.dAct.type === 'move' && ctx.dAct.mv && ctx.dAct.mv.c > 0 && !D.moved && prio(D, ctx.dAct.mv) > 0)) { log('lgFail'); return; }
   if (['counter','mirrorcoat','metalburst','comeuppance'].includes(k) && !fixedDmg(A, D, mv)) { log('lgFail'); return; }
   if (k === 'futuresight' || k === 'doomdesire') { const sf = B.sides[D.side]; if (sf.fs) { log('lgFail'); return; } sf.fs = {t:3, A, mv, k:Math.max(0, slotOf(D))}; log('lgFS', M(A)); return; }
   if (D.semi && A.ab !== 'noguard' && D.ab !== 'noguard') { log('lgMiss', M(A)); return; }
@@ -957,7 +1020,8 @@ async function attack(A, D, mv, ctx) {
   }
   let n = 1;
   if (f[2] > 1) {
-    if (A.ab === 'skilllink' || f[1] === f[2]) n = f[2] === f[1] ? f[1] : f[2];
+    if (k === 'beatup') n = beatL(A).length;
+    else if (A.ab === 'skilllink' || f[1] === f[2]) n = f[2] === f[1] ? f[1] : f[2];
     else if (f[2] === 5) { const r = RNG(); n = r < .35 ? 2 : r < .7 ? 3 : r < .85 ? 4 : 5; if (A.it === 'Loaded Dice') n = 4 + rnd(2); }
     else if (k === 'populationbomb') { const ac = accOf(A, D, mv); n = 1; while (n < 10 && RNG() < ac) n++; }
     else n = f[1] + rnd(f[2] - f[1] + 1);
@@ -1030,7 +1094,7 @@ async function attack(A, D, mv, ctx) {
     if (f[6] && D.hp > 0 && !subHit && !shield && ch(f[7])) {
       if (f[6] === 6) confuse(D, 0);
       else if (AIL[f[6]]) inflict(D, (k === 'poisonfang' || k === 'malignantchain') ? 'tox' : k === 'direclaw' ? ['par','psn','slp'][rnd(3)] : AIL[f[6]], A, 0, k);
-      else if (f[6] === 8 && !D.bind) { D.bind = 4 + rnd(2); log('lgBind', M(D)); }
+      else if (f[6] === 8 && !D.bind) { D.bind = A.it === 'Grip Claw' ? 7 : 4 + rnd(2); D.bindB = A.it === 'Binding Band' ? 1 : 0; log('lgBind', M(D)); }
     }
     if (k === 'triattack' && D.hp > 0 && !subHit && !shield && RNG() < .2) inflict(D, ['par','brn','frz'][rnd(3)], A, 0);
     if (D.hp > 0 && !subHit && !shield && total && ((A.ab === 'poisontouch' && isContact(A, mv)) || (A.ab === 'stunshock' && isContact(A, mv)) || A.ab === 'toxicchain') && !D.s && RNG() < .3 && canInflict(D, 'psn', A)) { log('lgAb', M(A), Ab(A.abN)); inflict(D, A.ab === 'toxicchain' ? 'tox' : 'psn', A, 0); }
@@ -1055,6 +1119,13 @@ async function attack(A, D, mv, ctx) {
     }
   }
   if (A.ab === 'gulpmissile' && (k === 'surf' || k === 'dive') && A.hp > 0 && !A.gulp) A.gulp = A.hp * 2 > A.max ? 1 : 2;
+  if (k === 'spitup' || k === 'fling' || k === 'naturalgift') {
+    if (k === 'spitup') { const n0 = A.stock || 0; A.stock = 0; if (A.hp > 0 && n0) boost(A, [[2, -n0], [4, -n0]], null); }
+    else { const it = A.it; if (k === 'fling' && D.hp > 0 && !subHit && total) { if (it === 'Flame Orb') inflict(D, 'brn', A, 0); else if (it === 'Toxic Orb') inflict(D, 'tox', A, 0); else if (it === 'Light Ball') inflict(D, 'par', A, 0); else if ((it === "King's Rock" || it === 'Razor Fang') && ctx.first) D.flinch = 1; else if (/ Berry$/.test(it)) berryFx(D, it); } log('lgBerry', M(A), I(it)); A.it = ''; }
+  }
+  if (k === 'secretpower' && total && D.hp > 0 && !subHit && !D.s && RNG() < .3) inflict(D, 'par', A, 0);
+  if (k === 'flameburst' && total && multi()) for (const o of allies(D)) if (o.ab !== 'magicguard' && o.hp > 0) hurt(o, o.max / 16, A);
+  if (k === 'orderup' && total && A.cmdBy && A.hp > 0) { const o = actsOf(A.side).find(x => x && x.cmd); if (o) boost(A, [[/Droopy/.test(o.m.n) ? 2 : /Stretchy/.test(o.m.n) ? 5 : 1, 1]], null); }
   if (k === 'fellstinger' && D.hp <= 0 && A.hp > 0 && total) boost(A, [[1, 3]], null);
   if ((k === 'stoneaxe' || k === 'ceaselessedge') && total && A.hp > 0) { const hk = k === 'stoneaxe' ? 'stealthrock' : 'spikes', h = B.sides[D.side].haz; if (h[HAZ[hk]] < HAZMAX[HAZ[hk]]) setHaz(hk, D.side); }
   if (D.hp <= 0) faint(D);
@@ -1079,7 +1150,7 @@ async function statusMove(A, D, mv, ctx) {
   let foe = targetsFoe(mv), Tg = D;
   if (foe || HAZ[k]) {
     if (foe && (!D || D.hp <= 0)) { log('lgNoTgt'); return; }
-    if (D && D.hp > 0 && D.ab === 'magicbounce' && !ign(A) && D !== A) { log('lgAb', M(D), Ab(D.abN)); log('lgBounce', M(D), V(mv)); if (HAZ[k]) return setHaz(k, A.side); Tg = A; }
+    if (D && D.hp > 0 && ((D.ab === 'magicbounce' && !ign(A)) || D.mcoat) && D !== A && k !== 'skillswap') { if (!D.mcoat) log('lgAb', M(D), Ab(D.abN)); log('lgBounce', M(D), V(mv)); if (HAZ[k]) return setHaz(k, A.side); Tg = A; }
     else if (foe) {
       if (protBlock(A, D, mv)) return;
       if (D.ab === 'goodasgold' && D !== A && !ign(A)) { log('lgAb', M(D), Ab(D.abN)); log('lgImm', M(D)); return; }
@@ -1122,11 +1193,17 @@ async function statusMove(A, D, mv, ctx) {
     case 'transform': if (!transform(A, D)) log('lgFail'); return;
     case 'soak': case 'magicpowder': { const ty = T(k === 'soak' ? 'Water' : 'Psychic'); if (Tg.t.length === 1 && Tg.t[0] === ty) { log('lgFail'); return; } Tg.t = [ty]; log('lgType', M(Tg), {ty:X.TY[ty]}); return; }
     case 'disable': if (Tg.dis || !Tg.lastMv || Tg.lastMv.k === 'struggle') { log('lgFail'); return; } Tg.dis = {k:Tg.lastMv.k, n:4}; log('lgDis', M(Tg), V(Tg.lastMv)); mental(Tg); return;
-    case 'speedswap': { const x = A.st[5]; A.st = A.st.slice(); Tg.st = Tg.st.slice(); A.st[5] = Tg.st[5]; Tg.st[5] = x; log('lgPsych', M(A), M(Tg)); return; }
+    case 'speedswap': { for (const o of [A, Tg]) o.stO = o.stO || o.st; const x = A.st[5]; A.st = A.st.slice(); Tg.st = Tg.st.slice(); A.st[5] = Tg.st[5]; Tg.st[5] = x; log('lgPsych', M(A), M(Tg)); return; }
+    case 'swallow': { const n0 = A.stock || 0; if (!n0) { log('lgFail'); return; } A.stock = 0; if (heal(A, A.max * [0, .25, .5, 1][n0])) log('lgHeal', M(A)); boost(A, [[2, -n0], [4, -n0]], null); return; }
+    case 'minimize': A.mini = 1; boost(A, [[7, 2]], null, 1); return;
+    case 'defensecurl': A.curl = 1; boost(A, [[2, 1]], null, 1); return;
+    case 'autotomize': if (boost(A, [[5, 2]], null, 1)) A.lite = (A.lite || 0) + 1; return;
     case 'stockpile': if ((A.stock || 0) >= 3) { log('lgFail'); return; } A.stock = (A.stock || 0) + 1; boost(A, [[2, 1], [4, 1]], null); return;
     case 'magnetrise': if (A.mgr || !grounded(A)) { log('lgFail'); return; } A.mgr = 5; log('lgAbGot', M(A), Ab('Levitate')); return;
     case 'safeguard': if (sdA.sg) { log('lgFail'); return; } sdA.sg = 5; log('lgScr', V(mv), SD(A.side)); return;
-    case 'healpulse': if (heal(Tg, Tg.max / 2)) log('lgHeal', M(Tg)); else log('lgFail'); return;
+    case 'healpulse': { const o = multi() ? allies(A).sort((x, y) => x.hp / x.max - y.hp / y.max)[0] : Tg; if (o && heal(o, o.max * (A.ab === 'megalauncher' ? .75 : .5))) log('lgHeal', M(o)); else log('lgFail'); return; }
+    case 'lifedew': case 'junglehealing': case 'lunarblessing': { let any = 0; for (const o of [A, ...allies(A)]) { if (k !== 'lifedew' && o.s) { o.s = ''; log('lgCure', M(o)); any = 1; } if (o.hp < o.max && heal(o, o.max / 4)) { log('lgHeal', M(o)); any = 1; } } if (!any) log('lgFail'); return; }
+    case 'howl': for (const o of [A, ...(RU.snow ? allies(A) : [])]) boost(o, f[10], null, o === A); return;
     case 'growth': { const c = wxA(A) === 'sun' ? 2 : 1; boost(A, [[1, c], [3, c]], null, 1); return; }
     case 'noretreat': if (A.trp) { log('lgFail'); return; } A.trp = 'self'; boost(A, f[10].length ? f[10] : [[1, 1], [2, 1], [3, 1], [4, 1], [5, 1]], null, 1); return;
     case 'meanlook': case 'block': case 'spiderweb': case 'octolock': if (Tg.trp || has(Tg, 'Ghost')) { log('lgFail'); return; } Tg.trp = A.n; log('lgTrap', M(Tg)); return;
@@ -1163,6 +1240,48 @@ async function statusMove(A, D, mv, ctx) {
     case 'curse': if (has(A, 'Ghost')) { if (Tg.curse) { log('lgFail'); return; } hurt(A, A.max / 2, null); Tg.curse = 1; log('lgCurse', M(A), M(Tg)); return; } boost(A, [[1, 1], [2, 1], [5, -1]], null); return;
     case 'psychup': A.b = Tg.b.slice(); log('lgPsych', M(A), M(Tg)); return;
     case 'simplebeam': if (Tg.ab === 'simple') { log('lgFail'); return; } Tg.ab = 'simple'; Tg.abN = 'Simple'; log('lgAbGot', M(Tg), Ab('Simple')); return;
+    case 'splash': case 'celebrate': case 'holdhands': log('lgNothing'); return;
+    case 'toxicthread': { const a = boost(Tg, f[10], A), b = canInflict(Tg, 'psn', A, k); if (b) inflict(Tg, 'psn', A, 1, k); else if (!a) log('lgFail'); return; }
+    case 'decorate': case 'aromaticmist': { const o = allies(A)[0]; if (!o) { log('lgFail'); return; } boost(o, k === 'decorate' ? [[1, 2], [3, 2]] : [[4, 1]], null, 1); return; }
+    case 'magneticflux': { const L = [A, ...allies(A)].filter(o => o.ab === 'plus' || o.ab === 'minus'); if (!L.length) { log('lgFail'); return; } for (const o of L) boost(o, [[2, 1], [4, 1]], null, 1); return; }
+    case 'dragoncheer': { const L = allies(A).filter(o => !o.fe && !o.dc); if (!L.length) { log('lgFail'); return; } for (const o of L) { o.dc = has(o, 'Dragon') ? 2 : 1; log('lgPump', M(o)); } return; }
+    case 'acupressure': { const L = [1, 2, 3, 4, 5, 6, 7].filter(i => A.b[i] < 6); if (!L.length) { log('lgFail'); return; } boost(A, [[L[rnd(L.length)], 2]], null, 1); return; }
+    case 'afteryou': { const o = allies(A).find(x => !x.moved); if (!o) { log('lgFail'); return; } o.ay = 1; log('lgAfterY', M(o)); return; }
+    case 'allyswitch': { const o = allies(A)[0], a = sdA.act; if (!o || o.cmd || (B.fmt === 't' && slotOf(A) === 1) || RNG() >= Math.pow(1/3, A.protN || 0)) { A.protN = 0; log('lgFail'); return; } A.protN = (A.protN || 0) + 1; const i = slotOf(A), j = B.fmt === 't' ? 2 - i : slotOf(o), p = sdA.mons[a[j]]; [a[i], a[j]] = [a[j], a[i]]; if (sdA.a === a[j]) sdA.a = a[i]; B.asw = [A, p]; log('lgAllySw', M(A), M(p)); return; }
+    case 'skillswap': case 'roleplay': case 'doodle': {
+      const no = x => NOAB.has(x.ab) && !['commander', 'goodasgold'].includes(x.ab), L = k === 'doodle' ? [A, ...allies(A)] : [A];
+      if (Tg === A || no(Tg) || !Tg.ab || (k === 'skillswap' ? no(A) : L.every(o => no(o) || o.ab === Tg.ab))) { log('lgFail'); return; }
+      const n = Tg.abN; if (k === 'skillswap') { Tg.abN = A.abN; Tg.ab = X.norm(A.abN || ''); A.abN = n; A.ab = X.norm(n || ''); log('lgSkSw', M(A), M(Tg)); } else for (const o of L) if (!no(o)) { o.abN = n; o.ab = X.norm(n); log('lgAbGot', M(o), Ab(n)); }
+      fabSet(); for (const o of k === 'skillswap' ? [A, Tg] : L) if (o.hp > 0 && (WXAB[o.ab] || (RU.terrain && TERAB[o.ab]) || o.ab === 'intimidate')) entry(o); return; }
+    case 'gravity': if (B.grv) { log('lgFail'); return; } B.grv = 5; for (const o of everyone()) { o.mgr = 0; if (o.semi) { o.semi = 0; o.chg = null; } } log('lgGrav'); return;
+    case 'topsyturvy': if (!Tg.b.some(Boolean)) { log('lgFail'); return; } Tg.b = Tg.b.map(x => -x); log('lgInv', M(Tg)); return;
+    case 'powerswap': case 'guardswap': case 'heartswap': for (const i of k === 'powerswap' ? [1, 3] : k === 'guardswap' ? [2, 4] : [1, 2, 3, 4, 5, 6, 7]) [A.b[i], Tg.b[i]] = [Tg.b[i], A.b[i]]; log('lgStSw', M(A), M(Tg)); return;
+    case 'powersplit': case 'guardsplit': { for (const o of [A, Tg]) o.stO = o.stO || o.st; A.st = A.st.slice(); Tg.st = Tg.st.slice(); for (const i of k === 'powersplit' ? [1, 3] : [2, 4]) A.st[i] = Tg.st[i] = Math.floor((A.st[i] + Tg.st[i]) / 2); A.spl = 1; log('lgStSw', M(A), M(Tg)); return; }
+    case 'powertrick': case 'powershift': A.stO = A.stO || A.st; A.st = A.st.slice(); [A.st[1], A.st[2]] = [A.st[2], A.st[1]]; log('lgInvS', M(A)); return;
+    case 'torment': if (Tg.torm) { log('lgFail'); return; } Tg.torm = 1; log('lgTorm', M(Tg)); mental(Tg); return;
+    case 'courtchange': { const o = B.sides[1 - A.side]; for (const q of ['haz', 'scr', 'tw', 'sg', 'lc', 'mist']) [sdA[q], o[q]] = [o[q], sdA[q]]; log('lgCourt'); return; }
+    case 'corrosivegas': { const L = multi() ? [...adjFoes(A), ...allies(A)] : [Tg]; let any = 0; for (const o of L) if (o.it && !isStone(o.it) && o.ab !== 'stickyhold') { log('lgKnock', M(A), M(o), I(o.it)); o.it = ''; any = 1; } if (!any) log('lgFail'); return; }
+    case 'teatime': { let any = 0; for (const o of everyone()) if (/ Berry$/.test(o.it)) { berryFx(o, eat(o)); any = 1; } if (!any) log('lgFail'); return; }
+    case 'stuffcheeks': if (!/ Berry$/.test(A.it)) { log('lgFail'); return; } berryFx(A, eat(A)); boost(A, [[2, 2]], null, 1); return;
+    case 'recycle': if (A.it || !A.ate) { log('lgFail'); return; } A.it = A.ate; A.ate = ''; log('lgRecyc', M(A), I(A.it)); pinch(A); return;
+    case 'fairylock': if (B.flk) { log('lgFail'); return; } B.flk = 2; log('lgFairyL'); return;
+    case 'trickortreat': case 'forestscurse': { const ty = T(k === 'trickortreat' ? 'Ghost' : 'Grass'); if (Tg.t.includes(ty)) { log('lgFail'); return; } Tg.t = [...Tg.t.slice(0, 2), ty]; log('lgTypeA', M(Tg), {ty:X.TY[ty]}); return; }
+    case 'conversion': { const ty = A.mv[0] && A.mv[0].t; if (ty == null || (A.t.length === 1 && A.t[0] === ty)) { log('lgFail'); return; } A.t = [ty]; log('lgType', M(A), {ty:X.TY[ty]}); return; }
+    case 'conversion2': { const q = Tg.lastMv; if (!q) { log('lgFail'); return; } const L = X.TY.map((_, i) => i).filter(i => X.dm(q.t, [i], '') < 1 && !A.t.includes(i)); if (!L.length) { log('lgFail'); return; } A.t = [L[rnd(L.length)]]; log('lgType', M(A), {ty:X.TY[A.t[0]]}); return; }
+    case 'reflecttype': A.t = Tg.t.slice(); log('lgType', M(A), {ty:X.TY[A.t[0]]}); return;
+    case 'electrify': if (Tg.moved) { log('lgFail'); return; } Tg.elec = 1; log('lgType', M(Tg), {ty:'Electric'}); return;
+    case 'magiccoat': A.mcoat = 1; log('lgProt', M(A)); return;
+    case 'foresight': case 'odorsleuth': case 'miracleeye': Tg[k === 'miracleeye' ? 'mir' : 'fore'] = 1; Tg.b[7] = Math.min(0, Tg.b[7]); log('lgLock', M(A), M(Tg)); return;
+    case 'lockon': case 'mindreader': A.lko = {n:Tg.n, t:B.turn}; log('lgLock', M(A), M(Tg)); return;
+    case 'mist': if (sdA.mist) { log('lgFail'); return; } sdA.mist = 5; log('lgScr', V(mv), SD(A.side)); return;
+    case 'spite': { const i = Tg.lastMv ? Tg.mv.indexOf(Tg.lastMv) : -1; if (i < 0 || !(Tg.pp[i] > 0)) { log('lgFail'); return; } Tg.pp[i] = Math.max(0, Tg.pp[i] - 4); log('lgTorm2', M(Tg), V(Tg.lastMv)); return; }
+    case 'nightmare': if (Tg.s !== 'slp' || Tg.ngt) { log('lgFail'); return; } Tg.ngt = 1; log('lgCurseD', M(Tg)); return;
+    case 'psychoshift': { const q = A.s; if (!q || !canInflict(Tg, q, A, k)) { log('lgFail'); return; } inflict(Tg, q, A, 1, k); A.s = ''; log('lgCure', M(A)); return; }
+    case 'copycat': case 'mirrormove': case 'metronome': case 'naturepower': {
+      let q = k === 'naturepower' ? X.MV[X.MVN[!RU.terrain || !B.ter ? 'triattack' : {grassy:'energyball', electric:'thunderbolt', psychic:'psychic', misty:'moonblast'}[B.ter]]] : k === 'mirrormove' ? Tg.lastMv : k === 'copycat' ? B.lastU : null;
+      if (k === 'metronome') { const L = Object.values(X.MV).filter(m => m.k && fx(m) && !NOCALL.has(m.k) && !(fx(m)[12] & 6)); q = L[rnd(L.length)]; }
+      if (!q || NOCALL.has(q.k)) { log('lgFail'); return; }
+      const tg = multi() ? pickTargets(A, q, D) : null; await useMove(A, tg ? tg[0] || null : act(1 - A.side), q, tg ? {first:0, called:1, tgts:tg} : {first:0, called:1}); return; }
     case 'charge': A.charged = 1; log('lgChargeSet', M(A)); boost(A, [[4, 1]], null); return;
     case 'roar': case 'whirlwind': if (Tg.sub && false) return; if (!drag(Tg.side, Tg)) log('lgFail'); return;
   }
@@ -1202,6 +1321,8 @@ function usable(A) {
   if (A.dis) o = o.filter(x => x.k !== A.dis.k);
   { const F = B ? adjFoes(A).filter(x => x.impr) : []; if (F.length) o = o.filter(x => !F.some(y => y.mv.some(z => z.k === x.k))); }
   if (A.tc) o = o.filter(x => !(fx(x)[12] & 16));
+  if (A.torm && A.lastMv) o = o.filter(x => x.k !== A.lastMv.k);
+  if (B && B.grv) o = o.filter(x => !NOGRV.has(x.k));
   if (A.lastMv && (A.lastMv.k === 'gigatonhammer' || A.lastMv.k === 'bloodmoon')) o = o.filter(x => x !== A.lastMv);
   if (A.enc && A.lastMv && o.some(x => x.k === A.lastMv.k)) return o.filter(x => x.k === A.lastMv.k);
   if (A.lock && chL(A) && A.mv.some(x => x.k === A.lock)) { o = o.filter(x => x.k === A.lock); return o.length ? o : [struggle()]; }
@@ -1267,7 +1388,34 @@ function score(A, D, mv) {
     case 'soak': case 'magicpowder': return -5;
     case 'disable': return !D.dis && D.lastMv && D.lastMv.c && fast ? busy + 18 : -20;
     case 'safeguard': return B.sides[A.side].sg ? -50 : busy + 6;
-    case 'healpulse': return -50;
+    case 'healpulse': return -50; /* only in doubles (see chooseAIm) */
+    case 'splash': case 'celebrate': case 'holdhands': case 'decorate': case 'aromaticmist': case 'dragoncheer': case 'afteryou': case 'allyswitch': return -50;
+    case 'magneticflux': return A.ab === 'plus' || A.ab === 'minus' ? busy + 24 : -50;
+    case 'toxicthread': return busy + (D.b[5] <= -4 ? -20 : 14 + (fast ? 0 : 12)) + (canInflict(D, 'psn', A, k) ? 14 : 0);
+    case 'topsyturvy': return D.b.reduce((s, x) => s + x, 0) >= 2 ? 52 : -50;
+    case 'powerswap': return D.b[1] + D.b[3] - A.b[1] - A.b[3] >= 2 ? 42 : -45;
+    case 'guardswap': return D.b[2] + D.b[4] - A.b[2] - A.b[4] >= 2 ? 34 : -45;
+    case 'heartswap': return D.b.reduce((s, x) => s + x, 0) - A.b.reduce((s, x) => s + x, 0) >= 2 ? 45 : -45;
+    case 'powersplit': return !A.spl && D.st[1] + D.st[3] > (A.st[1] + A.st[3]) * 1.3 ? busy + 16 : -40;
+    case 'guardsplit': return !A.spl && D.st[2] + D.st[4] > (A.st[2] + A.st[4]) * 1.3 ? busy + 14 : -40;
+    case 'torment': return D.torm ? -50 : busy + 6;
+    case 'courtchange': { const w = x => x.haz.sr * 2 + x.haz.sp + x.haz.ts + x.haz.web * 2 - (x.tw ? 3 : 0) - (x.scr.reflect || x.scr.lightscreen || x.scr.auroraveil ? 2 : 0), g = w(B.sides[A.side]) - w(B.sides[D.side]); return g > 1 ? 20 + g * 6 : -45; }
+    case 'skillswap': return -30;
+    case 'gravity': return B.grv ? -50 : busy + (field(A.side).some(o => o.mv.some(x => x.c && x.t === T('Ground'))) && adjFoes(A).some(o => !grounded(o)) ? 20 : field(A.side).some(o => o.mv.some(x => x.c && x.a < 80)) ? 10 : -30);
+    case 'recycle': return A.it || !A.ate ? -50 : busy + 16;
+    case 'stuffcheeks': return / Berry$/.test(A.it) ? busy + 18 : -50;
+    case 'teatime': return -20;
+    case 'fairylock': case 'conversion2': case 'magiccoat': case 'spite': case 'electrify': case 'foresight': case 'odorsleuth': case 'miracleeye': return -8;
+    case 'conversion': return A.t.length === 1 && A.mv[0] && A.t[0] === A.mv[0].t ? -50 : 2;
+    case 'mist': return B.sides[A.side].mist ? -50 : 0;
+    case 'nightmare': return D.s === 'slp' && !D.ngt ? 35 : -50;
+    case 'psychoshift': return A.s && canInflict(D, A.s, A, k) ? 40 : -50;
+    case 'lockon': case 'mindreader': return A.lko && A.lko.t >= B.turn - 1 ? -50 : A.mv.some(x => x.c && x.a < 60) ? 20 : -20;
+    case 'acupressure': return busy + 12 - Math.max(...A.b) * 4;
+    case 'metronome': return busy + 14;
+    case 'naturepower': return busy + 20;
+    case 'copycat': case 'mirrormove': return (k === 'copycat' ? B.lastU : D.lastMv) && !NOCALL.has((k === 'copycat' ? B.lastU : D.lastMv).k) ? busy + 12 : -50;
+    case 'lifedew': return multi() ? -50 : hpA < .5 ? 40 : hpA < .75 ? 14 : -50;
     case 'magnetrise': return A.mgr ? -50 : D.mv.some(x => x.c && x.t === T('Ground')) && grounded(A) ? busy + 18 : -20;
     case 'meanlook': case 'block': case 'spiderweb': return -5;
     case 'worryseed': case 'gastroacid': case 'entrainment': return -5;
@@ -1450,6 +1598,13 @@ function chooseAIm(s, all) {
       if (k === 'helpinghand') { let v = al.some(x => x.mv.some(y => y.c)) ? 16 : -40; if (AIV[s] & 16 && v > 0) { const mine = foes.some(D => usable(A).some(y => y.c && est(A, D, y).max >= D.hp)); if (!mine && al.some(x => foes.some(D => usable(x).some(y => { if (!y.c) return false; const e = est(x, D, y); return e.max < D.hp && e.avg * 1.5 >= D.hp; })))) v = 44 + AIK.hh; } consider(mv, null, v); continue; }
       if (k === 'followme' || k === 'ragepowder') { consider(mv, null, al.length ? (al.some(x => x.hp / x.max < .5 || x.mv.some(y => !y.c && fx(y)[11])) ? 28 : 10) : -40); continue; }
       if (k === 'instruct') { const o = al.find(x => !x.cmd && x.mv.some(y => y.c)); consider(mv, null, o ? (faster(o, A) ? 24 : 8) : -45); continue; }
+      if (k === 'healpulse') { const o = al.sort((x, y) => x.hp / x.max - y.hp / y.max)[0], h = o ? o.hp / o.max : 1; consider(mv, null, o ? (h < .35 ? 48 : h < .6 ? 34 : h < .8 ? 8 : -45) : -50); continue; }
+      if (k === 'lifedew' || k === 'junglehealing') { const m = [A, ...al].reduce((t, o) => t + Math.min(.25, 1 - o.hp / o.max) + (k !== 'lifedew' && o.s ? .15 : 0), 0); consider(mv, null, m > .2 ? m * 85 : -50); continue; }
+      if (k === 'decorate' || k === 'aromaticmist') { const o = al[0]; consider(mv, null, o ? k === 'decorate' ? (o.mv.some(x => x.c) && o.b[1] + o.b[3] < 4 ? 32 : -30) : (o.b[4] < 2 ? 6 : -40) : -50); continue; }
+      if (k === 'dragoncheer') { consider(mv, null, al.some(o => !o.fe && !o.dc && o.mv.some(x => x.c)) ? (al.some(o => has(o, 'Dragon')) ? 20 : 9) : -50); continue; }
+      if (k === 'afteryou') { const o = al[0]; consider(mv, null, o && o.mv.some(x => x.c) && faster(A, o) ? foes.filter(D => faster(D, o) && faster(A, D)).length * 17 - 4 : -45); continue; }
+      if (k === 'allyswitch') { const o = al[0], hit = m => Math.max(0, ...foes.map(D => bestEst(D, m).max / m.hp)); consider(mv, null, o && !A.protN && !o.cmd && hit(A) >= .8 && hit(o) < .5 ? 30 : -45); continue; }
+      if (k === 'skillswap') { const o = al[0]; if (o && ['truant', 'slowstart', 'defeatist', 'klutz', 'stall'].includes(o.ab) && !NOAB.has(A.ab)) { consider(mv, o, 46); continue; } }
       if (k === 'quash') { for (const D of foes) consider(mv, D, foes.length > 1 && faster(A, D) ? 8 : -45); continue; }
       if (k === 'wideguard') { consider(mv, null, foeSpread && !sd.wg ? 30 : -30); continue; }
       if (k === 'quickguard') { consider(mv, null, field(1 - s).some(m => m.mv.some(y => y.c && fx(y)[0] > 0)) && !sd.qg ? 22 : -30); continue; }
@@ -1479,7 +1634,7 @@ const NETQ = {"d":"eQAlAbwAn/6fALoAUP9tAFgAhQCw/8YACgAWAGv/eQAdAGH/mf/f/7AAdwBOA
 const netOf = (b, D) => { if (!b) return null; const t = atob(b), n = t.length / 2, v = new Float64Array(n); for (let i = 0; i < n; i++) { const x = t.charCodeAt(2 * i) | t.charCodeAt(2 * i + 1) << 8; v[i] = (x > 32767 ? x - 65536 : x) / 1000; } let p = 0; return {w:(D || [t.length / 2 - 577, 32, 512, 16, 16, 1]).map(k => v.slice(p, p += k))}; };
 /* against people d/s; against a game's own trainers (simple rules, so other habits win) bd in doubles only: in singles a trained one was no better than the
    normal engine with full teams (91.9% each), so none is used there */
-let NET = RU.foeDSW ? {d:netOf(NETB.d), s:netOf(NETB.s), dq:netOf(NETQ.d), sq:netOf(NETQ.s)} : {d:netOf(NETB.bd), dq:netOf(NETQ.bd)}, PNP = {b:.7, sw:0, k:1, g:[0, 0]};
+let NET = RU.foeDSW ? {d:netOf(NETB.d), s:netOf(NETB.s), dq:netOf(NETQ.d), sq:netOf(NETQ.s)} : {d:netOf(NETB.bd), dq:netOf(NETQ.bd)}, PNP = {b:.7, sw:0, k:1, g:[0, 0], no:[1, 1]};
 const cl3 = (x, a, b) => x < a ? a : x > b ? b : x, c01 = (x, a) => x > a ? a : x > 0 ? x : 0, bSum = m => m.b[1] + m.b[2] + m.b[3] + m.b[4] + m.b[5];
 function netRun(N, x) {
   let a = x; const w = N.w;
@@ -1571,6 +1726,8 @@ function polSort(s, A, L, slot, taken) {
   if (PNP.rec) return [PNP.rec(s, M, p)]; /* only while it is being trained */
   const best = L.reduce((t, o) => o.v > t ? o.v : t, -1e9);
   M.forEach((o, i) => { o.u = PNP.k * Math.log(p[i] + 1e-6) + (o.sw != null ? PNP.sw : PNP.b * (o.v - best + RNG() * 8) / 100); if (PNP.g[s]) o.u -= PNP.g[s] * Math.log(-Math.log(RNG() * .999998 + 1e-6)); });
+  /* a status move that would do nothing (a stat already at +6, healing at full HP) is never better than simply attacking */
+  if (PNP.no[s]) { let h = null; for (const o of M) if (o.mv && o.mv.c && o.v > -20 && !PIVOT.has(o.mv.k) && (!h || o.u > h.u)) h = o; if (h) for (const o of M) if (o.mv && !o.mv.c && o.v <= -45 && o.u > h.u) { const u = o.u; o.u = h.u; h.u = u; } }
   return M.sort((a, b) => b.u - a.u);
 }
 const polPick = (...a) => { const L = polSort(...a); return L && L[0]; }, polOn = s => AIV[s] & 2048 && NET && NET[multi() ? 'd' : 's'] && B.fmt !== 't';
@@ -1824,8 +1981,9 @@ function residual() {
     if (m.hp > 0 && m.salt && m.ab !== 'magicguard') { log('lgHurtBy', M(m), V({n:'Salt Cure'})); hurt(m, m.max / (has(m, 'Water', 'Steel') ? (RU.salt ? 8 : 4) : (RU.salt ? 16 : 8)), o); }
     if (m.hp > 0 && m.s === 'slp' && (multi() ? field(1 - m.side) : [o]).some(x => x && x.hp > 0 && x.ab === 'baddreams') && m.ab !== 'magicguard') { log('lgHurtBy', M(m), Ab('Bad Dreams')); hurt(m, m.max / 8, o); }
     if (m.hp > 0 && m.ab !== 'magicguard' && (multi() ? field(1 - m.side) : [o]).some(x => x && x.hp > 0 && x.ab === 'endlessnightmare')) { log('lgHurtBy', M(m), Ab('Endless Nightmare')); hurt(m, m.max / (m.s === 'slp' ? 8 : 16), o); }
+    if (m.ngt && m.s !== 'slp') m.ngt = 0; if (m.hp > 0 && m.ngt && m.ab !== 'magicguard') { log('lgCurseD', M(m)); hurt(m, m.max / 4, o); }
     if (m.hp > 0 && m.curse) { log('lgCurseD', M(m)); hurt(m, m.max / 4, o); }
-    if (m.hp > 0 && m.bind) { if (--m.bind <= 0) log('lgBindEnd', M(m)); else if (m.ab !== 'magicguard') { log('lgBindD', M(m)); hurt(m, m.max / 8, o); } }
+    if (m.hp > 0 && m.bind) { if (--m.bind <= 0) log('lgBindEnd', M(m)); else if (m.ab !== 'magicguard') { log('lgBindD', M(m)); hurt(m, m.max / (m.bindB ? 6 : 8), o); } }
     if (m.hp > 0 && m.yawn && --m.yawn <= 0) inflict(m, 'slp', null, 0);
     if (m.taunt && --m.taunt <= 0) log('lgTauntEnd', M(m));
     if (m.enc && --m.enc <= 0) log('lgEncEnd', M(m));
@@ -1846,11 +2004,13 @@ function residual() {
     for (const k of ['reflect','lightscreen','auroraveil']) if (sd.scr[k] && --sd.scr[k] <= 0) log('lgScrEnd', V({n:{reflect:'Reflect', lightscreen:'Light Screen', auroraveil:'Aurora Veil'}[k]}), SD(s));
     if (sd.tw && --sd.tw <= 0) log('lgTWEnd', SD(s));
     if (sd.lc && --sd.lc <= 0) log('lgLCEnd', SD(s));
-    if (sd.sg) sd.sg--;
+    if (sd.sg) sd.sg--; if (sd.mist) sd.mist--;
   }
+  if (B.grv && --B.grv <= 0) log('lgGravEnd');
+  if (B.flk) B.flk--;
   if (B.tr && --B.tr <= 0) log('lgTREnd');
   mimic();
-  for (const s of [0, 1]) { B.sides[s].wg = 0; B.sides[s].qg = 0; for (const m of (B.fmt && B.fmt !== 's' ? actsOf(s) : [act(s)])) if (m) { m.prot = 0; m.endure = 0; m.flinch = 0; m.hitThis = null; m.fresh = 0; m.moved = 0; m.hh = 0; m.fm = 0; m.quash = 0; if (m.hp > 0 && m.ab === 'hungerswitch') m.hang = m.hang ? 0 : 1; if (m.fmH !== undefined || m.ab === 'schooling' || m.ab === 'shieldsdown') hpForm(m); } }
+  for (const s of [0, 1]) { B.sides[s].wg = 0; B.sides[s].qg = 0; for (const m of (B.fmt && B.fmt !== 's' ? actsOf(s) : [act(s)])) if (m) { m.prot = 0; m.endure = 0; m.flinch = 0; m.hitThis = null; m.fresh = 0; m.moved = 0; m.hh = 0; m.fm = 0; m.quash = 0; m.mcoat = 0; m.elec = 0; m.ay = 0; if (m.hp > 0 && m.ab === 'hungerswitch') m.hang = m.hang ? 0 : 1; if (m.fmH !== undefined || m.ab === 'schooling' || m.ab === 'shieldsdown') hpForm(m); } }
 }
 async function replace() {
   if (multi()) {
@@ -1948,6 +2108,7 @@ async function turnCore(pAct) {
 /* the move's targets on the field, after redirection */
 function pickTargets(A, mv, tg) {
   const foes = adjFoes(A);
+  if (tg && tg !== A && tg.side === A.side && tg.hp > 0 && mv.k === 'skillswap') return [tg];
   if (SPRF.has(mv.k) || (mv.k === 'expandingforce' && terOn(A, 'psychic'))) return foes;
   if (SPRA.has(mv.k)) return foes.concat(allies(A).filter(o => !o.cmd));
   if (mv.c || targetsFoe(mv)) {
@@ -1963,22 +2124,27 @@ function pickTargets(A, mv, tg) {
   }
   return foes.slice(0, 1);
 }
-async function turnMulti(pAct) {
+async function turnMulti(pAct, fAct) {
   B.turn++; log('lgTurn', B.turn);
-  const P = Array.isArray(pAct) ? pAct : chooseAI(0), F = await think(1), all = [];
-  for (const [s, L] of [[0, P], [1, F]]) { const sd = B.sides[s]; L.forEach((a, k) => { const m = sd.mons[sd.act[k]]; if (a && m && m.hp > 0) all.push({s, k, m, a}); }); }
+  const P = Array.isArray(pAct) ? pAct : chooseAI(0), F = fAct || await think(1), all = [];
+  for (const [s, L] of [[0, P], [1, F]]) { const sd = B.sides[s]; L.forEach((a, k) => { const m = sd.mons[sd.act[k]]; if (a && m && m.hp > 0) all.push({s, k, m, a, ts:a.tg && slotOf(a.tg) >= 0 ? [a.tg.side, slotOf(a.tg)] : null}); }); }
   for (const o of all.filter(o => o.a.type === 'switch').sort((x, y) => speed(y.m) - speed(x.m))) { const sd = B.sides[o.s]; if (o.m.hp <= 0 || !sd.mons[o.a.to] || sd.mons[o.a.to].hp <= 0 || sd.act.includes(o.a.to)) continue; if (o.a.vs) vswMark(o.s, o.a.to, o.m, o.a.vs); switchOut(o.s, o.m); sendIn(o.s, o.a.to, 0, o.k); }
   for (const o of all) if (o.s === 0 && o.a.type === 'move' && o.m.hp > 0 && (o.a.mega || B.autoP || !Array.isArray(pAct)) && canMega(o.m)) megaCheck(o.m, 1);
-  const ms = all.filter(o => o.a.type === 'move').map(o => Object.assign(o, {pr:prio(o.m, o.a.mv) + qClaw(o.m), sp:speed(o.m)}));
+  const ms = all.filter(o => o.a.type === 'move').map(o => { const qc = qClaw(o.m); return Object.assign(o, {qc, pr:prio(o.m, o.a.mv) + qc, sp:speed(o.m)}); });
   ms.sort((x, y) => y.pr - x.pr || (B.tr ? x.sp - y.sp : y.sp - x.sp) || RNG() - .5);
   const byMon = new Map(ms.map(o => [o.m, o.a]));
   for (let i = 0; i < ms.length; i++) {
+    /* newer games: speed changes during the turn (Tailwind, Icy Wind, weather ...) count at once for everyone still to act */
+    if (i && RU.dynSpeed && ms.length - i > 1) { const L = ms.splice(i); for (const x of L) { x.pr = prio(x.m, x.a.mv) + x.qc; x.sp = speed(x.m); } L.sort((x, y) => (x.m.quash || 0) - (y.m.quash || 0) || y.pr - x.pr || (B.tr ? x.sp - y.sp : y.sp - x.sp) || RNG() - .5); ms.push(...L); }
+    { const j = ms.findIndex((x, n) => n >= i && x.m.ay); if (j >= 0) { ms[j].m.ay = 0; if (j > i) ms.splice(i, 0, ms.splice(j, 1)[0]); } } /* After You */
     if (ms[i].m.quash && !ms[i].q) { const q = ms[i]; if (ms.slice(i + 1).some(x => !x.m.quash && x.m.hp > 0)) { ms.splice(i, 1); q.q = 1; ms.push(q); i--; continue; } }
     const o = ms[i], A = o.m, sd = B.sides[o.s];
     if (A.hp <= 0 || A.cmd || sd.mons[sd.act[o.k]] !== A) continue;
-    const tg = pickTargets(A, o.a.mv, o.a.tg), D = tg[0] || null;
+    /* a move goes to the spot it was aimed at: whoever stands there now (after a switch, U-turn or Ally Switch) */
+    const aim = o.ts ? actsOf(o.ts[0])[o.ts[1]] || null : o.a.tg, tg = pickTargets(A, o.a.mv, aim), D = tg[0] || null;
     B.actor = o.s;
     B.dnc = null; await useMove(A, D, o.a.mv, {first:D ? !D.moved : true, dAct:D ? byMon.get(D) : null, last:i === ms.length - 1 && ms.length > 1, tgts:tg}); if (B.dnc) await dancers(A, D);
+    if (B.asw) { const L = B.asw; B.asw = null; for (const x of ms) if (L.includes(x.m)) x.k = slotOf(x.m); } /* Ally Switch: moves hit the spot, so now the partner */
     if (B.mr && o.s === 1 && (o.a.mv.k === 'tailwind' || o.a.mv.k === 'trickroom') && !B.mr.spd.includes(o.a.mv.n)) B.mr.spd.push(o.a.mv.n);
     B.actor = -1;
     if (checkEnd()) return;
@@ -2322,7 +2488,7 @@ function monH(m, me) {
   return `<div class="bm ${me ? 'me' : 'fo'}${im ? ' bsx' : ''}">${im}<div class="bmi"><div class="bn"><b>${E(LP(m.n))}</b> <span class="mu">${E(tr('srcLv', m.lv))}</span> ${X.tb(m.t)}${st ? `<span class="sts s-${st}">${E(stTxt(st))}</span>` : ''}<span class="balls">${balls}</span></div>${hpBar(m)}<div class="stat"><span data-hpn="${vHp(m)}" data-hpf="${HPF}" data-hpm="${m.max}" data-me="${me ? 1 : 0}">${E(hpTxt(HPF, m.max, me))}</span>${it ? ' · ' + E(LI(it)) : ''}${m.abN ? ' · ' + E(LA(m.abN)) : ''}</div>${bs || vol ? `<div class="stat">${E([bs, vol].filter(Boolean).join(' · '))}</div>` : ''}</div></div>`;
 }
 /* weather, Trick Room, screens and hazards as small icons, as shown (they follow the messages during playback) */
-const vF = () => VIEW && VIEW.snap.f ? VIEW.snap.f : {wx:B.wx, wxT:B.wxT, ter:B.ter, terT:B.terT, tr:B.tr, s:B.sides.map(sd => ({tw:sd.tw, scr:sd.scr, haz:sd.haz}))};
+const vF = () => VIEW && VIEW.snap.f ? VIEW.snap.f : {wx:B.wx, wxT:B.wxT, ter:B.ter, terT:B.terT, tr:B.tr, grv:B.grv, s:B.sides.map(sd => ({tw:sd.tw, scr:sd.scr, haz:sd.haz}))};
 const fch = (ic, txt, n, ttl) => `<span class="fch" title="${E(ttl || txt)}">${ic} ${E(txt)}${n ? ` <b>${E(String(n))}</b>` : ''}</span>`;
 function fieldH() {
   const f = vF(), c = [];
@@ -2331,6 +2497,7 @@ function fieldH() {
   else if (f.wx) c.push(fch({sun:'☀️', rain:'🌧️', sand:'🏜️', hail:RU.snow ? '❄️' : '🌨️'}[f.wx] || '🌤️', wn(f.wx), f.wxT > 90 ? 0 : f.wxT, f.wxT > 90 ? '' : tr('fTurns', wn(f.wx), f.wxT)));
   if (f.ter) c.push(fch(TERI[f.ter], LM(TERN[f.ter]), f.terT, tr('fTurns', LM(TERN[f.ter]), f.terT)));
   if (f.tr) c.push(fch('🔀', LM('Trick Room'), f.tr, tr('fTurns', LM('Trick Room'), f.tr)));
+  if (f.grv) c.push(fch('🪐', LM('Gravity'), f.grv, tr('fTurns', LM('Gravity'), f.grv)));
   return c.length ? `<div class="fld">${c.join('')}</div>` : '';
 }
 function sideFH(s) {
@@ -3975,6 +4142,6 @@ return {
   setLead(i) { bgEdit(() => { if (!TEAM) return; TEAM.lead = i; if (SRC === 'gen') LEAD = i; }); },
   setTeam(all, PL, bi, lead, def, keep) { bgEdit(() => { if (keep && TEAM) { TEAM = {all, PL, bi, lead}; return; } TEAM = {all, PL, bi, lead}; SRC = 'gen'; OPP = bi >= 0 ? bi : def; VAR = X.BV[OPP] || 0; LVL = Math.max(1, Math.min(100, PL)); LEAD = lead; B = null; RES = null; NEED = null; loadFx(); }); },
   get bg() { return !!BG; },
-  _test: {net:() => NET, setNet(n) { NET = n; }, setVal(n) { Object.assign(VNET, n); }, setPNP(o) { Object.assign(PNP, o); }, polRate, hintReset() { ACTSIM = null; REPSIM = null; CBM = null; CBRo = null; }, batMany, wireB, newBattleS, batRes, doTurn, chooseAI, unwire, mulberry, rng(f) { if (f) RNG = f; return RNG; }, pool:() => POOL, poolOff, rollMany, evalSeq(...a) { const p = POOL, x = POOLX; POOL = null; POOLX = 1; return evalTeam(...a).finally(() => { POOL = p; POOLX = x; }); }, think, masked, entry, sendIn, hurt, fabSet, setPLN(o) { Object.assign(PLN, o); }, get PLN() { return PLN; }, posVal, simCopy, score, usable, actOpts, seed(n) { RNG = n == null ? Math.random : mulberry(n); }, get B() { return B; }, setAI(a, b) { AIV = [a, b]; }, mist(on) { MIST = on ? {c:{}, act:[0, 0]} : null; return MIST; }, setEK(o) { EK = Object.assign({sash:1, berry:1, spread:1}, o || {}); }, X, getMv, trapped, speed, effOf, mtype, accOf, mon, megaCheck, side, setB(b) { B = b; }, setDSW(o) { DSW = Object.assign({take:.5, hit:.3, hp:.6}, o || {}); }, setK(o) { AIK = Object.assign({tw:0, tr:0, pr:0, p2:0, su:0, hh:0}, o || {}); }, evalTeam, optimize, teamSets, review, coach, coachRep2, pickSwitch, foeLikely, est, calc, critChance, newBattle, doTurn, chooseAI, autoRun, act, field, adjFoes, allies, pickTargets, setFmt(f) { SFMT = f; }, setOpp(i, v) { OPP = i; VAR = v; SFMT = ''; LVL = X.capFor(i); }}
+  _test: {boost, turnM:turnMulti, net:() => NET, setNet(n) { NET = n; }, setVal(n) { Object.assign(VNET, n); }, setPNP(o) { Object.assign(PNP, o); }, polRate, hintReset() { ACTSIM = null; REPSIM = null; CBM = null; CBRo = null; }, batMany, wireB, newBattleS, batRes, doTurn, chooseAI, unwire, mulberry, rng(f) { if (f) RNG = f; return RNG; }, pool:() => POOL, poolOff, rollMany, evalSeq(...a) { const p = POOL, x = POOLX; POOL = null; POOLX = 1; return evalTeam(...a).finally(() => { POOL = p; POOLX = x; }); }, think, masked, entry, sendIn, hurt, fabSet, setPLN(o) { Object.assign(PLN, o); }, get PLN() { return PLN; }, posVal, simCopy, score, usable, actOpts, seed(n) { RNG = n == null ? Math.random : mulberry(n); }, get B() { return B; }, setAI(a, b) { AIV = [a, b]; }, mist(on) { MIST = on ? {c:{}, act:[0, 0]} : null; return MIST; }, setEK(o) { EK = Object.assign({sash:1, berry:1, spread:1}, o || {}); }, X, getMv, trapped, speed, effOf, mtype, accOf, mon, megaCheck, side, setB(b) { B = b; }, setDSW(o) { DSW = Object.assign({take:.5, hit:.3, hp:.6}, o || {}); }, setK(o) { AIK = Object.assign({tw:0, tr:0, pr:0, p2:0, su:0, hh:0}, o || {}); }, evalTeam, optimize, teamSets, review, coach, coachRep2, pickSwitch, foeLikely, est, calc, critChance, newBattle, doTurn, chooseAI, autoRun, act, field, adjFoes, allies, pickTargets, setFmt(f) { SFMT = f; }, setOpp(i, v) { OPP = i; VAR = v; SFMT = ''; LVL = X.capFor(i); }}
 };
 };

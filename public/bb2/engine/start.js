@@ -5,7 +5,7 @@ EF=TY.map(a=>TY.map(x=>CHART[a][0].includes(x)?2:CHART[a][1].includes(x)?.5:CHAR
 for(const [id,v] of Object.entries(d.moves)){MV[id]={id:+id,n:v[0],t:v[1],c:v[2],p:v[3],a:v[4],pp:v[5],k:norm(v[0])};MVN[norm(v[0])]=+id}
 for(const [id,v] of Object.entries(d.abilities)){AB[id]={id:+id,n:v[0],d:v[1]};ABN[norm(v[0])]=AB[id]}
 for(const r of d.mons){const m={k:r[0],n:r[1],d:r[2],t:r[3],s:r[4],a:r[5],h:r[6],tag:r[7],raw:r[8],av:r[9],wh:r[10],nfe:!!r[11],leg:!!r[12]};m.bst=m.s.reduce((a,b)=>a+b,0);MONS.push(m);BYK.set(m.k,m);if(!BYN.has(m.n.toLowerCase()))BYN.set(m.n.toLowerCase(),m);if(m.k.endsWith('-0')&&!BASE.has(m.d))BASE.set(m.d,m)}
-for(const [a,b,how] of d.edges){if(/^Holding/.test(how)){HOLD.set(b,a);const hm=BYK.get(b);if(hm)hm.hb=a;continue}PREVO.add(b);if(!PAR.has(b))PAR.set(b,a);if(!EDG.has(b))EDG.set(b,[a,how]);if(!KIDE.has(a))KIDE.set(a,[]);KIDE.get(a).push([b,how]);if(!KIDS.has(a))KIDS.set(a,[]);KIDS.get(a).push(b)}
+for(const [a,b,how] of d.edges){if(/^Holding|^Knowing Dragon Ascent/.test(how)){HOLD.set(b,a);const hm=BYK.get(b);if(hm){hm.hb=a;hm.hh=how}continue}PREVO.add(b);if(!PAR.has(b))PAR.set(b,a);if(!EDG.has(b))EDG.set(b,[a,how]);if(!KIDE.has(a))KIDE.set(a,[]);KIDE.get(a).push([b,how]);if(!KIDS.has(a))KIDS.set(a,[]);KIDS.get(a).push(b)}
 STAT=d.stat||[];SAMEF=d.same||[];rdApply();if(!RDX)AVMOVED=avItems();
 /* a Mega is usable once its base, its stone and (not for Primals) the Key Stone are all obtainable */
 MONS.forEach(m=>{if(!m.tag||!MS[m.k]||m.av<0)return;let a=Math.max(m.av,itSt(MS[m.k]));if(m.tag!=='Primal')a=Math.max(a,itSt('Key Stone'));m.av=a>=99?-1:a});

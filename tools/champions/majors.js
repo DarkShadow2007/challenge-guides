@@ -17,9 +17,11 @@ function sheet(h) {
     const u = U[e.reg] = U[e.reg] || {n:0, t:0, a:{}, b:{}}; nm.forEach((L, i) => { const top = +R[i][1] <= 16; u.n++; if (top) u.t++; for (const k of new Set(L.map(n => key[n]).filter(Boolean))) { u.a[k] = (u.a[k] || 0) + 1; if (top) u.b[k] = (u.b[k] || 0) + 1; } });
     const T = R.map(r => ({pl:+r[1], by:un(r[2]), id:(/\/teams\/(\d+)/.exec(r[0]) || [])[1]})).filter(t => t.id && fs.existsSync(path.join(dir, `t${t.id}.html`))).map(t => (t.txt = sheet(fs.readFileSync(path.join(dir, `t${t.id}.html`), 'utf8')), t));
     const P = await p.evaluate(L => L.map(t => { DBG("FMT = 'd'"); const r = DBG('parseText')(t); return [r.out.map(m => [m.k, m.it, m.ab, m.nat, m.mv]), r.bad]; }), T.map(t => t.txt));
-    T.forEach((t, i) => { const [M, B] = P[i]; if (M.length !== 6 || M.some(m => m[4].length < 1)) { bad++; if (bad < 6) console.log('left out', e.n, t.pl, B, M.length); return; } out.push([ei, t.pl, t.by, M.map(m => [m[0], wi(m[1]), wi(m[2]), wi(m[3]), m[4].map(wi)])]); });
+    T.forEach((t, i) => { const [M, B] = P[i]; if (B.length) console.log('typo on the sheet:', EV[ei].n, t.pl, B.join(', ')); if (M.length !== 6 || M.some(m => m[4].length < 1)) { bad++; if (bad < 6) console.log('left out', e.n, t.pl, B, M.length); return; } out.push([ei, t.pl, t.by, M.map(m => [m[0], wi(m[1]), wi(m[2]), wi(m[3]), m[4].map(wi)])]); });
   }
   await b.close(); const pc = (o, n) => Object.fromEntries(Object.entries(o).filter(x => x[1] / n >= .02).sort((a, b) => b[1] - a[1]).map(([k, v]) => [k, Math.round(v / n * 1000) / 10]));
+  /* teams that were there before keep their rating (majors_rate.js) until it runs again */
+  if (fs.existsSync(OUT)) { const O = JSON.parse(fs.readFileSync(OUT)), old = new Map(O.teams.map(t => [O.ev[t[0]].slice(0, 2) + t[1] + t[2], t[4]])); out.forEach(t => { const e = EV[t[0]], r = old.get([e.n, e.d] + t[1] + t[2]); if (r != null) t[4] = r; }); }
   fs.writeFileSync(OUT, JSON.stringify({ev:EV.map(e => [e.n, e.d, e.c, 'Reg ' + e.reg.toUpperCase(), e.p]), words:W, teams:out, use:Object.fromEntries(Object.entries(U).map(([r, u]) => ['Reg ' + r.toUpperCase(), {n:u.n, t:u.t, a:pc(u.a, u.n), b:pc(u.b, u.t)}]))}));
   console.log(out.length, 'teams', bad, 'left out', 'unknown:', Object.keys(miss).join(', ') || '-', fs.statSync(OUT).size, 'bytes');
 })();

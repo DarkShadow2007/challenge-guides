@@ -18,6 +18,9 @@ Run from the repo root with the site served locally: `(cd public && python3 -m h
 - AI bit 1024 (`think` in `sim.js`): plans two turns ahead in real battles. On for both sides in Champions, only for your side (auto-play) in BB2, off in test battles because it is slow (`_test.setPLN({all:1})` turns it on for A/B tests).
 - `i18n_ws.py`: texts of "Fix my weak spot" (`WSO`, `wsRun` in `sim.js`) in all languages, written into `i18n-battle.js`.
 - `clean_changes.py [--check]`: tidies the "changed in vX" labels of trainers (no-op changes, moves stored by name). Run after a hack update adds new labels.
+- `enc_merge.py <docs/index.html of the hack> [--check]`: merges repeated rows of the "Where to catch" lists (`data.json` → `enc`): same Pokémon twice in one table = odds added up, several floors = one row with a range. Run after `enc` was rebuilt from a new version; every row must be found in the docs.
+- Forms that only exist in battle are tagged `Battle form` (index 7 of a Pokémon in `data.json`): they are never suggested, adding one adds the normal form, and the Pokédex says what triggers them (`frmTx` in `engine/ui.js`).
+- Suggested sets (`genSet` in `engine/sets.js`): before changing a rule, measure it with the guide's own teams against the hardest bosses (lowest `base` in `tested.json`), not by feel. Example: walls with Rest looked fine but won 77%, a second attack instead 83%; Rest with a Lum Berry was the worst.
 
 ## Player reports (👎 button)
 `replay_turn.js report.txt [n]`: rebuilds the exact turn from the code in a player's report (both guides), checks that it matches, and plays every option of that turn n times. Several reports in one file are fine. "Rebuilt DIFFERENTLY" means that the rules changed since the report, or that the pasted code is incomplete.

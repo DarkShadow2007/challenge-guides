@@ -56,6 +56,8 @@ const sameTeam = (a, b) => JSON.stringify(a.map(t => [t.k, t.mv, t.it, t.ab, t.n
 /* keeps the team you have now in My teams (unless it's empty or already there), before another team replaces it */
 function keepTeam() { if (!TEAM.length || SAVED.some(o => sameTeam(o.t, TEAM))) return 0; SAVED.unshift({n:tr('chAutoN', new Date().toLocaleString(LOC(), {day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'})), t:clone(TEAM)}); SAVED = SAVED.slice(0, 30); return 1; }
 function loadTeam(L) { const kept = keepTeam(); TEAM = clone(L).filter(t => BYK.has(t.k)).slice(0, 6).map(t => Object.assign({r:''}, t)); TEAM.forEach(t => { delete t.u; }); BRING = {s:[], d:[]}; EDIT = -1; save(); return kept; }
+/* forms that only appear during a battle (weather Castform, Blade Aegislash): they can't be on a team, their sets are the normal form's */
+const battleForm = m => /^(Sunny|Rainy|Snowy) Castform$|^Blade Aegislash$/.test(m.n), teamK = k => { const m = BYK.get(k); return m && battleForm(m) ? k.replace(/-\d+$/, '-0') : k; };
 const setOf = (k, fmt, j) => { const S = SETS[k]; if (!S) return null; const L = S[fmt] || S[fmt === 'd' ? 's' : 'd'] || []; return L[j || 0] || L[0] || null; };
 function fromSet(k, st) {
   const m = BYK.get(k), sp = st ? st.sp.slice() : [0,0,0,0,0,0];
@@ -252,20 +254,26 @@ function fillSp(t) {
   if (n && (n[0] === 2 || n[0] === 4)) { sp[0] = G.sp.max; sp[n[0]] = G.sp.max; } else { sp[atk] = G.sp.max; sp[n && n[1] === 5 ? 0 : 5] = G.sp.max; }
   sp[sp[0] ? (sp[2] ? 4 : 2) : 0] += G.sp.total - 2 * G.sp.max; return sp;
 }
+/* item, ability or move as written (any case, any apostrophe, or in the page's language) -> the guide's own name, '' if there is none */
+let RNM = {};
+function realN(w, x) {
+  if (RNM.l !== NMS || RNM.d !== ITEMS) { RNM = {l:NMS, d:ITEMS}; for (const [k, L, f] of [['i', Object.keys(ITEMS), LI], ['a', Object.values(AB).map(a => a.n), LA], ['m', Object.values(MV).map(m => m.n), LM]]) { const o = RNM[k] = new Map(); for (const n of L) o.set(snorm(f(n)), n); for (const n of L) o.set(norm(n), n); } }
+  return RNM[w].get(norm(x)) || RNM[w].get(snorm(x)) || '';
+}
 function parseText(txt) {
   const out = [], bad = [];
   for (const blk of String(txt).replace(/\r/g, '').split(/\n\s*\n/)) {
     const L = blk.split('\n').map(x => x.trim()).filter(Boolean); if (!L.length) continue;
     const h = /^(?:.*\(([^()]+)\)|([^@(]+?))(?:\s*\((?:M|F)\))?\s*(?:@\s*(.+))?$/.exec(L[0]); if (!h) continue;
-    const name = (h[1] && !/^(M|F)$/.test(h[1]) ? h[1] : (h[2] || L[0].split('@')[0])).trim(), item = h[3] ? h[3].trim() : '';
+    const name = (h[1] && !/^(M|F)$/.test(h[1]) ? h[1] : (h[2] || L[0].split('@')[0])).trim(), item = h[3] ? realN('i', h[3]) : '';
     const m = findMon(name, item); if (!m) { bad.push(name); continue; }
-    const t = fromSet(m.k, setOf(m.k, FMT)); t.it = item || t.it; t.mv = []; t.sp = [0,0,0,0,0,0]; t.r = ''; let pts = 0;
+    const t = fromSet(m.k, setOf(m.k, FMT)); t.it = item || (h[3] ? '' : t.it); t.mv = []; t.sp = [0,0,0,0,0,0]; t.r = ''; let pts = 0;
     for (const l of L.slice(1)) {
       let x;
-      if ((x = /^Ability:\s*(.+)$/i.exec(l))) t.ab = x[1].trim();
+      if ((x = /^Ability:\s*(.+)$/i.exec(l))) { const a = realN('a', x[1]); if ([m, ...MONS.filter(z => m.tag && z.d === m.d && !z.tag)].some(z => abOf(z).some(q => q.n === a))) t.ab = a; } /* a typo on the sheet: keep the usual one */
       else if ((x = /^(\w+)\s+Nature$/i.exec(l)) && NATS[x[1][0].toUpperCase() + x[1].slice(1).toLowerCase()] !== undefined) t.nat = x[1][0].toUpperCase() + x[1].slice(1).toLowerCase();
       else if ((x = /^(?:EVs|SPs|Stat Points):\s*(.+)$/i.exec(l))) { pts = 1; const e = evs(x[1]); const big = Math.max(...e) > G.sp.max; t.sp = e.map(v => big ? Math.min(G.sp.max, Math.round(v / 8)) : Math.min(G.sp.max, v)); }
-      else if ((x = /^[-–]\s*(.+)$/.exec(l))) { const n = x[1].replace(/\s*\[.*\]$/, '').trim(), mv = MV[MVN[norm(n)]]; if (mv && t.mv.length < 4) t.mv.push(mv.n); }
+      else if ((x = /^[-–]\s*(.+)$/.exec(l))) { const n = x[1].replace(/\s*\[.*\]$/, '').trim(), mv = MV[MVN[norm(realN('m', n))]]; if (!mv || !m.raw.includes(mv.id)) bad.push(LP(m.n) + ': ' + n); else if (t.mv.length < 4) t.mv.push(mv.n); }
     }
     if (!t.mv.length) t.mv = fromSet(m.k, setOf(m.k, FMT)).mv;
     if (!pts) t.sp = fillSp(t);
@@ -519,7 +527,7 @@ function editH(i) {
 function addResults(q) {
   const v = snorm(q), el = $('#caddr'); if (!el) return;
   if (!v) { el.innerHTML = ''; return; }
-  const R = MONS.filter(m => norm(m.n).includes(v) || snorm(LP(m.n)).includes(v)).slice(0, 10);
+  const R = MONS.filter(m => !battleForm(m) && (norm(m.n).includes(v) || snorm(LP(m.n)).includes(v))).slice(0, 10);
   el.innerHTML = R.map(m => `<button data-c="add:${m.k}" class="rr">${spr(m.k, 0, 'ps', '')}<span>${E(LP(m.n))}</span> ${tb(m.t)}</button>`).join('') || `<p class="mu sm">${E(tr('chNone'))}</p>`;
 }
 
@@ -570,13 +578,13 @@ function pairH() {
 }
 const chgL = (u, f) => { const c = USE[f].ch; if (!c || u[3] === undefined) return ''; const d = Math.round((u[1] - (u[3] || 0)) * 10) / 10; return u[3] === null ? ` · 🆕` : ` · ${c.reg}: ${u[3]}%${Math.abs(d) >= .1 ? ` <b class="${d > 0 ? 'cup' : 'cdn'}">${d > 0 ? '▲' : '▼'} ${Math.abs(d).toFixed(1)}</b>` : ''}`; };
 function dexCard(m) {
-  const b = baseOf(m), S = SETS[m.k] || {}, mx = 200;
+  const b = baseOf(m), bf = battleForm(m), S = SETS[teamK(m.k)] || {}, mx = 200;
   const bars = m.s.map((v, i) => `<div class="sb${LS6(4) === STN[4] ? '' : ' w'}"><span>${E(LS6(i))}</span><b>${v}</b><i style="width:${Math.min(100, v / mx * 100)}%"></i></div>`).join('');
   const abl = abOf(m.tag ? m : b).map(a => `<li><b>${E(LA(a.n))}</b> <span class="mu">${E(LAdd(a))}</span></li>`).join('');
   const setL = f => (S[f] || []).map((s, j) => `<div class="set"><p><b>${E(roleL(s.r))}${s.u ? ' · ' + s.u + '%' : ''}</b> <small class="mu">${E(LI(s.it))} · ${E(LA(s.ab))} · ${E(LN(s.nat))} · ${E(spLine(s.sp))}</small></p><p class="sm">${s.mv.map(n => E(LM(n))).join(' · ')}</p>${TEAM.length < 6 ? `<button data-c="addset:${m.k}:${f}:${j}" class="sm">➕ ${E(tr('chAddSet'))}</button>` : ''}</div>`).join('') || `<p class="mu sm">${E(tr('chNoSet'))}</p>`;
   return `<div class="c dexc">${spr(m.k, 0, 'csp', LP(m.n))}<div class="sbs">${bars}<p class="mu sm">${E(tr('chBst', m.bst))}${MS[m.k] ? ' · 🧬 ' + E(LI(MS[m.k])) : ''}</p></div>
 ${['d', 's'].map(f => { const u = useOf(m.k, f); return u ? `<p class="sm">📈 ${E(u[2] == null ? tr(f === 'd' ? 'chUseDn' : 'chUseSn', u[1] + '%', srcOf(f).reg) : tr(f === 'd' ? 'chUseD' : 'chUseS', u[1] + '%', u[2] + '%') + (srcOf(f).reg ? ' (' + srcOf(f).reg + ')' : ''))}${chgL(u, f)}</p>${wrL(m.k, f)}${pplL(m.k, f)}` : ''; }).join('')}${srcOf('d').src === 'lim' && useOf(m.k, 'd') ? `<div class="bar"><button data-c="wngo:${m.k}" class="sm">🏅 ${E(tr('chWnGo'))}</button></div>${wdH(m.k)}` : ''}
-${ctrLine(dexCtr(m.k))}<h3>${E(tr('chAbilities'))}</h3><ul class="abl">${abl}</ul>
+${bf ? `<p class="sm">ℹ️ ${E(tr('chBtlForm', LP(BYK.get(teamK(m.k)).n)))}</p>` : ''}${ctrLine(dexCtr(m.k))}<h3>${E(tr('chAbilities'))}</h3><ul class="abl">${abl}</ul>
 <h3>${E(tr('chSetsD'))}</h3>${setL('d')}<h3>${E(tr('chSetsS'))}</h3>${setL('s')}
 <details><summary>${E(tr('chMovesL', learn(m).length))}</summary><p class="sm">${learn(m).map(x => `<span class="mvc"><span class="cdot" style="background:${TC[x.t]}"></span>${E(LM(x.n))}</span>`).join(' ')}</p></details></div>`;
 }
@@ -1351,7 +1359,7 @@ function rerender(keepFocus) {
   show(); window.scrollTo(0, y);
   if (keepFocus && id) { const el = document.getElementById(id); if (el) { el.focus(); try { el.setSelectionRange(pos, pos); } catch (e) {} } }
 }
-function addMon(k, st) { if (TEAM.length >= 6) return; TEAM.push(fromSet(k, st || setOf(k, FMT))); BRING[FMT] = []; save(); }
+function addMon(k, st) { if (TEAM.length >= 6) return; k = teamK(k); TEAM.push(fromSet(k, st || setOf(k, FMT))); BRING[FMT] = []; save(); }
 document.addEventListener('pointermove', wcMove); document.addEventListener('pointerdown', wcMove);
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-c]'); if (!b) return;

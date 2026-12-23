@@ -7,7 +7,7 @@ const {chromium}=require('playwright');
 const b=await chromium.launch(),p=await b.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
 await p.route(/raw\.githubusercontent|magickappy/,r=>r.fulfill({status:200,contentType:'image/png',body:Buffer.alloc(0)}));
 await p.goto(`http://localhost:8765/${G==='bb2'?'bb2':'champions'}/`);await p.waitForTimeout(3500);
-const r=await p.evaluate(async([G,f,n])=>{const T=SIMX._test,M=T.mist(1);let N=0;
+const r=await p.evaluate(async([G,f,n])=>{const T=SIMX._test;T.poolOff();const M=T.mist(1);let N=0;
  if(G==='bb2'){const tt=await (await fetch('tested.json')).json();
   for(const key of Object.keys(tt.T)){const e=tt.T[key],[bi,vi]=key.split(':').map(Number);
    const sets=e.sets.map(v=>({m:BYK.get(v.k),mv:v.mv.map(n=>({n})),nat:v.nat,ev:v.ev,ab:{n:v.ab},i:v.i,iv:v.iv,lv:v.lv,r:v.r,role:v.role,tested:1}));

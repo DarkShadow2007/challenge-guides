@@ -17,7 +17,7 @@ const avO=(o,cap,ctx)=>{if(ctx.s==null)return o;const r={};if(o.lv&&o.lv<=cap)r.
 const ok=(o,cap,egg,s)=>(o.lv&&o.lv<=cap)||(o.tm&&(s==null||canTM(tmKey(o),s)))||(o.mt!=null&&(s==null||tutSt(o.mt)<=s))||(egg&&o.egg);
 const srcOf=(o,cap)=>!o?tr('srcNo'):o.lv&&o.lv<=cap?tr('srcLv',o.lv):o.tm?tmKey(o):o.mt!=null?tr('srcTut'):o.egg?tr('srcEgg'):o.lv?tr('srcLv',o.lv):'';
 const autoRole=m=>{const b=m.s;return Math.max(b[1],b[3])>=90&&b[5]>=65?(b[1]>=b[3]?0:1):(b[2]>=b[4]?2:3)};
-function sc(mv,m,foes){const h=MULTI[mv.k]||1,a=mv.a>100?1:mv.a/100;let v=mv.p*h*a*(m.t.includes(mv.t)?1.5:1)*(RCL.has(mv.k)?.9:DROP.has(mv.k)?.85:1);if(foes&&foes.length){const se=foes.filter(f=>dm(mv.t,f.t,f.ab)>1).length,rs=foes.filter(f=>dm(mv.t,f.t,f.ab)<1).length;v*=1+.3*se/foes.length*3-.15*rs/foes.length*3}return v}
+function sc(mv,m,foes){const h=MULTI[mv.k]||1,a=mv.a>100?1:mv.a/100;let v=mv.p*h*a*(m.t.includes(mv.t)?1.5:1)*(RCL.has(mv.k)?.9:DROP.has(mv.k)?.85:1);if(mv.k==='bodypress')v*=Math.min(1.3,m.s[2]/(m.s[1]*1.25));/* hits with Defense */if(foes&&foes.length){const se=foes.filter(f=>dm(mv.t,f.t,f.ab)>1).length,rs=foes.filter(f=>dm(mv.t,f.t,f.ab)<1).length;v*=1+.3*se/foes.length*3-.15*rs/foes.length*3}return v}
 function genSet(m,ri,ctx){
 const cap=ctx.cap,b=m.s,fast=b[5]>=75,cat=ri==0?1:ri==1?2:b[1]>=b[3]?1:2,foes=ctx.foes,lz=abAdj(m,ctx.s);
 const KN=ctx.know||null,U=[...learn(m)].filter(([id,o])=>MV[id]&&(ok(o,cap,ctx.egg,ctx.s)||(KN&&KN.has(id)))).map(([id,o])=>({mv:MV[id],o:KN&&KN.has(id)?{have:1}:avO(o,cap,ctx)}));if(KN)for(const id of KN)if(MV[id]&&!U.some(u=>u.mv.id===id))U.push({mv:MV[id],o:{have:1}});
@@ -27,16 +27,25 @@ for(const t of m.t){const u=A.find(u=>u.mv.t===t&&!ch.includes(u));if(u)ch.push(
 if(!ch.length&&A[0])ch.push(A[0]);
 const tg=foes&&foes.length?foes:TY.map((x,i)=>({t:[i]}));
 const cov=()=>{const hit=tg.filter(f=>ch.some(u=>u.mv.c&&dm(u.mv.t,f.t,f.ab)>1));let best,bv=0;for(const u of A){if(ch.includes(u)||ch.some(c=>c.mv.t===u.mv.t))continue;const n=tg.filter(f=>!hit.includes(f)&&dm(u.mv.t,f.t,f.ab)>1).length/tg.length*18,v=(1+.8*n)*sc(u.mv,m,foes);if(v>bv){bv=v;best=u}}return best};
+const hidOK=ctx.s==null||canIt('Ability Patch',ctx.s),abs=(m.tag?[[m.a[0],0]]:[...m.a.map((id,i)=>[id,i]),...(m.h&&!m.a.includes(m.h)&&hidOK?[[m.h,'h']]:[])]).filter(([id])=>AB[id]).map(([id,sl])=>Object.assign({},AB[id],{slot:sl}));
+const rk=a=>{if(DB&&norm(a.n)==='intimidate')return -1;const i=ABR.indexOf(norm(a.n));return i>=0?i:a.id>=311?9:99};const ab=abs.sort((x,y)=>rk(x)-rk(y))[0]||{n:'—',d:''};
+/* items some abilities and moves need: Guts wants a burn (Flame Orb), Poison Heal wants poison (Toxic Orb). Rest only with an ability that wakes it up early: measured on the 40 hardest bosses, the guide's walls win more with another move (Lum Berry + Rest was even worse) */
+const can=x=>ctx.s==null||canIt(x,ctx.s),abk=norm(ab.n),isT=t=>m.t.some(x=>TY[x]===t),cureR=['shedskin','naturalcure','earlybird'].includes(abk),restOK=cureR,okR=l=>restOK?l:l.filter(k=>k!=='rest');
+const needIt=MS[m.k]?null:abk==='guts'&&ri==0&&!isT('Fire')&&can('Flame Orb')?'Flame Orb':abk==='poisonheal'&&!isT('Poison')&&!isT('Steel')&&can('Toxic Orb')?'Toxic Orb':abk==='imposter'&&can('Choice Scarf')?'Choice Scarf':null;
 let su=null;
 if(ri<2){su=lz&&lz.tru||DB?null:from(SETUP[ri]);if(su)ch.push(su);const pv=DB?from(['protect','detect']):null;while(ch.length<(pv?3:4)){const c=cov();if(!c)break;ch.push(c)}if(pv)ch.push(pv);
 if(ri==0&&!DB){const pr=A.find(u=>PRIO.has(u.mv.k)&&!ch.includes(u)&&u.mv.p>=40);if(pr&&ch.length==4&&!m.t.includes(ch[3].mv.t))ch[3]=pr}if(DB&&ri==0){const fo=has('fakeout');if(fo&&ch.length==4){const w=ch.findIndex((u,i)=>i>0&&u.mv.c&&!m.t.includes(u.mv.t));if(w>0)ch[w]=fo}}}
-else{ch.splice(1);if(ri<4){for(const G of (DB?[REC,['protect','detect'],STS]:[REC,HZ,STS])){const u=from(G);if(u)ch.push(u)}}else{for(const k of (DB?DSU.filter(k=>ctx.F==='t'||k!=='wideguard'):LU)){if(ch.length>=4)break;if(DB&&(k==='trickroom'&&m.s[5]>=70||k==='tailwind'&&m.s[5]<50))continue;const u=has(k);if(u)ch.push(u)}}
-while(ch.length<4){const u=DB?(cov()||A.find(u=>!ch.includes(u)&&!ch.some(c=>c.mv.t===u.mv.t))||A.find(u=>!ch.includes(u))):from(['protect','roar','whirlwind','toxic'])||A.find(u=>!ch.includes(u));if(!u)break;ch.push(u)}}
-while(ch.length<4){const u=A.find(u=>!ch.includes(u))||U.find(u=>!ch.includes(u)&&!BAD.has(u.mv.k));if(!u)break;ch.push(u)}
-const hidOK=ctx.s==null||canIt('Ability Patch',ctx.s),abs=(m.tag?[[m.a[0],0]]:[...m.a.map((id,i)=>[id,i]),...(m.h&&!m.a.includes(m.h)&&hidOK?[[m.h,'h']]:[])]).filter(([id])=>AB[id]).map(([id,sl])=>Object.assign({},AB[id],{slot:sl}));
-const rk=a=>{if(DB&&norm(a.n)==='intimidate')return -1;const i=ABR.indexOf(norm(a.n));return i>=0?i:a.id>=311?9:99};const ab=abs.sort((x,y)=>rk(x)-rk(y))[0]||{n:'—',d:''};
-const item=MS[m.k]||pickItem(DB?(ri<2?'Life Orb':ri<4?(m.nfe?'Eviolite':'Sitrus Berry'):(m.nfe?'Eviolite':'Sitrus Berry')):ri<2?(su?'Life Orb':fast?'Choice Scarf':ri?'Choice Specs':'Choice Band'):ri<4?(m.nfe?'Eviolite':'Leftovers'):(fast?'Focus Sash':'Leftovers'),m,ri,ctx.s);
-const nat=ri<2?[['Jolly','Adamant'],['Timid','Modest']][ri][fast?0:1]:ri==2?(cat==1?'Impish':'Bold'):ri==3?(cat==1?'Careful':'Calm'):cat==1?'Jolly':'Timid',o=cat==1?'Atk':'SpA';
+else{ch.splice(1);if(ri<4){for(const G of (DB?[okR(needIt?REC.filter(k=>k!=='rest'):REC),['protect','detect'],STS]:[okR(needIt?REC.filter(k=>k!=='rest'):REC),HZ,STS])){const u=from(G);if(u)ch.push(u)}}else{for(const k of (DB?DSU.filter(k=>ctx.F==='t'||k!=='wideguard'):LU)){if(ch.length>=4)break;if(DB&&(k==='trickroom'&&m.s[5]>=70||k==='tailwind'&&m.s[5]<50))continue;const u=has(k);if(u)ch.push(u)}}
+/* singles: a second attack first (a wall with one attack is stopped by one immune foe), then Protect */
+while(ch.length<4){const u=DB?(cov()||A.find(u=>!ch.includes(u)&&!ch.some(c=>c.mv.t===u.mv.t))||A.find(u=>!ch.includes(u))):(ch.filter(u=>u.mv.c).length<2?cov()||A.find(u=>!ch.includes(u)&&!ch.some(c=>c.mv.t===u.mv.t)):null)||from(['protect','roar','whirlwind','toxic'])||A.find(u=>!ch.includes(u));if(!u)break;ch.push(u)}}
+while(ch.length<4){const u=A.find(u=>!ch.includes(u))||U.find(u=>!ch.includes(u)&&!BAD.has(u.mv.k)&&(restOK||u.mv.k!=='rest'));if(!u)break;ch.push(u)}
+const four=ch.slice(0,4),noCh=four.some(u=>!u.mv.c&&!['trick','switcheroo'].includes(u.mv.k));
+if(needIt==='Flame Orb'){const fa=U.find(u=>u.mv.k==='facade'),w=four.findIndex((u,i)=>i>0&&u.mv.c&&!m.t.includes(u.mv.t)&&u.mv.t!==0&&!PRIO.has(u.mv.k));if(fa&&w>0&&!ch.includes(fa))ch[four.lastIndexOf(four.filter((u,i)=>i>0&&u.mv.c&&!m.t.includes(u.mv.t)&&!PRIO.has(u.mv.k)).pop())]=fa}
+let item=MS[m.k]||needIt||pickItem(DB?(ri<2?'Life Orb':ri<4?(m.nfe?'Eviolite':'Sitrus Berry'):(m.nfe?'Eviolite':'Sitrus Berry')):ri<2?(su?'Life Orb':fast?'Choice Scarf':ri?'Choice Specs':'Choice Band'):ri<4?(m.nfe?'Eviolite':'Leftovers'):(fast?'Focus Sash':'Leftovers'),m,ri,ctx.s);
+if(noCh&&!needIt&&/^Choice /.test(item))item=pickItem('Life Orb',m,ri,ctx.s);
+/* the nature fits the attacks it really has (early on some only know attacks of the other kind) */
+const aP=four.some(u=>u.mv.c===1&&u.mv.k!=='bodypress'),aS=four.some(u=>u.mv.c===2),ct=aP===aS?cat:aP?1:2;
+const nat=ri<2?[['Jolly','Adamant'],['Timid','Modest']][ct-1][fast?0:1]:ri==2?(ct==1?'Impish':'Bold'):ri==3?(ct==1?'Careful':'Calm'):ct==1?'Jolly':'Timid',o=ct==1?'Atk':'SpA';
 const ev=ri<2?(fast?'252 '+o+' / 252 Spe':'252 HP / 252 '+o):ri==2?'252 HP / 252 Def':ri==3?'252 HP / 252 SpD':'252 HP / 252 Spe';
 const out={m,r:RL[ri],ab,abAlt:abs.slice(1),nat,i:lz&&lz.mv&&!MS[m.k]?pickItem('Life Orb',m,ri,ctx.s):item,ev,mv:ch.slice(0,4).map(u=>({n:u.mv.n,t:u.mv.t,c:u.mv.c,src:srcOf(u.o,cap),o:u.o})),why:''};if(lz&&lz.mv)mvForce(out,lz.mv,cap,ctx.s);return out}
 function presetSet(m,pi,cap,ctx){const r=pre(m.n)[1][pi],L=learn(m),s=ctx?ctx.s:null,egg=!!(ctx&&ctx.egg),ri=evRole(r),chg=[];let G=null;const gen=()=>G||(G=genSet(m,ri,{cap,egg,s,foes:null}));

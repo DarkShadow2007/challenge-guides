@@ -7,7 +7,7 @@ const r=await p.evaluate(async(G)=>{const T=SIMX._test,X=T.X;const out=[];const 
  const BN=n=>[...X.BYK.values()].find(m=>m.n===n);if(!BN('Pikachu'))throw 'x';
  const M=(n,ab,it,mv)=>({m:BN(n),mv:mv.map(n=>({n})),nat:'Hardy',ev:[0,0,0,0,0,0],ab:{n:ab},i:it||'',lv:50});
  async function bt(F,A,D,seed){T.setOpp(0,0);T.setFmt(F);T.setAI(767,767);T.seed(seed||5);const fill={m:BN('Snorlax'),mv:[{n:'Facade'}],nat:'Hardy',ev:[0,0,0,0,0,0],ab:{n:'Immunity'},i:'',lv:50};
-  await T.newBattle(1,1,[...A,fill,fill].slice(0,4),F==='s'?0:[0,1]);const B=T.B;if(B.fmt!==F)throw 'fmt '+B.fmt;B.quiet=0;B.over=0;B.turn=0;B.wx='';B.wxS='';B.gas=0;B.ter='';B.tr=0;B.log=[];
+  await T.newBattle(1,1,[...A,fill,fill].slice(0,4),F==='s'?0:[0,1]);const B=T.B;if(B.fmt!==F)throw 'fmt '+B.fmt;B.quiet=0;B.over=0;B.turn=0;B.wx='';B.wxS='';B.gas=0;B.ter='';B.tr=0;B.grv=0;B.log=[];
   const mk=(s,L)=>[...L,fill,fill].slice(0,4).map(v=>T.mon(s,v.m,50,v.nat,v.ev,v.ab.n,v.i,v.mv.map(x=>{const q=T.getMv(x.n);if(!q)throw 'nomove '+x.n;return q})));
   for(const [s,L] of [[0,A],[1,D]]){const sd=B.sides[s];sd.mons=mk(s,L);sd.act=F==='s'?[0]:[0,1];sd.a=0;sd.mega=1;for(const m of sd.mons)m.inT=0;}
   B.fab=1;return B}
@@ -15,6 +15,8 @@ const r=await p.evaluate(async(G)=>{const T=SIMX._test,X=T.X;const out=[];const 
  let B,A,D;const go=async(k)=>{await T.doTurn({type:'move',mv:mv(T.B.sides[0].mons[T.B.sides[0].a],k)})};
  const sf=B=>B.sides[1];const P=f=>({type:'move',mv:f});let z;
  const F0=B=>{B.sides.forEach(sd=>sd.ord=null)};
+ // BB2: Rayquaza that knows Dragon Ascent Mega Evolves without a stone
+ if(BN('Mega Rayquaza')){for(const mvs of [['Dragon Ascent'],['Dragon Claw']]){B=await bt('s',[M('Rayquaza','Air Lock','Life Orb',mvs)],[M('Snorlax','Immunity','',['Facade'])]);B.sides[0].mega=0;const R=B.sides[0].mons[0];await T.doTurn({type:'move',mv:mv(R,mvs[0]),mega:1});ok('Rayquaza with '+mvs[0]+': '+R.m.n,(R.m.n==='Mega Rayquaza')===(mvs[0]==='Dragon Ascent'),R.m.n)}}
  // Illusion: rebuild by sending in
  B=await bt('s',[M('Machamp','Guts','',['Close Combat','Splash'].slice(0,1))],[M('Zoroark','Illusion','',['Night Daze'])]);F0(B);{const sd=sf(B);sd.mons[3]=T.mon(1,BN('Garchomp'),50,'Hardy',[0,0,0,0,0,0],'Rough Skin','',[T.getMv('Earthquake'),T.getMv('Night Daze')]);T.sendIn(1,0,1,0);}
  z=sf(B).mons[0];ok('Zoroark disguised as last',z.ill===3,z.ill);ok('log shows the disguise',B.log[B.log.length-1][2][0].n==='Garchomp',B.log[B.log.length-1]);
@@ -45,6 +47,31 @@ const r=await p.evaluate(async(G)=>{const T=SIMX._test,X=T.X;const out=[];const 
   B=await bt('s',[M('Minior','Shields Down','',['Facade'])],[M('Snorlax','Immunity','',['Thunder Wave'])]);A=B.sides[0].mons[0];T.sendIn(0,0,1,0);await go('Facade');ok('Minior shell: no status',!A.s);A.hp=Math.floor(A.max/3);await go('Facade');ok('core stats',A.st[5]>A.stM[5]);
   B=await bt('s',[M('Cramorant','Gulp Missile','',['Surf'])],[M('Snorlax','Immunity','',['Facade'])]);D=sf(B).mons[0];D.st[5]=1;A=B.sides[0].mons[0];A.max=A.hp=2000;D.max=D.hp=2000;await go('Surf');ok('Gulp Missile',D.b[2]===-1&&!A.gulp,D.b);
   B=await bt('s',[M('Mega Heatran','Molten Core','',['Flamethrower'])],[M('Garchomp','Rough Skin','',['Earthquake'])]);await go('Flamethrower');ok('Molten Core',B.sides[0].mons[0].ff===1&&B.sides[0].mons[0].hp===B.sides[0].mons[0].max);
+ }
+ // turn order during a turn, partner moves, Gravity, Air Balloon (both guides)
+ {const dyn=G==='champions',sn=M('Snorlax','Immunity','',['Body Slam']);const two=async(L0,L1,a0,a1)=>{B=await bt('d',L0,L1);const S0=B.sides[0].mons,S1=B.sides[1].mons;return [S0[0],S0[1],S1[0],S1[1]]};
+  const act2=(a,x,b,y,t)=>T.doTurn([{type:'move',mv:mv(a,x),tg:t},{type:'move',mv:mv(b,y),tg:t}]);let a,b,c,d;
+  [a,b,c,d]=await two([M('Whimsicott','Prankster','',['Tailwind']),sn],[M('Garchomp','Rough Skin','',['Swords Dance']),sn]);b.st[5]=100;c.st[5]=150;d.st[5]=1;await act2(a,'Tailwind',b,'Body Slam',c);{const i=B.log.findIndex(l=>l[1]==='lgUse'&&/Body Slam/.test(JSON.stringify(l[2]))),j=B.log.findIndex(l=>l[1]==='lgUse'&&/Swords Dance/.test(JSON.stringify(l[2])));ok('Tailwind partner this turn: '+(dyn?'at once (Gen 8+)':'from next turn'),(i<j)===dyn,[i,j]);}
+  [a,b,c,d]=await two([M('Gengar','Levitate','',['Ally Switch']),sn],[M('Garchomp','Rough Skin','',['Stone Edge']),sn]);if(mv(a,'Ally Switch')){a.st[5]=999;c.st[5]=500;d.hp=0;const h=a.hp,q=b.hp;c.mv=[T.getMv('Aerial Ace')||T.getMv('Aqua Jet')];c.pp=[9];c.ppm=[9];await act2(a,'Ally Switch',b,'Body Slam',c);ok('Ally Switch swaps the spots',B.sides[0].mons[B.sides[0].act[1]]===a,B.sides[0].act);}
+  for(const sl of [0,1]){[a,b,c,d]=await two([M('Garchomp','Rough Skin','',['Stone Edge']),sn],[sn,sn]);const x=B.sides[1].mons[2],t=sl?d:c;B.sides[1].mons.forEach(m=>{m.max=m.hp=5000});b.hp=0;const AIx=T.chooseAI;B.sides[1].mons.forEach(m=>{m.mv=[T.getMv('Protect')];m.pp=[0];m.ppm=[5]});
+   a.mv=[T.getMv('Aerial Ace')||T.getMv('Earthquake')];a.pp=[9];a.ppm=[9];await T.turnM([{type:'move',mv:a.mv[0],tg:t},null],sl?[{type:'move',mv:c.mv[0],tg:a},{type:'switch',to:2}]:[{type:'switch',to:2},{type:'move',mv:d.mv[0],tg:a}]);ok('aimed at a spot that switches ('+(sl+1)+'): hits the newcomer',x.hp<5000&&(sl?c:d).hp>=5000-1300,[c.hp,d.hp,x.hp]);}
+  [a,b,c,d]=await two([M('Gengar','Levitate','',['Heal Pulse']),sn],[M('Snorlax','Immunity','',['Protect']),sn]);b.max=b.hp=900;b.hp=100;d.hp=0;c.max=900;c.hp=100;await act2(a,'Heal Pulse',b,'Body Slam',c);ok('Heal Pulse heals the partner',b.hp>400&&c.hp<=100,[b.hp,c.hp]);
+  [a,b,c,d]=await two([M('Gengar','Levitate','',['Gravity']),sn],[M('Snorlax','Immunity','',['Protect']),sn]);await act2(a,'Gravity',b,'Body Slam',c);ok('Gravity grounds Levitate',B.grv===4&&T.effOf(c,a,T.getMv('Earthquake'),T.getMv('Earthquake').t)>0,B.grv);
+  B=await bt('s',[M('Excadrill','Mold Breaker','',['Earthquake'])],[M('Sneasler','Unburden','Air Balloon',['Protect'])]);A=B.sides[0].mons[0];D=sf(B).mons[0];ok('Mold Breaker does not go through Air Balloon',T.effOf(A,D,T.getMv('Earthquake'),T.getMv('Earthquake').t)===0);
+ }
+ // moves that need something first or change with the situation (both guides)
+ {const E=(k,x)=>T.est(A,D,typeof x==='string'?T.getMv(x):x).avg,has2=n=>!!T.getMv(n);let e0,e1;const one=async(a,b)=>{B=await bt('s',[a],[b]);A=B.sides[0].mons[0];D=sf(B).mons[0];A.max=A.hp=D.max=D.hp=3000};const near=(a,b,t)=>Math.abs(a/b-1)<(t||.05);
+  await one(M('Garchomp','Rough Skin','',['Stomping Tantrum']),M('Snorlax','Immunity','',['Protect']));B.turn=3;e0=E(0,'Stomping Tantrum');A.flT=2;e1=E(0,'Stomping Tantrum');ok('Stomping Tantrum doubles after a failed move',near(e1/e0,2),[e0,e1]);
+  await one(M('Gengar','Levitate','',['Body Slam','Last Resort']),M('Snorlax','Immunity','',['Protect']));{const lr=A.mv[1]&&A.mv[1].k==='lastresort'?A.mv[1]:null;if(lr){ok('Last Resort fails before the other moves',T.est(A,D,lr).avg===0);A.usd=['bodyslam'];ok('... and works after',T.est(A,D,lr).avg>0);}}
+  if(has2('Belch')){await one(M('Snorlax','Gluttony','Sitrus Berry',['Belch']),M('Snorlax','Immunity','',['Protect']));e0=E(0,'Belch');A.ateE=1;ok('Belch needs a Berry eaten',e0===0&&E(0,'Belch')>0);}
+  if(has2('Beat Up')){await one(M('Weavile','Pressure','',['Beat Up']),M('Slowbro','Oblivious','',['Protect']));const bu=T.getMv('Beat Up');e0=E(0,bu);B.sides[0].mons[2].hp=0;e1=E(0,bu);ok('Beat Up: one hit per healthy partner',e0>0&&e0/3000<.2&&e1<e0,[e0,e1]);}
+  if(has2('Spit Up')){await one(M('Snorlax','Gluttony','',['Stockpile','Spit Up']),M('Slowbro','Oblivious','',['Calm Mind']));e0=E(0,'Spit Up');A.stock=1;e1=E(0,'Spit Up');A.stock=3;ok('Spit Up by layers',e0===0&&near(E(0,'Spit Up')/e1,3),[e1]);A.b[2]=A.b[4]=3;await T.doTurn(P(A.mv.find(x=>x.k==='spitup')));ok('... layers are used up',!A.stock&&A.b[2]===0,A.b);}
+  if(has2('Swallow')){await one(M('Snorlax','Gluttony','',['Swallow']),M('Slowbro','Oblivious','',['Protect']));A.stock=2;A.hp=1000;await go('Swallow');ok('Swallow two layers: half',A.hp===2500&&!A.stock,A.hp);}
+  await one(M('Snorlax','Gluttony','Iron Ball',['Fling']),M('Slowbro','Oblivious','',['Protect']));e0=E(0,'Fling');A.it='Sitrus Berry';e1=E(0,'Fling');A.it='';ok('Fling by item',near(e0/e1,13,.3)&&E(0,'Fling')===0,[e0,e1]);
+  if(has2('Minimize')){await one(M('Snorlax','Gluttony','',['Body Slam']),M('Clefable','Magic Guard','',['Minimize']));e0=E(0,'Body Slam');D.mini=1;D.b[7]=2;const x=T.est(A,D,T.getMv('Body Slam'));ok('Body Slam on a minimized target: double, never misses',near(x.avg/e0,2)&&x.acc===1,[e0,x]);}
+  if(has2('Lash Out')){await one(M('Weavile','Pressure','',['Lash Out']),M('Snorlax','Immunity','',['Protect']));B.turn=4;e0=E(0,'Lash Out');T.boost(A,[[2,-1]],null);ok('Lash Out after a drop this turn',near(E(0,'Lash Out')/e0,2));}
+  if(has2('Punishment')){await one(M('Weavile','Pressure','',['Punishment']),M('Snorlax','Immunity','',['Protect']));e0=E(0,'Punishment');D.b[3]=2;ok('Punishment by boosts',near(E(0,'Punishment')/e0,100/60));}
+  if(has2('Upper Hand')){await one(M('Lucario','Inner Focus','',['Upper Hand']),M('Snorlax','Immunity','',['Body Slam']));await go('Upper Hand');ok('Upper Hand fails without a priority move',D.hp===D.max);await one(M('Lucario','Inner Focus','',['Upper Hand']),M('Snorlax','Immunity','',['Quick Attack']));if(D.mv[0]&&D.mv[0].k==='quickattack'){await go('Upper Hand');ok('Upper Hand stops Quick Attack',D.hp<D.max&&A.hp===A.max,[A.hp,D.hp]);}}
  }
 return out},process.argv[2]);
 console.log(r.join('\n'),'\nERR',errs);await b.close()})();

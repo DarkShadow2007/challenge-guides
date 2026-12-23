@@ -62,7 +62,7 @@ for (const t of T) {
     const who = String(x.player || x.name).toLowerCase(); cnt('all', who, wn, gm);
     for (const {id, m} of mons) { cnt(id, who, wn, gm); if (m.item) cnt(id + '|i|' + m.item, who, wn, gm); for (const a of new Set(m.attacks || [])) cnt(id + '|m|' + a, who, wn, gm); for (const o of mons) if (o.id !== id) cnt(id + '|p|' + o.id, who, wn, gm); }
     for (const {k, id, m} of mons) {
-      const p = P[id] = P[id] || {c:0, items:{}, abilities:{}, moves:{}, spreads:{}, teammates:{}, w:0, g:0, days:{}}; p.c++; p.w += wn; p.g += gm; inc(p.days, dy);
+      const p = P[id] = P[id] || {c:0, items:{}, abilities:{}, moves:{}, spreads:{}, teammates:{}, sets:{}, w:0, g:0, days:{}}; p.c++; inc(p.sets, [m.item || '', m.ability || '', m.nature || '', (m.attacks || []).slice().sort().join(',')].join('|')); p.w += wn; p.g += gm; inc(p.days, dy);
       inc(p.items, m.item); inc(p.abilities, m.ability); (m.attacks || []).forEach(a => inc(p.moves, a)); if (m.nature) inc(p.spreads, m.nature + ':' + spread(k, m.nature, m.attacks || []));
       for (const o of mons) if (o.id !== id) inc(p.teammates, o.id);
     }
@@ -70,7 +70,7 @@ for (const t of T) {
       data:mons.map(({k, m}) => ({species:NAMEOF[k], item:m.item, ability:m.ability, nature:m.nature, moves:m.attacks, evs:Object.fromEntries(spread(k, m.nature, m.attacks || []).split('/').map((v, i) => [['hp', 'atk', 'def', 'spa', 'spd', 'spe'][i], +v]))}))});
   }
 }
-const out = {}; for (const [id, p] of Object.entries(P)) { const sh = o => Object.fromEntries(Object.entries(o).sort((a, b) => b[1] - a[1]).map(([k, v]) => [k, v / p.c])); out[id] = {usage:{weighted:p.c / teams}, items:sh(p.items), abilities:sh(p.abilities), moves:sh(p.moves), spreads:sh(p.spreads), teammates:sh(p.teammates), win:rate(id)}; }
+const out = {}; for (const [id, p] of Object.entries(P)) { const sh = o => Object.fromEntries(Object.entries(o).sort((a, b) => b[1] - a[1]).map(([k, v]) => [k, v / p.c])); out[id] = {usage:{weighted:p.c / teams}, items:sh(p.items), abilities:sh(p.abilities), moves:sh(p.moves), spreads:sh(p.spreads), teammates:sh(p.teammates), sets:p.sets, win:rate(id)}; }
 // what wins with a Pokémon: its items, moves and partners, each against its other teams (both sides at least 40 teams)
 if (!BASE) for (const key of Object.keys(WC)) { const [id, t, x] = key.split('|'); if (!t || WC[key].n < 40 || WC[id].n < 100) continue; const a = rate(key), b = WC[id].n - WC[key].n >= 40 ? rate(key, id) : null; if (a) (out[id].wd = out[id].wd || {i:[], m:[], p:[]})[t].push([x, ...a, ...(b ? b.slice(0, 2) : [null, null])]); }
 // the last 7 days against the 7 days before (counted from the newest tournament day), when the regulation is old enough

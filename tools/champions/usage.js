@@ -35,6 +35,21 @@ if (process.argv[4] === 'base') {
 }
 const SP = ['hp', 'atk', 'def', 'spa', 'spd', 'spe'];
 
+// can this item do its job with these moves? (no status moves with an Assault Vest, no Protect or setup when locked by a Choice item, ...)
+const LOCKBAD = new Set('protect detect spikyshield kingsshield banefulbunker silktrap burningbulwark endure swordsdance dragondance nastyplot calmmind quiverdance bulkup shellsmash irondefense agility rockpolish coil curse bellydrum substitute rest'.split(' '));
+function fits(it, mv, strict) { // strict: the moves were not seen together, only in separate lists
+  const stt = mv.filter(n => MVN[norm(n)][1][2] === 0).map(norm), trick = stt.some(n => n === 'trick' || n === 'switcheroo');
+  if (new Set(mv).size < mv.length) return false; // typo on the sheet
+  if (it === 'Assault Vest') return !stt.length;
+  if (/^Choice /.test(it)) return !stt.some(n => LOCKBAD.has(n)) && stt.length <= (strict ? stt.filter(n => /^(trick|switcheroo|partingshot)$/.test(n)).length : trick ? 2 : 1);
+  if (strict && it === 'Focus Sash' && stt.some(n => /^(recover|roost|slackoff|softboiled|moonlight|synthesis|morningsun|milkdrink|strengthsap|wish|rest)$/.test(n))) return false;
+  if (strict && stt.includes('rest') && !stt.includes('sleeptalk') && !/^(Lum|Chesto) Berry$/.test(it)) return false;
+  if (it === 'Light Clay') return stt.some(n => n === 'reflect' || n === 'lightscreen' || n === 'auroraveil');
+  return true;
+}
+// a spread that doesn't lower the attack stat most of its moves use
+const LOWS = {Bold:1, Modest:1, Calm:1, Timid:1, Adamant:2, Impish:2, Careful:2, Jolly:2};
+const natOk = (n, mv) => { const c = [0, 0, 0]; mv.forEach(x => { const v = MVN[norm(x)][1]; if (v[3] >= 40 && !['bodypress', 'foulplay', 'fakeout'].includes(norm(x))) c[v[2]]++; }); return !LOWS[n] || c[LOWS[n]] <= c[3 - LOWS[n]]; };
 function usageSet(k, p, stats, used) {
   const bk = baseKey(k), mega = bk !== k;
   // ability: for a Mega, the base form's ability (it changes when it Mega Evolves)
@@ -43,9 +58,15 @@ function usageSet(k, p, stats, used) {
     ab = (bs && top(bs.abilities).map(x => x[0]).find(a => okA.includes(a))) || okA[0]; }
   else { const okA = MON[k][5].map(i => D.abilities[i][0]); ab = top(p.abilities).map(x => x[0]).find(a => okA.includes(a)) || okA[0]; }
   const its = top(p.items).map(x => ITN[norm(x[0])]).filter(Boolean);
-  const it = mega ? STONE[k] : (its.find(x => !(used && used.has(x)) && D.items[x][1] !== 1) || its[0] || '');
-  const mv = top(p.moves).map(x => MVN[norm(x[0])]).filter(x => x && learns(k, x[0])).slice(0, 4).map(x => x[1][0]);
-  const [sp0] = top(p.spreads); let nat = 'Hardy', sp = [0, 0, 0, 0, 0, 0];
+  const all = top(p.moves).map(x => [MVN[norm(x[0])], x[1]]).filter(x => x[0] && learns(k, x[0][0])).map(x => [x[0][1][0], x[1]]), free = x => !(used && used.has(x)) && D.items[x][1] !== 1;
+  let it = mega ? STONE[k] : (its.find(free) || its[0] || ''), mv = all.slice(0, 4).map(x => x[0]), nt = '';
+  if (p.sets) { // whole sets as really played (tournaments): the one whose item, ability, nature and moves are all common
+    const sh = (o, n) => Math.log((o[n] || 0) + 1e-4), best = Object.keys(p.sets).map(q => { const [i, a, n, m] = q.split('|'), M = m.split(','), item = ITN[norm(i)] || ''; if (M.length !== 4 || !item || (mega ? item !== STONE[k] : !free(item)) || (!mega && norm(a) !== norm(ab)) || M.some(x => !MVN[norm(x)] || !learns(k, MVN[norm(x)][0]))) return null; const mv = M.map(x => MVN[norm(x)][1][0]); return fits(item, mv) ? {item, n, mv:mv.sort((x, y) => all.findIndex(z => z[0] === x) - all.findIndex(z => z[0] === y)), v:sh(p.items, i) + (n ? sh(p.nat = p.nat || top(p.spreads).reduce((o, [s, v]) => { const q = s.split(':')[0]; o[q] = (o[q] || 0) + v; return o; }, {}), n) : -9) + M.reduce((t, x) => t + sh(p.moves, x), 0)} : null; }).filter(Boolean).sort((a, b) => b.v - a.v)[0];
+    if (best) { it = best.item; mv = best.mv; nt = best.n; }
+  } else if (!mega) { // only separate lists: the item and moves that go together and are used most
+    let bv = -1e9; for (const x of its.filter(free).slice(0, 8)) { const m = []; for (const [n] of all) if (m.length < 4 && (x === 'Light Clay' || fits(x, [...m, n], true))) m.push(n); if (m.length < Math.min(4, all.length) || !fits(x, m, true)) continue; const v = Math.log(top(p.items).find(y => ITN[norm(y[0])] === x)[1]) + m.reduce((t, n) => t + Math.log(all.find(y => y[0] === n)[1]), 0); if (v > bv) { bv = v; it = x; mv = m; } }
+  }
+  const SPR = top(p.spreads), sp0 = (nt && SPR.find(x => x[0].split(':')[0] === nt)) || SPR.find(x => natOk(x[0].split(':')[0], mv)) || SPR[0]; let nat = 'Hardy', sp = [0, 0, 0, 0, 0, 0];
   if (sp0) { const [n, v] = sp0[0].split(':'); nat = n; sp = v.split('/').map(Number).map(x => Math.min(32, x)); }
   return {r:'usage', mv, ab, it, nat, sp, u:Math.round(p.usage.weighted * 1000) / 10};
 }
