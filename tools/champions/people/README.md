@@ -60,3 +60,14 @@ Results, 23 December 2026 (15,532 match-ups never seen in training, plan's side 
 - Not used in Boundless Black 2: these networks lose against its bosses (-3.7), and its own training had nothing to gain (such teams already win 95% there).
 - With planning on both sides (867 match-ups): +2.2 +-2.8, rain +10.6 +-5.9, nothing clearly worse. Planning already made up for part of the weakness.
 - Boundless Black 2, second try with only its field teams: 91.4 -> 91.0%, so nothing is embedded for it.
+
+## The normal networks trained again (December 2026)
+`FX=norm` (every team that plays with the normal network) and `FX=all` (singles, or everything) in `rl.js`. A first doubles round won +2.4 against the AI of the site but +0.0 against an AI without networks: it had learned to beat itself. `ALT=0.4` (that share of battles against the AI without networks) fixed it. Always check with `OPPV=1791` (without networks) and `OPPV=1279` (also without the danger switch; never trained against).
+
+| | against the site's AI | without networks | style never seen |
+|---|---|---|---|
+| doubles `d` | +1.7 ±1.2 | +1.6 ±0.8 | +1.4 ±1.0 |
+| singles `s` | +1.4 ±0.5 | +1.0 ±0.5 | +0.3 ±0.4 |
+| BB2 bosses `bd` | +0.8 ±0.3 | | |
+
+BB2 singles: -0.1 ±0.2, not used. A second round for singles was no better than the first.
