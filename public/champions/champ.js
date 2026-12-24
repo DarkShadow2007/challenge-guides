@@ -8,6 +8,8 @@ const LS = {g(k, d) { try { const v = localStorage.getItem(G.storage + k); retur
 /* for search boxes: like norm, but keeps Japanese letters (hiragana finds katakana) */
 const snorm = s => String(s).normalize('NFKC').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').normalize('NFC').replace(/[\u3041-\u3096]/g, c => String.fromCharCode(c.charCodeAt(0) + 96)).replace(/[^a-z0-9\u30a1-\u30fa\u30fc\u4e00-\u9fff]/g, '');
 const NMC = new Map(), norm = s => { let r = NMC.get(s); if (r === undefined) { r = String(s).toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, ''); if (NMC.size > 20000) NMC.clear(); NMC.set(s, r); } return r; };
+/* the home menu can open a page directly (#go=calc) and remembers where you were last */
+const GO = (m => { if (!m) return ''; try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} return m[1]; })(/^#go=(team|dex|battle|calc|news)$/.exec(location.hash));
 const LANGS = ['en', 'de', 'fr', 'es', 'it', 'pt', 'pt-PT', 'fil', 'ja'];
 const navL = () => { const n = (navigator.language || 'en'); return LANGS.includes(n) ? n : LANGS.find(l => l === n.slice(0, 2)) || 'en'; };
 let LANG = LS.g('lang', null) || navL(); if (!LANGS.includes(LANG)) LANG = 'en';
@@ -49,7 +51,7 @@ const learn = m => m.L || (m.L = m.raw.map(i => MV[i]).filter(Boolean).sort((a, 
 const baseOf = m => m.tag ? BYK.get(m.hb) || MONS.find(x => x.d === m.d && !x.tag && x.k.endsWith('-0')) || m : m;
 
 /* ---------- your team (saved in the browser) ---------- */
-let FMT = LS.g('fmt', 'd'), TEAM = LS.g('team', []), BRING = LS.g('bring', {s:[], d:[]}), OPPS = LS.g('opps', []), SAVED = LS.g('saved', []), OPP = 0, TAB = LS.g('tab', 'team'), EDIT = -1, DEX = null, CALC = {a:0, d:''}, SIMX = null;
+let FMT = LS.g('fmt', 'd'), TEAM = LS.g('team', []), BRING = LS.g('bring', {s:[], d:[]}), OPPS = LS.g('opps', []), SAVED = LS.g('saved', []), OPP = 0, TAB = GO || LS.g('tab', 'team'), EDIT = -1, DEX = null, CALC = {a:0, d:''}, SIMX = null;
 const N = () => G.bring[FMT];
 const save = () => { LS.s('team', TEAM); LS.s('bring', BRING); LS.s('fmt', FMT); LS.s('opps', OPPS); LS.s('saved', SAVED); };
 const clone = x => JSON.parse(JSON.stringify(x));
@@ -1463,6 +1465,7 @@ function tourPos() {
 }
 function tourEnd() { TOURI = -1; LS.s('tour', 1); const root = $('#tour'); if (root) root.hidden = true; }
 function show() {
+  try { localStorage.setItem('home:last', JSON.stringify({g: 'ch', p: TAB})); } catch (e) {}
   document.documentElement.lang = LANG;
   $('#ttl').textContent = tr('chTitle'); $('#sub').textContent = tr('chSub', G.version);
   $('#nav').innerHTML = TABS.map(([k, ic, l]) => `<button data-c="tab:${k}" class="${TAB === k ? 'on' : ''}" aria-current="${TAB === k ? 'page' : 'false'}"><i aria-hidden="true">${ic}</i><span>${E(tr(l))}</span></button>`).join('');

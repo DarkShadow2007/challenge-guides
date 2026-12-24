@@ -189,7 +189,7 @@ function frame() {
 function draw() { document.documentElement.classList.toggle('bt', R[0] === 'play' && !!(window.PLAY && PLAY.on())); $('#m').innerHTML = (P[R[0]] || P.decks)(...R.slice(1)); }
 async function route() {
   let h = location.hash.slice(1); const [a, card] = h.split('!'), p = a.split('/').map(x => { try { return decodeURIComponent(x); } catch (e) { return x; } }), g = p[0] === 'pocket' || p[0] === 'real' ? p[0] : LS.g('game', 'real'); R = P[p[1]] ? p.slice(1) : ['decks'];
-  const was = G; G = g; LS.s('game', G); const page = G + '/' + R.join('/') + '/' + LANG;
+  const was = G; G = g; LS.s('game', G); try { localStorage.setItem('home:last', JSON.stringify({g: G, p: R.join('/')})); } catch (e) {} const page = G + '/' + R.join('/') + '/' + LANG;
   if (page !== shown) { frame(); if (!D[G] || LANG !== 'en') { if (!D[G]) $('#m').innerHTML = `<p class="mu">${t('load')}</p>`; try { await load(G); } catch (e) { $('#m').innerHTML = `<p>${t('noNet')}</p><button data-a="retry">${t('again')}</button>`; shown = ''; return; } if (location.hash.slice(1) !== h) return route(); } if (was !== G) { F = {}; B = {}; } B.n = B.cn = 0; loadMine(); shown = page; frame(); if (P[R[0]].get) { $('#m').innerHTML = `<p class="mu">${t('load')}</p>`; try { await P[R[0]].get(...R.slice(1)); } catch (e) { $('#m').innerHTML = `<p>${t('noNet')}</p><button data-a="retry">${t('again')}</button>`; shown = ''; return; } if (shown !== page) return; } draw(); if (!card) scrollTo(0, 0); }
   const dl = $('#dlg'), i = card ? idx(decodeURIComponent(card)) : null; if (i != null) { dl.innerHTML = cardV(i); if (!dl.open) dl.showModal(); dl.scrollTop = 0; } else if (dl.open) dl.close();
 }

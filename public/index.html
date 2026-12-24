@@ -2,99 +2,89 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Challenge Guides</title>
-<meta name="description" content="Guides for Pokémon Champions and for ROM hacks played on Challenge Mode: team builders with recommended sets, every boss and trainer, a Pokédex, a battle simulator and a save file reader.">
+<meta name="description" content="Guides for Pokémon ROM hacks on Challenge Mode, Pokémon Champions, the Pokémon Trading Card Game and TCG Pocket: team builders, bosses, winning decks and practice battles.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E%E2%9A%94%EF%B8%8F%3C/text%3E%3C/svg%3E">
 <style>
-:root{color-scheme:light dark;--bg:#f6f6f3;--card:#fff;--tx:#1b1b1f;--mu:#5f5f68;--ac:#2b59c3;--bd:#dcdcd6;--chip:#eceae3}
-@media(prefers-color-scheme:dark){:root{--bg:#121317;--card:#1c1e24;--tx:#ececf0;--mu:#9a9aa6;--ac:#7ea2ff;--bd:#2d3038;--chip:#262932}}
-*{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
-main{max-width:980px;margin:0 auto;padding:28px 16px 40px}
-h1{font-size:clamp(32px,7vw,48px);line-height:1.05;margin:8px 0 8px;letter-spacing:-.01em}
-.sub{color:var(--mu);margin:0 0 24px;max-width:60ch}
-.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}
-.game{display:flex;flex-direction:column;background:var(--card);border:1px solid var(--bd);border-radius:18px;overflow:hidden;color:inherit;text-decoration:none}
-.game:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
-.ban{height:120px;position:relative;background:radial-gradient(circle at 78% 30%,#3b6cff55,transparent 45%),linear-gradient(135deg,#0d0f16 0%,#1b2340 55%,#0d0f16 100%);display:flex;align-items:flex-end;padding:14px 16px}
-.ban b{font-size:44px;line-height:1;color:#fff;letter-spacing:.04em;text-shadow:0 2px 0 #2b59c3,0 0 18px #3b6cff88}
-.ban i{position:absolute;right:14px;top:12px;font-style:normal;font-size:.75rem;font-weight:700;color:#cfd8ff;background:#ffffff1a;border:1px solid #ffffff33;border-radius:999px;padding:2px 10px}
-.ban2{background:radial-gradient(circle at 78% 30%,#ffb02e55,transparent 45%),linear-gradient(135deg,#160d0d 0%,#40221b 55%,#160d0d 100%)}.ban2 b{text-shadow:0 2px 0 #c3412b,0 0 18px #ff8a3b88}
-.ban3{background:radial-gradient(circle at 78% 30%,#29c7b055,transparent 45%),linear-gradient(135deg,#0a1413 0%,#17403a 55%,#0a1413 100%)}.ban3 b{text-shadow:0 2px 0 #0b7a6d,0 0 18px #29c7b088}
-.gb{padding:14px 16px 16px;display:flex;flex-direction:column;gap:8px;flex:1}
-.gb h2{margin:0;font-size:1.25rem}
-.gb p{margin:0;color:var(--mu);font-size:.92rem}
-.ch{display:flex;flex-wrap:wrap;gap:6px}.ch span{font-size:.78rem;background:var(--chip);border-radius:999px;padding:3px 10px}
-.me{font-size:.88rem;color:var(--tx);background:color-mix(in srgb,var(--ac) 12%,transparent);border-radius:10px;padding:6px 10px}
-.go{margin-top:auto;align-self:flex-start;background:var(--ac);color:#fff;font-weight:700;border-radius:999px;padding:10px 18px}
-@media(prefers-color-scheme:dark){.go{color:#0b1020}}
-.soon{border-style:dashed;background:transparent;justify-content:center;align-items:center;text-align:center;padding:28px 16px;color:var(--mu);min-height:200px}
-.soon b{display:block;font-size:1.05rem;color:var(--tx);margin-bottom:4px}
-footer{max-width:980px;margin:0 auto;padding:0 16px 32px;color:var(--mu);font-size:.8rem}
+:root{color-scheme:light dark;--bg:#f6f6f3;--card:#fff;--tx:#1b1b1f;--mu:#5f5f68;--ac:#2b59c3;--on:#fff;--bd:#dcdcd6;--chip:#eceae3}
+@media(prefers-color-scheme:dark){:root{--bg:#121317;--card:#1c1e24;--tx:#ececf0;--mu:#a2a2ae;--ac:#7ea2ff;--on:#0b1020;--bd:#2d3038;--chip:#262932}}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+main{max-width:760px;margin:0 auto;padding:calc(12px + env(safe-area-inset-top,0px)) 14px 16px}
+header{display:flex;align-items:center;gap:6px}h1{flex:1;font-size:1.5rem;line-height:1.15;margin:4px 0;letter-spacing:-.01em}
+.ib{position:relative;flex:none;width:44px;height:44px;border:0;border-radius:50%;background:var(--chip);color:inherit;font-size:1.2rem;display:grid;place-items:center;cursor:pointer}.ib select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px}
+:is(a,button,input):focus-visible,.ib:focus-within{outline:3px solid var(--ac);outline-offset:2px}
+.sub{color:var(--mu);margin:2px 0 12px}input{width:100%;font:inherit;color:inherit;background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:12px 14px;min-height:48px;margin-bottom:12px}
+.co{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:18px;text-decoration:none;color:#fff;margin-bottom:14px}.co span{flex:1}.co small{display:block;opacity:.85;font-size:.82rem}.co b{overflow-wrap:anywhere}.co i{flex:none;font-style:normal;width:44px;height:44px;border-radius:50%;background:#fff;color:#14161c;display:grid;place-items:center;padding-left:3px}
+.fl{display:flex;gap:8px;overflow-x:auto;margin:0 -14px 12px;padding:3px 14px;scrollbar-width:none}.fl::-webkit-scrollbar{display:none}.fl button{flex:none;font:inherit;font-size:.9rem;font-weight:600;color:inherit;background:var(--chip);border:0;border-radius:99px;padding:8px 15px;min-height:40px;cursor:pointer}.fl button[aria-pressed=true]{background:var(--tx);color:var(--bg)}
+.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(46%,160px),1fr));gap:11px}
+.t{position:relative;min-height:116px;border-radius:18px;padding:13px 14px;display:flex;flex-direction:column;justify-content:space-between;gap:10px;text-decoration:none;color:#fff;overflow:hidden}.t em{font-style:normal;font-size:1.65rem;line-height:1.1}.t b{display:block;line-height:1.2;overflow-wrap:anywhere}.t small{display:block;font-size:.8rem;opacity:.88;margin-top:2px}
+.bb2{background:linear-gradient(140deg,#2d4bab,#161b30)}.ch{background:linear-gradient(140deg,#97511f,#2a1713)}.re{background:linear-gradient(140deg,#137064,#10211e)}.po{background:linear-gradient(140deg,#6636a0,#1d142c)}.so{background:none;border:2px dashed var(--bd);color:var(--mu)}
+.r{display:flex;align-items:center;gap:12px;padding:11px 4px;border-top:1px solid var(--bd);text-decoration:none;color:inherit;min-height:50px}.r em{font-style:normal;font-size:1.3rem}.r small{color:var(--mu);display:block}
+footer{max-width:760px;margin:0 auto;padding:4px 16px calc(20px + env(safe-area-inset-bottom,0px));color:var(--mu);font-size:.74rem}
 </style>
 </head>
 <body>
 <main>
-<h1 data-t="t">Challenge Guides</h1>
-<p class="sub" data-t="sub">Guides for Pokémon Champions and for ROM hacks played on Challenge Mode: team builders with recommended sets, every boss and trainer, a Pokédex, a battle simulator and a save file reader.</p>
-<div class="grid">
-<a class="game" href="bb2/">
-<div class="ban"><b>BB2</b><i>v1.1.0</i></div>
-<div class="gb">
-<h2>Boundless Black 2</h2>
-<p data-t="bb2">Challenge Mode guide for the Black 2 hack with every Pokémon up to Gen 9, Johto and more.</p>
-<div class="ch"><span data-t="f1">Team builder</span><span data-t="f2">Bosses &amp; trainers</span><span data-t="f3">Pokédex</span><span data-t="f4">Battle simulator</span><span data-t="f5">Save reader</span><span>9 🌐</span></div>
-<p class="me" id="me" hidden></p>
-<span class="go" data-t="go">Open guide →</span>
-</div>
-</a>
-<a class="game" href="champions/">
-<div class="ban ban2"><b>CH</b><i>Reg M-D</i></div>
-<div class="gb">
-<h2>Pokémon Champions</h2>
-<p data-t="chp">Team builder and practice battles for ranked singles and doubles, with recommended sets for every Pokémon and Mega.</p>
-<div class="ch"><span data-t="f1">Team builder</span><span data-t="f3">Pokédex</span><span data-t="c2">Damage calc</span><span data-t="f4">Battle simulator</span><span data-t="c3">Singles &amp; doubles</span><span>9 🌐</span></div>
-<span class="go" data-t="go">Open guide →</span>
-</div>
-</a>
-<a class="game" href="tcg/">
-<div class="ban ban3"><b>TCG</b><i>🃏 + Pocket</i></div>
-<div class="gb">
-<h2 data-t="tcT">Pokémon Cards</h2>
-<p data-t="tcP">For the real cards and TCG Pocket: winning decks with all their cards, a deck builder, draw chances and your collection.</p>
-<div class="ch"><span data-t="t1">Winning decks</span><span data-t="t2">Deck builder</span><span data-t="t3">Practice battles</span><span data-t="t4">My cards</span><span>9 🌐</span></div>
-<span class="go" data-t="go">Open guide →</span>
-</div>
-</a>
-<div class="game soon"><div><b data-t="soonT">More games soon</b><span data-t="soonP">Other ROM hacks and the main games will get their own guide here.</span></div></div>
-</div>
+<header><h1>Challenge Guides</h1><button class="ib" id="sb" aria-expanded="false" aria-controls="q">🔍</button><label class="ib"><span id="fl" aria-hidden="true">🌐</span><select id="lang"></select></label></header>
+<p class="sub" id="sub">What do you want to play?</p>
+<input type="search" id="q" hidden autocomplete="off">
+<div id="co"></div><div class="fl" id="ft" role="group"></div><div id="ls"></div>
+<noscript><p><a href="bb2/">Boundless Black 2</a> · <a href="champions/">Pokémon Champions</a> · <a href="tcg/#real/start">Pokémon Cards</a> · <a href="tcg/#pocket/start">TCG Pocket</a></p></noscript>
 </main>
-<footer data-t="foot">Unofficial fan project. The ROM hack guides include no Nintendo artwork: Pokémon pictures are read from your own ROM on your device. The Champions guide shows pictures from PokéAPI. The card guide loads card pictures from free card databases. Pokémon © Nintendo, Creatures and Game Freak.</footer>
+<footer id="foot"></footer>
 <script>
-{
-  const T = {
-    de: { tcT: 'Pokémon-Karten', tcP: 'Für die echten Karten und TCG Pocket: siegreiche Decks mit allen Karten, Deckbauer, Ziehchancen und deine Sammlung.', t1: 'Siegreiche Decks', t2: 'Deckbauer', t3: 'Übungskämpfe', t4: 'Meine Karten', chp: 'Team-Builder und Übungskämpfe für Ranglisten-Einzel und -Doppel, mit empfohlenen Sets für jedes Pokémon und jede Mega.', c2: 'Schadensrechner', c3: 'Einzel & Doppel', sub: 'Guides für Pokémon-ROM-Hacks im Challenge-Modus: Team-Planer mit empfohlenen Sets, alle Bosse und Trainer, ein Pokédex, ein Kampfsimulator und ein Spielstand-Leser.', bb2: 'Challenge-Modus-Guide für den Schwarz-2-Hack mit allen Pokémon bis Gen 9, Johto und mehr.', f1: 'Team-Planer', f2: 'Bosse & Trainer', f4: 'Kampfsimulator', f5: 'Spielstand-Leser', go: 'Guide öffnen →', soonT: 'Bald mehr Spiele', soonP: 'Andere ROM-Hacks und die Hauptspiele bekommen hier ihren eigenen Guide.', foot: 'Inoffizielles Fanprojekt. Die ROM-Hack-Guides enthalten keine Nintendo-Bilder: Pokémon-Bilder werden aus deinem eigenen ROM auf deinem Gerät gelesen. Der Champions-Guide zeigt Bilder von PokéAPI. Der Karten-Guide lädt Kartenbilder aus freien Kartendatenbanken. Pokémon © Nintendo, Creatures und Game Freak.', me: '{0} · {1}/8 Orden' },
-    fr: { tcT: 'Cartes Pokémon', tcP: 'Pour les vraies cartes et TCG Pocket : les decks gagnants avec toutes leurs cartes, un créateur de decks, les chances de pioche et ta collection.', t1: 'Decks gagnants', t2: 'Créateur de decks', t3: 'Combats d’entraînement', t4: 'Mes cartes', chp: 'Créateur d’équipe et combats d’entraînement pour le classé en simple et en double, avec des sets recommandés pour chaque Pokémon et chaque Méga.', c2: 'Calcul des dégâts', c3: 'Simple et double', sub: 'Des guides pour les hacks de ROM Pokémon en mode Challenge : planificateur d’équipe avec sets conseillés, tous les boss et dresseurs, un Pokédex, un simulateur de combat et un lecteur de sauvegarde.', bb2: 'Guide du mode Challenge pour le hack de Noire 2, avec tous les Pokémon jusqu’à la 9e génération, Johto et plus.', f1: 'Équipe', f2: 'Boss et dresseurs', f4: 'Simulateur de combat', f5: 'Lecteur de sauvegarde', go: 'Ouvrir le guide →', soonT: 'D’autres jeux bientôt', soonP: 'D’autres hacks et les jeux principaux auront ici leur propre guide.', foot: 'Projet de fan non officiel. Les guides de hacks n’incluent aucune image de Nintendo : les images des Pokémon sont lues depuis ta propre ROM sur ton appareil. Le guide Champions affiche des images de PokéAPI. Le guide des cartes charge ses images depuis des bases de cartes libres. Pokémon © Nintendo, Creatures et Game Freak.', me: '{0} · {1}/8 badges' },
-    es: { tcT: 'Cartas Pokémon', tcP: 'Para las cartas reales y TCG Pocket: mazos ganadores con todas sus cartas, creador de mazos, probabilidades y tu colección.', t1: 'Mazos ganadores', t2: 'Creador de mazos', t3: 'Combates de práctica', t4: 'Mis cartas', chp: 'Creador de equipos y combates de práctica para clasificatorias individuales y dobles, con sets recomendados para cada Pokémon y Megaevolución.', c2: 'Calculadora de daño', c3: 'Individuales y dobles', sub: 'Guías para hacks de ROM de Pokémon en modo Desafío: creador de equipos con sets recomendados, todos los jefes y entrenadores, Pokédex, simulador de combate y lector de partidas.', bb2: 'Guía del modo Desafío para el hack de Negro 2, con todos los Pokémon hasta la 9.ª generación, Johto y más.', f1: 'Creador de equipos', f2: 'Jefes y entrenadores', f4: 'Simulador de combate', f5: 'Lector de partidas', go: 'Abrir la guía →', soonT: 'Pronto más juegos', soonP: 'Otros hacks y los juegos principales tendrán aquí su propia guía.', foot: 'Proyecto de fans no oficial. Las guías de hacks no incluyen imágenes de Nintendo: las imágenes de Pokémon se leen de tu propia ROM en tu dispositivo. La guía de Champions muestra imágenes de PokéAPI. La guía de cartas carga las imágenes de bases de datos libres. Pokémon © Nintendo, Creatures y Game Freak.', me: '{0} · {1}/8 medallas' },
-    it: { tcT: 'Carte Pokémon', tcP: 'Per le carte vere e TCG Pocket: mazzi vincenti con tutte le carte, creatore di mazzi, probabilità e la tua collezione.', t1: 'Mazzi vincenti', t2: 'Creatore di mazzi', t3: 'Lotte di prova', t4: 'Le mie carte', chp: 'Creatore di squadre e lotte di prova per le classificate in singolo e in doppio, con set consigliati per ogni Pokémon e Megaevoluzione.', c2: 'Calcolo danni', c3: 'Singole e doppie', sub: 'Guide per ROM hack Pokémon in modalità Sfida: creatore di squadre con set consigliati, tutti i boss e gli allenatori, un Pokédex, un simulatore di lotta e un lettore di salvataggi.', bb2: 'Guida alla modalità Sfida per l’hack di Nero 2, con tutti i Pokémon fino alla 9ª generazione, Johto e altro.', f1: 'Creatore di squadre', f2: 'Boss e allenatori', f4: 'Simulatore di lotta', f5: 'Lettore di salvataggi', go: 'Apri la guida →', soonT: 'Presto altri giochi', soonP: 'Altri ROM hack e i giochi principali avranno qui la loro guida.', foot: 'Progetto di fan non ufficiale. Le guide degli hack non contengono immagini di Nintendo: le immagini dei Pokémon vengono lette dalla tua ROM sul tuo dispositivo. La guida di Champions mostra immagini da PokéAPI. La guida alle carte carica le immagini da database liberi. Pokémon © Nintendo, Creatures e Game Freak.', me: '{0} · {1}/8 medaglie' },
-    pt: { tcT: 'Cartas Pokémon', tcP: 'Para as cartas reais e o TCG Pocket: baralhos vencedores com todas as cartas, montador de baralhos, chances e sua coleção.', t1: 'Baralhos vencedores', t2: 'Montador de baralhos', t3: 'Batalhas de treino', t4: 'Minhas cartas', chp: 'Montador de equipe e batalhas de treino para ranqueadas individuais e em duplas, com sets recomendados para cada Pokémon e Mega.', c2: 'Calculadora de dano', c3: 'Individual e duplas', sub: 'Guias para ROM hacks de Pokémon no modo Desafio: montador de equipes com sets recomendados, todos os chefes e treinadores, Pokédex, simulador de batalha e leitor de save.', bb2: 'Guia do modo Desafio para o hack de Black 2, com todos os Pokémon até a 9ª geração, Johto e mais.', f1: 'Montador de equipes', f2: 'Chefes e treinadores', f4: 'Simulador de batalha', f5: 'Leitor de save', go: 'Abrir o guia →', soonT: 'Mais jogos em breve', soonP: 'Outros ROM hacks e os jogos principais vão ganhar o próprio guia aqui.', foot: 'Projeto de fã não oficial. Os guias de hacks não incluem imagens da Nintendo: as imagens dos Pokémon são lidas da sua própria ROM no seu aparelho. O guia de Champions mostra imagens do PokéAPI. O guia de cartas carrega imagens de bancos de dados livres. Pokémon © Nintendo, Creatures e Game Freak.', me: '{0} · {1}/8 insígnias' },
-    fil: { tcT: 'Pokémon Cards', tcP: 'Para sa totoong card at TCG Pocket: mga nananalong deck kasama ang lahat ng card, deck builder, tsansa sa bunot at koleksyon mo.', t1: 'Mga nananalong deck', t2: 'Deck builder', t3: 'Practice battle', t4: 'Mga card ko', chp: 'Team builder at practice battle para sa ranked singles at doubles, may inirerekomendang set para sa bawat Pokémon at Mega.', c2: 'Damage calc', c3: 'Singles at doubles', sub: 'Mga guide para sa Pokémon ROM hack sa Challenge Mode: team builder na may mga inirerekomendang set, lahat ng boss at trainer, Pokédex, battle simulator at save reader.', bb2: 'Challenge Mode guide para sa Black 2 hack, kasama ang lahat ng Pokémon hanggang Gen 9, Johto at iba pa.', go: 'Buksan ang guide →', soonT: 'Darating ang iba pang laro', soonP: 'Magkakaroon din dito ng sariling guide ang ibang ROM hack at ang mga pangunahing laro.', foot: 'Hindi opisyal na fan project. Walang larawan mula sa Nintendo sa mga ROM hack guide: binabasa ang mga larawan ng Pokémon mula sa sarili mong ROM sa device mo. Mga larawan mula sa PokéAPI ang nasa Champions guide. Galing sa libreng card database ang mga larawan ng card guide. Pokémon © Nintendo, Creatures at Game Freak.', me: '{0} · {1}/8 badge' },
-    ja: { tcT: 'ポケモンカード', tcP: '紙のカードとTCG Pocketに対応：勝っているデッキの全カード、デッキ作成、引ける確率、コレクション。', t1: '勝っているデッキ', t2: 'デッキ作成', t3: '練習対戦', t4: 'マイカード', chp: 'ランクバトルのシングルとダブル向けのチーム作成と練習バトル。すべてのポケモンとメガシンカにおすすめ型つき。', c2: 'ダメージ計算', c3: 'シングル＆ダブル', sub: 'チャレンジモードで遊ぶポケモンROMハックのガイド：おすすめ型つきチーム作成、すべてのボスとトレーナー、ずかん、バトルシミュレーター、セーブデータの読み込み。', bb2: 'ブラック2改造版のチャレンジモードガイド。第9世代までのポケモン、ジョウトなど。', f1: 'チーム作成', f2: 'ボスとトレーナー', f3: 'ずかん', f4: 'バトルシミュレーター', f5: 'セーブ読み込み', go: 'ガイドを開く →', soonT: 'ほかのゲームも準備中', soonP: 'ほかのROMハックや本編のガイドもここに追加します。', foot: '非公式のファンプロジェクトです。ROMハックのガイドには任天堂の画像は含まれていません。ポケモンの画像はあなたの端末で、あなた自身のROMから読み込みます。チャンピオンズのガイドはPokéAPIの画像を表示します。カードガイドの画像は無料のカードデータベースから読み込みます。 Pokémon © Nintendo, Creatures, Game Freak.', me: '{0} · バッジ{1}/8' },
-    en: { me: '{0} · {1}/8 badges' }
-  };
-  let L = 'en';
-  try { const s = JSON.parse(localStorage.getItem('b2:lang') || 'null'); L = s || (navigator.language || 'en'); } catch (e) { L = navigator.language || 'en'; }
-  L = T[L] ? L : L.startsWith('pt') ? 'pt' : L.split('-')[0];
-  const D = T[L] || T.en;
-  document.documentElement.lang = L;
-  for (const el of document.querySelectorAll('[data-t]')) { const v = D[el.dataset.t]; if (v) el.textContent = v; }
-  // your Boundless Black 2 progress, if you've read a save in the guide on this site
-  try {
-    const m = JSON.parse(localStorage.getItem('b2:mine') || 'null');
-    if (m && m.name) { const me = document.getElementById('me'); me.textContent = '🎒 ' + (D.me || T.en.me).replace('{0}', m.name).replace('{1}', m.badges ?? '?'); me.hidden = false; }
-  } catch (e) {}
+'use strict';
+/* Home menu. A new game is one line in GAMES (c: group for the filter, k: css class, s: small line below the name) and one per page in PAGES. */
+const T = {
+  'en': {sub: 'What do you want to play?', cont: 'Continue', all: 'All', hack: 'ROM hacks', main: 'Main games', comp: 'Battles & cards', cards: 'Pokémon Cards', real: 'Real cards', pock: 'Card app', nextH: 'More ROM hacks', soon: 'soon', find: 'Search a guide or a page', none: 'Nothing found.', lang: 'Language', team: 'Team builder', boss: 'Bosses & trainers', dex: 'Pokédex', sim: 'Practice battles', map: 'World & places', calc: 'Damage calc', decks: 'Winning decks', build: 'Deck builder', puz: 'Puzzles', mine: 'My cards', ev: 'Tournaments', btl: 'Battle: {0}', foot: 'Unofficial fan project. The ROM hack guides include no Nintendo artwork: Pokémon pictures are read from your own ROM on your device. The Champions guide shows pictures from PokéAPI. The card guide loads card pictures from free card databases. Pokémon © Nintendo, Creatures and Game Freak.', me: '{0} · {1}/8 badges'},
+  'de': {sub: 'Was willst du spielen?', cont: 'Weitermachen', all: 'Alle', hack: 'ROM-Hacks', main: 'Hauptspiele', comp: 'Kämpfe & Karten', cards: 'Pokémon-Karten', real: 'Echte Karten', pock: 'Karten-App', nextH: 'Mehr ROM-Hacks', soon: 'bald', find: 'Guide oder Seite suchen', none: 'Nichts gefunden.', lang: 'Sprache', team: 'Team-Planer', boss: 'Bosse & Trainer', dex: 'Pokédex', sim: 'Übungskämpfe', map: 'Welt & Orte', calc: 'Schadensrechner', decks: 'Siegreiche Decks', build: 'Deckbauer', puz: 'Rätsel', mine: 'Meine Karten', ev: 'Turniere', btl: 'Kampf: {0}', foot: 'Inoffizielles Fanprojekt. Die ROM-Hack-Guides enthalten keine Nintendo-Bilder: Pokémon-Bilder werden aus deinem eigenen ROM auf deinem Gerät gelesen. Der Champions-Guide zeigt Bilder von PokéAPI. Der Karten-Guide lädt Kartenbilder aus freien Kartendatenbanken. Pokémon © Nintendo, Creatures und Game Freak.', me: '{0} · {1}/8 Orden'},
+  'fr': {sub: 'À quoi veux-tu jouer ?', cont: 'Continuer', all: 'Tout', hack: 'Hacks de ROM', main: 'Jeux principaux', comp: 'Combats et cartes', cards: 'Cartes Pokémon', real: 'Vraies cartes', pock: 'L\'appli de cartes', nextH: 'Plus de hacks', soon: 'bientôt', find: 'Chercher un guide ou une page', none: 'Rien trouvé.', lang: 'Langue', team: 'Créateur d\'équipe', boss: 'Boss et dresseurs', dex: 'Pokédex', sim: 'Combats d\'entraînement', map: 'Monde et lieux', calc: 'Calcul des dégâts', decks: 'Decks gagnants', build: 'Créateur de decks', puz: 'Énigmes', mine: 'Mes cartes', ev: 'Tournois', btl: 'Combat : {0}', foot: 'Projet de fan non officiel. Les guides de hacks n’incluent aucune image de Nintendo : les images des Pokémon sont lues depuis ta propre ROM sur ton appareil. Le guide Champions affiche des images de PokéAPI. Le guide des cartes charge ses images depuis des bases de cartes libres. Pokémon © Nintendo, Creatures et Game Freak.', me: '{0} · {1}/8 badges'},
+  'es': {sub: '¿A qué quieres jugar?', cont: 'Continuar', all: 'Todo', hack: 'Hacks de ROM', main: 'Juegos principales', comp: 'Combates y cartas', cards: 'Cartas Pokémon', real: 'Cartas reales', pock: 'App de cartas', nextH: 'Más hacks', soon: 'pronto', find: 'Busca una guía o una página', none: 'No se ha encontrado nada.', lang: 'Idioma', team: 'Creador de equipos', boss: 'Jefes y entrenadores', dex: 'Pokédex', sim: 'Combates de práctica', map: 'Mundo y lugares', calc: 'Calculadora de daño', decks: 'Mazos ganadores', build: 'Creador de mazos', puz: 'Puzles', mine: 'Mis cartas', ev: 'Torneos', btl: 'Combate: {0}', foot: 'Proyecto de fans no oficial. Las guías de hacks no incluyen imágenes de Nintendo: las imágenes de Pokémon se leen de tu propia ROM en tu dispositivo. La guía de Champions muestra imágenes de PokéAPI. La guía de cartas carga las imágenes de bases de datos libres. Pokémon © Nintendo, Creatures y Game Freak.', me: '{0} · {1}/8 medallas'},
+  'it': {sub: 'A cosa vuoi giocare?', cont: 'Continua', all: 'Tutto', hack: 'ROM hack', main: 'Giochi principali', comp: 'Lotte e carte', cards: 'Carte Pokémon', real: 'Carte vere', pock: 'App di carte', nextH: 'Altri ROM hack', soon: 'presto', find: 'Cerca una guida o una pagina', none: 'Nessun risultato.', lang: 'Lingua', team: 'Creatore di squadre', boss: 'Boss e allenatori', dex: 'Pokédex', sim: 'Lotte di prova', map: 'Mondo e luoghi', calc: 'Calcolo danni', decks: 'Mazzi vincenti', build: 'Creatore di mazzi', puz: 'Rompicapi', mine: 'Le mie carte', ev: 'Tornei', btl: 'Lotta: {0}', foot: 'Progetto di fan non ufficiale. Le guide degli hack non contengono immagini di Nintendo: le immagini dei Pokémon vengono lette dalla tua ROM sul tuo dispositivo. La guida di Champions mostra immagini da PokéAPI. La guida alle carte carica le immagini da database liberi. Pokémon © Nintendo, Creatures e Game Freak.', me: '{0} · {1}/8 medaglie'},
+  'pt': {sub: 'O que você quer jogar?', cont: 'Continuar', all: 'Tudo', hack: 'ROM hacks', main: 'Jogos principais', comp: 'Batalhas e cartas', cards: 'Cartas Pokémon', real: 'Cartas reais', pock: 'App de cartas', nextH: 'Mais ROM hacks', soon: 'em breve', find: 'Procure um guia ou uma página', none: 'Nada encontrado.', lang: 'Idioma', team: 'Montador de equipes', boss: 'Chefes e treinadores', dex: 'Pokédex', sim: 'Batalhas de treino', map: 'Mundo e lugares', calc: 'Calculadora de dano', decks: 'Baralhos vencedores', build: 'Montador de baralhos', puz: 'Desafios', mine: 'Minhas cartas', ev: 'Torneios', btl: 'Batalha: {0}', foot: 'Projeto de fã não oficial. Os guias de hacks não incluem imagens da Nintendo: as imagens dos Pokémon são lidas da sua própria ROM no seu aparelho. O guia de Champions mostra imagens do PokéAPI. O guia de cartas carrega imagens de bancos de dados livres. Pokémon © Nintendo, Creatures e Game Freak.', me: '{0} · {1}/8 insígnias'},
+  'pt-PT': {sub: 'O que queres jogar?', cont: 'Continuar', all: 'Tudo', hack: 'ROM hacks', main: 'Jogos principais', comp: 'Combates e cartas', cards: 'Cartas Pokémon', real: 'Cartas reais', pock: 'App de cartas', nextH: 'Mais ROM hacks', soon: 'em breve', find: 'Procura um guia ou uma página', none: 'Nada encontrado.', lang: 'Idioma', team: 'Criador de equipas', boss: 'Chefes e treinadores', dex: 'Pokédex', sim: 'Combates de treino', map: 'Mundo e locais', calc: 'Calculadora de dano', decks: 'Baralhos vencedores', build: 'Construtor de baralhos', puz: 'Desafios', mine: 'As minhas cartas', ev: 'Torneios', btl: 'Combate: {0}', foot: 'Projeto de fãs não oficial. Os guias de hacks não incluem imagens da Nintendo: as imagens dos Pokémon são lidas da tua própria ROM no teu dispositivo. O guia de Champions mostra imagens da PokéAPI. O guia de cartas carrega imagens de bases de dados livres. Pokémon © Nintendo, Creatures e Game Freak.', me: '{0} · {1}/8 insígnias'},
+  'fil': {sub: 'Ano ang gusto mong laruin?', cont: 'Ituloy', all: 'Lahat', hack: 'ROM hack', main: 'Pangunahing laro', comp: 'Laban at card', cards: 'Pokémon Cards', real: 'Totoong card', pock: 'App ng card', nextH: 'Iba pang ROM hack', soon: 'malapit na', find: 'Maghanap ng guide o page', none: 'Walang nahanap.', lang: 'Wika', team: 'Team builder', boss: 'Mga boss at trainer', dex: 'Pokédex', sim: 'Practice battle', map: 'Mundo at mga lugar', calc: 'Damage calc', decks: 'Mga nananalong deck', build: 'Deck builder', puz: 'Mga puzzle', mine: 'Mga card ko', ev: 'Mga tournament', btl: 'Laban: {0}', foot: 'Hindi opisyal na fan project. Walang larawan mula sa Nintendo sa mga ROM hack guide: binabasa ang mga larawan ng Pokémon mula sa sarili mong ROM sa device mo. Mga larawan mula sa PokéAPI ang nasa Champions guide. Galing sa libreng card database ang mga larawan ng card guide. Pokémon © Nintendo, Creatures at Game Freak.', me: '{0} · {1}/8 badge'},
+  'ja': {sub: '何をプレイする？', cont: '続きから', all: 'すべて', hack: 'ROMハック', main: '本編', comp: '対戦・カード', cards: 'ポケモンカード', real: '紙のカード', pock: 'カードアプリ', nextH: 'ほかのROMハック', soon: '準備中', find: 'ガイドやページを検索', none: '見つかりません。', lang: '言語', team: 'チーム作成', boss: 'ボスとトレーナー', dex: 'ずかん', sim: '練習対戦', map: 'マップと場所', calc: 'ダメージ計算', decks: '勝っているデッキ', build: 'デッキ作成', puz: '詰め問題', mine: 'マイカード', ev: '大会', btl: '対戦：{0}', foot: '非公式のファンプロジェクトです。ROMハックのガイドには任天堂の画像は含まれていません。ポケモンの画像はあなたの端末で、あなた自身のROMから読み込みます。チャンピオンズのガイドはPokéAPIの画像を表示します。カードガイドの画像は無料のカードデータベースから読み込みます。 Pokémon © Nintendo, Creatures, Game Freak.', me: '{0} · バッジ{1}/8'}
+};
+const LANGS = {en: ['🇬🇧', 'English'], de: ['🇩🇪', 'Deutsch'], fr: ['🇫🇷', 'Français'], es: ['🇪🇸', 'Español'], it: ['🇮🇹', 'Italiano'], pt: ['🇧🇷', 'Português (Brasil)'], 'pt-PT': ['🇵🇹', 'Português (Portugal)'], fil: ['🇵🇭', 'Filipino'], ja: ['🇯🇵', '日本語']};
+const $ = s => document.querySelector(s), get = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }, put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+// the language of the guide opened last counts here, and a choice made here counts in all of them
+const LK = {bb2: 'b2:lang', ch: 'ch:lang', real: 'tcg:lang', pocket: 'tcg:lang'}, seen = get('home:last');
+let L = seen && get(LK[seen.g]) || get('b2:lang') || get('ch:lang') || get('tcg:lang') || navigator.language || 'en'; if (!T[L]) L = T[L.split('-')[0]] ? L.split('-')[0] : 'en';
+const t = (k, ...a) => (T[L][k] ?? T.en[k] ?? k).replace(/\{(\d)\}/g, (m, i) => a[i] ?? '');
+const save = get('b2:mine');
+const GAMES = [
+  {id: 'bb2', u: 'bb2/', e: '🖤', n: () => 'Boundless Black 2', c: 'hack', k: 'bb2', s: () => save && save.name ? t('me', save.name, save.badges ?? '?') : 'v1.1.0'},
+  {id: 'ch', u: 'champions/', e: '🏆', n: () => 'Pokémon Champions', c: 'comp', k: 'ch', s: () => 'Reg M-D'},
+  {id: 'real', u: 'tcg/#real/start', e: '🃏', n: () => t('cards'), c: 'comp', k: 're', s: () => t('real')},
+  {id: 'pocket', u: 'tcg/#pocket/start', e: '📱', n: () => 'TCG Pocket', c: 'comp', k: 'po', s: () => t('pock')},
+  {id: 'x1', e: '🎮', n: () => t('nextH'), c: 'hack', k: 'so', s: () => t('soon')},
+  {id: 'x2', e: '🕹️', n: () => t('main'), c: 'main', k: 'so', s: () => t('soon')}
+];
+const PAGES = [['bb2', 'bb2/#go=b', '🧩', 'team'], ['bb2', 'bb2/#go=x', '👑', 'boss'], ['bb2', 'bb2/#go=p', '📖', 'dex'], ['bb2', 'bb2/#go=s', '⚔️', 'sim'], ['bb2', 'bb2/#go=w', '🗺️', 'map'],
+  ['ch', 'champions/#go=team', '🧩', 'team'], ['ch', 'champions/#go=dex', '📖', 'dex'], ['ch', 'champions/#go=battle', '⚔️', 'sim'], ['ch', 'champions/#go=calc', '🧮', 'calc'],
+  ...['real', 'pocket'].flatMap(g => [['decks', '📊', 'decks'], ['events', '🏆', 'ev'], ['build', '🧩', 'build'], ['play', '⚔️', 'sim'], ['puzzle', '🧩', 'puz'], ['mine', '📒', 'mine']].map(([p, e, k]) => [g, `tcg/#${g}/${p}`, e, k]))];
+let F = 'all';
+const norm = s => s.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const tile = g => { const x = `<em aria-hidden="true">${g.e}</em><span><b>${esc(g.n())}</b><small>${esc(g.s())}</small></span>`; return g.u ? `<a class="t ${g.k}" href="${g.u}">${x}</a>` : `<div class="t so">${x}</div>`; };
+function draw() {
+  document.documentElement.lang = L; $('#fl').textContent = LANGS[L][0]; $('#lang').value = L; $('#lang').setAttribute('aria-label', t('lang')); $('#sub').textContent = t('sub'); $('#foot').textContent = t('foot'); $('#q').placeholder = t('find'); $('#q').setAttribute('aria-label', t('find')); $('#sb').setAttribute('aria-label', t('find'));
+  const q = $('#q').hidden ? '' : norm($('#q').value.trim()), W = q.split(/\s+/), hit = s => W.every(w => norm(s).includes(w));
+  // where you were last: the guide opened most recently, with a card battle that is still running
+  const last = get('home:last'), g = last && GAMES.find(x => x.id === last.g && x.u); let c = '';
+  if (g && !q) { const b = g.id === 'real' || g.id === 'pocket' ? get(g.id === 'real' ? 'tcg:bt-r' : 'tcg:bt') : null, on = b && b.S, h = on ? t('btl', `${b.meN.replace('🧩 ', '')} – ${b.foeN}`) : g.n(); c = `<a class="co ${g.k}" href="${on ? `tcg/#${g.id}/play` : !last.p ? g.u : g.id === 'bb2' || g.id === 'ch' ? g.u + '#go=' + encodeURIComponent(last.p) : `tcg/#${g.id}/${last.p.split('/').map(encodeURIComponent).join('/')}`}"><span><small>${esc(t('cont'))}</small><b>${g.e} ${esc(h)}</b><small>${esc(on ? g.n() + (b.MT ? ` · 🏅 ${b.MT.w[0]}–${b.MT.w[1]}` : '') : g.s())}</small></span><i aria-hidden="true">▶</i></a>`; }
+  $('#co').innerHTML = c; $('#ft').hidden = !!q; $('#ft').innerHTML = ['all', 'hack', 'main', 'comp'].map(k => `<button data-f="${k}" aria-pressed="${F === k}">${esc(t(k))}</button>`).join('');
+  if (q) { const A = GAMES.filter(x => x.u && hit(x.n() + ' ' + x.id)), P = PAGES.filter(p => { const y = GAMES.find(x => x.id === p[0]); return hit(y.n() + ' ' + t(p[3]) + ' ' + (T.en[p[3]] || '')); }); $('#ls').innerHTML = (A.length ? `<div class="g">${A.map(tile).join('')}</div>` : '') + P.map(p => `<a class="r" href="${p[1]}"><em aria-hidden="true">${p[2]}</em><span>${esc(t(p[3]))}<small>${esc(GAMES.find(x => x.id === p[0]).n())}</small></span></a>`).join('') || `<p class="sub">${esc(t('none'))}</p>`; }
+  else $('#ls').innerHTML = `<div class="g">${GAMES.filter(x => F === 'all' || x.c === F).map(tile).join('')}</div>`;
 }
+$('#lang').innerHTML = Object.entries(LANGS).map(([k, x]) => `<option value="${k}">${x[0]} ${x[1]}</option>`).join('');
+$('#lang').onchange = e => { L = e.target.value; Object.values(LK).forEach(k => put(k, L)); draw(); };
+$('#sb').onclick = () => { const o = $('#q').hidden; $('#q').hidden = !o; $('#q').value = ''; $('#sb').setAttribute('aria-expanded', o); draw(); if (o) $('#q').focus(); };
+$('#q').oninput = draw; $('#ft').onclick = e => { const b = e.target.closest('[data-f]'); if (b) { F = b.dataset.f; draw(); } };
+addEventListener('pageshow', e => { if (e.persisted) draw(); }); draw();
 </script>
 </body>
 </html>
