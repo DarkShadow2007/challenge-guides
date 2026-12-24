@@ -29,3 +29,5 @@ Two games in one page: the real card game (`real`) and TCG Pocket (`pocket`). Pa
 Pictures are not copied into the site: they load from assets.tcgdex.net, images.pokemontcg.io and raw.githubusercontent.com (PocketDecks). A card without a picture shows as a plain card.
 
 Things to know: a card's version is `SET-number`; versions with the same name, HP, attacks and ability share one entry in `f`, so owning any version counts. Pocket decks "A B" and "B A" are one deck. There are no pull rates yet for the C sets, so the pack advice only counts cards there. The draw chance formula was checked against simulated hands.
+
+Page files added later: `tcg-start.js` (start page, the pages inside each bottom tab, `#<game>/play/go` = continue the running battle), `tcg-say.js` (hint sentences, arrow), `sim-work.js` `LINE` (plan for the rest of the turn). The shared look of all guides is `public/bb2/look.css`; the home menu (`public/index.html`) reads `home:last`, written by every guide.
