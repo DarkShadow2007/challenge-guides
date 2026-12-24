@@ -6,13 +6,13 @@ const COACH = window.COACH = (() => {
   let V = null, vr = 0;
   const same = a => JSON.stringify(a);
   async function review(g, H) {
-    const r = ++vr, n = H.length, E = PLAY.engine(g); V = {i: 0, n, g, L: null, C: []}; const ms = g === 'real' ? 450 : 250, D = [], live = () => r === vr && V;
-    await Promise.all(H.map(async (h, i) => { const L = await PLAY.ask({g, S: h.S, ms}); if (!live()) return; V.i++; if (L && L.length > 1) { const m = L.find(x => same(x.A) === same(h.a)), b = L.filter(x => x.n >= Math.max(...L.map(y => y.n)) * .3).sort((x, y) => y.w - x.w)[0]; D.push({i, h, b, m, d: m ? b.w - m.w : 0, w: b.w}); } if (V.i % 4 === 0 || V.i === n) box2(); }));
+    const r = ++vr, n = H.length, E = PLAY.engine(g); V = {i: 0, n, g, L: null, C: [], ...PLAY.info()}; const ms = g === 'real' ? 450 : 250, D = [], live = () => r === vr && V;
+    await Promise.all(H.map(async (h, i) => { const L = await PLAY.ask({g, S: h.S, ms}); if (!live()) return; V.i++; if (L && L.length > 1) { const m = L.find(x => same(x.A) === same(h.a)), b = L.filter(x => x.n >= Math.max(...L.map(y => y.n)) * .3).sort((x, y) => y.w - x.w)[0]; D.push({i, h, b, m, /* the planner looks at weak moves only a few times: their value counts less surely */ d: m ? b.w - m.w - .7 * se(m.w, m.n) : 0, w: b.w}); } if (V.i % 4 === 0 || V.i === n) box2(); }));
     if (!live()) return; const T = {}; D.sort((a, b) => a.i - b.i).forEach(x => { T[x.h.t] = T[x.h.t] ?? x.w; }); V.C = Object.entries(T).map(([a, w]) => [+a, PLAY.real(w)]);
     // the biggest differences once more with new battles, only your move against the better one: the first look overrates the best move
-    const K1 = D.filter(x => x.m && x.d > .03 && same(x.b.A) !== same(x.h.a)).sort((a, b) => b.d - a.d).slice(0, 9), rep = PLAY.workers() * 2; V.i = 0; V.n = K1.length * rep;
+    const K1 = D.filter(x => x.m && x.d > .01 && same(x.b.A) !== same(x.h.a)).sort((a, b) => b.d - a.d).slice(0, 9), rep = PLAY.workers() * 2; V.i = 0; V.n = K1.length * rep;
     await Promise.all(K1.map(async x => { const R = await Promise.all(Array.from({length: rep}, () => PLAY.ask({g, S: x.h.S, ms: g === 'real' ? 900 : 450, only: [x.h.a, x.b.A]}).then(q => { if (live()) { V.i++; box2(); } return q; }))); const M = PLAY.merge(R.filter(Boolean)), a = M.find(y => same(y.A) === same(x.h.a)), b = M.find(y => same(y.A) === same(x.b.A)); if (!a || !b) return; x.a2 = a; x.b2 = b; x.d2 = b.w - a.w; x.s2 = Math.hypot(se(a.w, a.n), se(b.w, b.n)); }));
-    if (!live()) return; const seen = new Set(); V.L = K1.filter(x => x.d2 > .05 && x.d2 > 2 * x.s2).sort((a, b) => b.d2 - a.d2).filter(x => !seen.has(x.h.t) && seen.add(x.h.t)).slice(0, 3).map(x => ({t: x.h.t, a: x.h.a, b: x.b.A, S: x.h.S, wa: PLAY.real(x.a2.w), wb: PLAY.real(x.b2.w)})).filter(x => x.wb - x.wa > 3).sort((a, b) => b.wb - b.wa - a.wb + a.wa); if (window.MINE) MINE.mist(g, V.L); box2();
+    if (!live()) return; const seen = new Set(); V.L = K1.filter(x => x.d2 > .05 && x.d2 > 2 * x.s2).sort((a, b) => b.d2 - a.d2).filter(x => !seen.has(x.h.t) && seen.add(x.h.t)).slice(0, 3).map(x => ({t: x.h.t, a: x.h.a, b: x.b.A, S: x.h.S, wa: PLAY.real(x.a2.w), wb: PLAY.real(x.b2.w)})).filter(x => x.wb - x.wa > 3).sort((a, b) => b.wb - b.wa - a.wb + a.wa); if (window.MINE) MINE.mist(g, V.L); if (window.PUZ && V.L.length) PUZ.keep(g, V.L, V.me, V.foe, V.lost); box2();
   }
   const box2 = () => { const e = document.querySelector('#rv'); if (e) e.innerHTML = inner(); };
   function curve(C) { if (C.length < 3) return ''; const x = i => 6 + i / (C.length - 1) * 288, y = w => 64 - w / 100 * 58; return `<svg viewBox="0 0 300 70" style="width:100%" role="img" aria-label="${esc(t('rvCur'))}: ${C.map(c => c[1] + '%').join(', ')}"><line x1="6" x2="294" y1="35" y2="35" stroke="currentColor" opacity=".25" stroke-dasharray="4 4"/><polyline fill="none" stroke="var(--ac)" stroke-width="3" stroke-linejoin="round" points="${C.map((c, i) => x(i) + ',' + y(c[1])).join(' ')}"/>${C.map((c, i) => `<circle cx="${x(i)}" cy="${y(c[1])}" r="3.2" fill="var(--ac)"/>`).join('')}</svg><p class="mu sm" style="margin:0">${t('rvCur')}: ${C[0][1]}% → ${C[C.length - 1][1]}%</p>`; }
@@ -20,7 +20,7 @@ const COACH = window.COACH = (() => {
     if (!V) return ''; const bar = `<div class="pb"><i style="width:${V.n ? V.i / V.n * 100 : 0}%"></i></div>`; let s = `<h2>🔍 ${t('rvT')}</h2>`;
     if (!V.L) return s + `<p class="mu sm" style="margin:0">${t(V.C.length ? 'rvChk' : 'rvRun')}</p>${bar}`;
     s += V.L.length ? V.L.map(x => `<div class="w"><b>${t('rvTurn', x.t)}</b> · <b>−${Math.max(1, x.wb - x.wa)}%</b><br><span class="sm">${t('rvYou')}: ${PLAY.past(x.S, x.a)}<br>${t('rvBet')}: <b>${PLAY.past(x.S, x.b)}</b></span><br><span class="mu sm">${t('rvW', x.wa, x.wb)}</span></div>`).join('') : `<p class="w g sm">${t('rvNo')}</p>`;
-    return s + curve(V.C) + `<p class="mu sm" style="margin:0">${t('rvP')}</p>`;
+    return s + (V.L.some(x => x.wb - x.wa >= 7 && x.wb >= 12) && !PLAY.pz() ? `<a class="btn" href="#${G}/puzzle">🧩 ${t('puTry')}</a>` : '') + curve(V.C) + `<p class="mu sm" style="margin:0">${t('rvP')}</p>`;
   }
   /* ---------- your deck against the top 10 ---------- */
   let L = null, lr = 0, AI = null;

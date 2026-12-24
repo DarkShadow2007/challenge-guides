@@ -441,7 +441,7 @@ const FLG = {tax: 'cost', arcC: 'cost', lessC: 'cost', toolC: 'cost', retO: 'ret
 function start(d0, d1, o = {}) { // deck: {l: [card, ...20], e: 'RW'}
   const mk = d => { let deck; do deck = shuf(d.l.slice()); while (!deck.slice(-5).some(f => !card(f).k && !card(f).st)); return {m: [null], hand: deck.splice(-5), deck, disc: [], dE: '', en: '', nx: d.e[R(d.e.length)], ty: d.e, pts: 0, t: 0, sup: 0, stu: 0, ret: 0, xs: 0, kor: null, cv: 0, kot: null, noI: 0, noS: 0, us: {}}; };
   const fl = {}; for (const f of [...d0.l, ...d1.l]) { const c = card(f); for (const k of [c.pas && c.pas.k, c.pas && FLG[c.pas.k], c.flag]) if (k) fl[k] = 1; }
-  return {fl, P: [mk(d0), mk(d1)], first: o.first != null ? o.first : R(2), cur: 0, t: 0, st: 0, sp: 0, ph: 'setup', pend: [], win: null, log: [], sim: o.sim ? 1 : 0, dbl: 0};
+  const S = {fl, P: [mk(d0), mk(d1)], first: o.first != null ? o.first : R(2), cur: 0, t: 0, st: 0, sp: 0, ph: 'setup', pend: [], win: null, log: [], sim: o.sim ? 1 : 0, dbl: 0}; [d0, d1].forEach((d, i) => { S.P[i].wt = o.wt ? o.wt[i] : tuneOf(d.l); }); return S;
 }
 const cm = m => m && {...m, u: m.u.slice()}, cp = P => ({...P, m: P.m.map(cm), hand: P.hand.slice(), deck: P.deck.slice(), disc: P.disc.slice(), us: {...P.us}}), clone = S => ({...S, P: [cp(S.P[0]), cp(S.P[1])], pend: S.pend.map(x => ({...x})), log: [], sim: 1});
 const who = S => S.pend.length ? S.pend[0].p : S.cur;
@@ -519,7 +519,7 @@ function go(S) {
 /* ---------- quick AI: a value for every action, the highest first ---------- */
 const SV = {"Professor's Research": 9, Cyrus: 9, Sabrina: 7, "Blue's Provocation": 9, Copycat: 6, Korrina: 8};
 const worth = (S, p, m) => { const c = cd(m); let d = 0; for (const a of c.at) d = Math.max(d, a.d + a.v * .5 + a.ops.filter(o => o.pre).length * 30); return d; };
-function sc(S, p, A) {
+function sc1(S, p, A) {
   const P = S.P[p], O = S.P[opp(p)], a = P.m[0], o = O.m[0], rn = Math.random();
   switch (A.t) {
     case 'pick': { const c = card(A.f); if (!c.k) { if (c.st && P.m.some(m => cd(m).n === c.from)) return 60; if (!c.st && P.m.length < 3) return 50; return 25 + rn; } return 35 + (c.sub === 'Supporter' && !P.sup ? 8 : 0) + rn; }
@@ -541,22 +541,35 @@ function sc(S, p, A) {
     case 'end': return 1;
   } return 0;
 }
+// the learned habits on top (play-pocket.json, made by tools/tcg/learn_play.js): n = how much a card is wanted, e = Energy for it, g = being the Active Pokémon, p = playing or using it
+function sc(S, p, A) {
+  const v = sc1(S, p, A), P = S.P[p], w = P.wt; if (!w) return v; const q = (k, f) => w[k][card(f).n] || 0;
+  switch (A.t) {
+    case 'pick': return Math.max(1, v + q('n', A.f)); case 'back': return Math.max(1, v - q('n', A.f)); case 'ene': return Math.max(1.5, v + q('e', P.m[A.m].f)); case 'go': return v + q('g', P.m[A.m].f); case 'set': return P.m[0] ? v : Math.max(5, v + q('g', A.f));
+    case 'ret': return v + q('g', P.m[A.m].f) - q('g', P.m[0].f); case 'bench': case 'tr': case 'tool': case 'stad': return v > 0 ? Math.max(-1, v + q('p', A.f)) : v; case 'abi': return v > 0 ? Math.max(-1, v + q('p', P.m[A.m].f)) : v; case 'sta': return v > 0 ? Math.max(-1, v + q('p', S.st)) : v;
+  } return v;
+}
 let NXT = new Set(); function pick(S, noise) { const L = legal(S), p = who(S); let b = null, bv = -1e9; for (const A of L) { let v = sc(S, p, A); if (noise) v += Math.random() * noise; if (v > bv) { bv = v; b = A; } } return bv < 0 && S.ph === 'main' && !S.pend.length ? {t: 'end'} : b; }
 /* ---------- thinking AI: tries every action and plays the rest of the game many times with the quick AI ----------
    What a player can't see is mixed again for every try: the own deck order, the other hand and deck. */
 function hide(S, p) { const T = clone(S); shuf(T.P[p].deck); if (T.pend.length && T.pend[0].k === 'pick') { const o = T.pend[0].o, D = T.P[p].deck; for (const f of o) { const i = D.indexOf(f); if (i >= 0) { D.splice(i, 1); D.push(f); } } } const O = T.P[opp(p)], n = O.hand.length, a = shuf(O.hand.concat(O.deck)); if (S.ph === 'setup') { let g = 0; while (!a.slice(0, n).some(f => !card(f).k && !card(f).st) && g++ < 50) shuf(a); } O.hand = a.slice(0, n); O.deck = a.slice(n); return T; }
 function finish(T, noise) { let n = 0; while (T.win == null && n++ < 400) play(T, pick(T, noise)); return T.win; }
+// what a position looks like in numbers (for the planning ahead, sim-plan.js): both players on their own, p first
+function look(S, p) { const one = q => { const P = S.P[q], O = S.P[opp(q)], a = P.m[0], o = O.m[0], L = P.m.filter(Boolean), z = 3 - P.pts; let hp = 0, e = 0, ev = 0, rd = 0; const b = a && o ? best(S, q) : {d: 0}; for (const m of L) { hp += left(S, m); e += m.e.length; if (cd(m).st) ev++; if (m !== a && !needs(S, m)) rd++; } const l = o ? left(S, o) : 1; return [z, 3 / (z + .7), a ? Math.min(300, left(S, a)) / 100 : 0, hp / 200, Math.min(6, e), Math.min(1.5, b.d / l), b.d >= l ? 1 : 0, b.d >= l && o ? cd(o).pts : 0, Math.min(3, L.length - 1), Math.min(9, P.hand.length), ev, Math.min(3, rd), P.deck.length < 4 ? 4 - P.deck.length : 0, a ? cd(a).pts : 0, b.d ? 1 : 0, L.length < 2 ? 1 : 0]; }; return [...one(p), ...one(opp(p)), S.cur === p ? 1 : 0]; }
 const val = (w, p) => w === p ? 1 : w === 2 || w == null ? .5 : 0, same = A => JSON.stringify(A);
 function think(S, ms, o = {}) { // -> [{A, w (win chance), n}] best first
   const p = who(S), L = (o.only || legal(S)).map(A => ({A, s: 0, n: 0, v: sc(S, p, A)})); if (L.length === 1) return [{A: L[0].A, w: null, n: 0}]; const t0 = Date.now(), max = o.max || 1e9; L.sort((a, b) => b.v - a.v); let live = L.slice(), n = 0, round = 0;
   while (n < max && (n < L.length * 2 || Date.now() - t0 < ms)) { for (const x of live) { const T = hide(S, p); play(T, x.A); x.s += val(finish(T, 6), p); x.n++; n++; } round++; if (!o.only && round >= 8 && round % 6 === 2 && live.length > 2) { live.sort((a, b) => b.s / b.n - a.s / a.n); live = live.slice(0, Math.max(2, Math.ceil(live.length * .6))); } }
   L.forEach(x => { x.w = (x.s + .5) / (x.n + 1); }); L.sort((a, b) => b.n > a.n * 1.5 ? 1 : a.n > b.n * 1.5 ? -1 : b.w - a.w); return L.map(x => ({A: x.A, w: x.w, n: x.n}));
 }
-function init(f) { F = f; CC = []; NX = {}; NXT = new Set(); f.forEach(c => { if (!c[1] && c[5]) { NX[c[0]] = c[5]; NXT.add(c[5]); } }); }
+let JU = null; const judge = () => JU;
+let TU = [], TC = new Map();
+function tuneOf(l) { if (!TU.length) return null; const N = l.map(f => F[f][0]).sort(), k = N.join('|'); if (TC.has(k)) return TC.get(k); const c = {}; for (const n of N) c[n] = (c[n] || 0) + 1; let b = null, bo = .6; for (const t of TU) { let o = 0; for (const [n, q] of t.L) o += Math.min(q, c[n] || 0); if (o / N.length >= bo) { bo = o / N.length; b = t.w; } } if (TC.size > 500) TC.clear(); TC.set(k, b); return b; }
+function init(f, tune) { JU = tune && tune.judge || null; TU = tune && tune.d || []; TC.clear(); F = f; CC = []; NX = {}; NXT = new Set(); f.forEach(c => { if (!c[1] && c[5]) { NX[c[0]] = c[5]; NXT.add(c[5]); } }); }
 // energy types of a deck: what its attacks cost, most used first; a second type only if it is really needed
 function energy(l) { const n = {}; for (const f of l) { const c = card(f); if (c.k) continue; const b = c.at.reduce((a, x) => x.d >= (a ? a.d : -1) ? x : a, null); if (b) for (const t of 'GRWLPFDM') if (b.cost.includes(t)) n[t] = (n[t] || 0) + cnt(b.cost, t) * (NXT.has(c.n) ? .3 : 1) * c.pts; } const s = Object.entries(n).sort((a, b) => b[1] - a[1]); return s.length ? s.filter(([, v], i) => !i || v >= s[0][1] * .6).slice(0, 2).map(x => x[0]).join('') : 'C'; }
 // which energy for a deck: tries the likely ones in quick games against the other decks
 function bestEnergy(l, foes, n = 60) { const n0 = {}; for (const f of l) { const c = card(f); if (!c.k) for (const x of c.at) for (const t of 'GRWLPFDM') if (x.cost.includes(t)) n0[t] = 1; } const T = Object.keys(n0); if (T.length < 2) return T[0] || energy(l); const O = [...T]; T.forEach((a, i) => T.slice(i + 1).forEach(b => O.push(a + b))); let b = null; for (const e of O.slice(0, 10)) { let w = 0; for (let i = 0; i < n; i++) { const g = start({l, e}, foes[i % foes.length], {sim: 1}); w += val(finish(g, 4), 0); } if (!b || w > b[1]) b = [e, w]; } return b[0]; }
-return {bestEnergy, sc, cost, init, card, start, legal, play, pick, think, finish, clone, who, energy, maxHp, left, retCost, best, pay, est, ats, can, fit};
+return {tune: tuneOf, judge, look, hide, bestEnergy, sc, cost, init, card, start, legal, play, pick, think, finish, clone, who, energy, maxHp, left, retCost, best, pay, est, ats, can, fit};
 })();
 if (typeof module !== 'undefined') module.exports = PSIM;

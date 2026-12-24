@@ -645,6 +645,8 @@ function pick(S, noise) { const L = legal(S), p = who(S); let b = null, bv = -1e
    What a player can't see is mixed again for every try: the own deck and Prize cards, the other hand, deck and Prize cards. */
 function hide(S, p) { const T = clone(S), P = T.P[p], O = T.P[opp(p)], q = T.pend[0]; if (q && q.k === 'pick' && q.p === p && q.z === 'deck' || S.pend.some(y => y.k === 'pick' && y.z === 'deck' && y.p === p)) shuf(P.deck); else { const n = P.prz.length, a = shuf(P.deck.concat(P.prz)); P.prz = a.slice(0, n); P.deck = a.slice(n); } if (q && q.k === 'pick' && q.z === 'ohand') return T; const h = O.hand.length, z = O.prz.length, a = shuf(O.hand.concat(O.deck, O.prz)); if (S.ph === 'setup') { let g = 0; while (!a.slice(0, h).some(f => !card(f).k && !card(f).st) && g++ < 50) shuf(a); } O.hand = a.slice(0, h); O.prz = a.slice(h, h + z); O.deck = a.slice(h + z); return T; }
 function finish(T, noise) { let n = 0; while (T.win == null && n++ < 3000) play(T, pick(T, noise)); return T.win; }
+// what a position looks like in numbers (for the planning ahead, sim-plan.js): both players on their own, p first
+function look(S, p) { const one = q => { const P = S.P[q], O = S.P[opp(q)], a = P.m[0], o = O.m[0], L = P.m.filter(Boolean), z = P.prz.length; let hp = 0, e = 0, ev = 0, rd = 0; const b = a && o ? best(S, q) : {d: 0}; for (const m of L) { hp += left(S, m); e += m.e.length; if (cd(m).st) ev++; if (m !== a && !needs(S, m)) rd++; } const l = o ? left(S, o) : 1; return [z, 6 / (z + .7), a ? Math.min(400, left(S, a)) / 100 : 0, hp / 300, Math.min(6, e), Math.min(1.5, b.d / l), b.d >= l ? 1 : 0, b.d >= l && o ? cd(o).pts : 0, Math.min(5, L.length - 1), Math.min(9, P.hand.length), ev, Math.min(3, rd), P.deck.length < 4 ? 4 - P.deck.length : 0, a ? cd(a).pts : 0, b.d ? 1 : 0, L.length < 2 ? 1 : 0]; }; return [...one(p), ...one(opp(p)), S.cur === p ? 1 : 0]; }
 const val = (w, p) => w === p ? 1 : w === 2 || w == null ? .5 : 0;
 function think(S, ms, o = {}) { // -> [{A, w (win chance), n}] best first
   const p = who(S), L = (o.only || legal(S)).map(A => ({A, s: 0, n: 0, v: sc(S, p, A)})); if (L.length === 1) return [{A: L[0].A, w: null, n: 0}]; const t0 = Date.now(), max = o.max || 1e9; L.sort((a, b) => b.v - a.v); let live = L.slice(), n = 0, round = 0;
@@ -655,7 +657,8 @@ function think(S, ms, o = {}) { // -> [{A, w (win chance), n}] best first
 // learned habits of the closest top deck (play.json, made by tools/tcg/learn_play.js): n = how much a card is wanted, e = Energy for it, g = being the Active Pokémon, p = playing or using it
 let TU = [], TC = new Map();
 function tuneOf(l) { if (!TU.length) return null; const N = l.map(f => F[f][0]).sort(), k = N.join('|'); if (TC.has(k)) return TC.get(k); const c = {}; for (const n of N) c[n] = (c[n] || 0) + 1; let b = null, bo = .6; for (const t of TU) { let o = 0; for (const [n, q] of t.L) o += Math.min(q, c[n] || 0); if (o / N.length >= bo) { bo = o / N.length; b = t.w; } } if (TC.size > 500) TC.clear(); TC.set(k, b); return b; }
-function init(f, tune) { TU = tune || []; TC.clear(); F = f; CC = []; NX = {}; NXT = new Set(); f.forEach(c => { if (!c[1] && c[5]) { NX[c[0]] = c[5]; NXT.add(c[5]); } }); }
-return {sc, cost, init, card, start, legal, play, pick, think, finish, clone, who, maxHp, left, retCost, best, pay, est, ats, can, opts, units, needs, need, okc, byId, own, real: 1};
+let JU = null; const judge = () => JU;
+function init(f, tune) { TU = tune && (tune.d || tune) || []; JU = tune && tune.judge || null; TC.clear(); F = f; CC = []; NX = {}; NXT = new Set(); f.forEach(c => { if (!c[1] && c[5]) { NX[c[0]] = c[5]; NXT.add(c[5]); } }); }
+return {tune: tuneOf, judge, look, hide, sc, cost, init, card, start, legal, play, pick, think, finish, clone, who, maxHp, left, retCost, best, pay, est, ats, can, opts, units, needs, need, okc, byId, own, real: 1};
 })();
 if (typeof module !== 'undefined') module.exports = RSIM;

@@ -42,6 +42,7 @@ r = subprocess.run(['node', os.path.join(H, 'real_cards.js'), '30'], capture_out
 if r.returncode or 'errors: 0' not in r.stdout: stop('the battle test with real cards found errors')
 r = subprocess.run(['node', os.path.join(H, 'real_rules.js')], capture_output=True, text=True); print(r.stdout[-300:])
 if r.returncode or ' 0 wrong' not in r.stdout: print('NOTE: check the rule tests of the real cards')
-run('learn_play.js', '6', '4', 'on'); run('sim_bias.js', '28')
+run('learn_play.js', 'real', '6', '4', 'on'); run('learn_play.js', 'pocket', '2', '4', 'on'); run('learn_judge.js', 'real'); run('learn_judge.js', 'pocket'); run('sim_bias.js', '28')
+run('make_puzzles.js', 'pocket', '30'); run('make_puzzles.js', 'real', '240')
 s = {g: [x[0] for x in new[f'{g}.json']['sets'] if x[0] not in {y[0] for y in old[f'{g}.json']['sets']}] for g in ('real', 'pocket')}
 print('OK | new sets:', s, '| new tournaments:', [e[3] for e in new['majors-real.json']['ev'] if e[0] not in {x[0] for x in old['majors-real.json']['ev']}])
