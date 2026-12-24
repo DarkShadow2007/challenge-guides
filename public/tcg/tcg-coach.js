@@ -12,7 +12,7 @@ const COACH = window.COACH = (() => {
     // the biggest differences once more with new battles, only your move against the better one: the first look overrates the best move
     const K1 = D.filter(x => x.m && x.d > .03 && same(x.b.A) !== same(x.h.a)).sort((a, b) => b.d - a.d).slice(0, 9), rep = PLAY.workers() * 2; V.i = 0; V.n = K1.length * rep;
     await Promise.all(K1.map(async x => { const R = await Promise.all(Array.from({length: rep}, () => PLAY.ask({g, S: x.h.S, ms: g === 'real' ? 900 : 450, only: [x.h.a, x.b.A]}).then(q => { if (live()) { V.i++; box2(); } return q; }))); const M = PLAY.merge(R.filter(Boolean)), a = M.find(y => same(y.A) === same(x.h.a)), b = M.find(y => same(y.A) === same(x.b.A)); if (!a || !b) return; x.a2 = a; x.b2 = b; x.d2 = b.w - a.w; x.s2 = Math.hypot(se(a.w, a.n), se(b.w, b.n)); }));
-    if (!live()) return; const seen = new Set(); V.L = K1.filter(x => x.d2 > .05 && x.d2 > 2 * x.s2).sort((a, b) => b.d2 - a.d2).filter(x => !seen.has(x.h.t) && seen.add(x.h.t)).slice(0, 3).map(x => ({t: x.h.t, a: x.h.a, b: x.b.A, S: x.h.S, wa: PLAY.real(x.a2.w), wb: PLAY.real(x.b2.w)})).filter(x => x.wb - x.wa > 3).sort((a, b) => b.wb - b.wa - a.wb + a.wa); box2();
+    if (!live()) return; const seen = new Set(); V.L = K1.filter(x => x.d2 > .05 && x.d2 > 2 * x.s2).sort((a, b) => b.d2 - a.d2).filter(x => !seen.has(x.h.t) && seen.add(x.h.t)).slice(0, 3).map(x => ({t: x.h.t, a: x.h.a, b: x.b.A, S: x.h.S, wa: PLAY.real(x.a2.w), wb: PLAY.real(x.b2.w)})).filter(x => x.wb - x.wa > 3).sort((a, b) => b.wb - b.wa - a.wb + a.wa); if (window.MINE) MINE.mist(g, V.L); box2();
   }
   const box2 = () => { const e = document.querySelector('#rv'); if (e) e.innerHTML = inner(); };
   function curve(C) { if (C.length < 3) return ''; const x = i => 6 + i / (C.length - 1) * 288, y = w => 64 - w / 100 * 58; return `<svg viewBox="0 0 300 70" style="width:100%" role="img" aria-label="${esc(t('rvCur'))}: ${C.map(c => c[1] + '%').join(', ')}"><line x1="6" x2="294" y1="35" y2="35" stroke="currentColor" opacity=".25" stroke-dasharray="4 4"/><polyline fill="none" stroke="var(--ac)" stroke-width="3" stroke-linejoin="round" points="${C.map((c, i) => x(i) + ',' + y(c[1])).join(' ')}"/>${C.map((c, i) => `<circle cx="${x(i)}" cy="${y(c[1])}" r="3.2" fill="var(--ac)"/>`).join('')}</svg><p class="mu sm" style="margin:0">${t('rvCur')}: ${C[0][1]}% → ${C[C.length - 1][1]}%</p>`; }
@@ -28,18 +28,24 @@ const COACH = window.COACH = (() => {
   const funcs = c => Object.entries(c).flatMap(([k, n]) => { const i = idx(k); return i == null ? [] : Array(n).fill(X().c[i][2]); }), count = l => { const n = new Map(); l.forEach(f => n.set(f, (n.get(f) || 0) + 1)); return n; };
   const deck = (E, l, e) => ({l, e: E.energy ? e || E.energy(l) : ''});
   async function begin(x, kind) {
-    const g = G, r = ++lr; PLAY.drop(); L = {k: listK(x), kind, i: 0, n: 1, id: x.id}; lab(); await PLAY.load(g); if (!AI) AI = await get('ai.json'); if (r !== lr) return null; const E = PLAY.engine(g), l = funcs(x.c); if (!l.some(f => { const c = E.card(f); return !c.k && !c.st; })) { L = {k: L.k, err: 1}; lab(); return null; }
-    const m = X().m.d, F = m.map(d => ({d, l: d[8].flatMap(([k, n]) => { const i = idx(k); return i == null ? [] : Array(n).fill(X().c[i][2]); })})).filter(y => y.l.length === RULE[g].size), me = count(l); let near = null, ov = 0; F.forEach((y, j) => { let s = 0; for (const [f, n] of count(y.l)) s += Math.min(n, me.get(f) || 0); s /= RULE[g].size; if (s > ov) { ov = s; near = y; } });
-    return {g, r, E, l, me: deck(E, l, ''), foes: F.slice(0, 10).map(y => ({...y, k: deck(E, y.l, y.d[12])})), near, ov, on: () => r === lr, bad: [...new Set(l)].filter(f => { const w = E.card(f).why; return Array.isArray(w) ? w.length : w; })};
+    const g = G, r = ++lr; PLAY.drop(); L = {k: listK(x), kind, i: 0, n: 1, id: x.id}; lab(); await PLAY.load(g); if (r !== lr) return null; const E = PLAY.engine(g), l = funcs(x.c); if (!l.some(f => { const c = E.card(f); return !c.k && !c.st; })) { L = {k: L.k, err: 1}; lab(); return null; }
+    return {r, ...await setup(g, E, l), on: () => r === lr};
+  }
+  // everything needed to test a list: the top 10, and the top deck it is closest to
+  async function setup(g, E, l) {
+    if (!AI) AI = await get('ai.json'); const m = X().m.d, F = m.map(d => ({d, l: d[8].flatMap(([k, n]) => { const i = idx(k); return i == null ? [] : Array(n).fill(X().c[i][2]); })})).filter(y => y.l.length === RULE[g].size), me = count(l); let near = null, ov = 0; F.forEach((y, j) => { let s = 0; for (const [f, n] of count(y.l)) s += Math.min(n, me.get(f) || 0); s /= RULE[g].size; if (s > ov) { ov = s; near = y; } });
+    return {g, E, l, me: deck(E, l, ''), foes: F.slice(0, 10).map(y => ({...y, k: deck(E, y.l, y.d[12])})), near, ov, bad: [...new Set(l)].filter(f => { const w = E.card(f).why; return Array.isArray(w) ? w.length : w; })};
   }
   const add = (T, R) => { if (R) R.forEach((q, j) => { T[j][0] += q[0]; T[j][1] += q[1]; }); return T; };
   async function test(x) {
     const c = await begin(x, 'test'); if (!c) return; const {g, foes, on} = c, real = g === 'real', T = foes.map(() => [0, 0]), jobs = real ? 60 : 45; L.n = jobs; L.bad = c.bad;
-    await Promise.all(Array.from({length: jobs}, () => PLAY.ask({g, vs: foes.map(y => y.k), me: c.me, n: real ? 100 : 200, ms: 800}).then(R => { if (!on()) return; add(T, R); L.i++; lab(); }))); if (!on()) return;
-    // the computer plays some decks better than others; ai.json knows how far off it is for the top decks
-    const A1 = AI[g], n0 = c.near && c.near.d[0], w = Math.max(0, Math.min(1, (c.ov - .35) / .35)), i0 = A1.ids.indexOf(n0);
-    L.rows = foes.map((y, j) => { const [a, n] = T[j], u = lg((a + 1) / (n + 2)), jj = A1.ids.indexOf(y.d[0]), bj = A1.b[jj] ?? 0; let v = .7 * u; /* a few changed cards: the difference to the usual list, less so the smaller and noisier it is */ if (i0 >= 0 && jj >= 0 && w) { const base = i0 === jj ? 0 : A1.l[i0][jj]; const pv = ((1 - c.ov) * 3) ** 2, z = pv / (pv + 4.2 / n + .02); v = w * (A1.k * base - (i0 === jj ? 0 : A1.b[i0] - bj) + (u - base) * z) + (1 - w) * v; } return {d: y.d, p: sg(v), n}; });
-    const s = L.rows.reduce((a, y) => a + y.d[3], 0); L.p = L.rows.reduce((a, y) => a + y.p * y.d[3], 0) / s; L.games = T.reduce((a, q) => a + q[1], 0); L.e = Math.round(A1.e); L.near = c.near && c.ov >= .5 ? [c.near.d, c.ov] : null; L.done = 1; lab();
+    await Promise.all(Array.from({length: jobs}, () => PLAY.ask({g, vs: foes.map(y => y.k), me: c.me, n: real ? 100 : 200, ms: 800}).then(R => { if (!on()) return; add(T, R); L.i++; lab(); }))); if (!on()) return; const z = rate(c, T); Object.assign(L, z); L.games = T.reduce((a, q) => a + q[1], 0); L.near = c.near && c.ov >= .5 ? [c.near.d, c.ov] : null; L.done = 1; lab();
+  }
+  // the computer plays some decks better than others; ai.json knows how far off it is for the top decks
+  function rate(c, T) {
+    const g = c.g, foes = c.foes, A1 = AI[g], n0 = c.near && c.near.d[0], w = Math.max(0, Math.min(1, (c.ov - .35) / .35)), i0 = A1.ids.indexOf(n0);
+    const rows = foes.map((y, j) => { const [a, n] = T[j], u = lg((a + 1) / (n + 2)), jj = A1.ids.indexOf(y.d[0]), bj = A1.b[jj] ?? 0; let v = .7 * u; /* a few changed cards: the difference to the usual list, less so the smaller and noisier it is */ if (i0 >= 0 && jj >= 0 && w) { const base = i0 === jj ? 0 : A1.l[i0][jj]; const pv = ((1 - c.ov) * 3) ** 2, z = pv / (pv + 4.2 / n + .02); v = w * (A1.k * base - (i0 === jj ? 0 : A1.b[i0] - bj) + (u - base) * z) + (1 - w) * v; } return {d: y.d, p: sg(v), n}; });
+    const s = rows.reduce((a, y) => a + y.d[3], 0); return {rows, p: rows.reduce((a, y) => a + y.p * y.d[3], 0) / s, e: Math.round(A1.e)};
   }
   /* ---------- better cards: swap one card, play, keep what wins more ---------- */
   const okDeck = (E, m) => { for (const [f, n] of m) { const c = E.card(f); if (n && !c.k && c.st) { let h = 0; for (const [g, q] of m) if (q && E.card(g).n === c.from) h = 1; if (!h && !(c.st === 2 && [...m].some(([g, q]) => q && E.card(g).tr && E.card(g).tr.candy))) return false; } } return true; };
@@ -76,5 +82,5 @@ const COACH = window.COACH = (() => {
   });
   document.addEventListener('change', e => { if (e.target.id === 'lbo') B.lo = e.target.checked; });
   addEventListener('hashchange', () => { if (L && !L.done && !/\/edit\//.test(location.hash)) { lr++; L = null; PLAY.drop(); } });
-  return {review, clear() { vr++; V = null; }, box: () => V ? `<div id="rv" style="display:grid;gap:7px">${inner()}</div>` : '', lab: x => `<div class="c" id="lab">${labIn(x)}</div>`, state: () => ({V, L})};
+  return {setup, rate, review, clear() { vr++; V = null; }, box: () => V ? `<div id="rv" style="display:grid;gap:7px">${inner()}</div>` : '', lab: x => `<div class="c" id="lab">${labIn(x)}</div>`, state: () => ({V, L})};
 })();

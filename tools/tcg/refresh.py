@@ -1,4 +1,4 @@
-# refresh.py [folder for downloads]: the weekly update of the card guide in one go (about 10 minutes, most of it polite waiting)
+# refresh.py [folder for downloads]: the weekly update of the card guide in one go (about 17 minutes, most of it polite waiting)
 #  1. is there a set the card files don't know? then cards.py (real and Pocket cards)  2. decks of the online tournaments (meta.py, both games) and official tournaments (majors.py, only new ones), biggest Pocket tournaments
 #  3. checks; anything odd: all old files come back and it stops (exit code 1)
 # Changes only public/tcg/*.json. The page shows the new date by itself, no news entry needed.
@@ -42,6 +42,6 @@ r = subprocess.run(['node', os.path.join(H, 'real_cards.js'), '30'], capture_out
 if r.returncode or 'errors: 0' not in r.stdout: stop('the battle test with real cards found errors')
 r = subprocess.run(['node', os.path.join(H, 'real_rules.js')], capture_output=True, text=True); print(r.stdout[-300:])
 if r.returncode or ' 0 wrong' not in r.stdout: print('NOTE: check the rule tests of the real cards')
-run('sim_bias.js', '28')
+run('learn_play.js', '6', '4', 'on'); run('sim_bias.js', '28')
 s = {g: [x[0] for x in new[f'{g}.json']['sets'] if x[0] not in {y[0] for y in old[f'{g}.json']['sets']}] for g in ('real', 'pocket')}
 print('OK | new sets:', s, '| new tournaments:', [e[3] for e in new['majors-real.json']['ev'] if e[0] not in {x[0] for x in old['majors-real.json']['ev']}])
