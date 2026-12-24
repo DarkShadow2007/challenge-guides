@@ -45,8 +45,8 @@ const PLAY = window.PLAY = (() => {
   }
   const eIc = i => { const c = E.card(i); return c.be ? en(c.be) : '🔋'; };
   const flush = () => { const n = S.log.length; LOG.push(...S.log); S.log = []; if (LOG.length > 400) LOG = LOG.slice(-300); return n; };
-  // the play-outs are too optimistic for the player who chooses; corrected with strong against strong battles (tools/tcg/sim_calib.js, real_calib.js: about 75 battles each)
-  const CALS = {pocket: [[0, .03], [.15, .15], [.5, .46], [.65, .57], [.75, .67], [.85, .75], [1, .93]], real: [[0, .02], [.15, .19], [.3, .27], [.4, .39], [.55, .46], [.65, .51], [.75, .64], [.85, .73], [1, .94]]}, real = w => { const CAL = CALS[bg]; let i = 1; while (i < CAL.length - 1 && w > CAL[i][0]) i++; const [a, b] = CAL[i - 1], [c, d] = CAL[i]; return Math.max(1, Math.round((b + (w - a) / (c - a) * (d - b)) * 100)); };
+  // the play-outs are too optimistic for the player who chooses; corrected with strong against strong battles (tools/tcg/calib.js: 244 and 111 battles)
+  const CALS = {pocket: [[0, 0], [.15, .09], [.25, .22], [.36, .35], [.45, .42], [.55, .5], [.65, .57], [.75, .69], [.85, .85], [1, 1]], real: [[0, .03], [.15, .15], [.26, .27], [.35, .31], [.45, .42], [.55, .52], [.65, .59], [.75, .67], [.85, .75], [1, .94]]}, real = w => { const CAL = CALS[bg]; let i = 1; while (i < CAL.length - 1 && w > CAL[i][0]) i++; const [a, b] = CAL[i - 1], [c, d] = CAL[i]; return Math.min(99, Math.max(1, Math.round((b + (w - a) / (c - a) * (d - b)) * 100))); };
   /* the turns */
   async function loop() {
     const r = run; if (PZ) return pzTurn(); if (S.win != null) return over();
