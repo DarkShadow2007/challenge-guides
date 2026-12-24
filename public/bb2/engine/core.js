@@ -4,7 +4,9 @@ const $=s=>document.querySelector(s);
 const E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const LS={g(k,d){try{const v=localStorage.getItem(G.storage+k);return v==null?d:JSON.parse(v)}catch(e){return d}},s(k,v){try{localStorage.setItem(G.storage+k,JSON.stringify(v))}catch(e){}}};
 /* the home menu can open a page directly (#go=x) and remembers where you were last */
-const GO=(m=>{if(!m)return'';try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}return m[1]})(/^#go=(b|x|p|s|w)$/.exec(location.hash)),SEEN=(g,p)=>{try{localStorage.setItem('home:last',JSON.stringify({g,p}))}catch(e){}};
+const GO=(m=>{if(!m)return'';try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}return m[1]})(/^#go=(h|b|x|p|s|w)$/.exec(location.hash)),SEEN=(g,p)=>{try{localStorage.setItem('home:last',JSON.stringify({g,p}))}catch(e){}};
+/* a reload stays where you were, a fresh visit begins on the start page */
+const KEEP=(()=>{try{const l=JSON.parse(localStorage.getItem('home:last'));return performance.getEntriesByType('navigation')[0].type!=='navigate'&&l.g===G.id&&/^[hbxpsw]$/.test(l.p)?l.p:''}catch(e){return''}})();
 const NMC=new Map(),norm=s=>{let r=NMC.get(s);if(r===undefined){r=String(s).toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g,'');if(NMC.size>20000)NMC.clear();NMC.set(s,r)}return r};
 let LANG=LS.g('lang','en'),BUILT=0,STARTER=LS.g('starter',null);const I18=window.I18N||{en:{}};if(!I18[LANG])LANG='en';
 const LOC=()=>LANG==='en'?'en-US':LANG==='pt'?'pt-BR':LANG==='ja'?'ja-JP':LANG;
@@ -62,7 +64,7 @@ const BYK=new Map(),BYN=new Map(),BASE=new Map(),PREVO=new Set(),KIDS=new Map(),
 let NXL=null,NXC=null,BEAT=LS.g('beat',{}),BNOTE=LS.g('bnote',{}),SHOP=LS.g('shop',{}),LASTT=null,NXT=0,NXB=-1,NXQ=null;
 /* any trainer from the World tab can be practiced in the battle simulator under this index */
 const CI=9999,CI2=9998;let CUST=null,CUST2=null;const bget=bi=>bi===CI?CUST:bi===CI2?CUST2:BOSS[bi];
-let AVMOVED=[],SIMX=null,WORLDX=null,ST=LS.g('stage',0),tab=GO||'b',DIF=LS.g('dif','c'),ITM={},TMS={},ENC={},LAST='',CLR=0;const TM=[],BV={},SR={},BOX=new Set(LS.g('box',[])),EDG=new Map(),KIDE=new Map(),HOLD=new Map();
+let AVMOVED=[],SIMX=null,WORLDX=null,ST=LS.g('stage',0),tab=GO||KEEP||'h',DIF=LS.g('dif','c'),ITM={},TMS={},ENC={},LAST='',CLR=0;const TM=[],BV={},SR={},BOX=new Set(LS.g('box',[])),EDG=new Map(),KIDE=new Map(),HOLD=new Map();
 const lvA=p=>DIF==='c'?p[2]+(p[7]||0):DIF==='e'?Math.max(1,p[2]-(p[7]||0)):p[2];
 /* ---------- rival teams follow your starter (0 Snivy, 1 Tepig, 2 Oshawott) ---------- */
 const STK=G.starters.lines.map(l=>l[0]+'-0'),SLN=sp=>G.starters.lines.findIndex(l=>l.includes(+sp));

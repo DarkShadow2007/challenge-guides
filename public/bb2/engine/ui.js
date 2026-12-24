@@ -116,7 +116,7 @@ for(const [,k,lv,f,o,n] of L){const m=BYK.get(k),nm=m?LP(m.n):LP(k),g=by.get(nm)
  else if(f==='a')g.push(tr('chgAb')+': '+LA(o)+' → '+LA(n));else if(f==='i')g.push(tr('chgIt')+': '+(LI(o)||'—')+' → '+(LI(n)||'—'));else if(f==='n')g.push(tr('chgNa')+': '+LN(o)+' → '+LN(n));else if(f==='s')g.push(tr('chgSet'))}
 return `<div class="updd sm"><b>🆕 ${E(tr('chgT',c.v))}</b><ul>${[...by].map(([nm,g])=>`<li><b>${E(nm)}</b>: ${E(g.join(' · '))}</li>`).join('')}</ul></div>`}
 function bossInner(bi){const b=BOSS[bi],vi=BV[bi];return `${b.v.length>1?`<div class="tb">${b.v.map((v,j)=>`<button data-bv="${bi}|${j}" class="${j==vi?'on':''}">${E(vLab(b,j))}</button>`).join('')}</div>`:''}${updH(b.chg,vi)}${stH(bi)}${b.tag?fmtH(b.tag,bossFoes(bi,vi),null,b.src,{bi,vi}):''}${(()=>{const P=MINE?mineSets('party'):[];return (P.length?`<p class="sm mu yot">${E(tr('yoT'))}</p>`:'')+(F=>F.map(f=>foeH(f,0,0,P.length?P:null)).join('')+foeApH(F))(bossFoes(bi,vi))})()}${calcH(b.v[vi]&&b.v[vi][2])}<button class="on" data-counter="${bi}">${E(tr('counter'))}</button>${bkH(bi)}`}
-let HDMIN=LS.g('hdmin',null);if(HDMIN==null)HDMIN=LS.g('stage',null)!=null||!!LS.g('mine',null);
+let HDMIN=LS.g('hdmin',null);if(HDMIN==null)HDMIN=1;/* the start page has its own row for it */
 function hdR(){const p=$('.prog'),b=$('#hdc');if(!p||!b||!STG.length)return;p.classList.toggle('min',!!HDMIN);document.body.classList.toggle('hmin',!!HDMIN);b.setAttribute('aria-expanded',HDMIN?'false':'true');
 const dif=$('#dif'),dn=dif.options[dif.selectedIndex]?dif.options[dif.selectedIndex].text:'';
 b.innerHTML=`<span class="hdt"><b>${RANDO?`<span title="${E(tr('rdPill'))}">🎲</span> `:''}${E(STG[ST])}</b>${ST<POST?E(tr('capOpt',CAPS[ST])):''} · ${E(dn)}${$('#avf').checked?' · '+E(tr('hdAvf')):''}</span><span class="hde" aria-hidden="true">✏️</span><span class="vh">${E(tr('hdEdit'))}</span>`}
@@ -150,7 +150,7 @@ const WNG=G.news,WNV=WNG[0][0]+(WNG[0][2]||''),WNP={nw10P:()=>[LM('Tailwind')],n
 function wnR(){const sh=$('#wns');if(!sh)return;const dd=v=>{try{return new Date(v+'T12:00:00').toLocaleDateString(LOC(),{day:'numeric',month:'long'})}catch(e){return v}},ds=dd(WNG[0][0]),row=([ic,k,go])=>`<div class="wnr"><span class="wni" aria-hidden="true">${ic}</span><div><b>${E(tr(k+'T'))}</b><br><span class="sm mu">${E(tr(k+'P',...(WNP[k+'P']?WNP[k+'P']():[])))}</span>${go?`<br><button type="button" class="wngo" data-wn="go:${go}">${E(tr('wnwGo'))} ›</button>`:''}</div></div>`;
 sh.innerHTML=`<div class="fxin"><div class="rph"><b id="wnh">🆕 ${E(tr('wnwT'))} <span class="mu sm">· ${E(ds)}</span></b><button type="button" class="fxx" data-wn="close" aria-label="${E(tr('rpClose'))}">✕</button></div>${WNG[0][1].map(row).join('')}${WNG.slice(1).map(([v,L])=>`<details class="wnold"><summary class="sm">${E(tr('wnwOld'))} · ${E(dd(v))}</summary>${L.map(row).join('')}</details>`).join('')}<div class="tb"><button type="button" class="on" data-wn="close">${E(tr('wnwOk'))}</button><button type="button" data-wn="fb">📣 ${E(tr('wnwFb'))}</button></div></div>`}
 function wnOpen(){GEAR=0;gearR();LS.s('wn',WNV);const p=$('#wnp');if(p)p.hidden=true;const r=$('#rps');if(r)r.hidden=true;const sh=$('#wns');sh.hidden=false;wnR();const b=sh.querySelector('.tb [data-wn=close]');if(b)b.focus({preventScroll:true})}
-function wnAuto(){if(LS.g('wn','')===WNV||!LS.g('tour',0)||navigator.webdriver)return;const p=$('#wnp');if(p)setTimeout(()=>{if(!TOUR)p.hidden=false},900)}
+function wnAuto(){const seen=LS.g('wn','');if(!seen)LS.s('wn',WNV);if(!seen||seen===WNV||navigator.webdriver)return;const p=$('#wnp');if(p)setTimeout(()=>{if(!TOUR)p.hidden=false},900)}
 function wnClick(k){const sh=$('#wns');
 if(k==='open'){wnOpen();return}
 if(k==='x'){LS.s('wn',WNV);$('#wnp').hidden=true;return}
@@ -158,6 +158,7 @@ if(k==='close'){sh.hidden=true;return}
 if(k==='fb'){sh.hidden=true;RP.k=1;LS.s('rpd',RP);rpOpen();return}
 if(k.startsWith('go:')){sh.hidden=true;const g=k.slice(3);
  if(g==='rp'){rpOpen();return}
+ if(g==='start'){tab='h';show();window.scrollTo(0,0);return}
  if(g==='gear'){GEAR=1;gearR();window.scrollTo({top:0,behavior:'smooth'});return}
  if(g==='rm'){GEAR=1;gearR();const v=$('#rmv');if(v)setTimeout(()=>v.scrollIntoView({block:'center',behavior:'smooth'}),60);return}
  if(g==='trainers'||g==='areas'||g==='tms'){tab='w';if(WORLDX&&WORLDX.sub)WORLDX.sub(g==='areas'?'a':g==='tms'?'i':'t',g==='tms'?'TM':0);show();window.scrollTo({top:0,behavior:'smooth'});return}
@@ -241,6 +242,7 @@ el.innerHTML='<p class="mu sm">…</p>';const rep=await SIMX.danger(S.sets,bi,BV
 async function nxtR(){const el=$('#nxt');if(!el||!BOSS.length)return;const tok=++NXT,bi=nextBoss();NXB=bi;NXQ=null;
 if(bi<0){el.innerHTML=`<section class="c nx"><p><b>${E(tr('nxAll'))}</b></p></section>`;$('#nxs').innerHTML='';show();return}
 const b=BOSS[bi],vi=BV[bi]||0,foes=bossFoes(bi,vi),cap=capFor(bi),ace=Math.max(...foes.map(f=>f.lv));
+NXA=ace;if(tab=='h')stR();
 $('#nxs').innerHTML=`<button type="button" class="nxs" data-t="x"><span aria-hidden="true">👑</span><span class="nxst"><span class="mu">${E(tr('nxL'))}:</span> <b>${E(BT(b))}</b> <span class="mu">· ${E(tr('srcLv',ace))}</span></span><span aria-hidden="true">›</span></button>`;
 el.innerHTML=`<details class="c nx"${LS.g('nxo',1)?' open':''}><summary>${trPicH(b.p,'trn')}<span class="mu sm">${E(tr('nxL'))}</span><br><b>${E(BT(b))}</b> <span class="mu sm">${E(tr('nxSub',ace,cap))}</span>${bLocH(b,bi)}</summary>
 <div class="tb">${foes.map(f=>`<span class="pill"><i class="dt" style="background:${f.m?TC[f.m.t[0]]:'#999'}"></i>${E(f.m?LP(f.m.n):f.n)} · ${E(String(f.lv))}</span>`).join('')}</div>
@@ -280,7 +282,7 @@ function bosses(){let last=-1,h='';BOSS.forEach((b,bi)=>{if(BNB&&BEAT[bi])return
 function tgtOpts(){let h=`<option value="">${E(tr('noBoss'))}</option>`,last=-1;BOSS.forEach((b,bi)=>{if(b.st!==last){if(last>-1)h+='</optgroup>';last=b.st;h+=`<optgroup label="${E(b.st<POST?tr('gBeforeS',LTN(NEXT[b.st])):tr('gAfter'))}">`}h+=`<option value="${bi}">${E(tr('tOpt',BT(b),Math.max(...b.v[BV[bi]][1].map(lvA))))}</option>`});$('#tgt').innerHTML=h+'</optgroup>'}
 function tgv(){const v=$('#tgt').value;if(v===''){$('#tgv').innerHTML='';return}const b=BOSS[+v];$('#tgv').innerHTML=(b.v.length>1?b.v.map((x,j)=>`<button data-tv="${v}|${j}" class="${j==BV[+v]?'on':''}">${E(vLab(b,j))}</button>`).join(''):'')+stH(+v)}
 function capline(){$('#capline').textContent=ST<POST?tr('capT',CAPS[ST],LTN(NEXT[ST])):tr('capNo')}
-function tmbarR(){const el=$('#tmbar');if(!el)return;if(!TM.length||tab=='b'){el.hidden=true;return}el.hidden=false;el.innerHTML=`<button class="tmb" data-t="b" aria-label="${E(tr('tmGo'))}"><b>${TM.length}/6</b>${TM.map(x=>{const m=BYK.get(x.k);return m?`<span class="tmc"><i style="background:${TC[m.t[0]]}"></i>${E(LP(m.n))}</span>`:''}).join('')}<span class="tmx">→</span></button>`}
+function tmbarR(){const el=$('#tmbar');if(!el)return;if(!TM.length||tab=='b'||tab=='h'){el.hidden=true;return}el.hidden=false;el.innerHTML=`<button class="tmb" data-t="b" aria-label="${E(tr('tmGo'))}"><b>${TM.length}/6</b>${TM.map(x=>{const m=BYK.get(x.k);return m?`<span class="tmc"><i style="background:${TC[m.t[0]]}"></i>${E(LP(m.n))}</span>`:''}).join('')}<span class="tmx">→</span></button>`}
 /* ---------- Team Builder sub-tabs ---------- */
 let BSUB=LS.g('bsub','team');
 function bsub(k){if(!['team','party','box','presets','shop'].includes(k))k='team';if(k==='party'&&!MINE){const sv=$('#sav');if(sv)sv.open=true}BSUB=k;LS.s('bsub',k);document.querySelectorAll('#bv [data-bp]').forEach(e=>e.hidden=e.dataset.bp!==k);document.querySelectorAll('#bv [data-bs]').forEach(b=>{const on=b.dataset.bs===k;b.classList.toggle('on',on);b.setAttribute('aria-selected',on?'true':'false');if(on&&b.parentElement.scrollWidth>b.parentElement.clientWidth){const P=b.parentElement;P.scrollLeft=Math.max(0,b.offsetLeft-(P.clientWidth-b.offsetWidth)/2)}})}
@@ -296,12 +298,23 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 function gearR(){gsvR();const sh=$('#gsheet'),b=$('#gear');if(!sh||!b)return;sh.hidden=!GEAR;b.setAttribute('aria-expanded',GEAR?'true':'false');b.classList.toggle('on',!!GEAR)}
 /* the World tab is drawn when you switch to it (and by the code that changes its data), not on every show() */
 let WTAB='';
-function show(){SEEN(G.id,tab);if(tab=='t'){tab='b';bsub('presets')}['b','x','p','s','w'].forEach(k=>$('#'+{b:'bv',x:'xv',p:'pv',s:'sv',w:'wv'}[k]).hidden=tab!=k);if(tab=='w'&&WORLDX&&WTAB!=='w')WORLDX.render();WTAB=tab;if(tab=='x')document.querySelectorAll('#xl details.boss[open]').forEach(d=>{const el=$('#bi'+d.dataset.bi);if(el)el.innerHTML=bossInner(+d.dataset.bi)});tmbarR();{const n=$('#nxt'),w=WIDE.matches;if(n)n.hidden=!(tab=='x'||(tab=='b'&&w))||!n.innerHTML;document.body.classList.toggle('rail',!!(n&&!n.hidden));const ns=$('#nxs');if(ns)ns.hidden=!(tab=='b'&&!w)||!ns.innerHTML}buHint();bkFixR();if(tab=='s'&&SIMX)SIMX.render();document.querySelectorAll('[data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t==tab))}
+/* World holds the bosses, trainers and places, and the Pokédex: a row on top switches between them, the tab opens the last one */
+const GRP=['x','w','p'];
+function nsubR(){const el=$('#nsub');if(!el)return;const on=GRP.includes(tab);el.hidden=!on;if(!on)return;LS.s('gtab',tab);el.innerHTML=[['x','👑','navX'],['w','🗺️','lkMap'],['p','📖','navP']].map(([k,ic,l])=>`<button type="button" data-t="${k}">${ic} ${E(tr(l))}</button>`).join('')}
+/* start page: what do you want to do? Shared look: look.css */
+let NXA=0;
+function stR(){const el=$('#hv');if(!el||!BOSS.length)return;const bi=nextBoss(),b=BOSS[bi],R=MINE,on=!!(SIMX&&SIMX.live);
+const big=(at,e,a,s,c)=>`<button type="button" class="lkb ${c||''}" ${at}><em aria-hidden="true">${e}</em><span><b>${E(tr(a))}</b><small>${E(s)}</small></span></button>`,sm=(at,e,a,s)=>`<button type="button" class="lks" ${at}><em aria-hidden="true">${e}</em><span>${E(tr(a))}${s?`<small>${E(s)}</small>`:''}</span></button>`,row=(at,e,a,s)=>`<button type="button" class="lkr" ${at}><em aria-hidden="true">${e}</em><span>${E(a)}<small>${E(s)}</small></span></button>`;
+el.innerHTML=`<h1 class="lkh">${E(tr('lkQ'))}</h1>${on?`<button type="button" class="lkc" data-t="s"><span><b>⚔️ ${E(tr('lkCont'))}</b></span><i aria-hidden="true">▶</i></button>`:''}<div class="lkg">${big('data-t="x"','👑','lkBoss',b?BT(b)+(NXA?' · '+tr('srcLv',NXA):''):tr('nxAll'))}${big('data-stgo="team"','🧩','lkBossT',tr('lkBossTP'),'two')}</div>
+<div class="lkg">${sm('data-t="s"','⚔️','lkBat')}${sm('data-stgo="party"','📦','lkBox',BOX.size?String(BOX.size):'')}${sm('data-t="p"','📖','navP')}${sm('data-t="w"','🗺️','lkMap')}</div>
+<div class="lkt"><h2>${E(tr('lkToday'))}</h2>${row('data-stgo="where"','🎖️',tr('where'),STG[ST]+(ST<POST?' · '+tr('capOpt',CAPS[ST]).replace(/^[\s·]+/,''):''))}${R?row('data-stgo="party"','📂',tr('lkSavR'),R.name?tr('svOf',R.name,R.hours?R.hours[0]:'?',R.hours?R.hours[1]:'?',R.badges==null?'?':R.badges):tr('svT')):row('data-svgo="1"','📂',tr('lkSav'),tr('lkSavP'))}${row('data-wn="open"','📰',tr('lkNews'),tr(WNG[0][1][0][1]+'T'))}</div>`}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-stgo]');if(!b)return;const k=b.dataset.stgo;if(k==='where'){hdSet(0);window.scrollTo({top:0,behavior:'smooth'});return}tab='b';show();bsub(k);window.scrollTo(0,0)});
+function show(){SEEN(G.id,tab);if(tab=='t'){tab='b';bsub('presets')}['h','b','x','p','s','w'].forEach(k=>$('#'+{h:'hv',b:'bv',x:'xv',p:'pv',s:'sv',w:'wv'}[k]).hidden=tab!=k);if(tab=='h')stR();nsubR();if(tab=='w'&&WORLDX&&WTAB!=='w')WORLDX.render();WTAB=tab;if(tab=='x')document.querySelectorAll('#xl details.boss[open]').forEach(d=>{const el=$('#bi'+d.dataset.bi);if(el)el.innerHTML=bossInner(+d.dataset.bi)});tmbarR();{const n=$('#nxt'),w=WIDE.matches;if(n)n.hidden=!(tab=='x'||(tab=='b'&&w))||!n.innerHTML;document.body.classList.toggle('rail',!!(n&&!n.hidden));const ns=$('#nxs');if(ns)ns.hidden=!(tab=='b'&&!w)||!ns.innerHTML}buHint();bkFixR();if(tab=='s'&&SIMX)SIMX.render();document.querySelectorAll('[data-t]').forEach(b=>{if(!b.closest('#hv'))b.classList.toggle('on',b.dataset.t==tab||b.dataset.t=='g'&&GRP.includes(tab))})}
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
-if(d.t){tab=d.t;show();if(tab=='p')plist();if(b.classList.contains('tmb'))bsub('team')}
+if(d.t){if(d.t!=tab&&b.closest('#nav,#hv,#nsub'))window.scrollTo(0,0);tab=d.t=='g'?LS.g('gtab','x'):d.t;show();if(tab=='p')plist();if(b.classList.contains('tmb'))bsub('team')}
 else if(d.pnc){PNC=PNC?0:1;LS.s('pnc',PNC);plist()}
 else if(d.pq!=null){const q=$('#q');q.value=d.pq;plist();window.scrollTo({top:0,behavior:'smooth'})}
-else if(d.svgo){bsub('party');const sv=$('#sav');if(sv){sv.open=true;sv.scrollIntoView({block:'start',behavior:'smooth'})}}
+else if(d.svgo){if(tab!='b'){tab='b';show()}bsub('party');const sv=$('#sav');if(sv){sv.open=true;sv.scrollIntoView({block:'start',behavior:'smooth'})}}
 else if(d.bs){bsub(d.bs);window.scrollTo(0,Math.min(window.scrollY,$('#bv').offsetTop))}
 else if(b.id==='gear'){GEAR=GEAR?0:1;gearR();if(GEAR)buR()}
 else if(b.id==='gdone'){GEAR=0;gearR()}
@@ -412,7 +425,7 @@ function tourGo(i){const T=TOUR;if(!T)return;if(i<0)i=0;if(i>=T.st.length){tourE
 if(s.el){if(tab!=='b'){tab='b';show()}const t=s.el();if(t){const st=getComputedStyle(t).position;if(s.k==='pr')window.scrollTo(0,0);else if(st!=='fixed'){const r=t.getBoundingClientRect();if(r.top<60||r.bottom>innerHeight-110)t.scrollIntoView({block:'center'})}}}
 tourR();tPos();requestAnimationFrame(()=>{tPos();const f=$('#tour .tbub');if(f&&!f.contains(document.activeElement))try{f.focus({preventScroll:true})}catch(e){}})}
 function tourStart(i){GEAR=0;gearR();tab='b';show();bsub('team');window.scrollTo(0,0);TOUR={st:TSTEPS.filter(s=>!s.el||s.el()),i:0};$('#tour').hidden=false;document.body.classList.add('touring');tourGo(i||0)}
-function tourEnd(){if(!TOUR)return;TOUR=null;LS.s('tour',1);LS.s('wn',WNV);$('#tour').hidden=true;document.body.classList.remove('touring');tab='b';show();window.scrollTo(0,0)}
+function tourEnd(){if(!TOUR)return;TOUR=null;LS.s('tour',1);LS.s('wn',WNV);$('#tour').hidden=true;document.body.classList.remove('touring');tab='h';show();window.scrollTo(0,0)}
 $('#tour').addEventListener('click',e=>{const b=e.target.closest('[data-tu]');if(!b||!TOUR)return;const k=b.dataset.tu;if(k==='no'){TOUR.sv='no';tourR();tPos();return}if(k==='x')tourEnd();else if(k==='b')tourGo(TOUR.i-1);else tourGo(TOUR.i+1)});
 $('#tour').addEventListener('change',async e=>{if(e.target.id==='tsvf'){const f=e.target.files[0];e.target.value='';if(!f||!TOUR)return;TOUR.sv='busy';tourR();tPos();await svLoad(f);if(!TOUR)return;if(SVR&&SVR.err){TOUR.sv='err';TOUR.svErr=SVR.err}else TOUR.sv='ok';tourR();tPos();return}if(e.target.id!=='tlng')return;const l=$('#lng');l.value=e.target.value;l.dispatchEvent(new Event('change'));tourR();tPos()});
 $('#tourb').addEventListener('click',()=>tourStart(1));
@@ -420,4 +433,3 @@ document.addEventListener('keydown',e=>{if(!TOUR)return;if(e.key==='Escape'){tou
 addEventListener('resize',tPosSoon);addEventListener('scroll',tPosSoon,{passive:true});document.addEventListener('change',()=>setTimeout(tPosSoon,30));document.addEventListener('click',()=>setTimeout(tPosSoon,30));
 if(window.ResizeObserver)new ResizeObserver(tPosSoon).observe(document.body);
 window.__bb2={boss:()=>BOSS,multiOf,ptTeam,ptSet,fmtH,fmtLead,fmtSwap,bossFoes,genSet,megaOk,ownSet,abPen,abAdj,fit,capOf,availAt,canIt,learn,MVN,MV,norm,ok,PTK,AB,TM,lastT:()=>LASTT,BYN,bossSt:i=>BOSS[i].st};
-const tourAuto=()=>{if(LSOK&&!LS.g('tour',0)&&!navigator.webdriver&&location.hash!=='#simtest')setTimeout(()=>{if(!TOUR)tourStart(0)},350)};

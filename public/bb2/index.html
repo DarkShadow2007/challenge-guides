@@ -247,8 +247,10 @@ body:not(.rail) #rail{display:none}#rail #nxt>.c:first-child{margin-top:0}
 @keyframes tin{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}.tbub>*{animation:tin .25s ease both}
 @media (prefers-reduced-motion:reduce){.tsp,.tbub,.tdots i{transition:none}.tbub>*{animation:none}}
 .cch .rvl li{margin:4px 0}.cchx{color:var(--warn,#c77d00)}.mvb.dead{opacity:.6}
-</style></head><body><main>
-<header class="top" id="top"><h1 data-i18n="title">Boundless Black 2 · Challenge Set Guide</h1><button type="button" id="hdc" class="hdc" aria-expanded="false"></button><button type="button" id="gear" class="fxb gear" aria-expanded="false" aria-controls="gsheet"><span aria-hidden="true">⚙️</span><span class="gfl" id="gfl" aria-hidden="true"></span><span class="vh" data-i18n="gearA">Settings</span></button></header>
+@media(max-width:760px){.nav{grid-template-columns:repeat(4,minmax(0,1fr))}}.hmt{flex:none;text-decoration:none;font-size:1.25rem;padding:8px 4px 8px 0}.bsub button.on{background:var(--tx);border-color:var(--tx);color:var(--bg)}
+:root{--g1:#2d4bab;--g2:#161b30}
+</style><link rel="stylesheet" href="look.css"></head><body><main>
+<header class="top" id="top"><a id="homeT" class="hmt" href="../" aria-label="Challenge Guides" hidden>🏠</a><h1 data-i18n="title">Boundless Black 2 · Challenge Set Guide</h1><button type="button" id="hdc" class="hdc" aria-expanded="false"></button><button type="button" id="gear" class="fxb gear" aria-expanded="false" aria-controls="gsheet"><span aria-hidden="true">⚙️</span><span class="gfl" id="gfl" aria-hidden="true"></span><span class="vh" data-i18n="gearA">Settings</span></button></header>
 <div id="gsheet" class="c gsheet" hidden>
 <label for="lng"><b data-i18n="langL">Language</b></label><select id="lng" aria-label="Language / Sprache / Langue / Idioma / Lingua / Wika / 言語"><option value="en">🇬🇧 English</option><option value="de">🇩🇪 Deutsch</option><option value="fr">🇫🇷 Français</option><option value="es">🇪🇸 Español</option><option value="it">🇮🇹 Italiano</option><option value="pt">🇧🇷 Português (Brasil)</option><option value="pt-PT">🇵🇹 Português (Portugal)</option><option value="fil">🇵🇭 Filipino</option><option value="ja">🇯🇵 日本語</option></select>
 <div class="tb gbtns"><button type="button" id="thb" class="fxb" data-th="1">🌓</button><button type="button" id="rpb" class="fxb" data-rp="open">📣 <span data-i18n="rpBtn">Report a problem or idea</span></button><button type="button" id="wnb" class="fxb" data-wn="open">🆕 <span data-i18n="wnwBtn">What’s new</span></button></div>
@@ -273,11 +275,13 @@ body:not(.rail) #rail{display:none}#rail #nxt>.c:first-child{margin-top:0}
 </div>
 <div id="st" class="mu" data-i18n="loading">Loading game data…</div><div id="ldb" class="ldb" aria-hidden="true"><i></i></div>
 <div class="lay">
-<nav class="bar nav" id="nav"><button data-t="b"><i aria-hidden="true">🧩</i><span data-i18n="navB">Team</span></button><button data-t="x"><i aria-hidden="true">👑</i><span data-i18n="navX">Bosses</span></button><button data-t="p"><i aria-hidden="true">📖</i><span data-i18n="navP">Pokédex</span></button><button data-t="s"><i aria-hidden="true">⚔️</i><span data-i18n="navS">Battle</span></button><button data-t="w"><i aria-hidden="true">🗺️</i><span data-i18n="navW">World</span></button></nav>
+<nav class="bar nav" id="nav"><button data-t="h"><i aria-hidden="true">⭐</i><span data-i18n="lkTab">Start</span></button><button data-t="s"><i aria-hidden="true">⚔️</i><span data-i18n="navS">Battle</span></button><button data-t="b"><i aria-hidden="true">🧩</i><span data-i18n="navB">Team</span></button><button data-t="g"><i aria-hidden="true">🗺️</i><span data-i18n="navW">World</span></button></nav>
+<div class="lkn" id="nsub" hidden></div>
 <div id="mtop"><div id="nxs" hidden></div><div id="bkfix" hidden></div>
 <div id="buhint" hidden></div></div>
 <aside id="rail"><div id="nxt" hidden></div></aside>
 <div id="mid"><div id="tmbar" class="tmbar" hidden></div>
+<section id="hv" hidden></section>
 <section id="bv">
 <div class="bsub" role="tablist"><button type="button" role="tab" data-bs="team"><i aria-hidden="true">🧩</i><span class="bl" data-i18n="bsT">My team</span><span class="bs" data-i18n="bsTs">Team</span></button><button type="button" role="tab" data-bs="party"><i aria-hidden="true">📂</i><span class="bl" data-i18n="bsP">My save</span><span class="bs" data-i18n="bsPs">Save</span></button><button type="button" role="tab" data-bs="box"><i aria-hidden="true">📦</i><span class="bl" data-i18n="bsB">Box</span><span class="bs" data-i18n="bsBs">Box</span><span class="bc" id="bsbn"></span></button><button type="button" role="tab" data-bs="presets"><i aria-hidden="true">⭐</i><span class="bl" data-i18n="tabT">Presets</span><span class="bs" data-i18n="tabTs">Presets</span></button><button type="button" role="tab" data-bs="shop"><i aria-hidden="true">🛒</i><span class="bl" data-i18n="bsS">Shopping</span><span class="bs" data-i18n="bsSs">Shop</span><span class="bc" id="bssn"></span></button></div>
 <div data-bp="team"><div id="svhint"></div><div class="c"><b data-i18n="tabB">Team Builder</b>
@@ -317,5 +321,5 @@ body:not(.rail) #rail{display:none}#rail #nxt>.c:first-child{margin-top:0}
 </main>
 <div id="fxbar" class="fxbar" hidden></div><div id="fxs" class="fxs" hidden role="dialog" aria-modal="true"></div><div id="rps" class="fxs" hidden role="dialog" aria-modal="true" aria-labelledby="rph"></div><div id="wns" class="fxs" hidden role="dialog" aria-modal="true" aria-labelledby="wnh"></div><div id="wnp" class="wnp" hidden><button type="button" class="wnpo" data-wn="open">🆕 <span data-i18n="wnwPill">New since your last visit</span></button><button type="button" class="wnpx" data-wn="x" aria-label="Close" data-i18n-aria="rpClose">✕</button></div><div id="tour" hidden><div class="tsp"></div><div class="tbk"></div><div class="tbk"></div><div class="tbk"></div><div class="tbk"></div><div class="tbk"></div><div class="tbub" role="dialog" aria-labelledby="tuh" tabindex="-1"></div></div>
 <script src="game-bb2.js"></script><script src="i18n.js"></script><script src="i18n-de.js"></script><script src="i18n-fr.js"></script><script src="i18n-es.js"></script><script src="i18n-it.js"></script><script src="i18n-pt.js"></script><script src="i18n-pt-PT.js"></script><script src="i18n-ja.js"></script><script src="i18n-fil.js"></script><script src="i18n-battle.js"></script><script src="i18n-game.js"></script><script src="i18n-view.js"></script><script src="sim.js"></script>
-<script src="world.js"></script>
+<script src="i18n-start.js"></script><script src="world.js"></script>
 <script src="engine/core.js"></script><script src="engine/sets.js"></script><script src="engine/team.js"></script><script src="engine/save.js"></script><script src="engine/ui.js"></script><script src="engine/rom.js"></script><script src="engine/rando.js"></script><script src="engine/start.js"></script></body></html>
