@@ -1,6 +1,8 @@
 /* One look for all guides (loaded after each page's own styles): start page, sub tabs, cards, buttons. Uses the colour names every guide defines (--bg --card --tx --mu --ac --on --bd --chip); --g1/--g2 are the guide's own colours, the same as its tile in the home menu. */
 .c{border-radius:18px}h1{letter-spacing:-.01em}
 .lkh{font-size:1.5rem;line-height:1.2;margin:8px 0 12px}
+/* top row: home, name, language */
+.lkhd{display:flex;align-items:center;gap:8px;min-height:44px;margin:0 0 4px}.lkhd>a{flex:none;text-decoration:none;font-size:1.25rem;padding:6px 8px 6px 0}.lkhd>b{font-size:1.02rem;overflow-wrap:anywhere}.lkhd>span{flex:1}.lklg{position:relative;flex:none;font-size:1.35rem;padding:4px 6px;border-radius:10px}.lklg select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px;margin:0}.lklg:focus-within{outline:3px solid var(--ac)}
 /* running battle or the last thing you did */
 .lkc{display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;border:0;border-radius:18px;text-align:left;text-decoration:none;color:var(--tx);background:var(--chip);margin:0 0 11px;font:inherit;cursor:pointer}.lkc span{flex:1}.lkc b{display:block;overflow-wrap:anywhere;line-height:1.25}.lkc small{display:block;color:var(--mu);font-size:.82rem}.lkc>i{flex:none;font-style:normal;width:40px;height:40px;border-radius:50%;background:var(--ac);color:var(--on);display:grid;place-items:center;padding-left:2px}
 /* big and small buttons */

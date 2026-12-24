@@ -9,7 +9,9 @@ const LS = {g(k, d) { try { const v = localStorage.getItem(G.storage + k); retur
 const snorm = s => String(s).normalize('NFKC').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').normalize('NFC').replace(/[\u3041-\u3096]/g, c => String.fromCharCode(c.charCodeAt(0) + 96)).replace(/[^a-z0-9\u30a1-\u30fa\u30fc\u4e00-\u9fff]/g, '');
 const NMC = new Map(), norm = s => { let r = NMC.get(s); if (r === undefined) { r = String(s).toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, ''); if (NMC.size > 20000) NMC.clear(); NMC.set(s, r); } return r; };
 /* the home menu can open a page directly (#go=calc) and remembers where you were last */
-const GO = (m => { if (!m) return ''; try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} return m[1]; })(/^#go=(team|dex|battle|calc|news)$/.exec(location.hash));
+const GO = (m => { if (!m) return ''; try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} return m[1]; })(/^#go=(start|team|dex|battle|calc|news)$/.exec(location.hash));
+/* a reload stays where you were, a fresh visit begins on the start page */
+const KEEP = (() => { try { return performance.getEntriesByType('navigation')[0].type !== 'navigate'; } catch (e) { return false; } })();
 const LANGS = ['en', 'de', 'fr', 'es', 'it', 'pt', 'pt-PT', 'fil', 'ja'];
 const navL = () => { const n = (navigator.language || 'en'); return LANGS.includes(n) ? n : LANGS.find(l => l === n.slice(0, 2)) || 'en'; };
 let LANG = LS.g('lang', null) || navL(); if (!LANGS.includes(LANG)) LANG = 'en';
@@ -51,14 +53,15 @@ const learn = m => m.L || (m.L = m.raw.map(i => MV[i]).filter(Boolean).sort((a, 
 const baseOf = m => m.tag ? BYK.get(m.hb) || MONS.find(x => x.d === m.d && !x.tag && x.k.endsWith('-0')) || m : m;
 
 /* ---------- your team (saved in the browser) ---------- */
-let FMT = LS.g('fmt', 'd'), TEAM = LS.g('team', []), BRING = LS.g('bring', {s:[], d:[]}), OPPS = LS.g('opps', []), SAVED = LS.g('saved', []), OPP = 0, TAB = GO || LS.g('tab', 'team'), EDIT = -1, DEX = null, CALC = {a:0, d:''}, SIMX = null;
+let FMT = LS.g('fmt', 'd'), TEAM = LS.g('team', []), BRING = LS.g('bring', {s:[], d:[]}), OPPS = LS.g('opps', []), SAVED = LS.g('saved', []), OPP = 0, TAB = GO || (KEEP && LS.g('tab', '')) || 'start', TSUB = LS.g('tsub', 'my'), TOTOP = 0, EDIT = -1, DEX = null, CALC = {a:0, d:''}, SIMX = null;
 const N = () => G.bring[FMT];
 const save = () => { LS.s('team', TEAM); LS.s('bring', BRING); LS.s('fmt', FMT); LS.s('opps', OPPS); LS.s('saved', SAVED); };
 const clone = x => JSON.parse(JSON.stringify(x));
 const sameTeam = (a, b) => JSON.stringify(a.map(t => [t.k, t.mv, t.it, t.ab, t.nat, t.sp])) === JSON.stringify(b.map(t => [t.k, t.mv, t.it, t.ab, t.nat, t.sp]));
 /* keeps the team you have now in My teams (unless it's empty or already there), before another team replaces it */
 function keepTeam() { if (!TEAM.length || SAVED.some(o => sameTeam(o.t, TEAM))) return 0; SAVED.unshift({n:tr('chAutoN', new Date().toLocaleString(LOC(), {day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'})), t:clone(TEAM)}); SAVED = SAVED.slice(0, 30); return 1; }
-function loadTeam(L) { const kept = keepTeam(); TEAM = clone(L).filter(t => BYK.has(t.k)).slice(0, 6).map(t => Object.assign({r:''}, t)); TEAM.forEach(t => { delete t.u; }); BRING = {s:[], d:[]}; EDIT = -1; save(); return kept; }
+const tsub = k => { TSUB = k; LS.s('tsub', k); };
+function loadTeam(L) { if (TSUB === 'best') { tsub('my'); TOTOP = 1; } const kept = keepTeam(); TEAM = clone(L).filter(t => BYK.has(t.k)).slice(0, 6).map(t => Object.assign({r:''}, t)); TEAM.forEach(t => { delete t.u; }); BRING = {s:[], d:[]}; EDIT = -1; save(); return kept; }
 /* forms that only appear during a battle (weather Castform, Blade Aegislash): they can't be on a team, their sets are the normal form's */
 const battleForm = m => /^(Sunny|Rainy|Snowy) Castform$|^Blade Aegislash$/.test(m.n), teamK = k => { const m = BYK.get(k); return m && battleForm(m) ? k.replace(/-\d+$/, '-0') : k; };
 const setOf = (k, fmt, j) => { const S = SETS[k]; if (!S) return null; const L = S[fmt] || S[fmt === 'd' ? 's' : 'd'] || []; return L[j || 0] || L[0] || null; };
@@ -212,7 +215,7 @@ function leadsH(o) {
   return `<details class="lds"><summary><b>👀 ${E(tr('chLeadsT'))}</b></summary><p class="mu sm">${E(tr('chLeadsP'))}</p><ul class="cl">${L.map(x => `<li>${E(tr('chLeadAns', nm2(x.t, o.mons), nm2(x.m, TEAM)))}</li>`).join('')}</ul></details>`;
 }
 function pickH() {
-  if (!TEAM.length) return `<p>${E(tr('chNoTeam'))}</p><div class="bar"><button class="on" data-c="tab:team">${E(tr('chGoTeam'))}</button></div>`;
+  if (!TEAM.length) return `<p>${E(tr('chNoTeam'))}</p><div class="bar"><button class="on" data-c="go:team:my">${E(tr('chGoTeam'))}</button></div>`;
   const ix = bringIx(), p = preview(), same = p.best.length && p.best.slice().sort().join() === ix.slice().sort().join();
   return `<p class="mu sm"><b>${E(tr('chBring', N(), TEAM.length))}</b></p><div class="tb ldm">${TEAM.map((t, i) => { const m = BYK.get(t.k), on = ix.includes(i); return `<button data-c="br:${i}" class="${on ? 'on' : ''}" aria-pressed="${on}">${p.best.includes(i) ? '⭐ ' : ''}${E(LP(m.n))}</button>`; }).join('')}</div>
 ${p.best.length && !same ? `<p class="adv cb">⭐ ${E(tr('chBest', p.best.map(i => LP(BYK.get(TEAM[i].k).n)).join(', ')))}</p><div class="bar"><button data-c="brbest">${E(tr('chUseBest'))}</button></div>` : ''}`;
@@ -228,7 +231,7 @@ let SHARED = null, SHMSG = '';
 function readShare() {
   const h = location.hash.match(/^#t=([ds])\.([A-Za-z0-9_-]+)$/); if (!h) return;
   try { const L = JSON.parse(b64d(h[2])).filter(x => Array.isArray(x) && BYK.has(x[0])).slice(0, 6).map(([k, mv, it, ab, nat, sp]) => ({k, mv:(Array.isArray(mv) ? mv : []).slice(0, 4).map(x => typeof x === 'number' ? (MV[x] || {n:''}).n : String(x)), it:String(it || ''), ab:typeof ab === 'number' ? (AB[ab] || {n:''}).n : String(ab || ''), nat:NATL[nat] || 'Hardy', sp:(typeof sp === 'string' ? sp.split('.') : Array.isArray(sp) ? sp : []).slice(0, 6).map(v => Math.max(0, Math.min(G.sp.max, +v || 0))).concat([0,0,0,0,0,0]).slice(0, 6), r:''}));
-    if (L.length) { SHARED = {f:h[1], t:L}; TAB = 'team'; } } catch (e) { console.warn(e); }
+    if (L.length) { SHARED = {f:h[1], t:L}; TAB = 'team'; TSUB = 'my'; } } catch (e) { console.warn(e); }
 }
 const clearHash = () => { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} };
 function sharedH() {
@@ -299,10 +302,11 @@ function teamH() {
 <ul class="mvl">${t.mv.map(n => { const v = MV[MVN[norm(n)]]; return `<li>${v ? `<span class="cdot" style="background:${TC[v.t]}"></span>` : ''}${E(LM(n))}</li>`; }).join('')}</ul>${t.r ? `<p class="mu sm">${E(tr('chRole', roleL(t.r)))}</p>` : ''}${THRV ? ctrLine(THRV.per[i] || []) + fallH(t, i) : ''}${chips}
 <div class="bar"><button data-c="edit:${i}" class="sm">✏️ ${E(tr('chEdit'))}</button>${i ? `<button data-c="up:${i}" class="sm">⬆️</button>` : ''}<button data-c="del:${i}" class="sm">✖ ${E(tr('chRemove'))}</button></div>${EDIT === i ? editH(i) : ''}</div>`;
   }).join('');
-  return `${sharedH()}<section class="c"><h2>${E(tr('chTeamT'))}</h2><p class="mu sm">${E(tr('chTeamP', G.level, G.sp.total, G.sp.max))}</p>${megas > 1 ? `<p class="mu sm">🧬 ${E(tr('chMegaOne'))}</p>` : ''}${TOPMSG ? `<p class="adv" role="status">✅ ${E(TOPMSG)}</p>` : ''}${TEAM.length ? `<div class="bar"><button data-c="share" class="sm">🔗 ${E(tr('chShare'))}</button></div><p class="mu sm" id="cshm" role="status">${E(SHMSG)}</p>` : ''}</section>
+  const part = (k, h) => `<div${TSUB === k ? '' : ' hidden'}>${h}</div>`;
+  return part('my', `${sharedH()}<section class="c"><h2>${E(tr('chTeamT'))}</h2><p class="mu sm">${E(tr('chTeamP', G.level, G.sp.total, G.sp.max))}</p>${megas > 1 ? `<p class="mu sm">🧬 ${E(tr('chMegaOne'))}</p>` : ''}${TOPMSG ? `<p class="adv" role="status">✅ ${E(TOPMSG)}</p>` : ''}${TEAM.length ? `<div class="bar"><button data-c="share" class="sm">🔗 ${E(tr('chShare'))}</button></div><p class="mu sm" id="cshm" role="status">${E(SHMSG)}</p>` : ''}</section>
 ${cards}${TEAM.length < 6 ? `<section class="c"><label for="cadd"><b>${E(tr('chAdd', TEAM.length + 1))}</b></label><input id="cadd" type="search" autocomplete="off" placeholder="${E(tr('chSearch'))}"><div id="caddr" class="res"></div></section>` : ''}
-${repH()}${ttH()}${tpH()}${swH()}${baH()}${myH()}${totmH()}${winH()}${metaH()}${window.VIDC ? window.VIDC.html() : ''}
-<details class="c"><summary><b>📤 ${E(tr('chIO'))}</b></summary><p class="mu sm">${E(tr('chIOP'))}</p><textarea id="cio" rows="10" spellcheck="false">${E(toText(TEAM))}</textarea><div class="bar"><button data-c="imp">${E(tr('chImport'))}</button><button data-c="copy">${E(tr('chCopy'))}</button>${TEAM.length ? `<button data-c="clear">${E(tr('chClear'))}</button>` : ''}</div><p class="mu sm" id="ciom" role="status"></p></details>`;
+${baH()}${myH()}
+<details class="c"><summary><b>📤 ${E(tr('chIO'))}</b></summary><p class="mu sm">${E(tr('chIOP'))}</p><textarea id="cio" rows="10" spellcheck="false">${E(toText(TEAM))}</textarea><div class="bar"><button data-c="imp">${E(tr('chImport'))}</button><button data-c="copy">${E(tr('chCopy'))}</button>${TEAM.length ? `<button data-c="clear">${E(tr('chClear'))}</button>` : ''}</div><p class="mu sm" id="ciom" role="status"></p></details>`) + part('best', totmH() + winH() + metaH() + (window.VIDC ? window.VIDC.html() : '')) + part('chk', TEAM.length > 3 ? `<h1 class="lkh">${E(tr('stChk'))}</h1><p class="mu">${E(tr('stChkP'))}</p>${ttH()}${tpH()}${swH()}${repH()}` : `<h1 class="lkh">${E(tr('stChk'))}</h1><p>${E(tr('stChkNo'))}</p><button data-c="go:team:my" class="on">🧩 ${E(tr('stMy'))}</button>`);
 }
 /* My teams: teams saved in this browser */
 let MYMSG = '', TOPMSG = '';
@@ -715,7 +719,7 @@ ${bf ? `<p class="sm">ℹ️ ${E(tr('chBtlForm', LP(BYK.get(teamK(m.k)).n)))}</p
 
 /* ---------- damage calc tab ---------- */
 function calcH() {
-  if (!TEAM.length) return `<section class="c"><h2>${E(tr('chCalcT'))}</h2><p>${E(tr('chNoTeam'))}</p><div class="bar"><button class="on" data-c="tab:team">${E(tr('chGoTeam'))}</button></div></section>`;
+  if (!TEAM.length) return `<section class="c"><h2>${E(tr('chCalcT'))}</h2><p>${E(tr('chNoTeam'))}</p><div class="bar"><button class="on" data-c="go:team:my">${E(tr('chGoTeam'))}</button></div></section>`;
   const a = Math.min(CALC.a, TEAM.length - 1), d = CALC.d && BYK.get(CALC.d);
   let res = '';
   if (d && SIMX) {
@@ -779,7 +783,18 @@ const newsH = () => `<section class="c"><div class="bar"><button data-c="tour" c
 <p class="mu sm">${E(tr('chSrc', G.version))}</p>${USE.d.n ? `<p class="mu sm">${E(tr('chUseSrc2', nf(srcOf('d').teams || 0), srcOf('d').tours || 0, srcOf('d').reg || '', nf(USE.s.n), srcOf('s').reg || '', USRC.date || ''))}</p>` : ''}</section>`;
 
 /* ---------- page ---------- */
-const TABS = [['team', '🧩', 'chTabTeam'], ['dex', '📖', 'chTabDex'], ['battle', '⚔️', 'chTabBattle'], ['calc', '🧮', 'chTabCalc'], ['news', '📰', 'chTabNews']];
+const TABS = [['start', '⭐', 'stTab'], ['battle', '⚔️', 'chTabBattle'], ['team', '🧩', 'stTeams'], ['dex', '📖', 'chTabDex']], INTAB = {calc:'dex', news:'start'};
+/* the pages inside a tab: [tab, part of the team page, icon, text] */
+const SUBS = {team:[['team', 'my', '🧩', 'stMy'], ['team', 'best', '🏆', 'stBest'], ['team', 'chk', '🎯', 'stChk']], dex:[['dex', '', '📖', 'chDexT'], ['calc', '', '🧮', 'chCalcT']]};
+const subH = () => { const L = SUBS[INTAB[TAB] || TAB]; return L ? L.map(([k, z, ic, l]) => { const on = k === TAB && (!z || z === TSUB); return `<button data-c="go:${k}:${z}" class="${on ? 'on' : ''}"${on ? ' aria-current="page"' : ''}>${ic} ${E(tr(l))}</button>`; }).join('') : ''; };
+/* ---------- start page: what do you want to do? ---------- */
+function startH() {
+  const T1 = TOTM && TOTM[FMT] && (TOTM[FMT].top3 || [TOTM[FMT].top])[0], o1 = T1 && (oppList().find(o => o.id === T1.id) || T1), up = risers().filter(k => BYK.has(k))[0], di = TEAM.length ? dailyOpp() : -1, d = DLY[dKey()], live = SIMX && SIMX.live;
+  const big = (g, e, a, b, c = '') => `<button class="lkb ${c}" data-c="go:${g}"><em aria-hidden="true">${e}</em><span><b>${E(tr(a))}</b><small>${E(b)}</small></span></button>`, sm = (g, e, a, b) => `<button class="lks" data-c="go:${g}"><em aria-hidden="true">${e}</em><span>${E(tr(a))}${b ? `<small>${E(b)}</small>` : ''}</span></button>`, row = (g, e, a, b) => `<button class="lkr" data-c="go:${g}"><em aria-hidden="true">${e}</em><span>${E(a)}<small>${E(b)}</small></span></button>`;
+  return `<h1 class="lkh">${E(tr('stQ'))}</h1>${live ? `<button class="lkc" data-c="go:battle:"><span><b>⚔️ ${E(tr('stCont'))}</b></span><i aria-hidden="true">▶</i></button>` : ''}<div class="lkg">${big('battle:', '⚔️', 'stBat', tr('stBatP'))}${big('team:best', '🏆', 'stTeam', o1 && o1.n ? tr('stTeamP', o1.n) : tr('stTeamP2'), 'two')}</div>
+<div class="lkg">${sm('team:my', '🧩', 'stMy', TEAM.length ? tr('stMyN', TEAM.length) : '')}${sm('team:chk', '🎯', 'stChk')}${sm('dex:', '📖', 'chDexT')}${sm('calc:', '🧮', 'chCalcT')}</div>
+<div class="lkt"><h2>${E(tr('stToday'))}</h2>${TEAM.length ? '' : row('team:my', '🌱', tr('stTry'), tr('stTryP'))}${di >= 0 ? row('battle:', d && d.w ? '✅' : '📅', tr('chDayT'), d && d.w ? tr('stDone') : tr('stOpp', oppList()[di].n)) : ''}${up ? row('dex:' + up, '📈', tr('stUp', LP(BYK.get(up).n)), tr('stUpP')) : ''}${row('news:', '📰', tr('stNews'), dayL(G.news[0][0]))}</div>`;
+}
 /* ---------- meta threats: the 40 most used Pokémon on their most used set, 1-on-1 against yours (+ = good for you) ---------- */
 const metaFoes = (f, n) => USE[f].top.slice(0, n || 40).map(x => { const st = setOf(x[0], f); return st && BYK.has(x[0]) ? fromSet(x[0], st) : null; }).filter(Boolean);
 const MUC = new Map(), muK = t => t.k + '|' + t.it + '|' + t.ab + '|' + t.nat + '|' + t.mv + '|' + t.sp;  // matchups already worked out
@@ -1442,13 +1457,13 @@ function statsH() {
 /* ---------- guided tour: a few steps over the tabs, once on the first visit, again from News ---------- */
 let TOURI = -1;
 const TSTEPS = [
-  {k:'hi'}, {k:'team', tab:'team', el:() => $('#nav [data-c="tab:team"]')}, {k:'meta', tab:'team', el:() => $('#p-team details:last-of-type') && [...$$('#p-team details')].find(d => d.querySelector('summary') && d.querySelector('summary').textContent.includes('🏆'))},
-  {k:'dex', tab:'dex', el:() => $('#nav [data-c="tab:dex"]')}, {k:'bat', tab:'battle', el:() => $('#nav [data-c="tab:battle"]')}, {k:'calc', tab:'calc', el:() => $('#nav [data-c="tab:calc"]')}, {k:'end'}
+  {k:'hi'}, {k:'team', tab:'team', sub:'my', el:() => $('#nav [data-c="tab:team"]')}, {k:'meta', tab:'team', sub:'best', el:() => $('#nsub [data-c="go:team:best"]')},
+  {k:'dex', tab:'dex', el:() => $('#nav [data-c="tab:dex"]')}, {k:'bat', tab:'battle', el:() => $('#nav [data-c="tab:battle"]')}, {k:'calc', tab:'calc', el:() => $('#nsub [data-c="go:calc:"]')}, {k:'end'}
 ];
 function tourGo(i) {
   if (i < 0 || i >= TSTEPS.length) return tourEnd();
   TOURI = i; const s = TSTEPS[i], root = $('#tour');
-  if (s.tab && TAB !== s.tab) { TAB = s.tab; LS.s('tab', TAB); show(); }
+  if (s.sub) tsub(s.sub); if (s.tab && (TAB !== s.tab || s.sub)) { TAB = s.tab; LS.s('tab', TAB); show(); }
   root.hidden = false; root.classList.toggle('tw', !s.el);
   const bb = root.querySelector('.tbub'), last = i === TSTEPS.length - 1;
   bb.innerHTML = `<button type="button" class="tx" data-tu="x" aria-label="${E(tr('tuSkip'))}">✕</button><h2>${E(tr('chTu_' + s.k + 'T'))}</h2><p>${E(tr('chTu_' + s.k + 'P'))}</p><div class="tnav"><span class="tdots">${TSTEPS.map((x, j) => `<i class="${j === i ? 'on' : ''}"></i>`).join('')}</span><span class="sp"></span>${i ? `<button type="button" data-tu="b">${E(tr('tuBack'))}</button>` : `<button type="button" class="tsk" data-tu="x">${E(tr('tuSkip'))}</button>`}<button type="button" class="on" data-tu="n">${E(tr(last ? 'tuEnd' : i ? 'tuNext' : 'tuGo'))}</button></div>`;
@@ -1467,11 +1482,12 @@ function tourEnd() { TOURI = -1; LS.s('tour', 1); const root = $('#tour'); if (r
 function show() {
   try { localStorage.setItem('home:last', JSON.stringify({g: 'ch', p: TAB})); } catch (e) {}
   document.documentElement.lang = LANG;
-  $('#ttl').textContent = tr('chTitle'); $('#sub').textContent = tr('chSub', G.version);
-  $('#nav').innerHTML = TABS.map(([k, ic, l]) => `<button data-c="tab:${k}" class="${TAB === k ? 'on' : ''}" aria-current="${TAB === k ? 'page' : 'false'}"><i aria-hidden="true">${ic}</i><span>${E(tr(l))}</span></button>`).join('');
-  $('#lang').value = LANG;
-  for (const k of ['team', 'dex', 'calc', 'news']) { const el = $('#p-' + k); el.hidden = TAB !== k; }
+  document.title = tr('chTitle'); $('#sub').textContent = G.version; $('#nsub').innerHTML = subH(); $('#nsub').hidden = !$('#nsub').innerHTML; { const x = $('#nsub .on'); if (x) $('#nsub').scrollLeft = Math.max(0, x.offsetLeft - 60); }
+  $('#nav').innerHTML = TABS.map(([k, ic, l]) => `<button data-c="tab:${k}" class="${(INTAB[TAB] || TAB) === k ? 'on' : ''}" aria-current="${(INTAB[TAB] || TAB) === k ? 'page' : 'false'}"><i aria-hidden="true">${ic}</i><span>${E(tr(l))}</span></button>`).join('');
+  $('#lang').value = LANG; $('#fl').textContent = $('#lang').selectedOptions[0].textContent.split(' ')[0];
+  for (const k of ['start', 'team', 'dex', 'calc', 'news']) { const el = $('#p-' + k); el.hidden = TAB !== k; }
   $('#sv').hidden = TAB !== 'battle'; $('#p-rv').hidden = TAB !== 'battle'; if (TAB === 'battle' && window.RPLV) $('#p-rv').innerHTML = window.RPLV.html();
+  if (TAB === 'start') $('#p-start').innerHTML = startH();
   if (TAB === 'team') $('#p-team').innerHTML = teamH();
   if (TAB === 'dex') $('#p-dex').innerHTML = dexH();
   if (TAB === 'calc') $('#p-calc').innerHTML = calcH();
@@ -1481,7 +1497,7 @@ function show() {
 }
 function rerender(keepFocus) {
   const y = window.scrollY, f = document.activeElement, id = f && f.id, pos = f && f.selectionStart;
-  show(); window.scrollTo(0, y);
+  show(); window.scrollTo(0, TOTOP ? 0 : y); TOTOP = 0;
   if (keepFocus && id) { const el = document.getElementById(id); if (el) { el.focus(); try { el.setSelectionRange(pos, pos); } catch (e) {} } }
 }
 function addMon(k, st) { if (TEAM.length >= 6) return; k = teamK(k); TEAM.push(fromSet(k, st || setOf(k, FMT))); BRING[FMT] = []; save(); }
@@ -1522,6 +1538,7 @@ document.addEventListener('click', e => {
   if (q === 'mstop') { if (MT) MT.stop = 1; return; }
   if (q === 'mopp') { OPP = +v; pushTeam(); SIMX.render(); window.scrollTo(0, 0); return; }
   if (q === 'ba') { const team = buildAround(v), kept = loadTeam(team); MYMSG = tr('chBuilt', LP(BYK.get(v).n)) + (kept ? ' ' + tr('chKept') : ''); BAQ = ''; TOPMSG = MYMSG; rerender(); TOPMSG = ''; window.scrollTo(0, 0); return; }
+  if (q === 'go' || q === 'tab' && v === 'team' && TAB === 'team') { if (RPL && v !== 'battle') { RPL = null; OPP = 0; pushTeam(); } if (v === 'team') tsub(w || 'my'); if (v === 'dex' && w) { DEX = w; DQ = ''; DT = -1; } TAB = v; LS.s('tab', v); show(); window.scrollTo(0, 0); const el = v === 'dex' && w && $('.dexl [data-c="dex:' + w + '"]'); if (el) el.scrollIntoView({block:'center'}); return; }
   if (q === 'tab') { if (RPL && v !== 'battle') { RPL = null; OPP = 0; pushTeam(); } TAB = v; LS.s('tab', v); show(); window.scrollTo(0, 0); return; }
   if (q === 'fmt') { if (SIMX && SIMX.live) return; FMT = v; OPP = 0; save(); if (TAB === 'battle') { pushTeam(); SIMX.render(); } else rerender(); return; }
   if (q === 'br') { const i = +v, cur = bringIx(); const p = cur.indexOf(i); if (p >= 0) cur.splice(p, 1); else { if (cur.length >= N()) cur.shift(); cur.push(i); } BRING[FMT] = cur; save(); pushTeam(); SIMX.render(); return; }
@@ -1556,7 +1573,7 @@ document.addEventListener('click', e => {
   if (q === 'ttuse') { const r = ttMine(); if (!r || !r.plan) return; BRING.d = r.plan.slice(); save(); pushTeam(); SIMX.render(); ttDraw(); return; }
   if (q === 'ttstop') { if (TTR) TTR.stop = 1; return; }
   if (q === 'wnmore') { WNN += 12; winDraw(); return; }
-  if (q === 'wngo') { WNF = v.split('+').filter(k => BYK.has(k)); WNV = 0; WNQ = ''; WNN = 8; WNO = 1; TAB = 'team'; LS.s('tab', TAB); show(); winLoad(); const el = $('#cwn'); if (el) el.scrollIntoView({block:'start'}); return; }
+  if (q === 'wngo') { WNF = v.split('+').filter(k => BYK.has(k)); WNV = 0; WNQ = ''; WNN = 8; WNO = 1; TAB = 'team'; tsub('best'); LS.s('tab', TAB); show(); winLoad(); const el = $('#cwn'); if (el) el.scrollIntoView({block:'start'}); return; }
   if (q === 'wnuse' || q === 'wnvs') { const t = winGet(v); if (!t || (SIMX && SIMX.live)) return; const n = t.by + ' · ' + t.tour; FMT = 'd';
     if (q === 'wnuse') { const kept = loadTeam(t.mons); OPP = 0; TOPMSG = tr('chLoaded', n) + (kept ? ' ' + tr('chKept') : ''); rerender(); TOPMSG = ''; window.scrollTo(0, 0); return; }
     OPPS = OPPS.filter(o => !o.w); OPPS.push({f:'d', w:1, n, a:t.by, t:[t.pl, t.n, t.date, t.tour, t.rec], mons:clone(t.mons)}); OPP = oppList().findIndex(o => o.w); save(); TAB = 'battle'; LS.s('tab', TAB); show(); window.scrollTo(0, 0); return; }
@@ -1620,7 +1637,6 @@ async function boot() {
   if (window.SIM) { const S = window.SIM(X); await S.load(); SIMX = window.SIMX = S; }
   const tro = $('#tour'); if (tro) { tro.addEventListener('click', e => { const b = e.target.closest('[data-tu]'); if (!b) return; const k = b.dataset.tu; if (k === 'x') tourEnd(); else if (k === 'n') tourGo(TOURI + 1); else if (k === 'b') tourGo(TOURI - 1); }); addEventListener('resize', () => requestAnimationFrame(tourPos)); addEventListener('scroll', () => requestAnimationFrame(tourPos), {passive:true}); }
   document.body.classList.add("ready"); const st = $("#st"); if (st) st.hidden = true; show();
-  if (!LS.g('tour', 0) && !navigator.webdriver && !RPLIN && !SHARED) setTimeout(() => tourGo(0), 500);
 }
 boot().catch(e => { console.error(e); const el = $('#st'); if (el) el.textContent = 'Error: ' + e.message; });
 })();

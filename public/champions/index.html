@@ -293,16 +293,17 @@ body:not(.ready) #nav{visibility:hidden}
 .ach .cl li.mu b{color:var(--mu)}.msts .mstt th{text-align:start}#tour .tbub{pointer-events:auto}
 .wch svg{width:100%;height:auto;display:block;touch-action:pan-y}.wcg{stroke:var(--bd);stroke-width:1}.wcg.m{stroke-dasharray:3 3}.wct{fill:var(--mu);font-size:9px}.wcl{fill:none;stroke:var(--ac);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}.wcd{fill:var(--ac);stroke:var(--card);stroke-width:2}.wctip{margin:.2em 0 .6em}.totm .cl li{margin:.2em 0}.totm .tmf+.tmf{border-top:1px solid var(--bd);margin-top:10px;padding-top:4px}.totm h3{margin:.6em 0 .2em}.totm .tmr{margin-top:8px;padding:6px 10px;border-radius:10px;background:var(--chip)}.totm .tmr p{margin:.2em 0}.totm details.sm{margin:.3em 0}.totm details summary{cursor:pointer}.tmh{border-collapse:collapse;margin:.4em 0;width:100%}.tmh th,.tmh td{padding:3px 6px;border-bottom:1px solid var(--bd);text-align:center}.tmh tr th:first-child{text-align:left;font-weight:normal}.tmh td.hg{color:#2e9e5b;font-weight:600}.tmh td.hb{color:#d0473a;font-weight:600}
 .cch .rvl li{margin:4px 0}.cchx{color:var(--warn,#c77d00)}.mvb.dead{opacity:.6}
-</style></head><body><main>
-<header class="top"><div><h1 id="ttl">Pokémon Champions · Team &amp; Battle Guide</h1><p class="mu sm" id="sub"></p></div>
-<div><a class="sm" href="/" id="homeL">🏠</a> <select id="lang" aria-label="Language / Sprache / Langue / Idioma / Lingua / Wika / 言語"></select></div></header>
+@media(max-width:760px){.nav{grid-template-columns:repeat(4,minmax(0,1fr))}}
+:root{--g1:#97511f;--g2:#2a1713;--h1:#2d4bab;--h2:#161b30}
+</style><link rel="stylesheet" href="../bb2/look.css"></head><body><main>
+<header class="lkhd"><a href="/" id="homeL" aria-label="Challenge Guides">🏠</a><b id="ttl">Pokémon Champions</b><span class="mu sm" id="sub"></span><label class="lklg"><span id="fl" aria-hidden="true">🌐</span><select id="lang" aria-label="Language / Sprache / Langue / Idioma / Lingua / Wika / 言語"></select></label></header>
 <p class="mu" id="st">Loading…</p>
-<div id="p-team"></div><div id="p-dex" hidden></div><div id="sv" hidden></div><div id="p-rv" hidden></div><div id="p-calc" hidden></div><div id="p-news" hidden></div>
+<div class="lkn" id="nsub" hidden></div><div id="p-start"></div><div id="p-team" hidden></div><div id="p-dex" hidden></div><div id="sv" hidden></div><div id="p-rv" hidden></div><div id="p-calc" hidden></div><div id="p-news" hidden></div>
 <p class="mu sm" id="foot">Fan-made guide, not affiliated with Nintendo, Creatures, GAME FREAK or The Pokémon Company. Data: Pokémon Showdown · Pictures: PokéAPI.</p>
 </main><nav class="bar nav" id="nav" aria-label="Sections"></nav>
 <script src="game-champions.js"></script>
 <script src="../bb2/i18n.js"></script><script src="../bb2/i18n-de.js"></script><script src="../bb2/i18n-fr.js"></script><script src="../bb2/i18n-es.js"></script><script src="../bb2/i18n-it.js"></script><script src="../bb2/i18n-pt.js"></script><script src="../bb2/i18n-pt-PT.js"></script><script src="../bb2/i18n-ja.js"></script><script src="../bb2/i18n-fil.js"></script><script src="../bb2/i18n-battle.js"></script><script src="../bb2/i18n-view.js"></script>
-<script src="i18n-champ.js"></script>
+<script src="i18n-champ.js"></script><script src="../bb2/i18n-start.js"></script>
 <script src="../bb2/sim.js"></script>
 <script src="champ.js"></script><script src="replay.js"></script><script src="video.js"></script>
 <div id="tour" hidden><div class="tsp"></div><div class="tbub" tabindex="-1" role="dialog" aria-modal="true"></div></div>
