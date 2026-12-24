@@ -107,7 +107,7 @@ def pocket():
     write('pocket', sets, P, {'r': R, 'p': packs, 'img': base})
 def write(n, sets, P, x):
     o = {'date': time.strftime('%Y-%m-%d'), 'sets': sets, **x, 'f': P.f, 'c': P.c}; open(OUT + n + '.json', 'w', encoding='utf8').write(J(o)); print(n, len(sets), 'sets', len(P.c), 'cards', len(P.f), 'different', os.path.getsize(OUT + n + '.json') // 1024, 'KB')
-real(); pocket()
+real(); pocket(); [subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'stages.py'), *x], check=True) for x in (['fetch'], [])]  # evolution stages that are missing in the source
 JA = json.load(open(OUT + '../bb2/names-ja.json', encoding='utf8')); sp = next((JA[k] for k in ('pk', 'p', 'mon') if isinstance(JA.get(k), dict)), {})
 used = {f[0] for n in ('real', 'pocket') for f in json.load(open(OUT + n + '.json', encoding='utf8'))['f']} | {f[5] for n in ('real', 'pocket') for f in json.load(open(OUT + n + '.json', encoding='utf8'))['f']}
 for n in used:

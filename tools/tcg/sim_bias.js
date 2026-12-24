@@ -1,0 +1,19 @@
+// sim_bias.js [seconds per game] : how much better or worse the quick AI plays each top deck than real players do -> public/tcg/ai.json, used to correct "test your deck" (tcg-coach.js).
+// Every pair of top decks plays; then a number per deck is fitted so that the corrected win rate against the field is the real one. Prints how well the corrected matchups fit the real ones.
+const fs = require('fs'), {Worker, isMainThread, workerData, parentPort} = require('worker_threads'), T = __dirname + '/../../public/tcg/', J = f => JSON.parse(fs.readFileSync(T + f));
+const decks = (g, S) => { const D = J(g + '.json'), M = J(`meta-${g}.json`), ix = {}; S.init(D.f); D.c.forEach(c => { ix[(D.sets[c[0]][0] + '-' + c[1]).toUpperCase()] = c[2]; }); return M.d.map(x => { const l = x[8].flatMap(([k, n]) => Array(n).fill(ix[k.toUpperCase()])); return {l, e: x[12] || (S.energy ? S.energy(l) : '')}; }); };
+if (!isMainThread) { const {g, s} = workerData, S = require(T + g + '-sim.js'), D = decks(g, S), n = D.length, W = D.map(() => Array(n).fill(0)), N = D.map(() => Array(n).fill(0)), end = Date.now() + s * 1000;
+  while (Date.now() < end) for (let i = 0; i < n; i++) for (let j = 0; j < i; j++) { if (j > 9 && Math.random() > .3) continue; const Z = S.start(D[i], D[j], {sim: 1}), w = S.finish(Z); W[i][j] += w === 0 ? 1 : w === 1 ? 0 : .5; N[i][j]++; } parentPort.postMessage([W, N]); }
+else (async () => {
+  const s = +process.argv[2] || 40, out = {}, lg = p => Math.log(p / (1 - p)), sg = x => 1 / (1 + Math.exp(-x));
+  for (const g of ['pocket', 'real']) {
+    const R = await Promise.all([0, 1, 2, 3].map(() => new Promise((res, rej) => { const w = new Worker(__filename, {workerData: {g, s}}); w.on('message', res); w.on('error', rej); }))), M = J(`meta-${g}.json`), n = M.d.length, L = M.d.map(() => Array(n).fill(0)); let games = 0;
+    for (let i = 0; i < n; i++) for (let j = 0; j < i; j++) { let w = 0, k = 0; for (const [W, N] of R) { w += W[i][j]; k += N[i][j]; } games += k; L[i][j] = lg((w + 1) / (k + 2)); L[j][i] = -L[i][j]; }
+    const sh = M.d.map(x => x[3]), real = M.d.map(x => (x[4] + 20) / (x[4] + x[5] + 40));
+    // k: how much the played matchups count (a rough AI exaggerates them); b: correction per deck so that the win rate against the field is the real one
+    const fit = k => { const b = Array(n).fill(0), P = (i, j) => sg(k * L[i][j] - b[i] + b[j]), field = i => { let a = 0, z = 0; for (let j = 0; j < n; j++) if (j !== i) { a += sh[j] * P(i, j); z += sh[j]; } return a / z; }; for (let r = 0; r < 300; r++) for (let i = 0; i < n; i++) b[i] += .7 * (lg(field(i)) - lg(real[i])); const m0 = b.reduce((a, x) => a + x, 0) / n; for (let i = 0; i < n; i++) b[i] -= m0; let e = 0, q = 0, ll = 0; for (const [i, j, w, l] of M.m) if (i < j) { const y = P(i, j); ll -= w * Math.log(y) + l * Math.log(1 - y); if (w + l >= 20) { e += (w + l) * Math.abs(y - w / (w + l)); q += w + l; } } return {k, b, ll, e: e / q * 100}; };
+    const F = []; for (let k = 0; k <= 1.001; k += .05) F.push(fit(k)); const B = F.reduce((a, x) => x.ll < a.ll ? x : a), raw = M.d.map((_, i) => { let a = 0, z = 0; for (let j = 0; j < n; j++) if (j !== i) { a += sh[j] * sg(L[i][j]); z += sh[j]; } return a / z; });
+    console.log(g, games, 'games | distance to the real matchups (points) with k =', [0, 5, 10, 20].map(i => F[i].k.toFixed(2) + ': ' + F[i].e.toFixed(1)).join(', '), '| best k', B.k.toFixed(2), B.e.toFixed(1), 'log loss gain', (F[0].ll - B.ll).toFixed(0)); if (process.argv[3]) console.log(M.d.map((x, i) => `${x[1]} ${Math.round(raw[i] * 100)}/${Math.round(real[i] * 100)}`).join(', ')); const b = B.b;
+    out[g] = {k: +B.k.toFixed(2), e: +B.e.toFixed(1), ids: M.d.map(x => x[0]), b: b.map(x => +x.toFixed(2)), l: L.map(r => r.slice(0, 10).map(x => +x.toFixed(2)))};
+  } fs.writeFileSync(T + 'ai.json', JSON.stringify(out));
+})();

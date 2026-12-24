@@ -38,5 +38,10 @@ for g in ('real', 'pocket'):
 if bad: stop('; '.join(bad[:8]))
 r = subprocess.run(['node', os.path.join(H, 'sim_test.js'), '15'], capture_output=True, text=True); print(r.stdout[:900])
 if r.returncode or 'errors []' not in r.stdout: stop('the battle test found errors')
+r = subprocess.run(['node', os.path.join(H, 'real_cards.js'), '30'], capture_output=True, text=True); print(r.stdout[:300])
+if r.returncode or 'errors: 0' not in r.stdout: stop('the battle test with real cards found errors')
+r = subprocess.run(['node', os.path.join(H, 'real_rules.js')], capture_output=True, text=True); print(r.stdout[-300:])
+if r.returncode or ' 0 wrong' not in r.stdout: print('NOTE: check the rule tests of the real cards')
+run('sim_bias.js', '28')
 s = {g: [x[0] for x in new[f'{g}.json']['sets'] if x[0] not in {y[0] for y in old[f'{g}.json']['sets']}] for g in ('real', 'pocket')}
 print('OK | new sets:', s, '| new tournaments:', [e[3] for e in new['majors-real.json']['ev'] if e[0] not in {x[0] for x in old['majors-real.json']['ev']}])
