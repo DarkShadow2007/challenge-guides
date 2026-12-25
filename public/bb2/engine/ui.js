@@ -272,8 +272,8 @@ function nxLeadH(L,src){const v=src.sets[L.k];if(!v)return '';const fo=LP(L.foe)
 if(L.o&&L.o.min>=1)parts.push(tr('ldsHitKO',fo,LM(L.o.mv)));else if(L.o&&L.o.max>0)parts.push(tr('ldsHit',fo,pc(L.o.min)===pc(Math.min(1,L.o.max))?pc(L.o.min):pc(L.o.min)+'–'+pc(Math.min(1,L.o.max)),LM(L.o.mv)));
 parts.push(L.fast?tr('ldsFast',fo):tr('ldsSlow',fo));
 return `<p class="sm nxlead"><b>★ ${E(tr('ldsT',LP(v.m.n)))}</b>${E(tr(src.k))} ${E(parts.join(' '))}</p>`}
-/* the boss's team as small pictures in its header (pictures from the ROM only) */
-function bStrip(bi){if(!SPR.on)return '';const b=BOSS[bi],v=b&&b.v[BV[bi]||0];return v?`<span class="bstrip" id="bst${bi}">${v[1].map((p,j)=>{const m=BYK.get(p[0]);return `<span class="bj" role="button" tabindex="0" data-bj="${bi}|${j}" aria-label="${E(tr('bjA',m?LP(m.n):p[1]))}">${mini(p[0])}</span>`}).join('')}</span>`:''}
+/* the boss's team as small pictures in its header (only with pictures) */
+function bStrip(bi){if(!picSrc())return '';const b=BOSS[bi],v=b&&b.v[BV[bi]||0];return v?`<span class="bstrip" id="bst${bi}">${v[1].map((p,j)=>{const m=BYK.get(p[0]);return `<span class="bj" role="button" tabindex="0" data-bj="${bi}|${j}" aria-label="${E(tr('bjA',m?LP(m.n):p[1]))}">${mini(p[0])}</span>`}).join('')}</span>`:''}
 /* where a boss is: tap to open that area in World */
 const bLocH=(b,bi)=>b&&b.w?`<br><span class="bloc sm" data-bloc="${E(b.w)}" data-bbi="${bi}" role="link" tabindex="0" aria-label="${E(tr('bLocA',LL(b.w),tr('navW')))}">📍 ${E(LL(b.w))}</span>`:'';
 function bLoc(t){const n=t.dataset.bloc,b=BOSS[+t.dataset.bbi];if(!n||!WORLDX||!WORLDX.area)return;WORLDX.area(n,b?b.v.map(x=>x[2]):null);tab='w';show();window.scrollTo(0,0)}
@@ -316,9 +316,9 @@ if(!keys&&SIMX){const t=SIMX.testedFor(bi,vi);if(t){keys=t.sets.map(v=>v.m.k);x=
 bsub('team');loadTM(keys||[],bi,x)}
 /* start page: what do you want to do? Shared look: look.css */
 let NXA=0;
-/* "My team" on the start page and on the home menu's Continue bar: the team in the builder, else the party of your save, else the last team you built. Pictures from the visitor's own ROM, coloured badges without one */
+/* "My team" on the start page and on the home menu's Continue bar: the team in the builder, else the party of your save, else the last team you built. Pictures from picURLs (webpics.js), coloured badges without any */
 function stTeam(){let K=mpKeys(),w='team';if(!K.length){K=mineSets('party').map(v=>v.m.k);w='party'}if(!K.length&&!BUILT){const h=LS.g('thist',[])[0];K=h?h.ks.map(e=>e.k):[];w='last'}
-return{w,T:[...new Set(K)].map(k=>BYK.get(k)).filter(Boolean).slice(0,6).map(m=>({u:[sprURL(m.k,w!=='last'&&mySh(m.k)?1:0)||''],n:LP((BASE.get(m.d)||m).n),a:TC[m.t[0]],b:TC[m.t[1]??m.t[0]]}))}}
+return{w,T:[...new Set(K)].map(k=>BYK.get(k)).filter(Boolean).slice(0,6).map(m=>({u:picURLs(m.k,w!=='last'&&mySh(m.k)),n:LP((BASE.get(m.d)||m).n),a:TC[m.t[0]],b:TC[m.t[1]??m.t[0]]}))}}
 function stKeep(){if(BOSS.length)try{teamKeep(G.id,stTeam().T)}catch(e){console.warn(e)}}
 addEventListener('pagehide',stKeep);document.addEventListener('visibilitychange',()=>{if(document.hidden)stKeep()});
 function stR(){const el=$('#hv');if(!el||!BOSS.length)return;const tm=stTeam();stKeep();const bi=nextBoss(),b=BOSS[bi],R=MINE,on=!!(SIMX&&SIMX.live);

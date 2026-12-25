@@ -29,6 +29,7 @@ A guide site for the ROM hack **Pokémon Boundless Black 2** (challenge mode). I
 - `i18n*.js`: translations; `game-bb2.js`: game config and news
 - `look.css`: the shared look of all three guides (start page, sub tabs, cards); `i18n-start.js`: start page texts for BB2 and Champions. The home menu is `public/index.html` (a new game = one line in `GAMES`)
 - `public/icons.js`: game icons and the "My team" row for every guide. Every new ROM hack or main game shows the player's team on its start page (`teamRow`) and on the home menu's Continue bar (`teamKeep`); see `stTeam` in `engine/ui.js`
+- `engine/webpics.js` + `pics.json`: Pokémon and item pictures without a ROM (Showdown's public collection; 3D is the default, 2D = the player's own ROM, with a 2D/3D button once a ROM is loaded). Every new ROM hack or main game: run `tools/pics.js` for its data and set `files.pics` in its config. The collection's community-drawn DS style sprites are not used (its README asks people to talk to the artists first)
 
 ## How to work (keep usage low)
 - **Testing**: small changes get a *quick check* only (syntax check plus one short test). Do the full test runs (many battles, every format) only for big simulator or AI changes, or when I ask.

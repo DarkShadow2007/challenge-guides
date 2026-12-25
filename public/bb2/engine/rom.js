@@ -264,7 +264,9 @@ try{const i=SPR.K[k];if(i!=null){const [a,l,fl]=SPR.B[i],u=SPR.u,src=bk?pkPart(i
    for(let y=0;y<s;y++)for(let x=0;x<s;x++){const X=ox+x,Y=oy+y,v=X>=0&&Y>=0&&X<IW&&Y<IH?px[Y*IW+X]:0;if(v){const q=(y*s+x)*4,cc=C[v];D[q]=cc[0];D[q+1]=cc[1];D[q+2]=cc[2];D[q+3]=255}}
    ctx.putImageData(im,0,0);url=SPCV.toDataURL('image/png')}}}}catch(e){url=null}
 SPR.cache.set(ck,url);return url}
-const sprHas=k=>!!(SPR.on&&SPR.K&&SPR.K[k]!=null);
+const romHas=k=>!!(SPR.on&&SPR.K&&SPR.K[k]!=null);
+/* a picture from anywhere: online (engine/webpics.js) or the visitor's ROM */
+const webOn=k=>picSrc()==='3'&&webHas(k),sprHas=k=>webOn(k)||romHas(k);
 /* ---------- battle: back views and the idle animation ---------- */
 function pkPart(i,n){const e=SPR.B[i];if(!e||e[3]==null)return null;const f=pkGet(SPR.u.subarray(e[3],e[3]+e[4]))[n];return f&&f.length?f:null}
 async function sprDbgData(q){const want=String(q||'').split(',').map(x=>x.trim().toLowerCase()).filter(Boolean),out={app:'bb2-guide',v:SPR.meta&&SPR.meta.v,meta:SPR.meta,at:new Date().toISOString(),mons:[]};if(!want.length||!SPR.on)return out;
@@ -309,7 +311,7 @@ async function sprProbe(mons){if(!LASTR||!RM)return null;const {R}=LASTR,out={in
   for(const m of mons){const sp=+m.k.split('-')[0],x=BYK.get(m.k),dex=x&&x.d,b=m.e[5];for(const i of new Set([sp,dex,b,sp-1,sp+1,dex-1,dex+1,b!=null?b*20:-1].filter(v=>v!=null&&v>=0&&v<n))){if(sz[i]>0&&sz[i]<=262144&&tot+sz[i]<=8e6){tot+=sz[i];rec.raw[i]=b64(await A.get(i))}}}
   out.big.push(rec)}
  return out}
-const backHas=k=>sprHas(k)&&!!pkPart(SPR.K[k],5);
+const backHas=k=>romHas(k)&&!!pkPart(SPR.K[k],5);
 const ANI={cache:new Map(),T0:performance.now(),on:0};
 /* the pieces of one Pokémon (front or back), read once; null when the ROM import has none */
 function aniParts(k,bk){const ck=k+(bk?'b':''),c=ANI.cache.get(ck);if(c!==undefined){ANI.cache.delete(ck);ANI.cache.set(ck,c);return c}let P=null;
@@ -328,7 +330,7 @@ function b2stParts(k,bk){const i=SPR.K[k];if(i==null)return null;const d=pkPart(
  return{b2:1,F:A.F,at:Uint8Array.from(at),per,rest:A.seq[0][0],box:[bx,by,bx+s,by+s],imgs:new Map(),still:0}}
 const moveOn=()=>!!LS.g('smove',1)&&!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
 function cardMove(img){const k=img.dataset.spr;if(!moveOn()||!img.isConnected||!aniHas(k,0))return;const P=aniParts(k,0);if(!P)return;const cv=document.createElement('canvas');cv.className=img.className;cv.dataset.ani=k;if(img.dataset.sh)cv.dataset.sh='1';cv.setAttribute('role','img');cv.setAttribute('aria-label',img.alt||'');img.replaceWith(cv)}
-const aniHas=(k,bk)=>sprHas(k)&&!!aniParts(k,bk);
+const aniHas=(k,bk)=>romHas(k)&&!!aniParts(k,bk);
 const aniF=()=>{const v=LS.g('smove',1);return v==='slow'?.55:v==='fast'?1.7:1};
 const aniTick=()=>{const now=performance.now(),f=aniF();if(ANI.f!==f){ANI.base=(ANI.base||0)+((ANI.last||now)-(ANI.at||now))*(ANI.f||1);ANI.at=ANI.last||now;ANI.f=f}ANI.last=now;return Math.floor((ANI.base+(now-(ANI.at||(ANI.at=now)))*f)*60/1000)};
 const aniSpeed=()=>aniTick();
@@ -351,39 +353,39 @@ const ANIIO=window.IntersectionObserver?new IntersectionObserver(es=>{for(const 
 function aniLoop(){if(!document.querySelector('canvas[data-ani]')){ANI.on=0;return}const cs=document.querySelectorAll(ANIIO?'canvas[data-ani][data-vis]:not([data-fz])':'canvas[data-ani]:not([data-fz])');const t=aniTick();cs.forEach(c=>aniDraw(c,t));requestAnimationFrame(aniLoop)}
 function aniKick(){if(!ANI.on){ANI.on=1;requestAnimationFrame(aniLoop)}}
 /* the picture for a battle: moving when wanted and possible, the back view for your own side */
-function bsprTag(k,sh,alt,me,move,ko){if(!sprHas(k))return '';const bk=me&&backHas(k)?1:0,cls='bsp'+(bk?' bksp':'')+(ko?' ko':'');
+function bsprTag(k,sh,alt,me,move,ko){if(webOn(k))return webBattle(k,sh,alt,me,move,ko);if(!romHas(k))return '';const bk=me&&backHas(k)?1:0,cls='bsp'+(bk?' bksp':'')+(ko?' ko':'');
  if(aniHas(k,bk)){const fz=ko||!move||(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);return `<canvas class="${cls}" data-ani="${E(k)}"${sh?' data-sh="1"':''}${bk?' data-bk="1"':''}${fz?' data-fz="1"':''} role="img" aria-label="${E(alt||'')}"></canvas>`}
  if(bk){const u=sprURL(k,sh,0,0,1);if(u)return `<img class="${cls}" data-spr="${E(k)}"${sh?' data-sh="1"':''} data-bk="1" src="${u}" alt="${E(alt||'')}">`}
  return sprTag(k,sh,'bsp',alt)}
 /* item icons: key = English item name, or a TM/HM (then the disc of its move's type) */
-function itKey(n,mv){if(!SPR.on||!SPR.I||!n)return null;if(/^(TM|HM)\d/.test(n)){const M=MV[MVN[norm(mv||tmMove(n)||'')]];if(!M)return null;return SPR.I['tm:'+M.t]?'tm:'+M.t:SPR.I['tm:0']?'tm:0':null}const k=norm(n);return SPR.I[k]?k:null}
-function itURL(key){const ck='i:'+key,c=SPR.cache.get(ck);if(c!==undefined)return c;let url=null;try{const e=SPR.I[key];if(e){const [a,l]=e,u=SPR.iu,P=ncgrPx(u.subarray(a,a+l),32);if(P&&P.w&&P.h){const po=a+l;SPCV=SPCV||document.createElement('canvas');SPCV.width=P.w;SPCV.height=P.h;const ctx=SPCV.getContext('2d'),im=ctx.createImageData(P.w,P.h),D=im.data;
+function itKey(n,mv){if(!n)return null;if(!SPR.on||!SPR.I)return webItem(n,mv);if(/^(TM|HM)\d/.test(n)){const M=MV[MVN[norm(mv||tmMove(n)||'')]];if(!M)return null;return SPR.I['tm:'+M.t]?'tm:'+M.t:SPR.I['tm:0']?'tm:0':null}const k=norm(n);return SPR.I[k]?k:null}
+function itURL(key){if(key.startsWith('w:'))return webItemURL(key);const ck='i:'+key,c=SPR.cache.get(ck);if(c!==undefined)return c;let url=null;try{const e=SPR.I[key];if(e){const [a,l]=e,u=SPR.iu,P=ncgrPx(u.subarray(a,a+l),32);if(P&&P.w&&P.h){const po=a+l;SPCV=SPCV||document.createElement('canvas');SPCV.width=P.w;SPCV.height=P.h;const ctx=SPCV.getContext('2d'),im=ctx.createImageData(P.w,P.h),D=im.data;
  for(let i=0;i<P.w*P.h;i++){const v=P.px[i];if(v){const c16=r16(u,po+v*2),r=c16&31,g=(c16>>5)&31,b=(c16>>10)&31;D[i*4]=(r<<3)|(r>>2);D[i*4+1]=(g<<3)|(g>>2);D[i*4+2]=(b<<3)|(b>>2);D[i*4+3]=255}}ctx.putImageData(im,0,0);url=SPCV.toDataURL('image/png')}}}catch(e){url=null}SPR.cache.set(ck,url);return url}
 function itemTag(n,mv){const k=itKey(n,mv);if(!k)return '';const c=SPR.cache.get('i:'+k);if(c===null)return '';return `<img class="iti" data-it="${E(k)}"${c?` src="${c}"`:''} alt="">`}
 /* small pictures in lists: cropped tight so small Pokémon are still easy to recognise */
 const mini=(k,sh)=>sprTag(k,sh?1:0,'mini','',1);
 /* an <img> for a Pokémon picture ('' without pictures); already-drawn pictures go in at once, so redrawn screens don't flicker */
-function sprTag(k,sh,cls,alt,tg,mv){if(!sprHas(k))return '';const c=SPR.cache.get(k+(sh?'s':'')+(tg?'t':''));if(c===null||SPR.cache.get(k+(sh?'s':''))===null)return '';return `<img${cls?` class="${cls}"`:''} data-spr="${E(k)}"${sh?' data-sh="1"':''}${tg?' data-tg="1"':''}${mv?' data-mv="1"':''}${c?` src="${c}"`:''} alt="${E(alt||'')}">`}
+function sprTag(k,sh,cls,alt,tg,mv){if(webOn(k))return webTag(k,sh,cls,alt,mv);if(!romHas(k))return '';const c=SPR.cache.get(k+(sh?'s':'')+(tg?'t':''));if(c===null||SPR.cache.get(k+(sh?'s':''))===null)return '';return `<img${cls?` class="${cls}"`:''} data-spr="${E(k)}"${sh?' data-sh="1"':''}${tg?' data-tg="1"':''}${mv?' data-mv="1"':''}${c?` src="${c}"`:''} alt="${E(alt||'')}">`}
 /* pictures are filled in when they come near the screen */
 const SPIO=window.IntersectionObserver?new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){SPIO.unobserve(e.target);sprSet(e.target)}},{rootMargin:'400px'}):null;
-function sprSet(img){if(img.dataset.it){const u=itURL(img.dataset.it);if(u)img.src=u;else img.remove();return}const u=sprURL(img.dataset.spr,img.dataset.sh==='1',img.dataset.fm==='1',img.dataset.tg==='1',img.dataset.bk==='1');if(u){img.src=u;if(img.dataset.mv)cardMove(img);return}const a=img.closest('a.pic[data-pk]'),m=a&&BYK.get(a.dataset.pk);if(m)a.outerHTML=pic(m);else img.remove()}
+function sprSet(img){if(img.dataset.it){const u=itURL(img.dataset.it);if(u)img.src=u;else img.remove();return}if(webOn(img.dataset.spr)){webSet(img);return}const u=sprURL(img.dataset.spr,img.dataset.sh==='1',img.dataset.fm==='1',img.dataset.tg==='1',img.dataset.bk==='1');if(u){img.src=u;if(img.dataset.mv)cardMove(img);return}const a=img.closest('a.pic[data-pk]'),m=a&&BYK.get(a.dataset.pk);if(m)a.outerHTML=pic(m);else img.remove()}
 function sprQ(img){if(img.getAttribute('src'))return;if(SPIO)SPIO.observe(img);else sprSet(img)}
-new MutationObserver(ms=>{if(!SPR.on)return;for(const m of ms)for(const n of m.addedNodes){if(n.nodeType!==1)continue;const cv=n.tagName==='CANVAS'&&n.dataset.ani?[n]:n.querySelectorAll?n.querySelectorAll('canvas[data-ani]'):[];if(cv.length){const t=aniTick();cv.forEach(c=>{aniDraw(c,t);if(ANIIO)ANIIO.observe(c)});aniKick()}if(n.tagName==='IMG'&&(n.dataset.spr||n.dataset.it))sprQ(n);else if(n.querySelector&&n.querySelector('img[data-spr],img[data-it]'))n.querySelectorAll('img[data-spr],img[data-it]').forEach(sprQ)}}).observe(document.documentElement,{childList:true,subtree:true});
+new MutationObserver(ms=>{if(!SPR.on&&!WP.d)return;for(const m of ms)for(const n of m.addedNodes){if(n.nodeType!==1)continue;const cv=n.tagName==='CANVAS'&&n.dataset.ani?[n]:n.querySelectorAll?n.querySelectorAll('canvas[data-ani]'):[];if(cv.length){const t=aniTick();cv.forEach(c=>{aniDraw(c,t);if(ANIIO)ANIIO.observe(c)});aniKick()}if(n.tagName==='IMG'&&(n.dataset.spr||n.dataset.it))sprQ(n);else if(n.querySelector&&n.querySelector('img[data-spr],img[data-it]'))n.querySelectorAll('img[data-spr],img[data-it]').forEach(sprQ)}}).observe(document.documentElement,{childList:true,subtree:true});
 /* swap the coloured number badges already on the page for pictures (and back) */
 function sprRefresh(){if(BOSS.length){bosses();boxR();sugg();bxs()}document.querySelectorAll('a.pic[data-pk]').forEach(a=>{const m=BYK.get(a.dataset.pk);if(m)a.outerHTML=pic(m,{sh:a.dataset.sh==='1'})});document.querySelectorAll('img[data-spr]').forEach(sprQ);if(WORLDX&&tab==='w')WORLDX.render()}
 /* ---------- settings ---------- */
 let RMBUSY=0;
-function rmR(m){const el=$('#rms'),x=$('#rmx'),dbg=$('#rmd');if(x)x.hidden=!SPR.on;if(dbg)dbg.hidden=!(SPR.on&&SPR.meta&&SPR.meta.v>=5);if(el){const M=SPR.meta;el.innerHTML=SPR.on&&M?`✅ ${E(tr('rmOn',nf(M.n),(M.bytes/1048576).toFixed(1)))}${M.v<7?`<br><span class="mu">${E(tr(M.v<2?'rmAgain':M.v<3?'rmAgain3':M.v<4?'rmAgain4':M.v<5?'rmAgain5':M.v<6?'rmAgain6':'rmAgain7'))}</span>`:(M.items?` · ${E(tr('rmItems',nf(M.items)))}`:'')+` · ${E(tr(M.pose?'rmPoseOn':'rmPoseOff'))}`+(M.b2st?` · ${E(tr('rmB2st',nf(M.b2st)))}`:'')+(M.cries?` · ${E(tr('rmCries',nf(M.cries)))}`:M.v>=6&&M.pose!=null?` · ${E(tr('rmNoCries'))}`:'')}<span class="rmpv">${['495-0','498-0','501-0'].filter(sprHas).map(k=>`<img data-spr="${k}" alt="">`).join('')}</span>`:E(tr('rmNone'))}
+function rmR(m){const el=$('#rms'),x=$('#rmx'),dbg=$('#rmd');if(x)x.hidden=!SPR.on;const ps=$('#rmst');if(ps){const b=picBtn();ps.hidden=!b;ps.innerHTML=b}if(dbg)dbg.hidden=!(SPR.on&&SPR.meta&&SPR.meta.v>=5);if(el){const M=SPR.meta;el.innerHTML=SPR.on&&M?`✅ ${E(tr('rmOn',nf(M.n),(M.bytes/1048576).toFixed(1)))}${M.v<7?`<br><span class="mu">${E(tr(M.v<2?'rmAgain':M.v<3?'rmAgain3':M.v<4?'rmAgain4':M.v<5?'rmAgain5':M.v<6?'rmAgain6':'rmAgain7'))}</span>`:(M.items?` · ${E(tr('rmItems',nf(M.items)))}`:'')+` · ${E(tr(M.pose?'rmPoseOn':'rmPoseOff'))}`+(M.b2st?` · ${E(tr('rmB2st',nf(M.b2st)))}`:'')+(M.cries?` · ${E(tr('rmCries',nf(M.cries)))}`:M.v>=6&&M.pose!=null?` · ${E(tr('rmNoCries'))}`:'')}<span class="rmpv">${['495-0','498-0','501-0'].filter(sprHas).map(k=>`<img data-spr="${k}" alt="">`).join('')}</span>`:E(tr('rmNone'))}
 const mm=$('#rmm');if(mm&&m!=null)mm.textContent=m}
 function rmProg(p){const b=$('#rmb');if(!b)return;b.hidden=p==null;const i=b.querySelector('i');if(i)i.style.width=(p||0)+'%'}
 let RMLASTF=null,RMPICK=0;
 async function rmLoad(f){if(!f||RMBUSY)return;RMBUSY=1;RMLASTF=f;ANI.cache.clear();LASTR=null;rmR(tr('rmRead'));rmProg(1);
-try{const x=await romImport(f,rmProg);sprUse(x);let kept=1;try{await rmPut(x)}catch(e){kept=0}rmProg(100);rmR(tr(kept?'rmDone':'rmTemp',nf(x.meta.n)));sprRefresh()}
+try{const x=await romImport(f,rmProg);sprUse(x);let kept=1;try{await rmPut(x)}catch(e){kept=0}LS.s('pst','2');picCls();rmProg(100);rmR(tr(kept?'rmDone':'rmTemp',nf(x.meta.n)));sprRefresh();if(SIMX&&SIMX.redraw)SIMX.redraw()}
 catch(e){console.warn(e);const rk=typeof e==='string'&&e.startsWith('rm');rmR(tr(rk?e:'rmBad')+(rk?'':` (${String(e&&e.name||e).slice(0,40)})`))}finally{RMBUSY=0;setTimeout(()=>rmProg(null),600);rmReset()}}
 /* a fresh, empty picker: picking the same file again always counts as a new pick */
 function rmReset(){const i=$('#rmf');if(!i)return;try{i.value=''}catch(e){}if(i.value||(i.files&&i.files.length)){const n=i.cloneNode();i.replaceWith(n)}}
-async function rmOff(){try{localStorage.removeItem('home:ic-bb2')}catch(e){}try{await rmDel()}catch(e){}SPR.on=0;SPR.u=SPR.B=SPR.K=SPR.meta=SPR.I=SPR.iu=SPR.N=SPR.cry=null;SPR.cache.clear();ANI.cache.clear();stKeep();LASTR=null;RMLASTF=null;RMBUSY=0;rmReset();
- const safe=f=>{try{f()}catch(e){console.warn(e)}};safe(()=>document.querySelectorAll('a.pic[data-pk]').forEach(a=>{const m=BYK.get(a.dataset.pk);if(m)a.outerHTML=pic(m)}));if(BOSS.length){safe(bosses);safe(boxR);safe(sugg);safe(bxs)}if(WORLDX&&tab==='w')safe(()=>WORLDX.render());rmR(tr('rmGone'))}
+async function rmOff(){try{localStorage.removeItem('home:ic-bb2')}catch(e){}try{await rmDel()}catch(e){}SPR.on=0;SPR.u=SPR.B=SPR.K=SPR.meta=SPR.I=SPR.iu=SPR.N=SPR.cry=null;SPR.cache.clear();ANI.cache.clear();picCls();stKeep();LASTR=null;RMLASTF=null;RMBUSY=0;rmReset();document.querySelectorAll('canvas[data-ani]:not(.bsp)').forEach(c=>c.remove());
+ const safe=f=>{try{f()}catch(e){console.warn(e)}};safe(()=>document.querySelectorAll('a.pic[data-pk]').forEach(a=>{const m=BYK.get(a.dataset.pk);if(m)a.outerHTML=pic(m)}));if(BOSS.length){safe(bosses);safe(boxR);safe(sugg);safe(bxs)}if(WORLDX&&tab==='w')safe(()=>WORLDX.render());if(SIMX&&SIMX.redraw)safe(()=>SIMX.redraw());rmR(tr('rmGone'))}
 /* the file picker: phones don't always send 'change' (same file again, or the app's own picker), so also look when the page comes back */
 const rmPicked=i=>{const f=i&&i.files&&i.files[0];if(f&&f!==RMLASTF)rmLoad(f)};
 document.addEventListener('change',e=>{if(e.target.id==='rmf')rmPicked(e.target)});

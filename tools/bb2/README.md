@@ -3,6 +3,7 @@
 Run from the repo root with the site served locally: `(cd public && python3 -m http.server 8765 &)`.
 
 - `trainer_pics.py`: trainer pictures from the hack's docs site into `world.json` / `data.json`.
+- `../pics.js`: which online picture shows which Pokémon (`pics.json`). Run it after a data update that adds Pokémon or items, and to refresh the collection's version; its output lists guesses to look at by eye.
 - `tested_check.js`: rechecks `public/bb2/tested.json` (the simulator-tested team per boss) with the current simulator and data.
   It re-measures every tested team and the guide's own team (with its best lead), re-optimizes entries that got
   more than 10 points worse or win less than 90% (with every role of every Pokémon available by then), and refreshes
