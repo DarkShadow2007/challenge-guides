@@ -4256,7 +4256,11 @@ async function optimize0(pool, lvl, prog, W, nc, start, cfg) {
   /* two or three at once: the best pair or trio is tested, and the battle starts with exactly those */
   if (simFmt() !== 's') { const kp = PROG; let q = null; try { q = await leadPick2(sets, () => {}); } finally { PROG = kp; } if (q && q.ix) { ix = q.ix.slice(); L = ix[0]; } }
   if (!ix) for (let k = 0; k < sets.length; k++) { const w = await evalTeam(sets, k, Math.max(N, 24), SEED + 1, 1); if (w > lw) { lw = w; L = k; } }
-  const z = await evalTeam(sets, ix || L, 200, 99991, 2); const mk = OPP + '|' + VAR, ks = best.map(i => pool[i].m.k), oth = OPM[mk + (STY() === 'fast' ? 'safe' : 'fast')], same = oth === ks.slice().sort().join() ? 1 : 0; OPM[mk] = ks; OPM[mk + STY()] = ks.slice().sort().join(); return {sets, same, lead:L, ix, wr:z.w, ef:z.ef, tn:z.tn, h:z.w ? z.h / z.w : 0, sty:STY(), greedy:gw};
+  let z = await evalTeam(sets, ix || L, 200, 99991, 2), out = {sets, lead:L, ix}, ks = best.map(i => pool[i].m.k);
+  /* what the other side of the switch found for the same Pokémon, in the same 200 battles: if it is better by this side's own measure, it is the answer here too */
+  const mk = OPP + '|' + VAR, pk = pool.map(v => v.m.k).sort().join(), oth = OPM[mk + (STY() === 'fast' ? 'safe' : 'fast')]; if (oth && oth.pk === pk && teamSc(oth.z) > teamSc(z) + .002) ({z, out, ks} = oth);
+  const same = oth && oth.pk === pk && oth.ks.slice().sort().join() === ks.slice().sort().join() ? 1 : 0; OPM[mk] = ks; OPM[mk + STY()] = {z, out, ks, pk};
+  return Object.assign({}, out, {same, wr:z.w, ef:z.ef, tn:z.tn, h:z.w ? z.h / z.w : 0, sty:STY(), greedy:gw});
 }
 async function runOpt(W, P, all) {
   if (PROG) return;
