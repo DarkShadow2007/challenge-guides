@@ -1,0 +1,20 @@
+// Checks public/go/sim.js against PvPoke: random pairs fight in PvPoke, the same charged attacks and shields are played again here, HP, energy, stages and turn at the end must be the same.
+//   node tools/go/check.js <pvpoke clone> [number of battles] [league: 1500|2500|10000]
+const fs = require('fs'), G = require('../../public/go/sim.js').init(JSON.parse(fs.readFileSync('public/go/data.json', 'utf8'))), PV = require('./pvpoke.js')(process.argv[2]), N = +process.argv[3] || 400, CP = +process.argv[4] || 1500;
+const D = G.D, L = JSON.parse(fs.readFileSync(`public/go/l/${{1500:'mgreat', 2500:'multra', 10000:'mmaster'}[CP]}.json`, 'utf8')), rk = JSON.parse(fs.readFileSync(`${process.argv[2]}/src/data/rankings/mega/overall/rankings-${CP}.json`, 'utf8'));
+for (const m of D.mv) if (m.bc) { delete m.bs; delete m.bo; }  // effects by chance: PvPoke counts them, here they are random -> left out on both sides
+PV.run(`gm.data.moves.forEach(m => { if (m.buffs && m.buffApplyChance < 1) { m.buffs = undefined; } }); var b = new Battle(); b.setCP(${CP}); b.setCup('mega');
+function go(a, c, sa, sc) { var P = [a, c].map((x, i) => { var p = new Pokemon(x[0], i, b); b.setNewPokemon(p, i); p.selectMove('fast', x[1]); [0, 1].forEach(n => { if (x[2 + n]) p.selectMove('charged', x[2 + n], n); else p.selectMove('charged', 'none', n); }); if (x[4]) p.selectMove('extra', x[4], 2); return p; }); P[0].setShields(sa); P[1].setShields(sc); P.forEach(p => { p.fullReset(); }); b.simulate();
+  return JSON.stringify({s:P.map(p => ({hp:p.hp, en:p.energy, b:p.statBuffs, iv:[p.level, p.ivs.atk, p.ivs.def, p.ivs.hp], mv:p.activeChargedMoves ? p.chargedMoves.map(m => m.moveId) : [], f:p.fastMove.moveId})), t:b.getTurns(), e:b.getTimeline().filter(e => /^(charged|shield)/.test(e.type)).map(e => [e.type.split(' ')[0], e.name, e.actor, e.turn])}); }`);
+let seed = 7; const R = n => { seed = (Math.imul(seed, 1103515245) + 12345) >>> 0; return (seed >>> 8) % n; };
+const name = new Map(D.mv.map(m => [m.n, m.id])); let ok = 0, bad = 0; const why = {}, showN = +process.env.SHOW || 6, only = process.env.ONLY;
+for (let n = 0; n < N; n++) {
+  const top = Math.min(rk.length, 600), ia = only ? rk.findIndex(x => x.speciesId.startsWith(only)) : R(top), ib = R(top), A = rk[ia], C = rk[ib], sa = R(3), sc = R(3);
+  const o = JSON.parse(PV.run(`go(${JSON.stringify([A.speciesId, ...A.moveset.slice(0, 3)])}, ${JSON.stringify([C.speciesId, ...C.moveset.slice(0, 3)])}, ${sa}, ${sc})`)), rowOf = id => L.find((x, i) => i === rk.findIndex(y => y.speciesId === id));
+  const mk = (x, i) => { const r = L[rk.indexOf(x)], c = o.s[i]; return G.make({i:r[0] >> 1, sh:r[0] & 1, iv:c.iv, f:r[2][0], c:r[2].slice(1, 3)}, CP); }, P = [[mk(A, 0)], [mk(C, 1)]], S = G.start(P, 3, [sa, sc]);
+  const F = {}; o.e.forEach(e => { (F[e[3]] = F[e[3]] || []).push(e); }); let guard = 0, open = null; const log = process.env.LOG === String(n) ? (...a) => console.log(S[0], ...a.map(z => z && z.id || z)) : null;
+  while (!S[3] && guard++ < 600) { G.begin(S); const E = F[S[0]] || [], x = [0, 1].map(s => { if (!G.can(S, s)) return 0; const e = E.find(e => e[0] === 'charged' && e[2] === s); if (!e) return 1; const k = G.fm(P, S, s).c.findIndex(m => D.mv[m.x].n === e[1] || m.id === e[1] || (/AURA/.test(m.id) && /Aura/.test(e[1]))); return k < 0 ? (open = 'attack? ' + e[1], 1) : 2 + k; }); G.act(P, S, x, (S, d) => E.some(e => e[0] === 'shield' && e[2] === d), log); }
+  const e = [0, 1].map(s => { const q = G.at(S, s); return [S[q], S[q + 1], S[q + 2], S[q + 3]].join('/'); }).join(' '), w = o.s.map(p => [p.hp, p.en, ...p.b].join('/')).join(' ');
+  if (e === w && S[0] === o.t - 1) ok++; else { bad++; const k = [A, C].map(x => x.speciesId); k.forEach(z => why[z] = (why[z] || 0) + 1); if (bad <= showN) console.log(n, k.join(' – '), `${sa}-${sc}`, '| here', e, 't' + S[0], '| PvPoke', w, 't' + (o.t - 1), open || ''); }
+}
+console.log(`same: ${ok} of ${ok + bad}`); if (bad) console.log(Object.entries(why).sort((a, b) => b[1] - a[1]).slice(0, 12).map(x => x.join(' ')).join(', '));
