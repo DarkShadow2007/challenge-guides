@@ -427,15 +427,17 @@ const ttKey = () => '2' + JSON.stringify(TEAM.map(t => [t.k, t.mv, t.it, t.ab, t
 const ttMine = () => TT && FMT === 'd' && TT.key === ttKey() ? TT : null;
 /* n battles against team t; S = the four you bring, lead first (null: the best pick for this opponent) */
 const ttVs = (t, S, n, mons) => playT({foe:t, bring:S || [], mons}, n, FMT === 'd' ? S && S.length > 1 ? [0, 1] : undefined : S ? 0 : undefined);
+/* wins, minus a little for leads that faint by turn 2 (r.ef, counted by the simulator): of two plans that win as often, take the one whose leads stay */
+const LDP = .1, ldSc = c => (c.w - LDP * (c.ef || 0)) / c.n;
 async function ttPlan(T, tick, mons, fix, TTR1 = TTRD) { /* fix: T are the ways one opponent can come, so no choosing after seeing them */
   const me = mons || TEAM; if (me.length < 3) return null;
   let C = fix ? [] : [{S:null, w:0, n:0}]; for (const S of bringAll(me.map(pkInfo))) for (const L of FMT === 'd' ? pairs(S.length) : S.map((x, i) => [i])) C.push({S:[...L.map(i => S[i]), ...S.filter((x, i) => !L.includes(i))], w:0, n:0});
   const all = TTR1.reduce((s, [n], r) => s + n * (r ? Math.min(C.length, TTR1[r - 1][1]) : C.length), 0); let done = 0, stop = 0;
   for (const [n, k] of TTR1) {
     const L = []; for (let g = 0; g < n; g++) { const t = T[Math.random() * T.length | 0]; for (const c of C) L.push([c, t]); }
-    await each(L, async ([c, t]) => { const q = await ttVs(t, c.S, 1, mons); c.w += q.w; c.n++; if (++done % 10 === 0 && tick(done / all)) stop = 1; }, () => stop);
+    await each(L, async ([c, t]) => { const q = await ttVs(t, c.S, 1, mons); c.w += q.w; c.ef = (c.ef || 0) + q.ef; c.n++; if (++done % 10 === 0 && tick(done / all)) stop = 1; }, () => stop);
     if (stop) return undefined;
-    C.sort((a, b) => b.w / b.n - a.w / a.n); C = C.slice(0, k);
+    C.sort((a, b) => ldSc(b) - ldSc(a)); C = C.slice(0, k);
   }
   return C[0].S;
 }
@@ -1011,8 +1013,8 @@ async function metaTest() {
         const ix = bringIx(), P = FMT === 'd' ? pairs(ix.length) : ix.map((x, a) => [a]);
         await each(P, async L2 => {
           const q = await playT({opp:i}, MTL, FMT === 'd' ? L2 : L2[0]), w = Math.round(q.w / q.n * 100), ks = L2.map(a => TEAM[ix[a]].k), id = ks.slice().sort().join('+');
-          if (!row.lead || w > row.lead.w) row.lead = {w, ks};
-          const A = MT.agg[id] || (MT.agg[id] = {ks, w:0, n:0}); A.w += w; A.n++;
+          const sc = ldSc(q); if (!row.lead || sc > row.lead.sc) row.lead = {w, ks, sc};
+          const A = MT.agg[id] || (MT.agg[id] = {ks, w:0, n:0}); A.w += w; A.e = (A.e || 0) + q.ef / q.n; A.n++;
         }, () => MT.stop);
       }
       MT.res.push(row); MT.i++; { const k = teamKey(); if (RATE.key !== k) RATE = {key:k, r:{}}; RATE.r[i] = {w:Math.round(row.w * MTN / 100), n:MTN}; LS.s('rate', RATE); }
@@ -1029,7 +1031,7 @@ ${R && R.run ? `<p class="sm" role="status">${E(tr('chMtProg', R.i + 1, R.n, R.c
 }
 const ldN = ks => ks.map(k => LP(BYK.get(k).n)).join(' + ');
 function ldBest(R) {
-  const A = Object.values(R.agg || {}).filter(a => a.n >= Math.max(2, R.res.length / 3)).map(a => Object.assign({avg:Math.round(a.w / a.n)}, a)).sort((a, b) => b.avg - a.avg).slice(0, 3);
+  const A = Object.values(R.agg || {}).filter(a => a.n >= Math.max(2, R.res.length / 3)).map(a => Object.assign({avg:Math.round(a.w / a.n)}, a)).sort((a, b) => (b.w - 100 * LDP * b.e) / b.n - (a.w - 100 * LDP * a.e) / a.n).slice(0, 3);
   return A.length ? `<p class="sm"><b>${E(tr('chMtBestL'))}</b></p><ul class="cl">${A.map(a => `<li>${E(ldN(a.ks))}: <b>${a.avg}%</b> <small class="mu">(${E(tr('chMtLdN', a.n))})</small></li>`).join('')}</ul>` : '';
 }
 /* ---------- matchup ratings: quick battles (in small steps, in the background) of your team against every opponent of this format ---------- */
@@ -1073,8 +1075,8 @@ function foeVars(o, mons) {
 }
 /* n such battles, from number g on; S = who comes, lead first (null: the engine's own pick) */
 async function vsOne(mons, o, n, g, S) {
-  const V = foeVars(o, mons), b = (S || V.mine).slice(), t = {w:0, n:0}, L = FMT === 'd' && b.length > 1 ? [0, 1] : FMT === 'd' ? undefined : S ? 0 : undefined;
-  for (let i = 0; i < n; i++) { const q = await playT({mons, bring:b, foe:V.foes[(g + i) % V.foes.length]}, 1, L); t.w += q.w; t.n += q.n; } return t;
+  const V = foeVars(o, mons), b = (S || V.mine).slice(), t = {w:0, n:0, ef:0}, L = FMT === 'd' && b.length > 1 ? [0, 1] : FMT === 'd' ? undefined : S ? 0 : undefined;
+  for (let i = 0; i < n; i++) { const q = await playT({mons, bring:b, foe:V.foes[(g + i) % V.foes.length]}, 1, L); t.w += q.w; t.n += q.n; t.ef += q.ef; } return t;
 }
 async function rateAll() {
   if (RATING || !SIMX || !TEAM.length) return; RATING = 1;
@@ -1152,7 +1154,7 @@ async function findCounter(i) {
     const b = best3.sort((a, b) => b.w / b.t - a.w / a.t)[0];
     if (b) {
       const br = bringBest(b.mons, o.mons, 0), P = FMT === 'd' ? pairs(br.length) : br.map((x, a) => [a]); let ld = null;
-      await each(P, async L2 => { const q = await vsOne(b.mons, o, 24, 0, [...L2, ...br.map((x, a) => a).filter(a => !L2.includes(a))].map(a => br[a])); if (!ld || q.w > ld.w) ld = {w:q.w, ix:L2.map(a => br[a])}; });
+      await each(P, async L2 => { const q = await vsOne(b.mons, o, 24, 0, [...L2, ...br.map((x, a) => a).filter(a => !L2.includes(a))].map(a => br[a])); if (!ld || ldSc(q) > ld.sc) ld = {w:q.w, sc:ldSc(q), ix:L2.map(a => br[a])}; });
       CTR[id] = {n:b.n, mons:clone(b.mons), w:Math.round(b.w / b.t * 100), gen:b.gen || 0, br, ld:ld ? ld.ix : null}; const ks = Object.keys(CTR); if (ks.length > 40) delete CTR[ks[0]]; LS.s('ctr', CTR); }
   } finally { TEAM = keepT; BRING = keepB; OPP = keepO; PREV = {key:'', foe:[], best:[]}; CT = null; JOB = 0; pushTeam(); ctShow(1); }
 }

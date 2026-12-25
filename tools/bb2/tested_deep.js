@@ -5,7 +5,8 @@
 //   lead      every member first
 // Candidates race: few battles for all, more for the better ones, 400 for the last few. A team replaces the old one only if it does better in fresh battles
 // that the search never saw: more wins, or as many wins with clearly more HP left (a player makes more mistakes than the simulator, so a margin counts).
-// Bosses below 99.5% get several starts (the old team and the best of many random teams) and more time.
+// A lead that is down by turn 2 costs a team a little, so a team that throws its first Pokémon away loses against one that wins as often without.
+// Bosses below 99.5%, or whose lead is lost at once, get several starts (the old team and the best of many random teams) and more time.
 // Run from the repo root: (cd public && python3 -m http.server 8765 &) ; node tools/bb2/tested_deep.js [seconds per boss, default 45] [seconds per start of a weak boss, default 360] [keys like 52:0,23:0]
 // Results are written to tested.json at the end; TD_CORES=3 leaves a core free, TD_LOG=file keeps every result as it comes in. Then run tested_check.js.
 const {chromium} = require('playwright'), fs = require('fs'), path = require('path');
@@ -23,8 +24,8 @@ const {chromium} = require('playwright'), fs = require('fs'), path = require('pa
       window.TD = {
         toSets: e => e.sets.map(v => ({m:BYK.get(v.k), mv:v.mv.map(n => ({n})), nat:v.nat, ev:v.ev, ab:{n:v.ab}, i:v.i, iv:v.iv, lv:v.lv, r:v.r, role:v.role, tested:1})),
         ser: v => { const o = {k:v.m.k, mv:v.mv.map(x => x.n), nat:v.nat, ev:v.ev, ab:v.ab && v.ab.n, i:v.i, lv:v.lv, r:v.r}; if (v.iv != null) o.iv = v.iv; if (v.role != null) o.role = v.role; return o; },
-        // [wins, HP left] per battle: the score of up to 25 battles together still shows the exact number of wins
-        async ev(sets, lead, n, seed) { let W = 0, H = 0; for (let c = 0; c < n; c += 25) { const m = Math.min(25, n - c), s = await T.evalTeam(sets, lead, m, seed + c * 7919, 1) * m, k = Math.floor(s + 1e-9); W += k; H += Math.max(0, s - k - .004 * m) / .02; } return [W / n, H / n]; },
+        // [wins, HP left, lead down by turn 2] per battle
+        async ev(sets, lead, n, seed) { const x = await T.evalTeam(sets, lead, n, seed, 2); return [x.w, x.h, x.ef]; },
         async measure(key, e, n, seed) { const [bi, vi] = key.split(':').map(Number); BV[bi] = vi; T.setOpp(bi, vi); return this.ev(this.toSets(e), e.lead, n, seed); },
         async search(key, e, kind, sec, seed) {
           const [bi, vi] = key.split(':').map(Number); BV[bi] = vi; T.setOpp(bi, vi);
@@ -36,13 +37,13 @@ const {chromium} = require('playwright'), fs = require('fs'), path = require('pa
           for (const v of availPool(bi)) { add(v); for (const ri of [0, 1, 2, 3]) try { add(genSet(v.m, ri, {cap, egg:false, foes, s:st})); } catch (x) {} }
           // rank the pool by its 1-on-1 matchups, so a short search tries the promising ones first
           const val = new Map(P.map(v => [v, foes.reduce((a, f) => a + Math.max(-80, Math.min(160, SIMX.matchup(v, f, cap))), 0) / foes.length])); P.sort((a, b) => val.get(b) - val.get(a));
-          const sc = x => x[0] + .1 * x[1]; let sd = seed * 1000003 + 17, nB = 0;
+          const sc = x => x[0] + .1 * x[1] - .1 * x[2]; let sd = seed * 1000003 + 17, nB = 0;
           const score = async (c, n, s) => { const u = itUniq(c.t, st); nB += n; return sc(await this.ev(u, c.l, n, s)); };
           const race = async (C, rounds) => {   // rounds: [battles, how many go on]
             for (const [n, keep] of rounds) { const s = sd++ * 104729; let i = 0; for (const c of C) { c.v = await score(c, n, s); if (++i % 40 === 0) { await new Promise(z => setTimeout(z, 0)); if (left() < 0) { C = C.slice(0, i); break; } } } C.sort((a, b) => b.v - a.v); C = C.slice(0, keep); }
             return C; };
           let cur, L = Math.min(e.lead, e.sets.length - 1);
-          if (kind === 'old') cur = this.toSets(e);
+          if (kind === 'old') { cur = this.toSets(e.from || e); if (e.from) L = e.from.lead; }
           else {   // the best of many random teams from the better part of the pool
             const top = P.slice(0, Math.max(60, P.length >> 2)), C = [], z = e.sets.length;
             while (C.length < 600) { const t = []; for (let g = 0; g < 200 && t.length < z; g++) { const v = top[Math.floor(rnd() * top.length)]; if (okT([...t, v])) t.push(v); } if (t.length === z) C.push({t, l:0}); else break; }
@@ -72,22 +73,24 @@ const {chromium} = require('playwright'), fs = require('fs'), path = require('pa
       };
     });
   }));
+  // TD_FROM=a TD_LOG file of an earlier run: start from its best team per boss
+  if (process.env.TD_FROM) for (const l of fs.readFileSync(process.env.TD_FROM, 'utf8').trim().split('\n')) { const x = JSON.parse(l), e = D0.T[x.key], v = x.m[0] + .1 * x.m[1]; if (e && (!e.from || v > e.from.v)) e.from = {sets:x.sets, lead:x.lead, v}; }
   const each = async (jobs, f) => { let i = 0; await Promise.all(pages.map(async p => { while (i < jobs.length) { const j = jobs[i++]; await f(p, j, i); } })); };
   // where do the teams stand now?
   const now = {}, best = {}; await each(keys, async (p, k) => { now[k] = await p.evaluate(([k, e]) => TD.measure(k, e, 600, 700001), [k, D0.T[k]]); });
-  const weak = keys.filter(k => now[k][0] < .995).sort((a, b) => now[a][0] - now[b][0]), jobs = [];
+  const weak = keys.filter(k => now[k][0] < .995 || now[k][2] > .3).sort((a, b) => now[a][0] - now[b][0]), jobs = [];
   for (const kind of ['old', 'new', 'new2']) for (const k of weak) jobs.push({k, kind, sec:S2}); for (const k of keys) if (!weak.includes(k)) jobs.push({k, kind:'old', sec:S1});
   console.log('weak', weak.map(k => k + ' ' + D0.T[k].bn + ' ' + (now[k][0] * 100).toFixed(1)).join(', '), '| about', Math.round(jobs.reduce((a, j) => a + j.sec, 0) / N / 60), 'min');
   let n = 0; await each(jobs, async (p, j, ji) => {
     const e = D0.T[j.k], q = await p.evaluate(([k, e, kind, sec, seed]) => TD.search(k, e, kind, sec, seed), [j.k, e, j.kind, j.sec, 11 + ji * 7]).catch(x => { console.log(j.k, j.kind, x.message.slice(0, 200)); return null; }); n++;
     if (!q) return; const m = await p.evaluate(([k, e]) => TD.measure(k, e, 600, 800011), [j.k, q]); (best[j.k] = best[j.k] || []).push(Object.assign(q, {m}));
-    const l = `${n}/${jobs.length} ${j.k} ${e.bn} ${j.kind}: ${(now[j.k][0] * 100).toFixed(1)}% (${Math.round(now[j.k][1] * 100)} HP) -> ${(m[0] * 100).toFixed(1)}% (${Math.round(m[1] * 100)} HP), ${q.steps} steps, ${q.battles} battles`; console.log(l); if (LOG) fs.appendFileSync(LOG, JSON.stringify({key:j.k, kind:j.kind, m, sets:q.sets, lead:q.lead}) + '\n');
+    const l = `${n}/${jobs.length} ${j.k} ${e.bn} ${j.kind}: ${(now[j.k][0] * 100).toFixed(1)}% (${Math.round(now[j.k][1] * 100)} HP, lead down ${Math.round(now[j.k][2] * 100)}) -> ${(m[0] * 100).toFixed(1)}% (${Math.round(m[1] * 100)} HP, lead down ${Math.round(m[2] * 100)}), ${q.steps} steps, ${q.battles} battles`; console.log(l); if (LOG) fs.appendFileSync(LOG, JSON.stringify({key:j.k, kind:j.kind, m, sets:q.sets, lead:q.lead}) + '\n');
   });
   // the winner of each boss against the old team, in 2000 fresh battles
   const got = Object.keys(best), out = {};
   await each(got, async (p, k) => {
-    const b = best[k].sort((x, y) => y.m[0] + .1 * y.m[1] - x.m[0] - .1 * x.m[1])[0], [o, w] = await p.evaluate(async ([k, a, b]) => [await TD.measure(k, a, 2000, 900007), await TD.measure(k, b, 2000, 900007)], [k, D0.T[k], b]);
-    const dw = w[0] - o[0], se = 1.96 * Math.sqrt((w[0] * (1 - w[0]) + o[0] * (1 - o[0])) / 2000); out[k] = {o, w, b, take:dw > Math.max(.002, se) || (dw >= 0 && w[1] - o[1] > .05)};
+    const S = x => x[0] + .1 * x[1] - .1 * x[2], b = best[k].sort((x, y) => S(y.m) - S(x.m))[0], [o, w] = await p.evaluate(async ([k, a, b]) => [await TD.measure(k, a, 2000, 900007), await TD.measure(k, b, 2000, 900007)], [k, D0.T[k], b]);
+    const dw = w[0] - o[0], se = 1.96 * Math.sqrt((w[0] * (1 - w[0]) + o[0] * (1 - o[0])) / 2000); out[k] = {o, w, b, take:(dw > Math.max(.002, se) && w[2] - o[2] < .3) || (dw >= 0 && w[1] - o[1] > .05 && w[2] <= o[2] + .1) || (dw > -.01 && o[2] - w[2] > .2)};
   });
   const d = JSON.parse(fs.readFileSync(file, 'utf8')), take = got.filter(k => out[k].take);
   for (const k of take) { const e = d.T[k], {b, w} = out[k]; e.sets = b.sets; e.lead = b.lead; e.wr = w[0]; }
@@ -96,7 +99,7 @@ const {chromium} = require('playwright'), fs = require('fs'), path = require('pa
   for (const k of take) if (how[k]) d.T[k].how = how[k];
   fs.writeFileSync(file, JSON.stringify(d));
   const av = f => (got.reduce((a, k) => a + f(out[k]), 0) / got.length * 100).toFixed(2);
-  console.log(`${take.length} of ${got.length} teams replaced | wins ${av(x => x.o[0])} -> ${av(x => (x.take ? x.w : x.o)[0])}% | HP left ${av(x => x.o[1])} -> ${av(x => (x.take ? x.w : x.o)[1])}%`);
+  console.log(`${take.length} of ${got.length} teams replaced | wins ${av(x => x.o[0])} -> ${av(x => (x.take ? x.w : x.o)[0])}% | HP left ${av(x => x.o[1])} -> ${av(x => (x.take ? x.w : x.o)[1])}% | lead down by turn 2 ${av(x => x.o[2])} -> ${av(x => (x.take ? x.w : x.o)[2])}%`);
   for (const k of got) if (weak.includes(k)) console.log(k, d.T[k].bn, (out[k].o[0] * 100).toFixed(1), '->', (out[k].w[0] * 100).toFixed(1), out[k].take ? 'new team' : 'kept');
   for (const b of browsers) await b.close();
 })();

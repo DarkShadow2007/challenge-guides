@@ -118,15 +118,15 @@ const LDC=new Map();
 function ldTestR(){const el=$('#ldt'),T=LASTT;if(!el||!T||T.bi==null||T.bi<0||!SIMX||!SIMX.leadTest)return;const all=T.all||[],bi=T.bi,vi=BV[bi]||0;if(all.length<2)return;
  const h0=T.lead,pc=w=>Math.round(w*100),key=bi+':'+vi+':'+T.PL+':'+h0+':'+all.map(v=>v.m.k+'/'+v.mv.map(x=>x.n).join('.')+'/'+(v.i||'')+'/'+v.nat).join(','),show=r=>{const e=$('#ldt');if(!e||LASTT!==T)return;
   if(r.b!==h0){const bx=e.closest('.ldb');if(bx)bx.classList.add('ldx');T.lead=r.b;if(SIMX.setLead)SIMX.setLead(r.b);const tl=$('#tthl');if(tl&&SIMX.testedFor){const t=SIMX.testedFor(bi,vi);if(t)tl.innerHTML=howLive(bi,t.fmt,r.b)}}
-  e.innerHTML=`<p class="sm"><b>🧪 ${E(r.b===h0?tr('ldTst1',LP(all[r.b].m.n),pc(r.w)):r.tt?tr('ldTst3',LP(all[r.b].m.n),pc(r.w)):tr('ldTst2',LP(all[r.b].m.n),pc(r.w),pc(r.w0),LP(all[h0].m.n)))}</b></p><p class="mu sm">${E(tr('ldTstN',r.n))}</p>`};
+  e.innerHTML=`<p class="sm"><b>🧪 ${E(r.b===h0?tr('ldTst1',LP(all[r.b].m.n),pc(r.w)):r.tt?tr('ldTst3',LP(all[r.b].m.n),pc(r.w)):tr('ldTst2',LP(all[r.b].m.n),pc(r.w),pc(r.w0),LP(all[h0].m.n)))}${r.ef!=null?' '+E(tr('ldEf',LP(all[h0].m.n),pc(r.ef)+'%')):''}</b></p><p class="mu sm">${E(tr('ldTstN',r.n))}</p>`};
  const t=SIMX.testedFor&&SIMX.testedFor(bi,vi),cur=all.map(v=>v.m.k);
  if(t&&all.every(v=>v._tx)&&t.sets.every(v=>cur.includes(v.m.k))){const i=all.findIndex(v=>v._ts.ld);if(i>=0){show({b:i,w:t.wr,w0:null,n:1000,tt:1});return}}
  if(t&&t.dl&&t.def.length===cur.length&&cur.every(k=>t.def.includes(k))&&cur.includes(t.dl)){const i=cur.indexOf(t.dl);show({b:i,w:t.base,w0:null,n:1000,tt:1});return}
  const c=LDC.get(key);if(c&&c!==1){show(c);return}
  el.innerHTML=`<p class="mu sm">⏳ ${E(tr('ldTstRun'))}</p>`;if(c===1)return;LDC.set(key,1);
- (async()=>{const n1=24,n2=80,a=await SIMX.leadTest(bi,vi,all,n1);const top=a.map((w,i)=>[w,i]).filter(x=>x[0]!=null).sort((x,y)=>y[0]-x[0]).slice(0,2).map(x=>x[1]);if(!top.includes(h0))top.push(h0);
-  const b2=await SIMX.leadTest(bi,vi,all,n2,top);let b=h0;for(const i of top)if(b2[i]-b2[b]>1.96*Math.sqrt((b2[i]*(1-b2[i])+b2[b]*(1-b2[b]))/n2+1e-9))b=i;
-  const r={b,w:b2[b],w0:b2[h0],n:n2};LDC.set(key,r);show(r)})().catch(e=>{console.warn(e);LDC.delete(key);const e2=$('#ldt');if(e2)e2.innerHTML=''})}
+ (async()=>{const n1=24,n2=80,a=await SIMX.leadTest(bi,vi,all,n1);const top=a.map((w,i)=>[w==null?null:w-.1*a.ef[i],i]).filter(x=>x[0]!=null).sort((x,y)=>y[0]-x[0]).slice(0,2).map(x=>x[1]);if(!top.includes(h0))top.push(h0);
+  const b2=await SIMX.leadTest(bi,vi,all,n2,top);let b=h0;const f=b2.ef;for(const i of top)if(b2[i]-b2[b]>1.96*Math.sqrt((b2[i]*(1-b2[i])+b2[b]*(1-b2[b]))/n2+1e-9)&&f[i]-f[b]<.4||b2[i]>=b2[b]-.05&&f[b]-f[i]>.3)b=i;
+  const r={b,w:b2[b],w0:b2[h0],n:n2,ef:f[h0]-f[b]>.3?f[h0]:null};LDC.set(key,r);show(r)})().catch(e=>{console.warn(e);LDC.delete(key);const e2=$('#ldt');if(e2)e2.innerHTML=''})}
 /* your team against the next bosses: the team on screen, at each boss's level limit (evolved if that only takes levels), plays every one of the next five:
    all leads first, then the best three with more battles, then the best one again with fresh ones (so luck in choosing doesn't flatter it) */
 const NBC=new Map();let NBR=null;
@@ -137,8 +137,8 @@ function nbSets(bi){const cap=capFor(bi),foes=bossFoes(bi,BV[bi]).filter(f=>f.m)
 const nbNm=bi=>{const b=BOSS[bi];return LTN(b.bn,b.bc)};
 async function nbRun(){if(NBR||!LASTT||!LASTT.all||!SIMX)return;const key=nbKey(),L=nbL(),R=(NBC.get(key)||{}).L||[];NBR={i:0,n:L.length};const off=()=>NBR.stop||nbKey()!==key,cmb=(n,k)=>{const o=[],go=(s,a)=>{if(a.length===k){o.push(a);return}for(let i=s;i<n;i++)go(i+1,a.concat(i))};go(0,[]);return o};
  try{for(const [i,bi] of L.entries()){if(R.some(x=>x.bi===bi))continue;NBR.i=i;nbDraw();const vi=BV[bi]||0,S=nbSets(bi),f=fmtOf(BOSS[bi].tag),k=Math.min(S.length,{d:2,t:3,r:3}[f]||1);
-  let C=k>1?cmb(S.length,k):S.map((v,j)=>f?[j]:j),W=[];for(const c of C){const w=await SIMX.bossVs(bi,vi,S,c,k>1?6:10,4100,off);if(w==null)return;W.push([w,c])}
-  W.sort((a,b)=>b[0]-a[0]);const T=[];for(const [,c] of W.slice(0,3)){const w=await SIMX.bossVs(bi,vi,S,c,40,4300,off);if(w==null)return;T.push([w,c])}T.sort((a,b)=>b[0]-a[0]);
+  let C=k>1?cmb(S.length,k):S.map((v,j)=>f?[j]:j),W=[];for(const c of C){const o={},w=await SIMX.bossVs(bi,vi,S,c,k>1?6:10,4100,off,o);if(w==null)return;W.push([w-.1*o.ef,c])}
+  W.sort((a,b)=>b[0]-a[0]);const T=[];for(const [,c] of W.slice(0,3)){const o={},w=await SIMX.bossVs(bi,vi,S,c,40,4300,off,o);if(w==null)return;T.push([w-.1*o.ef,c])}T.sort((a,b)=>b[0]-a[0]);
   const w=await SIMX.bossVs(bi,vi,S,T[0][1],100,4500,off);if(w==null)return;R.push({bi,w,c:T[0][1],S});NBC.set(key,{L:R})}}
  catch(e){console.warn(e)}finally{NBR=null;nbDraw()}}
 function nbDraw(){const el=$('#nbx');if(el)el.innerHTML=nbIn()}
