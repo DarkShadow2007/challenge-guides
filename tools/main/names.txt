@@ -1,5 +1,9 @@
 # What PokéAPI and PKHeX don't have: key|de|fr|es|it|ja|pt|pt-PT|fil (empty = stays English)
 [l]
+Goldenrod Radio Tower|Radioturm von Dukatia City|Tour Radio de Doublonville|Torre Radio de Ciudad Trigal|Torre Radio di Fiordoropoli|コガネ ラジオとう|Torre de Rádio de Goldenrod|Torre de Rádio de Goldenrod|Goldenrod Radio Tower
+Pokémon World Tournament|Pokémon World Tournament|Pokémon World Tournament|Pokémon World Tournament|Pokémon World Tournament|ポケモンワールドトーナメント|Pokémon World Tournament|Pokémon World Tournament|Pokémon World Tournament
+Max Dens in the Galar Wild Area|Dyna-Nester in der Naturzone|antres Dynamax des Terres Sauvages|nidos dinamax del Área Silvestre|tane Dynamax delle Terre Selvagge|ワイルドエリアの ポケモンの巣|tocas Dynamax da Wild Area|tocas Dynamax da Wild Area|mga Max Den sa Wild Area
+Game Corner|Spielhalle|Casino|Casino|Casinò|ゲームコーナー|Cassino|Casino|Game Corner
 outside|außen|extérieur|exterior|esterno|外|lado de fora|exterior|labas
 inside|innen|intérieur|interior|interno|中|interior|interior|loob
 top|oben|sommet|cima|cima|頂上|topo|topo|tuktok

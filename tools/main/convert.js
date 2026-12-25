@@ -1,7 +1,7 @@
 // Builds one main game's data files: node convert.js <group id> [<group id> ...] | all
 // Output: public/main/<group>/data.json (shared by its versions), <version>.json (wild Pokémon, bosses, places), fx.json (move effects)
 const fs = require('fs'), path = require('path'), L = require('./lib.js'), {csv, table, text, norm, genOf, guideName, SKIPF, ENV} = L;
-const GAMES = require('./games.js');
+const GAMES = require('./games.js'), {finder} = require('./finds.js');
 const old = JSON.parse(fs.readFileSync(ENV.bb2 + 'data.json')), oldFx = JSON.parse(fs.readFileSync(ENV.bb2 + 'fx.json'));
 const TYPES = old.types, TI = Object.fromEntries(TYPES.map((t, i) => [t, i]));
 const by = (rows, k) => { const m = new Map(); for (const r of rows) { if (!m.has(r[k])) m.set(r[k], []); m.get(r[k]).push(r); } return m; };
@@ -101,7 +101,7 @@ const POSTC = /^(swarm-yes|radar-on|story-progress-(hall-of-fame|national-dex|be
 function build(G) {
   const out = ENV.out + G.id + '/'; fs.mkdirSync(out, {recursive: true});
   const g = G.gen, mod = G.mod, dex = table(mod, 'pokedex'), moves = table(mod, 'moves'), moves9 = table('', 'moves'), abils = table(mod, 'abilities'), dexNow = table('', 'pokedex');
-  const POST = G.leaders.length, warn = [];
+  const POST = G.leaders.length, warn = [], itG = table(mod, 'items'); noItem.clear();
   /* ---------- which Pokémon ---------- */
   const learnBy = by(csv('pokemon_moves').filter(r => +r.version_group_id === G.vg), 'pokemon_id');
   const PID = new Map(csv('pokemon').map(r => [norm(r.identifier), r.id])), DEF = new Map(csv('pokemon').filter(r => r.is_default === '1').map(r => [+r.species_id, r.id]));
@@ -221,9 +221,13 @@ function build(G) {
     for (const [k, q] of Object.entries(best)) av[k] = [q[0], [q[1], q[2], q[3], /^(Gift|Egg|In-game|Fixed)/.test(q[2]) || q[4] < 0 ? 0 : q[4] + '%']];
     const stl = V.starters || G.starters.lines; for (const l of stl) { const k = l[0] + '-0'; av[k] = [0, [G.starters.where[0], 'Starter choice', G.starters.where[2]]]; }
     for (const [n, w] of Object.entries(Object.assign({}, G.extra, V.extra))) { const k = KEY[norm(n)]; if (k && (!av[k] || av[k][0] > w[0])) av[k] = [w[0], w.slice(1)]; }
-    const itSt = n => { const x = (G.itemStage || {})[n]; return x == null ? 99 : x; };
+    /* TMs and items: where and from when (finds.js) */
+    const FI = finder(G, V, stageOf, POST), vtm = FI.tms(tms), vit = FI.items(Object.fromEntries(Object.entries(stones).map(([k, s]) => [rows[own.find(x => KEY[x] === k)][1], s])));
+    for (const n of Object.keys(vit)) if (!ITALL.has(norm(n)) && n !== 'Key Stone') delete vit[n];
+    if (FI.miss.size) warn.push(V.id + ' finds without a place: ' + [...FI.miss.keys()].join(', ').slice(0, 300));
+    const itSt = n => { const x = (vit[n] || [])[1] ?? (G.itemStage || {})[n]; if (x != null) return x; const it = itG[norm(n)]; if (!it || it.gen > g || /Future/.test(it.isNonstandard || '')) return 99; noItem.add(n); return POST; };
     for (let pass = 0, ch = 1; ch && pass < 6; pass++) { ch = 0; for (const [a, b, how] of edges) { if (/^(Holding|Knowing D)/.test(how) || !av[a]) continue; let s = av[a][0], m;
-      if ((m = /^Lv (\d+)/.exec(how))) s = Math.max(s, lvst(+m[1])); else if ((m = /^Level up: (.+)$/.exec(how))) s = Math.max(s, stageOf[m[1]] ?? POST); else { const it = (/holding (.+?)(,|$)/.exec(how) || [])[1] || (/^(Trade|High|Level|Rage|\d|Lose|Walk|Psy|Barb|Defeat)/.test(how) ? null : how.split(',')[0]); if (it) { const x = itSt(it); if (x === 99) { noItem.add(it); continue; } s = Math.max(s, x); } else if (/^High friendship/.test(how)) s = Math.max(s, Math.min(POST, av[a][0] + 1)); else if (/^High Beauty/.test(how)) s = Math.max(s, G.beauty ?? POST); }
+      if ((m = /^Lv (\d+)/.exec(how))) s = Math.max(s, lvst(+m[1])); else if ((m = /^Level up: (.+)$/.exec(how))) s = Math.max(s, stageOf[m[1]] ?? POST); else { const it = (/holding (.+?)(,|$)/.exec(how) || [])[1] || (/^(Trade|High|Level|Rage|\d|Lose|Walk|Psy|Barb|Defeat)/.test(how) ? null : how.split(',')[0]); if (it) { const x = itSt(it); if (x === 99) { noItem.add(it + ' (never)'); continue; } s = Math.max(s, x); } else if (/^High friendship/.test(how)) s = Math.max(s, Math.min(POST, av[a][0] + 1)); else if (/^High Beauty/.test(how)) s = Math.max(s, G.beauty ?? POST); }
       /* an evolution by a move: not before the level that teaches it */
       if ((m = /knowing (?!a Fairy)(.+)$|^(Rage Fist|Psyshield Bash|Barb Barrage) /.exec(how))) { const w = norm(m[1] || m[2]); let lv = 101; for (let q = a; q; q = (edges.find(e => e[1] === q) || [])[0]) { const R = rows[own.find(x => KEY[x] === q)]; if (R) for (let i = 0; i < R[8].length; i += 2) if (norm((mvOut[R[8][i]] || [''])[0]) === w && R[8][i + 1] <= 100) lv = Math.min(lv, R[8][i + 1]); } s = lv > 100 ? POST : Math.max(s, lvst(lv)); }
       if (G.evoStage) { const x = G.evoStage(rowName(b), how); if (x != null) s = Math.max(s, x); }
@@ -234,7 +238,7 @@ function build(G) {
     function legK(key) { const k = own.find(x => KEY[x] === key); return rows[k][12]; }
     for (const m of own) if (rows[m][7]) av[KEY[m]] = [G.mega ?? POST, ['Mega Evolve ' + rowName((edges.find(e => e[1] === KEY[m]) || [])[0]), rows[m][7], 0]];
     if (Object.keys(noSt).length) warn.push(V.id + ' places without a stage: ' + Object.keys(noSt).join(', '));
-    vout[V.id] = {caps, bosses, av, enc, stat, order: order.filter(a => seenA.has(a) || bosses.some(b => b[6] === a)).map(a => [a, (stageOf[a] ?? 0) >= POST ? 'post' : 'pre', stageOf[a] ?? 0])};
+    vout[V.id] = {caps, bosses, av, enc, stat, tms: vtm, items: vit, itl: Object.entries(vit).map(([n, w]) => [n, w[0], w[1], itCat(n)]), order: order.filter(a => seenA.has(a) || bosses.some(b => b[6] === a)).map(a => [a, (stageOf[a] ?? 0) >= POST ? 'post' : 'pre', stageOf[a] ?? 0])};
   }
   function capsOf(bosses, leaders) { const c = leaders.map(l => { const L2 = bosses.filter(x => x[1] === l && x[2] === 'Pre-' + l); return L2.length ? Math.max(...L2.flatMap(b => b[5].flatMap(v => v[1].map(p => p[2])))) : 0; }); for (let i = 0; i < c.length; i++) c[i] = Math.max(c[i], c[i - 1] || 0); c.push(100); return G.caps || c; }
   /* ---------- write ---------- */
@@ -242,14 +246,16 @@ function build(G) {
   const CH = {}; if (g < 6) { CH['Ghost>Steel'] = CH['Dark>Steel'] = .5; } if (g === 1) Object.assign(CH, {'Ghost>Psychic': 0, 'Bug>Poison': 2, 'Poison>Bug': 2, 'Ice>Fire': 1});
   const data = {g: G.id, gen: g, types: TYPES, colours: old.colours, chart: CH, moves: mvOut, abilities: abOut, megastones: stones, places: G.tutors || ['Move Tutor'], items: {}, tms: {}, tmMoves: tms, mons: own.map(k => rows[k]), edges, same: []};
   fs.writeFileSync(out + 'data.json', JSON.stringify(data)); fs.writeFileSync(out + 'fx.json', JSON.stringify(fx));
-  for (const [v, d] of Object.entries(vout)) { fs.writeFileSync(out + 'world-' + v + '.json', JSON.stringify(worldOf(d))); const e = Object.assign({}, d); delete e.stat; delete e.order; fs.writeFileSync(out + v + '.json', JSON.stringify(e)); }
+  for (const [v, d] of Object.entries(vout)) { fs.writeFileSync(out + 'world-' + v + '.json', JSON.stringify(worldOf(d))); const e = Object.assign({}, d); delete e.stat; delete e.order; delete e.itl; fs.writeFileSync(out + v + '.json', JSON.stringify(e)); }
   for (const {V} of vers) PACKS[V.id] = pack(G, V, vout[V.id]);
   console.log(`${G.id}: ${own.length} Pokémon (${usedVG} with moves), ${usedMv.size} moves, ${abUse.size} abilities, ${Object.keys(tms).length} TMs/HMs`);
   for (const [v, d] of Object.entries(vout)) console.log(`  ${v}: caps ${d.caps.join(' ')}; ${d.bosses.length} bosses, ${Object.keys(d.enc).length} wild, obtainable ${Object.keys(d.av).length}, not: ${own.filter(k => !d.av[KEY[k]]).map(k => rows[k][1]).slice(0, 60).join(', ')}`);
-  if (noItem.size) console.log('  evolution items without a place:', [...noItem].join(', '));
+  if (noItem.size) console.log('  evolution items without a place (after the story):', [...noItem].join(', '));
   for (const w of new Set(warn)) console.log('  !', w);
 }
 const noItem = new Set(), PACKS = {};
+const EVOIT = new Set(Object.values(table('', 'pokedex')).map(v => v.evoItem).filter(Boolean).concat(['Thunderstone', 'DeepSeaTooth', 'DeepSeaScale', 'Razor Claw', 'Razor Fang', 'Oval Stone']));
+const itCat = n => /(ite|ite [XY])$/.test(n) && !/^(Eviolite|Bright)/.test(n) || n === 'Key Stone' ? 'Mega Stones' : EVOIT.has(n) ? 'Evolution Items' : 'Battle Items';
 /* the World tab: places in story order with their big battles, and the one-time Pokémon */
 function worldOf(d) {
   const B = {}; for (const b of d.bosses) (B[b[6]] = B[b[6]] || []).push({c: b[0], n: b[1], cap: b[2], tag: b[3], ph: b[4], v: b[5], p: null});
@@ -258,7 +264,9 @@ function worldOf(d) {
 }
 /* mb: size of all still pictures of the game, for "use without internet" */
 const mbOf = G => { try { return Math.round(Object.keys(JSON.parse(fs.readFileSync(ENV.out + G.id + '/pics.json')).p).length * .0192 * 10) / 10; } catch (e) { return undefined; } };
-const pack = (G, V, d) => ({mb: mbOf(G), id: V.id, grp: G.id, gen: G.gen, name: V.name, year: V.year || G.year, region: G.region, leaders: V.leaders || G.leaders, gyms: G.gyms, stages: V.stages || G.stages, starters: V.starters ? {lines: V.starters, where: G.starters.where} : G.starters, tutors: G.tutorStage, rules: G.rules});
+/* the game gives only one of these during the story: the two fossils of a cave, the two Pokémon of the Fighting Dojo, the Kanto starters of Kalos */
+const ONE = {rb: [[138, 140], [106, 107]], yellow: [[138, 140], [106, 107]], frlg: [[138, 140], [106, 107]], rs: [[345, 347]], emerald: [[345, 347]], oras: [[345, 347]], bw: [[564, 566]], b2w2: [[564, 566]], xy: [[696, 698], [1, 4, 7]]};
+const pack = (G, V, d) => ({one: ONE[G.id], mb: mbOf(G), id: V.id, grp: G.id, gen: G.gen, name: V.name, year: V.year || G.year, region: G.region, leaders: V.leaders || G.leaders, gyms: G.gyms, stages: V.stages || G.stages, starters: V.starters ? {lines: V.starters, where: G.starters.where} : G.starters, tutors: G.tutorStage, rules: G.rules});
 const ITALL = new Map(Object.values(table('', 'items')).map(i => [norm(i.name), i.name]));
 /* the part of a place in a few fixed words ("towards Pewter City", "B1F", "outside"), so it can be translated */
 const partOf = s => { if (!s) return ''; let m; if (/^(North|South|East|West)( East| West)? of |^Max Den|^Max Dens|^Wilds|^Entrance$|^Near |^Deep$|Lower Cave|Upper Cave|^outer$|^inner$|^forest|^Crater$|Heatran|^Cavern$|Zygarde|^Magnet/i.test(s)) return ''; if (/^Hidden Grotto/.test(s)) return 'Hidden Grotto'; if (s === 'towards PWT') return ''; s = s.replace(/’/g, "'"); if (/Unown caught|pillar|^interior|^E$|^[A-I]$|leftmost|rightmost|private|dining|exit$|^area$|intervention|^middle$|item rooms/i.test(s)) return ''; if ((m = /towards (.+)$/.exec(s))) return 'towards ' + m[1]; if ((m = /^(B?\d+)f?\b/i.exec(s)) && /^B?\d+F/i.test(s)) return m[1].toUpperCase() + 'F';

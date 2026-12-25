@@ -13,6 +13,7 @@ By hand: `public/main/index.html` (list of games), `public/main/game.js` (config
 - github.com/PokeAPI/pokeapi (`data/v2/csv`): learnsets per game, wild Pokémon up to Sword/Shield, names in other languages
 - github.com/smogon/pokemon-showdown (`data`, `data/mods`): stats, types, moves and evolutions of each generation
 - github.com/domtronn/nuzlocke.data: teams of the big battles
+- pokemondb.net and www.serebii.net: places of TMs, evolution items, held items and Mega Stones
 - github.com/kwsch/PKHeX: wild Pokémon, gifts and trades of Brilliant Diamond/Shining Pearl and Scarlet/Violet, place names
 
 ## Run (from the repo root)
@@ -28,6 +29,6 @@ node tools/main/page.js                 # after a change of public/bb2/index.htm
 `games.js` holds what the sources don't say: story order, from which badge a place or a method counts, names of the big battles, version differences. The badge numbers there are written by hand and not yet checked against a walkthrough. A line "places without a stage" from `convert.js` means a new place is missing there.
 
 ## Known gaps
-- Places of TMs and items aren't in yet, so sets use level-up moves only, and Pokémon that need an evolution stone or a held item count only where they can be caught.
+- Places of TMs and items: `finds-tm.json` (`finds_tm.py`, pages pokemondb.net/<games>/tms) and `finds-it.json` (`finds_it.py`, pages www.serebii.net/itemdex/<item>.shtml, Mega Stones from xy/ and omegarubyalphasapphire/megaevolutions.shtml). Save the pages slowly (2 s apart). `finds.js` turns a place and its note into the point in the story; where the lists don't say in which part of a big cave a thing lies, it counts for the later visit. An evolution item without any place counts only after the story.
 - Trainers' exact stats aren't known: they are estimated (marked with ~).
 - Not covered yet: Let's Go, Legends: Arceus, Legends: Z-A; big battles of the Scarlet/Violet DLCs and the AI professor.

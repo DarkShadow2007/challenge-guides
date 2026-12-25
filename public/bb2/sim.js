@@ -4191,8 +4191,8 @@ function greedy(pool, foes, lvl, W) {
   const S = pool.map(v => foes.map(f => matchup(v, f, lvl))), w = foes.map((f, j) => W && W[j] > 0 ? W[j] : 1), ws = w.reduce((a, b) => a + b, 0);
   const tot = S.map(r => r.reduce((a, b, j) => a + w[j] * Math.max(-80, Math.min(160, b)), 0) / ws);
   const order = pool.map((v, i) => i).sort((a, b) => tot[b] - tot[a]);
-  const mega = i => !!(pool[i].m.tag || X.MS[pool[i].m.k]), sp = i => pool[i].m.d || pool[i].m.k;
-  const ok = (t, s, c) => !t.includes(c) && !t.some((j, k) => k !== s && sp(j) === sp(c)) && !(mega(c) && t.some((j, k) => k !== s && mega(j)));
+  const mega = i => !!(pool[i].m.tag || X.MS[pool[i].m.k]), sp = i => pool[i].m.d || pool[i].m.k, og = pool.map(v => X.oneG ? X.oneG(v.m.k, OPP) : null);
+  const ok = (t, s, c) => !t.includes(c) && !t.some((j, k) => k !== s && (sp(j) === sp(c) || og[c] && og[j] === og[c])) && !(mega(c) && t.some((j, k) => k !== s && mega(j)));
   const team = [];
   for (const i of order) { if (team.length >= 6) break; if (ok(team, team.length, i)) team.push(i); }
   const lead = t => t.reduce((b, i, k) => S[i][0] > S[t[b]][0] ? k : b, 0);
@@ -4300,7 +4300,7 @@ async function wsRun() {
   try { await bg(async () => {
     await loadFx(); const lvl = X.capFor(OPP), foes = X.bossFoes(OPP, VAR).filter(f => f.m), lead = simFmt() !== 's' ? curLead(cur).slice() : Math.min(LEAD, n0 - 1); if (!foes.length || !pool.length) return;
     const {order} = greedy(pool, foes, lvl), sp = m => m.d || m.k, mega = v => !!(v.m.tag || X.MS[v.m.k]); let C = [];
-    for (const j of order.filter(j => !cur.some(v => v.m.k === pool[j].m.k)).slice(0, 30)) for (let i = 0; i < n0; i++) { const v = pool[j]; if (cur.some((x, y) => y !== i && (sp(x.m) === sp(v.m) || (mega(x) && mega(v))))) continue; C.push({i, v, sets:cur.map((x, y) => y === i ? v : x), w:0, n:0}); }
+    for (const j of order.filter(j => !cur.some(v => v.m.k === pool[j].m.k)).slice(0, 30)) for (let i = 0; i < n0; i++) { const v = pool[j]; if (cur.some((x, y) => y !== i && (sp(x.m) === sp(v.m) || (mega(x) && mega(v)) || X.oneG && X.oneG(v.m.k, OPP) && X.oneG(v.m.k, OPP) === X.oneG(x.m.k, OPP)))) continue; C.push({i, v, sets:cur.map((x, y) => y === i ? v : x), w:0, n:0}); }
     if (!C.length) return; const tot = WSR.reduce((t, [n], r) => t + n * (r ? Math.min(C.length, WSR[r - 1][1]) : C.length), 0) + WSN * 5; let done = 0;
     const play = async (L, n, seed) => { const one = async c => { const x = await evalTeam(c.sets, lead, n, seed, 2); c.w += x.w * n; c.e = (c.e || 0) + x.ef * n; c.s = (c.s || 0) + x.s * n; c.n += n; done += n; say(done / tot); await new Promise(r => setTimeout(r, 0)); };
       if (poolGet()) for (let i = 0; i < L.length; i += 8) await Promise.all(L.slice(i, i + 8).map(one)); else for (const c of L) await one(c); };

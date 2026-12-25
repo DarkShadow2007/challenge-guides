@@ -18,9 +18,9 @@
     /* battle rules of the generation (sim.js): sleep length counts the turn it wakes up. easy: when every choice wins anyway, the hint stays with the direct one unless another saves this much more HP */
     rules: Object.assign({ gen, noTested: 1, easy: .2 }, gen > 5 ? { terrain: 1 } : {}, gen > 8 ? { snow: 1 } : {}, gen === 1 ? { slp: [2, 3, 4, 5, 6, 7, 8] } : gen === 2 ? { slp: [2, 3, 4, 5, 6, 7] } : gen < 5 ? { slp: [2, 3, 4, 5] } : {}, P.rules),
     leaders: P.leaders, gyms: P.leaders.slice(0, P.gyms), sidePhases: [], stages: P.stages,
-    starters: P.starters, friends: [], tm: { base: 1000, hm: 2000 }, tmStage: {}, tmPlace: {}, itemStage: {}, tutorStage: P.tutors || {}, abilityPatch: 99,
+    starters: P.starters, one: P.one || [], friends: [], tm: { base: 1000, hm: 2000 }, tmStage: {}, tmPlace: {}, itemStage: {}, tutorStage: P.tutors || {}, abilityPatch: 99,
     presets: [], teams: [], plainClasses: [], save: {}, bossRules: {},
-    news: [['2026-12-25', [['🎮', 'mgNw1', 'start']], 'a']],
+    news: [['2026-12-25', [['💿', 'mgNw2', 'world']], 'b'], ['2026-12-25', [['🎮', 'mgNw1', 'start']], 'a']],
     /* the data of the group holds everything the versions share; this adds what belongs to the chosen version */
     prep: async d => {
       const r = await fetch(D + P.id + '.json'); if (!r.ok) throw new Error('HTTP ' + r.status); const v = await r.json();

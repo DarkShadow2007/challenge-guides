@@ -126,7 +126,7 @@ window.WORLD = function (X) {
     const S = bsets(), a = W.A.get(n), wild = wildFor(n), nt = a ? a.tr.length : 0, nb0 = a ? a.tr.filter(t => beaten(t, S)).length : 0, nb = nb0 || winSet() ? nb0 : null, ni = areaItems(n).length, nl = areaLegs(n).length;
     const s = W.ST.get(n), now = s != null && s === Math.min(X.getST(), POST) && !SIDE.has(ph);
     const sp = [...new Set(wild.map(e => e[0]))], C = X.dexC(), nc = C ? sp.filter(k => C.has(parseInt(k, 10))).length : null;
-    return `<b>${now ? '📍 ' : ''}${E(X.LL(n))}</b> <span class="pill">${E(phL(ph))}</span><br><span class="mu sm">🌿 ${nc != null && sp.length ? nc + '/' + sp.length : sp.length} · 🧑 ${nb != null && nt ? nb + '/' + nt : nt} ${ni || !window.GAME.grp ? ' · 🎒 ' + ni : ''}${nl ? ' · 🌟 ' + nl : ''}</span>`;
+    return `<b>${now ? '📍 ' : ''}${E(X.LL(n))}</b> <span class="pill">${E(phL(ph))}</span><br><span class="mu sm">🌿 ${nc != null && sp.length ? nc + '/' + sp.length : sp.length} ${nt || !window.GAME.grp ? '· 🧑 ' + (nb != null && nt ? nb + '/' + nt : nt) : ''} ${ni || !window.GAME.grp ? ' · 🎒 ' + ni : ''}${nl ? ' · 🌟 ' + nl : ''}</span>`;
   }
   function areaBody(n) {
     const a = W.A.get(n), wild = wildFor(n), own = mineKeys();
