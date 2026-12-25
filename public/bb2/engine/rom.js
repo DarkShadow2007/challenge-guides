@@ -266,7 +266,7 @@ try{const i=SPR.K[k];if(i!=null){const [a,l,fl]=SPR.B[i],u=SPR.u,src=bk?pkPart(i
 SPR.cache.set(ck,url);return url}
 const romHas=k=>!!(SPR.on&&SPR.K&&SPR.K[k]!=null);
 /* a picture from anywhere: online (engine/webpics.js) or the visitor's ROM */
-const webOn=k=>picSrc()==='3'&&webHas(k),sprHas=k=>webOn(k)||romHas(k);
+const webOn=k=>/^[23]$/.test(picSrc())&&webHas(k),sprHas=k=>webOn(k)||romHas(k);
 /* ---------- battle: back views and the idle animation ---------- */
 function pkPart(i,n){const e=SPR.B[i];if(!e||e[3]==null)return null;const f=pkGet(SPR.u.subarray(e[3],e[3]+e[4]))[n];return f&&f.length?f:null}
 async function sprDbgData(q){const want=String(q||'').split(',').map(x=>x.trim().toLowerCase()).filter(Boolean),out={app:'bb2-guide',v:SPR.meta&&SPR.meta.v,meta:SPR.meta,at:new Date().toISOString(),mons:[]};if(!want.length||!SPR.on)return out;
