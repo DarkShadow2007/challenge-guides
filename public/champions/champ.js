@@ -50,18 +50,21 @@ const pid = k => { const m = BYK.get(k); return m && m.pid; };
    If one can't be loaded, the next one in the list is tried: game picture, then the old small sprite */
 let PICS = null;
 /* "Use without internet" (../icons.js) */
-window.offSet = {g:'ch', mb:G.offline.mb, tr:(k, ...a) => E(tr(k, ...a)), num:n => n.toLocaleString(LOC()), files:() => ['../', G.files.data, G.files.fx, G.files.sets, 'pics.json', ...G.offline.files, ...(LANG === 'en' ? [] : [G.files.names + LANG + '.json'])], pics:async () => { if (!PICS) throw 0; return Object.keys(PICS.p).map(gpic); }};
+window.offSet = {g:'ch', mb:G.offline.mb, tr:(k, ...a) => E(tr(k, ...a)), num:n => n.toLocaleString(LOC()), files:() => ['../', G.files.data, G.files.fx, G.files.sets, 'pics.json', ...G.offline.files, ...(LANG === 'en' ? [] : [G.files.names + LANG + '.json'])], pics:async () => { if (!PICS) throw 0; return [...Object.keys(PICS.p).map(gpic), ...Object.keys(PICS.t).flatMap(k => [g2d(k)[0], g2d(k, 0, 1)[0]])]; }};
+/* 2D instead of 3D (the switch is in ../icons.js). Who has no 2D sprite, mostly the newest Megas, keeps the game's picture */
+const g2d = (k, sh, bk, mv) => { const t = PICS && PICS.t && PICS.t[k]; return t ? pic2D(PICS.v, t[0] || PICS.p[k], t[1], t[1] ? pid(k) : 0, sh, bk, mv) : []; }, g2 = (...a) => LS.g('pst', '3') === '2' ? g2d(...a) : [];
+window.twoD = {on:() => !!(PICS && PICS.t), get:() => LS.g('pst', '3') === '2' ? '2' : '3', set:v => { LS.s('pst', v); document.querySelectorAll('img[data-pq]').forEach(i => { i.outerHTML = spr(i.dataset.pq, 0, i.dataset.pc, i.alt); }); bigR(); homeP(); if (TAB === 'start') $('#p-start').innerHTML = startH(); if (SIMX && SIMX.redraw) SIMX.redraw(); }};
 const gpic = k => PICS && PICS.p[k] ? G.pics(PICS.v) + 'champions/s' + PICS.p[k] + '.png' : '', gmdl = (k, bk) => { const m = PICS && PICS.m[k]; return m && (!bk || m[1] === 2) ? G.pics(PICS.v) + 'models/s' + (m[0] || PICS.p[k]) + (bk ? '-b' : '') + '.gif' : ''; };
-const picC = (u, bk) => (u.includes('/PokeAPI/') ? '' : ' gp') + (u.endsWith('.gif') ? ' gm' : '') + (/-b\.gif$|\/back\//.test(u) ? ' bksp' : '');
+const picC = u => (is2D(u) ? ' gm tw2' : (u.includes('/PokeAPI/') ? '' : ' gp') + (u.endsWith('.gif') ? ' gm' : '')) + (isBack(u) ? ' bksp' : '');
 const picI = (L, cls, alt, at) => { L = L.filter(Boolean); return L.length ? `<img class="${((cls || '') + picC(L[0])).trim()}" src="${L[0]}" data-f="${L.slice(1).join(' ')}" alt="${E(alt || '')}" ${at || ''} width="96" height="96" onerror="picErr(this)">` : ''; };
-window.picErr = i => { const L = (i.dataset.f || '').split(' ').filter(Boolean), u = L.shift(); i.classList.remove('gp', 'gm', 'bksp'); if (!u) { i.onerror = null; if (!bigGone(i)) i.style.visibility = 'hidden'; return; } i.dataset.f = L.join(' '); picC(u).split(' ').filter(Boolean).forEach(c => i.classList.add(c)); i.src = u; };
+window.picErr = i => { const L = (i.dataset.f || '').split(' ').filter(Boolean), u = L.shift(); i.classList.remove('gp', 'gm', 'bksp', 'tw2'); if (!u) { i.onerror = null; if (!bigGone(i)) i.style.visibility = 'hidden'; return; } i.dataset.f = L.join(' '); picC(u).split(' ').filter(Boolean).forEach(c => i.classList.add(c)); i.src = u; };
 const calm = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : {};
-const spr = (k, sh, cls, alt) => { const id = pid(k); return id ? picI([gpic(k), G.sprite(id)], cls, alt, 'loading="lazy"') : ''; };
-const bspr = (k, sh, alt, me, move, ko) => { const id = pid(k); if (!id) return ''; return picI([move && !calm.matches ? gmdl(k, me) : '', gpic(k), me ? G.spriteBack(id) : '', G.sprite(id)], 'bsp' + (ko ? ' ko' : ''), alt); };
+const spr = (k, sh, cls, alt) => { const id = pid(k); return id ? picI([...g2(k), gpic(k), G.sprite(id)], cls, alt, `loading="lazy" data-pq="${E(k)}" data-pc="${cls || ''}"`) : ''; };
+const bspr = (k, sh, alt, me, move, ko) => { const id = pid(k); if (!id) return ''; const mv = move && !calm.matches, two = g2(k, 0, me, mv); return picI([...two, mv && twoD.get() === '3' ? gmdl(k, me) : '', gpic(k), me ? G.spriteBack(id) : '', G.sprite(id)], 'bsp' + (ko ? ' ko' : ''), alt); };
 /* the big one on a Pokémon card (icons.js: bigMon), with shiny and back view */
 const mov = () => !!LS.g('smove', 1) && !calm.matches;
-window.bigBack = k => mov() && !!gmdl(k, 1);
-window.bigPic = (k, sh, bk) => { const m = BYK.get(k), sf = (u, x) => u && x ? u.replace(/\.(gif|png)$/, '-s.$1') : u, g = mov() ? gmdl(k, bk) : '', p = gpic(k), alt = (m ? LP(m.n) : '') + (sh ? ' · ' + tr('shS') : ''); return (g && p ? `<img class="bmw" src="${sf(p, sh)}" alt="" onerror="this.remove()">` : '') + picI([sf(g, sh), sf(p, sh), sh ? g : '', p, G.sprite(pid(k))], 'bgi', alt); };
+window.bigBack = k => twoD.get() === '2' ? !!g2(k).length : mov() && !!gmdl(k, 1);
+window.bigPic = (k, sh, bk) => { const m = BYK.get(k), sf = (u, x) => u && x ? u.replace(/\.(gif|png)$/, '-s.$1') : u, g = mov() && twoD.get() === '3' ? gmdl(k, bk) : '', p = gpic(k), alt = (m ? LP(m.n) : '') + (sh ? ' · ' + tr('shS') : ''); return (g && p ? `<img class="bmw" src="${sf(p, sh)}" alt="" onerror="this.remove()">` : '') + picI([...g2(k, sh, bk, mov()), sf(g, sh), sf(p, sh), sh ? g : '', p, G.sprite(pid(k))], 'bgi', alt); };
 const bigH = m => pid(m.k) ? bigMon(m.k, {a:TC[m.t[0]], b:TC[m.t[1] ?? m.t[0]], n:LP(m.n)}, {sh:E(tr('shS')), bk:E(tr('bmBk'))}) : '';
 const abOf = m => m.a.map(i => AB[i]).filter(Boolean);
 const learn = m => m.L || (m.L = m.raw.map(i => MV[i]).filter(Boolean).sort((a, b) => LM(a.n).localeCompare(LM(b.n), LOC())));
@@ -71,7 +74,7 @@ const baseOf = m => m.tag ? BYK.get(m.hb) || MONS.find(x => x.d === m.d && !x.ta
 let FMT = LS.g('fmt', 'd'), TEAM = LS.g('team', []), BRING = LS.g('bring', {s:[], d:[]}), OPPS = LS.g('opps', []), SAVED = LS.g('saved', []), OPP = 0, TAB = GO || (KEEP && LS.g('tab', '')) || 'start', TSUB = LS.g('tsub', 'my'), TOTOP = 0, EDIT = -1, DEX = null, CALC = {a:0, d:''}, SIMX = null;
 const N = () => G.bring[FMT];
 // your team as pictures (icons.js): on the start page and on the "Continue" bar of the home menu
-const teamT = () => TEAM.map(x => { const m = BYK.get(x.k), b = BYK.get(m.d + '-0') || m; return {u:[gpic(x.k), pid(x.k) ? G.sprite(pid(x.k)) : ''], n:LP(b.n), a:TC[m.t[0]], b:TC[m.t[1] ?? m.t[0]]}; });
+const teamT = () => TEAM.map(x => { const m = BYK.get(x.k), b = BYK.get(m.d + '-0') || m; return {u:[...g2(x.k), gpic(x.k), pid(x.k) ? G.sprite(pid(x.k)) : ''], n:LP(b.n), a:TC[m.t[0]], b:TC[m.t[1] ?? m.t[0]]}; });
 const homeP = () => { if (PICS) teamKeep('ch', teamT()); };
 const save = () => { homeP(); LS.s('team', TEAM); LS.s('bring', BRING); LS.s('fmt', FMT); LS.s('opps', OPPS); LS.s('saved', SAVED); };
 const clone = x => JSON.parse(JSON.stringify(x));
@@ -205,7 +208,7 @@ function pushTeam() {
   SIMX.setFmt(FMT); SIMX.setTeam(sets, G.level, OPP, 0); SIMX.setFmt(FMT);
 }
 const X = {
-  spr, bspr, tb, tr, E, LP, LM, LI, LA, LT, nf, norm, stats, evs, dm, LS,
+  spr, bspr, picBtn, tb, tr, E, LP, LM, LI, LA, LT, nf, norm, stats, evs, dm, LS,
   get TI() { return TI; }, get TY() { return TY; }, get TC() { return TC; }, get MV() { return MV; }, get MVN() { return MVN; }, get MS() { return MS; }, get BYK() { return BYK; }, get AB() { return AB; },
   BOSS:new Proxy({}, {get:(t, p) => { const o = oppAt(p); return o ? {title:o.n, bc:'', bn:o.n, tag:FMT === 'd' ? 'Double battle' : '', v:[['', []]], st:0} : undefined; }}),
   CI:9999, BV:{}, LTN:n => n, multiOf:() => null, fmtOf:t => /^Double/.test(t || '') ? 'd' : '', FMT:t => t, vLab:() => '', LV:x => x, BT:b => b ? (b.title || b.bn || '') : '',
@@ -877,7 +880,7 @@ function startH() {
   return `<h1 class="lkh">${E(tr('lkQ'))}</h1>${live ? `<button class="lkc" data-c="go:battle:"><span><b>⚔️ ${E(tr('lkCont'))}</b></span><i aria-hidden="true">▶</i></button>` : ''}<div class="lkg">${big('battle:', '⚔️', 'lkBat', tr('lkBatP'))}${big('team:best', '🏆', 'lkTeam', o1 && o1.n ? tr('lkTeamP', o1.n) : tr('lkTeamP2'), 'two')}</div>
 ${teamRow(teamT(), tr('lkMy'), tr('lkMyN', TEAM.length), 'data-c="go:team:my"')}
 <div class="lkg">${TEAM.length ? '' : sm('team:my', '🧩', 'lkMy', '')}${sm('team:chk', '🎯', 'lkChk')}${sm('dex:', '📖', 'chDexT')}${sm('calc:', '🧮', 'chCalcT')}${TEAM.length ? sm('news:', '📰', 'lkNews', dayL(G.news[0][0])) : ''}</div>
-<div class="lkt"><h2>${E(tr('lkToday'))}</h2>${uw ? row('team:my', '⚠️', tr('chUpT', LP(BYK.get(uw.k).n)), upTx(uw)) : ''}${TEAM.length ? '' : row('team:my', '🌱', tr('lkTry'), tr('lkTryP'))}${di >= 0 ? row('battle:', d && d.w ? '✅' : '📅', tr('chDayT'), d && d.w ? tr('lkDone') : tr('lkOpp', oppList()[di].n)) : ''}${up && !uw ? row('dex:' + up, '📈', tr('lkUp', LP(BYK.get(up).n)), tr('lkUpP')) : ''}${TEAM.length ? '' : row('news:', '📰', tr('lkNews'), dayL(G.news[0][0]))}</div>${offBox()}`;
+<div class="lkt"><h2>${E(tr('lkToday'))}</h2>${uw ? row('team:my', '⚠️', tr('chUpT', LP(BYK.get(uw.k).n)), upTx(uw)) : ''}${TEAM.length ? '' : row('team:my', '🌱', tr('lkTry'), tr('lkTryP'))}${di >= 0 ? row('battle:', d && d.w ? '✅' : '📅', tr('chDayT'), d && d.w ? tr('lkDone') : tr('lkOpp', oppList()[di].n)) : ''}${up && !uw ? row('dex:' + up, '📈', tr('lkUp', LP(BYK.get(up).n)), tr('lkUpP')) : ''}${TEAM.length ? '' : row('news:', '📰', tr('lkNews'), dayL(G.news[0][0]))}</div>${picBtn() ? `<div class="lkpic"><span>🖼️ ${E(tr('picL'))}</span>${picBtn()}</div>` : ''}${offBox()}`;
 }
 /* ---------- meta threats: the 40 most used Pokémon on their most used set, 1-on-1 against yours (+ = good for you) ---------- */
 const metaFoes = (f, n) => USE[f].top.slice(0, n || 40).map(x => { const st = setOf(x[0], f); return st && BYK.has(x[0]) ? fromSet(x[0], st) : null; }).filter(Boolean);
@@ -1564,7 +1567,7 @@ function tourEnd() { TOURI = -1; LS.s('tour', 1); const root = $('#tour'); if (r
 function show() {
   try { localStorage.setItem('home:last', JSON.stringify({g: 'ch', p: TAB})); } catch (e) {} homeP();
   document.documentElement.lang = LANG;
-  document.title = tr('chTitle'); $('#sub').textContent = G.version; $('#foot').innerHTML = credH(tr, 1); $('#nsub').innerHTML = subH(); $('#nsub').hidden = !$('#nsub').innerHTML; { const x = $('#nsub .on'); if (x) $('#nsub').scrollLeft = Math.max(0, x.offsetLeft - 60); }
+  document.title = tr('chTitle'); $('#sub').textContent = G.version; $('#foot').innerHTML = credH(tr, 1, 1); $('#nsub').innerHTML = subH(); $('#nsub').hidden = !$('#nsub').innerHTML; { const x = $('#nsub .on'); if (x) $('#nsub').scrollLeft = Math.max(0, x.offsetLeft - 60); }
   $('#nav').innerHTML = TABS.map(([k, ic, l]) => `<button data-c="tab:${k}" class="${(INTAB[TAB] || TAB) === k ? 'on' : ''}" aria-current="${(INTAB[TAB] || TAB) === k ? 'page' : 'false'}"><i aria-hidden="true">${ic}</i><span>${E(tr(l))}</span></button>`).join('');
   $('#lang').value = LANG; $('#fl').textContent = $('#lang').selectedOptions[0].textContent.split(' ')[0];
   for (const k of ['start', 'team', 'dex', 'calc', 'news']) { const el = $('#p-' + k); el.hidden = TAB !== k; }
