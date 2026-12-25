@@ -21,7 +21,9 @@ const {chromium} = require('playwright'), fs = require('fs'), path = require('pa
     const ser = v => { const o = {k:v.m.k, mv:v.mv.map(x => x.n), nat:v.nat, ev:v.ev, ab:v.ab && v.ab.n, i:v.i, lv:v.lv, r:v.r}; if (v.iv != null) o.iv = v.iv; if (v.role != null) o.role = v.role; return o; };
     for (const [i, key] of Object.keys(tt.T).entries()) {
       if (i % N !== w) continue;
-      const e = tt.T[key], [bi, vi] = key.split(':').map(Number), sets = toSets(e); if (sets.some(s => !s.m)) continue;
+      const e = tt.T[key], [bi, vi] = key.split(':').map(Number), sets0 = toSets(e); if (sets0.some(s => !s.m)) continue;
+      /* an item that exists only once at this point can't be on two Pokémon */
+      const sets = itUniq(sets0, Math.min(BOSS[bi].st, POST)), fixI = sets.some((v, j) => v !== sets0[j]);
       BV[bi] = vi; T.setOpp(bi, vi);
       /* a move the Pokémon (or an earlier stage of it) can't learn: say so, after a data update */
       for (const v of sets) { const all = new Set(); for (let m = v.m; m; m = BYK.get(PAR.get(m.k))) m.raw.forEach((x, j) => { if (j % 2 === 0) all.add(norm(MV[x].n)); }); for (const x of v.mv) if (!all.has(norm(x.n))) console.log('tc ' + key + ' ' + e.bn + ': ' + v.m.n + ' can\'t learn ' + x.n); }
@@ -30,7 +32,7 @@ const {chromium} = require('playwright'), fs = require('fs'), path = require('pa
       /* the guide's team with its best lead (each lead 100 battles, then the best one 200) */
       const def = (LASTT && LASTT.bi === bi && LASTT.all) || []; let base = e.base, dl = null;
       if (def.length) { let bk = 0, bw = -1; for (let k = 0; k < def.length; k++) { T.setOpp(bi, vi); const w = await T.evalTeam(def, k, 100, 99991); if (w > bw) { bw = w; bk = k; } } T.setOpp(bi, vi); base = await T.evalTeam(def, bk, 200, 99991); dl = def[bk].m.k; }
-      const o = {wr, base, def:def.map(v => v.m.k), dl};
+      const o = {wr, base, def:def.map(v => v.m.k), dl}; if (fixI) { o.sets = sets.map(ser); o.lead = e.lead; }
       if (e.wr - wr > .1 || wr < .9) {
         const st = Math.min(BOSS[bi].st, POST), cap = capFor(bi), foes = bossFoes(bi, vi).filter(f => f.m), pool = availPool(bi), extra = [];
         for (const v of pool) for (const ri of [0, 1, 2, 3]) { if (ri === v.r || ri === autoRole(v.m)) continue; try { const x = genSet(v.m, ri, {cap, egg:false, foes, s:st}); x.lv = cap; if (x.mv && x.mv.length) extra.push(x); } catch (er) {} }

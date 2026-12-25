@@ -160,7 +160,7 @@ body.fixm main{padding-top:96px}body.fixm main *{cursor:text}body.fixm main p:ho
 .c{position:relative}.trm{position:absolute;top:8px;right:8px;z-index:2;min-width:40px;min-height:40px;padding:0;border-radius:50%;border:1px solid var(--bd);background:var(--card);color:var(--tx);font-size:1rem;line-height:1;cursor:pointer}.trm:hover,.trm:focus-visible{border-color:#b42318;color:#b42318}
 .tcard>.hd{padding-right:46px}.fre{border:2px dashed var(--ac)}.fre button{margin-top:4px}
 .tlk{position:absolute;top:8px;right:54px;z-index:2;min-width:40px;min-height:40px;padding:0;border-radius:50%;border:1px solid var(--bd);background:var(--card);font-size:.95rem;line-height:1;cursor:pointer;filter:grayscale(1);opacity:.6}.tlk.on{filter:none;opacity:1;border-color:var(--ac);background:var(--chip)}.tcard>.hd{padding-right:100px!important}
-.real{margin:8px 0;padding:8px 10px;border-radius:10px;background:var(--bg);border:1px solid var(--bd)}.real p{margin:2px 0}.alt{margin:6px 0}.alt button{margin:3px 4px 0 0;min-height:36px}.lkb .tb{align-items:center}
+.real{margin:8px 0;padding:8px 10px;border-radius:10px;background:var(--bg);border:1px solid var(--bd)}.real p{margin:2px 0}.alt{margin:6px 0}.alt button{margin:3px 4px 0 0;min-height:36px}.rgn .tb{align-items:center}
 .hist summary{cursor:pointer;font-weight:600}.hil{padding-left:20px;margin:8px 0}.hil li{margin:8px 0}.hil button{margin-left:6px;min-height:34px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
@@ -285,17 +285,19 @@ body:not(.rail) #rail{display:none}#rail #nxt>.c:first-child{margin-top:0}
 <section id="hv" hidden></section>
 <section id="bv">
 <div class="bsub" role="tablist"><button type="button" role="tab" data-bs="team"><i aria-hidden="true">🧩</i><span class="bl" data-i18n="bsT">My team</span><span class="bs" data-i18n="bsTs">Team</span></button><button type="button" role="tab" data-bs="party"><i aria-hidden="true">📂</i><span class="bl" data-i18n="bsP">My save</span><span class="bs" data-i18n="bsPs">Save</span></button><button type="button" role="tab" data-bs="box"><i aria-hidden="true">📦</i><span class="bl" data-i18n="bsB">Box</span><span class="bs" data-i18n="bsBs">Box</span><span class="bc" id="bsbn"></span></button><button type="button" role="tab" data-bs="presets"><i aria-hidden="true">⭐</i><span class="bl" data-i18n="tabT">Presets</span><span class="bs" data-i18n="tabTs">Presets</span></button><button type="button" role="tab" data-bs="shop"><i aria-hidden="true">🛒</i><span class="bl" data-i18n="bsS">Shopping</span><span class="bs" data-i18n="bsSs">Shop</span><span class="bc" id="bssn"></span></button></div>
-<div data-bp="team"><div id="svhint"></div><div class="c"><b data-i18n="tabB">Team Builder</b>
-<p class="mu" data-i18n="tbP">Add 1–6 Pokémon you want, set each one’s role (or leave Auto), pick a boss if you’re preparing for one, then fill the rest.</p>
+<div data-bp="team"><div id="svhint"></div><div class="c"><h2 class="tbh" data-i18n="lkBossT">Build a team</h2>
+<p class="mu sm tbp" data-i18n="hwTbP">Pick a Pokémon you like. The guide adds the rest, with moves, items and natures.</p>
 <div id="slots"></div>
 <input id="bn" data-i18n-ph="addPh" placeholder="Add a Pokémon…" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
-<div id="sg" class="tb"></div>
+<div id="sg" class="tb"></div><div id="qpk"></div>
+<button class="on tbgo" id="tbgo" data-fill="1"></button>
+<details class="tbo" id="tbo"><summary><b data-i18n="hwOpt">More options</b><span class="mu sm" id="tbos"></span></summary>
 <label class="mu" for="tgt" data-i18n="against">Build against</label><br>
 <select id="tgt"><option value="" data-i18n="noBoss">No specific boss</option></select>
 <div id="tgv" class="tb"></div>
 <div class="fmts"><span class="mu" data-i18n="fmtL">Battle format</span><div class="tb" id="fmtc" role="radiogroup" aria-label="Battle format" data-i18n-aria="fmtL"></div><p class="sm mu" id="fmth" aria-live="polite"></p></div>
-<div class="opts"><label class="mu"><input type="checkbox" id="lg"><span data-i18n="lg">Allow legendaries</span></label><label class="mu"><input type="checkbox" id="eg"><span data-i18n="eg">Allow egg moves</span></label><label class="mu"><input type="checkbox" id="bxo"><span data-i18n="bxo">Build only from my box</span></label></div>
-<button class="on" data-fill="1" data-i18n="fill">Fill the team</button></div>
+<div class="opts"><label class="mu"><input type="checkbox" id="bxo"><span data-i18n="bxo">Build only from my box</span></label><label class="mu"><input type="checkbox" id="lg"><span data-i18n="lg">Allow legendaries</span></label><label class="mu"><input type="checkbox" id="eg"><span data-i18n="eg">Allow egg moves</span></label></div>
+<div id="roles"></div></details></div>
 <div id="thist"></div><div id="out"></div>
 </div>
 <div data-bp="party" hidden><details class="shot" id="sav"><summary><b data-i18n="svT">📂 Read your save file (free)</b></summary><p class="mu sm" data-i18n="svP">Pick your save file and the page reads your party and every box directly.</p><label class="filebtn"><input type="file" id="svf"><span data-i18n="svBtn">📂 Choose save file</span></label><p class="mu sm" data-i18n="svWhere">Your emulator keeps it as a .sav or .dsv file. In melonDS it’s next to the game file, with the same name. Save in-game first so it’s up to date.</p><div id="svr" aria-live="polite"></div></details>

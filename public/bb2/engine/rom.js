@@ -201,8 +201,13 @@ st.forEach(([sp,fs],k)=>{const end=k+1<st.length?st[k+1][1]:F.lastVanillaBlock-F
 let b=F.hackBlock;for(const sp of ids.filter(sp=>P[sp].fi>=F.hackFirst&&P[sp].fc>1).sort((a,c)=>P[a].fi-P[c].fi)){const done=V.get(sp)||0;for(let f=1;f<P[sp].fc;f++){if(f<=done||(sp===F.arceus[0]&&f<=F.arceus[1]))continue;T.set(sp+'-'+f,b++)}}
 for(const [k,v] of T)if(spFile(v)+RM.gfx.shiny>=nFiles)T.delete(k);return T}
 /* ---------- import: ROM -> a small bundle (compressed sprites + 16-colour palettes) ---------- */
+/* the game's own icon (the DS menu shows it): 32x32, 16 colours, from the file's banner. Kept on this device only, for the home menu */
+async function romIcon(f){const rd=async(o,n)=>new Uint8Array(await f.slice(o,o+n).arrayBuffer()),o=r32(await rd(0,0x200),0x68);if(!o||o+0x240>f.size)return null;const b=await rd(o,0x240);
+const C=document.createElement('canvas');C.width=C.height=32;const x=C.getContext('2d'),D=x.createImageData(32,32);let on=0;
+for(let i=0;i<1024;i++){const by=b[0x20+(i>>1)],c=i&1?by>>4:by&15,t=i>>6,px=(t%4)*8+i%8,py=(t>>2)*8+((i>>3)&7),p=r16(b,0x220+c*2),q=(py*32+px)*4;if(c)on++;[0,5,10].forEach((s,k)=>{const v=p>>s&31;D.data[q+k]=v<<3|v>>2});D.data[q+3]=c?255:0}
+if(on<64)return null;x.putImageData(D,0,0);return C.toDataURL('image/png')}
 async function romImport(f,prog){prog=prog||(()=>{});if(!RM)throw 'rmLayout';if(/\.(zip|7z|rar)$/i.test(f.name||''))throw 'rmZip';
-const R=await romOpen(f);prog(5);
+const R=await romOpen(f);prog(5);try{const ic=await romIcon(f);if(ic)localStorage.setItem('home:ic-bb2',ic)}catch(e){console.warn('icon',e)}
 const PR=narc(await R.file(RM.paths.personal));if(PR.length<RM.minPersonal)throw 'rmVanilla';
 const P=PR.map(r=>({fi:r.length>0x1d?r16(r,0x1c):0,fs:r.length>0x1f?r16(r,0x1e):0,fc:r.length>0x20?r[0x20]:0}));prog(15);
 let S=narc(await R.file(RM.paths.sprites));prog(60);const FB=formBlocks(P,S.length),g=RM.gfx;
@@ -377,7 +382,7 @@ try{const x=await romImport(f,rmProg);sprUse(x);let kept=1;try{await rmPut(x)}ca
 catch(e){console.warn(e);const rk=typeof e==='string'&&e.startsWith('rm');rmR(tr(rk?e:'rmBad')+(rk?'':` (${String(e&&e.name||e).slice(0,40)})`))}finally{RMBUSY=0;setTimeout(()=>rmProg(null),600);rmReset()}}
 /* a fresh, empty picker: picking the same file again always counts as a new pick */
 function rmReset(){const i=$('#rmf');if(!i)return;try{i.value=''}catch(e){}if(i.value||(i.files&&i.files.length)){const n=i.cloneNode();i.replaceWith(n)}}
-async function rmOff(){try{await rmDel()}catch(e){}SPR.on=0;SPR.u=SPR.B=SPR.K=SPR.meta=SPR.I=SPR.iu=SPR.N=SPR.cry=null;SPR.cache.clear();ANI.cache.clear();LASTR=null;RMLASTF=null;RMBUSY=0;rmReset();
+async function rmOff(){try{localStorage.removeItem('home:ic-bb2')}catch(e){}try{await rmDel()}catch(e){}SPR.on=0;SPR.u=SPR.B=SPR.K=SPR.meta=SPR.I=SPR.iu=SPR.N=SPR.cry=null;SPR.cache.clear();ANI.cache.clear();LASTR=null;RMLASTF=null;RMBUSY=0;rmReset();
  const safe=f=>{try{f()}catch(e){console.warn(e)}};safe(()=>document.querySelectorAll('a.pic[data-pk]').forEach(a=>{const m=BYK.get(a.dataset.pk);if(m)a.outerHTML=pic(m)}));if(BOSS.length){safe(bosses);safe(boxR);safe(sugg);safe(bxs)}if(WORLDX&&tab==='w')safe(()=>WORLDX.render());rmR(tr('rmGone'))}
 /* the file picker: phones don't always send 'change' (same file again, or the app's own picker), so also look when the page comes back */
 const rmPicked=i=>{const f=i&&i.files&&i.files[0];if(f&&f!==RMLASTF)rmLoad(f)};

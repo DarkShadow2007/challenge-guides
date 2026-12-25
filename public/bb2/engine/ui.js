@@ -27,8 +27,15 @@ if(!m){bad.push(l);continue}if(BOX.has(m.k)){have.push(LP(m.n));continue}BOX.add
 boxSave();boxR();return{got,bad,have}}
 function boxR(){$('#bxn').textContent=BOX.size?`(${BOX.size})`:tr('empty');setTimeout(bsCnt,0);$('#bxl').innerHTML=[...BOX].map(k=>BYK.get(k)).filter(Boolean).map(m=>`<button data-bxrm="${E(m.k)}" aria-label="${E(tr('rmBox',LP(m.n)))}">${mini(m.k,mySh(m.k))}${E(LP(m.n))} ✕</button>`).join('')||`<span class="mu">${E(tr('noBoxYet'))}</span>`}
 function bxs(){const v=$('#bxi').value.trim().toLowerCase();if(!v){$('#bxs').innerHTML='';return}const a=MONS.filter(m=>mp(m,v)),b=MONS.filter(m=>!mp(m,v)&&mq(m,v));$('#bxs').innerHTML=a.concat(b).filter(m=>!BOX.has(m.k)).slice(0,8).map(m=>`<button data-bxadd="${E(m.k)}">＋ ${mini(m.k)}${E(LP(m.n))}</button>`).join('')}
-function slots(){setTimeout(tmbarR,0);setTimeout(mpSync,0);$('#slots').innerHTML=TM.map((x,i)=>{const m=BYK.get(x.k),p=pre(m.n),op=[['a',tr('auto')]].concat(p?p[1].map((r,j)=>['p'+j,tr('preset',SNM(r[0]))]):[],RL.map((r,j)=>['g'+j,r]));return `<div class="sl">${pic(m,{sh:mySh(x.k)})}<div><b>${E(LP(m.n))}</b>${mgI(m)}<br>${tb(m.t)}<select data-rs="${i}" aria-label="${E(tr('roleFor',LP(m.n)))}">${op.map(o=>`<option value="${o[0]}"${o[0]==x.r?' selected':''}>${E(o[1])}</option>`).join('')}</select></div><button data-rm="${i}" aria-label="${E(tr('rm',LP(m.n)))}">✕</button></div>`}).join('')||`<p class="mu">${E(tr('noPick'))}</p>`;$('#bn').hidden=TM.length>=6;if(TM.length>=6)$('#sg').innerHTML=''}
-function sugg(){const v=KF($('#bn').value.trim());if(!v){$('#sg').innerHTML='';return}const a=MONS.filter(m=>mp(m,v)),b=MONS.filter(m=>!mp(m,v)&&mq(m,v));const fz=a.length||b.length?[]:fuzzy(v,5);$('#sg').innerHTML=a.concat(b,fz).slice(0,8).map(m=>`<button data-add="${E(m.k)}">${mini(m.k)}${E(LP(m.n))}${m.av>ST?E(tr('later')):''}</button>`).join('')}
+function slots(){setTimeout(tmbarR,0);setTimeout(mpSync,0);$('#slots').innerHTML=TM.map((x,i)=>{const m=BYK.get(x.k);return `<span class="slc">${mini(m.k,mySh(x.k))}<b>${E(LP(m.n))}</b><button type="button" data-rm="${i}" aria-label="${E(tr('rm',LP(m.n)))}">✕</button></span>`}).join('');
+$('#roles').innerHTML=TM.map((x,i)=>{const m=BYK.get(x.k),p=pre(m.n),op=[['a',tr('auto')]].concat(p?p[1].map((r,j)=>['p'+j,tr('preset',SNM(r[0]))]):[],RL.map((r,j)=>['g'+j,r]));return `<label class="slr"><span>${E(LP(m.n))}</span><select data-rs="${i}" aria-label="${E(tr('roleFor',LP(m.n)))}">${op.map(o=>`<option value="${o[0]}"${o[0]==x.r?' selected':''}>${E(o[1])}</option>`).join('')}</select></label>`}).join('');
+$('#bn').hidden=TM.length>=6;if(TM.length>=6)$('#sg').innerHTML='';tboR()}
+/* the one big button, the quick picks (your box first, else strong Pokémon you can catch now) and what the hidden options are set to */
+function tboR(){const g=$('#tbgo'),q=$('#qpk'),o=$('#tbos');if(!g||!STG.length)return;g.textContent='✨ '+tr(TM.length?'hwMk':'hwMk0');
+let h='';if(!TM.length&&!$('#bn').value.trim()){let L=[...BOX].map(k=>BYK.get(k)).filter(m=>m&&availAt(m,ST));const own=L.length>2;if(!own)L=pool(ST,true,false,new Set());L.sort((a,b)=>b.bst-a.bst);const T=new Set(),P=[];for(const m of L){if(P.length>5)break;if(!m.tag&&!T.has(m.t[0])){T.add(m.t[0]);P.push(m)}}
+if(P.length)h=`<p class="mu sm">${E(tr(own?'hwQb':'hwQp'))}</p><div class="tb">${P.map(m=>`<button type="button" data-add="${E(m.k)}">${mini(m.k,mySh(m.k))}${E(LP(m.n))}</button>`).join('')}</div>`}q.innerHTML=h;
+const v=$('#tgt').value,b=v===''?null:BOSS[+v],f=FMTK.find(x=>x[0]===FMTB);o.textContent=[b?tr('hiVs',BT(b)):'',f&&FMTB!=='s'?tr(f[1]):'',...[['#bxo','bxo'],['#lg','lg'],['#eg','eg']].map(([a,k])=>$(a).checked?tr(k):'')].filter(Boolean).join(' · ')}
+function sugg(){const v=KF($('#bn').value.trim());tboR();if(!v){$('#sg').innerHTML='';return}const a=MONS.filter(m=>mp(m,v)),b=MONS.filter(m=>!mp(m,v)&&mq(m,v)),nw=(x,y)=>availAt(y,ST)-availAt(x,ST);a.sort(nw);b.sort(nw);const fz=a.length||b.length?[]:fuzzy(v,5);$('#sg').innerHTML=a.concat(b,fz).slice(0,8).map(m=>`<button data-add="${E(m.k)}">${mini(m.k)}${E(LP(m.n))}${m.av>ST?E(tr('later')):''}</button>`).join('')}
 function add(k){const bm=BYK.get(k);if(bm&&(bm.tag==='Battle form'||/^Knowing/.test(bm.hh||'')))k=frmBase(bm).k;if(TM.length<6&&!TM.some(x=>x.k==k))TM.push({k,r:'a'});slots()}
 /* a form that only exists in battle: its normal form, and what makes it change */
 const frmBase=m=>BYK.get(m.hb)||MONS.find(x=>!x.tag&&m.wh&&m.wh[0]==='Mega Evolve '+x.n)||MONS.find(x=>x.d===m.d&&!x.tag)||m;
@@ -166,7 +173,7 @@ if(k.startsWith('go:')){sh.hidden=true;const g=k.slice(3);
  if(g==='dex'){tab='p';show();plist();const q=$('#q');if(q)q.focus();window.scrollTo({top:0,behavior:'smooth'});return}
  if(g==='world'||g==='sim'||g==='x'){tab=g==='world'?'w':g==='x'?'x':'s';show();window.scrollTo({top:0,behavior:'smooth'});return}
  tab='b';show();bsub(g==='presets'||g==='party'?g:'team');
- const w=g==='why'&&$('#out .whyn');if(w){w.open=true;w.scrollIntoView({block:'start',behavior:'smooth'})}else window.scrollTo({top:0,behavior:'smooth'})}}
+ const w=g==='why'&&$('#out .whyn');if(w){const O=w.closest('.tmo');if(O)O.open=true;w.open=true;w.scrollIntoView({block:'start',behavior:'smooth'})}else window.scrollTo({top:0,behavior:'smooth'})}}
 /* ---------- report / suggest (one button) ---------- */
 const RPURL=G.links.report,BUILD=G.build;
 let RP=Object.assign({k:0,q:'',t:''},LS.g('rpd',{})),RPICK=0;
@@ -323,6 +330,7 @@ else if(d.buh){if(d.buh==='no'){LS.s('buHide',Date.now());buHint()}else{GEAR=1;g
 else if(d.add!=null){add(d.add);$('#bn').value='';$('#sg').innerHTML='';if(d.go){tab='b';show();scrollTo(0,0)}}
 else if(d.rm!=null){const k=TM[+d.rm]&&TM[+d.rm].k,j=LASTT&&$('#out [data-trm]')?LASTT.all.findIndex(v=>v.m.k===k):-1;if(j>=0)teamRemove(j);else{TM.splice(+d.rm,1);slots()}}
 else if(d.fill)fillTeam(0,d.fill==='now'?{now:1}:{});
+else if(d.tcd!=null){const c=b.closest('.tcard'),k=d.tcd,on=!TCO.has(k);on?TCO.add(k):TCO.delete(k);c.classList.toggle('open',on);b.setAttribute('aria-expanded',on)}
 else if(d.trm!=null)teamRemove(+d.trm);
 else if(d.mgvt){const box=b.closest('.my,article');if(box){box.querySelectorAll('[data-mgv]').forEach(x=>{if(x.closest('.my,article')===box)x.hidden=x.dataset.mgv!==d.mgvt});box.querySelectorAll('[data-mgvt]').forEach(x=>{const on=x.dataset.mgvt===d.mgvt;x.classList.toggle('on',on);x.setAttribute('aria-pressed',String(on))})}return}if(d.myform){const [a,b]=d.myform.split('|');myForm(a,b);return}if(d.mgsw){const [i,k]=d.mgsw.split('|');teamForm(+i,k);return}if(d.tlk!=null){const v=LASTT&&LASTT.all[+d.tlk];if(v){LOCKS.has(v.m.k)?LOCKS.delete(v.m.k):LOCKS.add(v.m.k);const y=window.scrollY;fillTeam(1,{keep:1,swap:1,...curTM()});window.scrollTo(0,y)}}
 else if(d.regen)teamRegen();
@@ -365,7 +373,7 @@ else if(d.pt){ptLoad(d.pt)}});
 document.addEventListener('input',e=>{const t=e.target;if(t.dataset&&t.dataset.bnote!=null){const bi=+t.dataset.bnote;BNOTE[bi]=Object.assign(BNOTE[bi]||{},{t:t.value});LS.s('bnote',BNOTE)}});
 document.addEventListener('toggle',e=>{const x=e.target;if(x.id==='dfc'&&MINE&&MINE.diff)LS.s('dfo',x.open?0:MINE.diff.from);if(x.id==='bak'&&x.open)buR();if(x.matches&&x.matches('details.nx'))LS.s('nxo',x.open?1:0);if(x.matches&&x.matches('details.boss')&&x.open){const bi=+x.dataset.bi,el=$('#bi'+bi);el.innerHTML=bossInner(bi)}},true);
 document.addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.beat!=null){setBeat(+t.dataset.beat,t.checked);return}if(t.dataset&&t.dataset.shop!=null){if(t.checked)SHOP[t.dataset.shop]=1;else delete SHOP[t.dataset.shop];LS.s('shop',SHOP);shopCnt();return}const s=e.target.closest('[data-rs]');if(s&&TM[+s.dataset.rs])TM[+s.dataset.rs].r=s.value});
-$('#bn').addEventListener('input',sugg);$('#q').addEventListener('input',plist);$('#tgt').addEventListener('change',()=>{tgv();fmtFromBoss()});
+$('#bn').addEventListener('input',sugg);$('#q').addEventListener('input',plist);$('#tgt').addEventListener('change',()=>{tgv();fmtFromBoss();tboR()});$('#tbo').addEventListener('change',()=>setTimeout(tboR,0));
 $('#stg').addEventListener('change',e=>{ST=+e.target.value;LS.s('stage',ST);capline();presets();sugg();if(tab=='p')plist();mineR();nxtR();hdR();buR()});
 $('#avf').addEventListener('change',e=>{LS.s('avf',e.target.checked);hdR()});
 $('#buf').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;if(f.size>2e7){$('#buq').innerHTML=`<p class="sm bad">${E(tr('buBad'))}</p>`;return}buLoad(await f.text())});
@@ -402,7 +410,7 @@ if(st==='no')return `${h('tuGetT')}<p>${E(tr('tuGetP'))}</p><a class="tdl" href=
 return `${h('tuSvT')}<p>${E(tr('tuSvP'))}</p>${st==='err'?`<p class="bad sm">${E(tr(T.svErr||'svErr'))}</p>`:''}<div class="tcol">${pick('',tr('tuSvY'))}<button type="button" data-tu="no">🎮 ${E(tr('tuSvN'))}</button></div><p class="mu sm">${E(tr('svWhere'))}</p><button type="button" class="tsk tlink" data-tu="n">${E(tr('tuSvC'))} →</button>`}
 if(k==='pr')return `${h('tu1T')}<p>${E(tr(MINE?'tu1Pm':'tu1P'))}</p>`;
 if(k==='nav')return `${h('tu2T')}<div class="tgrid">${[['🧩','navB','tu2B'],['👑','navX','tu2X'],['📖','navP','tu2P'],['⚔️','navS','tu2S'],['🗺️','navW','tu2W']].map(([i,a,b])=>tTile(i,tr(a),tr(b))).join('')}</div>`;
-if(k==='bs')return `${h('tu3T')}<p>${E(tr('tu3P',tr('fill')))}</p><div class="tgrid">${[['📂','bsP','tu3S'],['📦','bsB','tu3B'],['⭐','tabT','tu3R'],['🛒','bsS','tu3H']].map(([i,a,b])=>tTile(i,tr(a),tr(b))).join('')}</div>`;
+if(k==='bs')return `${h('tu3T')}<p>${E(tr('tu3P',tr('hwMk')))}</p><div class="tgrid">${[['📂','bsP','tu3S'],['📦','bsB','tu3B'],['⭐','tabT','tu3R'],['🛒','bsS','tu3H']].map(([i,a,b])=>tTile(i,tr(a),tr(b))).join('')}</div>`;
 if(k==='nx')return `${h('tu4T')}<p>${E(tr('tu4P'))}</p>`;
 return `<h2 id="tuh">⚙️ ${E(tr('gearA'))}</h2><p>${E(tr('tu5P'))}</p><p class="mu">📣 ${E(tr('tu5R',tr('rpBtn')))}</p>`}
 function tourR(){const T=TOUR;if(!T)return;const s=T.st[T.i],n=T.st.length-1,root=$('#tour'),bb=root.querySelector('.tbub'),last=T.i===n;

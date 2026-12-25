@@ -4124,7 +4124,8 @@ async function quick(pool, bi, vi, lvl) {
   await loadFx();
   const foes = X.bossFoes(bi, vi).filter(f => f.m); if (pool.length < 1 || !foes.length) return null;
   const g = greedy(pool, foes, lvl);
-  return {sets:g.team.map(i => pool[i]), lead:g.lead(g.team)};
+  const T = g.team.map(i => pool[i]);
+  return {sets:X.itUniq ? X.itUniq(T, bi) : T, lead:g.lead(g.team)};
 }
 async function danger(sets, bi, vi, lvl) {
   await loadFx();
@@ -4163,7 +4164,7 @@ async function optimize(pool, lvl, prog, W, nc, start, cfg) {
     if (!imp) break;
   }
   prog(total, total); await new Promise(r => setTimeout(r, 0)); if (cfg.stop && cfg.stop()) return null;
-  const sets = best.map(i => pool[i]);
+  const sets = X.itUniq ? X.itUniq(best.map(i => pool[i]), OPP) : best.map(i => pool[i]);
   let L = lead(best), lw = -1;
   for (let k = 0; k < sets.length; k++) { const w = await evalTeam(sets, k, N, SEED + 1, 1); if (w > lw) { lw = w; L = k; } }
   return {sets, lead:L, wr:await evalTeam(sets, L, 200, 99991), greedy:gw};
