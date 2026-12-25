@@ -27,6 +27,7 @@ A guide site for the ROM hack **Pokémon Boundless Black 2** (challenge mode). I
 ## Key files (`public/bb2/`)
 - `sim.js`: battle simulator, AI, hints (quick ⭐ + tested play-outs), battle review
 - `engine/*.js`: core, team builder, save file, UI, sets, randomizer
+- `engine/run.js`: "My progress" (beaten bosses, catches per area, Nuzlocke rules, "Catch this next"), kept in the `run` key on the device; for BB2 and all main games
 - `data.json`, `fx.json` (move effects), `tested.json` (precomputed boss teams)
 - `i18n*.js`: translations; `game-bb2.js`: game config and news
 - `look.css`: the shared look of all three guides (start page, sub tabs, cards); `i18n-start.js`: start page texts for BB2 and Champions. The home menu is `public/index.html` (a new game = one line in `GAMES`)

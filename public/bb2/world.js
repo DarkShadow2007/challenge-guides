@@ -15,7 +15,7 @@ window.WORLD = function (X) {
   const capSt = c => { const m = /^Pre-(.+)$/.exec(c || ''); return m && CAP[m[1]] != null ? CAP[m[1]] : null; };
   const needSt = n => { if (typeof n === 'number') return n; const l = low(n); if (/any time/.test(l)) return 0; const m = /(\d+) badge/.exec(l); return m ? +m[1] : POST; };
   const phL = p => SIDE.has(p) ? tr(SIDE.get(p)) : p === 'post' ? tr('wPost') : p === 'pre post' ? tr('wStory') + ' · ' + tr('wPost') : tr('wStory');
-  const mineKeys = () => { const M = X.getMine(); const s = new Set(); if (M) (M.party || []).concat(M.box || []).forEach(c => s.add(c.k)); return s; };
+  const mineKeys = () => { const M = X.getMine(); const s = new Set(); if (M) (M.party || []).concat(M.box || []).forEach(c => s.add(c.k)); if (X.runK) for (const k of X.runK()) s.add(k); return s; };
   const placeRe = n => new RegExp('(^|[^\\w])' + n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![\\w\\d])');
 
   function load() {
@@ -126,7 +126,7 @@ window.WORLD = function (X) {
     const S = bsets(), a = W.A.get(n), wild = wildFor(n), nt = a ? a.tr.length : 0, nb0 = a ? a.tr.filter(t => beaten(t, S)).length : 0, nb = nb0 || winSet() ? nb0 : null, ni = areaItems(n).length, nl = areaLegs(n).length;
     const s = W.ST.get(n), now = s != null && s === Math.min(X.getST(), POST) && !SIDE.has(ph);
     const sp = [...new Set(wild.map(e => e[0]))], C = X.dexC(), nc = C ? sp.filter(k => C.has(parseInt(k, 10))).length : null;
-    return `<b>${now ? '📍 ' : ''}${E(X.LL(n))}</b> <span class="pill">${E(phL(ph))}</span><br><span class="mu sm">🌿 ${nc != null && sp.length ? nc + '/' + sp.length : sp.length} ${nt || !window.GAME.grp ? '· 🧑 ' + (nb != null && nt ? nb + '/' + nt : nt) : ''} ${ni || !window.GAME.grp ? ' · 🎒 ' + ni : ''}${nl ? ' · 🌟 ' + nl : ''}</span>`;
+    return `<b>${now ? '📍 ' : ''}${E(X.LL(n))}</b> <span class="pill">${E(phL(ph))}</span><br><span class="mu sm">🌿 ${nc != null && sp.length ? nc + '/' + sp.length : sp.length} ${nt || !window.GAME.grp ? '· 🧑 ' + (nb != null && nt ? nb + '/' + nt : nt) : ''} ${ni || !window.GAME.grp ? ' · 🎒 ' + ni : ''}${nl ? ' · 🌟 ' + nl : ''}</span>${X.runS && X.runS(n) ? ` <span class="sm">${X.runS(n)}</span>` : ''}`;
   }
   function areaBody(n) {
     const a = W.A.get(n), wild = wildFor(n), own = mineKeys();
@@ -135,7 +135,7 @@ window.WORLD = function (X) {
       const G = new Map();
       wild.forEach(([k, area, meth, odds, lo, hi, post]) => { const sub = area.includes(':') ? X.LL(area.split(':').slice(1).join(':').trim()) + ' · ' : ''; const g = sub + X.LMe(meth); if (!G.has(g)) G.set(g, []); G.get(g).push([k, odds, lo, hi, post]); });
       const C = X.dexC(), miss = C ? [...new Set(wild.map(e => e[0]))].filter(k => !C.has(parseInt(k, 10))) : null;
-      h += `<h4>🌿 ${E(tr('wWild'))}</h4>`;
+      h += (X.runB ? X.runB(n) : '') + `<h4>🌿 ${E(tr('wWild'))}</h4>`;
       if (miss) h += miss.length ? `<details class="wnc"><summary>🔎 ${E(tr('wNotC', miss.length))}</summary><div class="wmons">${miss.map(k => { const best = wild.filter(e => e[0] === k).sort((a, b) => parseFloat(b[3]) - parseFloat(a[3]))[0]; return monChip(k, k, best ? X.LMe(best[2]) + (best[3] ? ' · ' + best[3] : '') : '', own.has(k)); }).join('')}</div></details>` : `<p class="ok sm">✓ ${E(tr('wAllC'))}</p>`;
       h += [...G].map(([g, L]) => `<p class="sm mu">${E(g)}${/Fishing/.test(g) ? ' · ' + E(tr('rodN')) : ''}</p><div class="wmons">${L.sort((x, y) => parseFloat(y[1]) - parseFloat(x[1])).map(([k, odds, lo, hi]) => monChip(k, k, [odds, hi ? tr('srcLv', lo + (hi !== lo ? '–' + hi : '')) : ''].filter(Boolean).join(' · '), own.has(k))).join('')}</div>`).join('');
     }
@@ -368,5 +368,5 @@ ${v.tiers.length > 1 ? `<p class="sm"><b>${E(tr('wShow'))}</b></p><div class="tb
     const wc = document.getElementById('wtc'); if (wc) { const R = tList(S); wc.textContent = tr(R.n === 1 ? 'wTCount1' : 'wTCount', X.nf(R.n), X.nf(R.nb)); }
   });
   return { render, load, sub(k, cat) { SUB = k; X.LS.s('wsub', k); if (cat) ICAT = cat; },
-    area(n, ids) { SUB = 'a'; X.LS.s('wsub', 'a'); AQ = ''; APH = 'all'; ACF = 0; PEND = n; PIDS = ids || null; }, get data() { return W; } };
+    area(n, ids) { SUB = 'a'; X.LS.s('wsub', 'a'); AQ = ''; APH = 'all'; ACF = 0; PEND = n; PIDS = ids || null; }, areaR() { document.querySelectorAll('#wal details[data-warea]').forEach(d => { const o = W && W.order.find(x => x[0] === d.dataset.warea), s = d.querySelector(':scope>summary'); if (o && s) s.innerHTML = areaSum(o[0], o[1]); }); }, get data() { return W; } };
 };

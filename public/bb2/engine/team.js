@@ -242,7 +242,7 @@ const bi=$('#tgt').value===''?-1:+$('#tgt').value,boss=bi>=0?BOSS[bi]:null,foes=
 const fx=TM.map(x=>{const m=BYK.get(x.k),p=pre(m.n),pi=x.r[0]=='p'?+x.r.slice(1):-1;return{m,pi,ri:pi>=0?evRole(p[1][pi]):x.r=='a'?autoRole(m):+x.r.slice(1),rs:pi>=0?'preset':x.r=='a'?'auto':'user'}});
 const W=TY.map(()=>0),ad=p=>p.forEach((x,i)=>{if(x>1)W[i]++;else if(x<1)W[i]--});fx.forEach(f=>ad(prof(f.m)));const sP=opt.now?Math.min(s,ST):s,CV=new Set();fx.forEach(f=>covAdd(f.m,CV,sP));
 const FB=FMTB,tpl=FB==='d'||FB==='t'?[0,1,4,0,1,4]:[0,1,2,3,4,0];fx.forEach(f=>{const k=tpl.indexOf(f.ri);tpl.splice(k>=0?k:tpl.length-1,1)});
-const BXO=opt.now?false:$('#bxo').checked;if(BXO&&!BOX.size){o.innerHTML=`<p class="mu">${E(tr('boxEmpty'))}</p>`;return}
+const BXO=opt.now?false:$('#bxo').checked||!!RNS.nz&&BOX.size>0;if(BXO&&!BOX.size){o.innerHTML=`<p class="mu">${E(tr('boxEmpty'))}</p>`;return}
 const used=new Set(fx.map(f=>f.m.d)),P=BXO?MONS.filter(m=>BOX.has(m.k)&&!used.has(m.d)):pool(opt.now?Math.min(s,ST):s,opt.now?true:$('#avf').checked,$('#lg').checked,used),pf=new Map(P.map(c=>[c.k,prof(c)])),bs=new Map(P.map(c=>[c.k,bossScore(c,foes)])),team=fx.map(f=>f.m),pick=[];
 const OWN=ownSet(),LOST=new Map();for(const r of (opt.keep?[]:tpl)){let best,bv=-1e9,sec,sv=-1e9;const top=[];for(const c of P){if(team.some(x=>x.d==c.d)||G.grp&&oneClash(c.k,team.map(x=>x.k),s))continue;if(c.tag&&team.some(x=>x.tag))continue;const p=pf.get(c.k);let sy=0;p.forEach((x,i)=>{if(W[i]>0)sy+=x<1?(x==0?1.3:1):x>1?-1.2:0;else if(x>1)sy-=.15});const pt={fit:fit(c,r)/20,sy,bs:bs.get(c.k),ty:-team.filter(x=>x.t[0]==c.t[0]).length*.8,mv:mvQ(c,r,sP)*(r<2?1:.6),cov:covG(c,CV,sP),ab:-abPen(c,r,sP),own:OWN.has(c.k)?.5:0,fm:fmPick(c,FB,sP)*(r===4?1.3:.8)},v=pt.fit+pt.sy+pt.bs+pt.ty+pt.mv+pt.cov+pt.ab+pt.own+pt.fm;top.push([v,c,pt]);if(v>bv){sec=best;sv=bv;bv=v;best=c}else if(v>sv){sv=v;sec=c}}
 if(!best)break;const p=pf.get(best.k);top.sort((a,b)=>b[0]-a[0]);for(let j=1;j<top.length;j++){const [tv,tc,tp]=top[j];if(!OWN.has(tc.k))continue;const g=top[0][0]-tv,o=LOST.get(tc.k);if(o&&o.gap<=g)continue;const A=top[0][2];let wk='fit',wd=-1e9;for(const q in A){if(q==='own')continue;const dd=A[q]-tp[q];if(dd>wd){wd=dd;wk=q}}LOST.set(tc.k,{k:tc.k,pi:pick.length,win:best.k,r,gap:g,why:wk,abn:wk==='ab'?(AB[tc.a[0]]||{n:''}).n:''})}let run=null;if(top[1]){const A=top[0][2],B=top[1][2];let wk='fit',wd=-1e9;for(const q in A){if(q==='own')continue;const dd=A[q]-B[q];if(dd>wd){wd=dd;wk=q}}run={k:top[1][1].k,gap:top[0][0]-top[1][0],why:wk,abn:wk==='ab'?(AB[top[1][1].a[0]]||{n:''}).n:''}}pick.push([best,r,TY.map((x,i)=>i).filter(i=>W[i]>0),sec,top.slice(1,6).map(x=>x[1]),run]);team.push(best);ad(p);covAdd(best,CV,sP)}
@@ -358,14 +358,14 @@ if(f.it==='Focus Sash'||ab==='sturdy')W.push({c:'sash',n:f.it==='Focus Sash'?LI(
 function wTeamH(foes){const L=[],seen=new Set();for(const f of foes.filter(f=>f.m))for(const w of foeWarn(f))if(['haz','wx','tr','tw','scr','set','int'].includes(w.c)){const k=w.n+'|'+f.m.n;if(!seen.has(k)){seen.add(k);L.push(`${w.n} (${LP(f.m.n)})`)}}
 return L.length?`<p class="sm warn">🧭 <b>${E(tr('wTeam'))}</b> ${E(L.slice(0,7).join(' · '))}${L.length>7?' …':''}</p>`:''}
 /* ---------- catch planner ---------- */
-async function catchPlan(bi,vi,cap,foes,team,own){const F=foes.filter(f=>f.m);if(!F.length)return null;
-const P=pool(ST,true,$('#lg').checked,own);
+async function catchPlan(bi,vi,cap,foes,team,own,may){const F=foes.filter(f=>f.m);if(!F.length)return null;
+const P=pool(ST,true,$('#lg').checked,own).filter(m=>!may||may(m));
 const pre=P.map(m=>{let o=0,d=0;for(const f of F){o+=Math.max(...m.t.map(t=>dm(t,f.m.t,String(f.ab||'').split(' / ')[0])));d+=Math.max(...f.m.t.map(t=>dm(t,m.t,'')))}return{m,sc:o-d+m.bst/150}}).sort((a,b)=>b.sc-a.sc).slice(0,60);
 const C=pre.map(x=>{const v=genSet(x.m,autoRole(x.m),{cap,egg:$('#eg').checked,foes:F,s:ST});v.lv=cap;return v}).filter(v=>v.mv.length);if(!C.length)return null;
-const [T,K]=await Promise.all([SIMX.scores(team,bi,vi,cap),SIMX.scores(C,bi,vi,cap)]);
-const cl=x=>Math.max(-80,Math.min(160,x)),best=T.foes.map((_,j)=>Math.max(...T.S.map(r=>cl(r[j]))));
+const [T,K]=await Promise.all([team.length?SIMX.scores(team,bi,vi,cap):null,SIMX.scores(C,bi,vi,cap)]);
+const cl=x=>Math.max(-80,Math.min(160,x)),best=K.foes.map((_,j)=>T?Math.max(...T.S.map(r=>cl(r[j]))):-20);
 const R=C.map((v,i)=>{const g=K.S[i].map((x,j)=>Math.max(0,cl(x)-best[j]));return{v,gain:g.reduce((a,b)=>a+b,0),top:g.map((x,j)=>[x,j]).filter(a=>a[0]>15).sort((a,b)=>b[0]-a[0]).slice(0,2).map(a=>K.foes[a[1]])}}).filter(r=>r.gain>20&&r.top.length).sort((a,b)=>b.gain-a.gain).slice(0,3);
-return{R,weak:T.foes.map((n,j)=>[n,best[j]]).sort((a,b)=>a[1]-b[1])[0]}}
+return{R,weak:K.foes.map((n,j)=>[n,best[j]]).sort((a,b)=>a[1]-b[1])[0]}}
 function catchH(C){if(!C)return '';if(!C.R.length)return `<p class="sm mu">🎯 ${E(tr('ctNone'))}</p>`;
 return `<details class="ctp"><summary>🎯 ${E(tr('ctT'))}</summary><ul class="rvl">${C.R.map(r=>`<li><b>${E(LP(r.v.m.n))}</b> ${tb(r.v.m.t)}<br>${E(tr('ctWhy',r.top.map(LP).join(', ')))}<br><span class="mu sm">${where(r.v.m)}</span><br><button type="button" data-add="${E(r.v.m.k)}" data-go="1">${E(tr('teamBtn'))}</button></li>`).join('')}</ul><p class="mu sm">${E(tr('ctNote'))}</p></details>`}
 const PTX={sand:'Smooth Rock',rain:'Damp Rock',sun:'Heat Rock',hail:'Icy Rock',eterr:'Terrain Extender',gterr:'Terrain Extender',pterr:'Terrain Extender',mterr:'Terrain Extender'},PTI={tw:'🌬️',ho:'💥',bal:'⚖️',tr:'🔄',sand:'🏜️',rain:'🌧️',sun:'☀️',hail:'❄️'},TEI={electricsurge:'⚡',grassysurge:'🌿',psychicsurge:'🔮',mistysurge:'🌫️'},ptIc=(k,t)=>`<span class="pti" aria-hidden="true">${TK[k]?TEI[TK[k]]:PTI[k]}</span>`;
