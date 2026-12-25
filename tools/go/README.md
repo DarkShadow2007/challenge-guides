@@ -4,7 +4,7 @@ Everything in `public/go/` that is data (`data.json`, `l/*.json`, `names-*.json`
 
 ## Refresh (monthly, or after a new season or a balance change of attacks)
 
-**In one go:** `node tools/go/refresh.js <scratch folder>` (about 2 minutes) downloads everything, writes the data, checks it and says what changed. A scheduled task runs it every month. The last line starts with `DONE`, `NOTHING NEW` or `STOPPED` (then every old file is back). By hand, step by step:
+**In one go:** `node tools/go/refresh.js <scratch folder>` (about 2 minutes) downloads everything, writes the data, checks it and says what changed. A scheduled task runs it every month. The last line starts with `DONE`, `NOTHING NEW` or `STOPPED` (then every old file is back). In a cloud session where the clone of a public repository is refused, call `add_repo` with access `read` for `pvpoke/pvpoke` and `smogon/sprites` first. By hand, step by step:
 
 Saved teams on the players' phones hold positions in the lists of Pokémon and attacks, so `convert.js` never moves an entry: new ones go to the end, and what is gone stays, marked as not in the game.
 
