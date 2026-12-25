@@ -3932,6 +3932,8 @@ function render0() {
   const s = document.getElementById('sbo'); if (s) s.value = String(OPP);
   if (B && !B.quiet) {
     const b2 = document.getElementById('sbt'), f2 = b2 && b2.classList.contains('fs'), fc = f2 && b2.querySelector('.fc'); window.scrollTo(0, y);
+    /* everything must fit without scrolling: only if this turn shows more than fits, the tight layout (look.css) */
+    if (f2) for (const c of ['tight', 'tight2']) if (b2.scrollHeight > b2.clientHeight + 1) b2.classList.add(c);
     if (f2 && sc) { b2.scrollTop = sc[0]; const x = b2.querySelector('.sht'); if (x) x.scrollTop = sc[1]; }
     if (fc && !VIEW && !(BUSY && !NEED)) FCH = fc.offsetHeight;
     if (wasF && !f2 && b2) b2.scrollIntoView({block:'start'});
