@@ -4,7 +4,8 @@ window.GICON = {
   bb2: {u: () => { let x = ''; try { x = localStorage.getItem('home:ic-bb2'); } catch (e) {} return x || 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10022.png'; }, e: '🖤'},
   ch: {u: 'https://play-lh.googleusercontent.com/CpBUPy9eZPB-lVJzVtVtwE6IPvNbr6hvxwcLDkcw4_LXJd6HYh0nBl37AwjZOWB4IecEM3PcPoYcvd-T6JYldz4=s192', e: '🏆'},
   real: {u: 'https://tcg.pokemon.com/assets/img/global/tcg-card-back-2x.jpg', c: 'cb', e: '🃏'},
-  pocket: {u: 'https://play-lh.googleusercontent.com/p_05nasYCOpKzbj4n-j6qFrWRu5mb4oBFiulf9kc-SdLssRKbIqIt8u-XkI2R07vfHh0KE_Vr4L8R0l7c3JTWw=s192', e: '📱'}
+  pocket: {u: 'https://play-lh.googleusercontent.com/p_05nasYCOpKzbj4n-j6qFrWRu5mb4oBFiulf9kc-SdLssRKbIqIt8u-XkI2R07vfHh0KE_Vr4L8R0l7c3JTWw=s192', e: '📱'},
+  go: {u: 'https://play-lh.googleusercontent.com/pcsb/AEecpha52voW5L6gOvpBj6Ab_CAa_Z7rmRJ7deony0livs4LBmWbOInhTwkj69Mbsq0puv5lYWnwE-RqBuEQ3XaxSwZArJqE0kc=s192', e: '📍'}
 };
 /* the main games: the Pokémon on the box (main/list.js) */
 const mgIc = id => { const p = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/', x = /^mg-/.test(id) && (window.MGL || []).find(x => 'mg-' + x.id === id); return x ? {u: p + 'pokemon/' + x.ic + '.png', e: '🎮'} : id === 'mg' || id === 'main' ? window.GAME && window.GAME.pack ? mgIc(window.GAME.id) : {u: p + 'items/master-ball.png', e: '🎮'} : null; };
@@ -20,7 +21,7 @@ const TPOK = /^(https:\/\/raw\.githubusercontent\.com\/[\w.\/-]+|data:image\/png
 const teamImg = L => { L = [].concat(L).filter(u => TPOK.test(u)); return L.length ? `<img${/^data:image\/png/.test(L[0]) || is2D(L[0]) ? ' class="px"' : ''} src="${L[0]}" data-f="${L.slice(1).join(' ')}" alt="" width="64" height="64" onerror="teamErr(this)">` : ''; };
 const teamList = T => T.slice(0, 6).map(m => [].concat(m.u || []).filter(Boolean).concat(teamTok(m)));
 /* start page row; title and side are plain text, at = the button's data-… attribute */
-window.teamRow = (T, title, side, at) => { const x = s => String(s).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`); return T.length ? `<button type="button" class="lkm" ${at}><span><b>🧩 ${x(title)}</b><small>${x(side)}</small></span><span class="lkp6" aria-hidden="true">${teamList(T).map(teamImg).join('')}${'<i></i>'.repeat(Math.max(0, 6 - T.length))}</span></button>` : ''; };
+window.teamRow = (T, title, side, at, n = 6) => { const x = s => String(s).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`); return T.length ? `<button type="button" class="lkm" ${at}><span><b>🧩 ${x(title)}</b><small>${x(side)}</small></span><span class="lkp6" aria-hidden="true">${teamList(T).map(teamImg).join('')}${'<i></i>'.repeat(Math.max(0, n - T.length))}</span></button>` : ''; };
 /* writes the team down for the home menu (id = the game's id in GAMES), stays on this device */
 window.teamKeep = (id, T) => { try { const k = 'home:pk-' + id; if (T.length) localStorage.setItem(k, JSON.stringify(teamList(T))); else localStorage.removeItem(k); } catch (e) {} };
 window.teamBar = id => { let L = null; try { L = JSON.parse(localStorage.getItem('home:pk-' + id)); } catch (e) {} const h = Array.isArray(L) ? L.slice(0, 6).map(teamImg).join('') : ''; return h && `<span class="pk6" aria-hidden="true">${h}</span>`; };
