@@ -290,6 +290,9 @@ function parseText(txt) {
 
 /* ---------- Team tab ---------- */
 const spLine = sp => sp.map((v, i) => v ? `${v} ${LS6(i)}` : '').filter(Boolean).join(' / ') || '—';
+/* team cards are folded: which ones are open; the popular picks on an empty team */
+const OPEN = new Set(); let TMO = false;
+const quickPk = () => { const o = [], T = new Set(); for (const [k] of USE[FMT].top) { const m = BYK.get(k); if (o.length > 5) break; if (!m || m.tag || !SETS[k] || T.has(m.t[0])) continue; T.add(m.t[0]); o.push(k); } return o; };
 function teamH() {
   const dup = new Set(), seen = new Set(); TEAM.forEach(t => { if (t.it && seen.has(t.it)) dup.add(t.it); seen.add(t.it); });
   const megas = TEAM.filter(t => BYK.get(t.k).tag).length;
@@ -297,16 +300,23 @@ function teamH() {
   const cards = TEAM.map((t, i) => {
     const m = BYK.get(t.k), S = (SETS[t.k] || {})[FMT] || [];
     const chips = S.length > 1 ? `<div class="tb">${S.map((s, j) => `<button data-c="set:${i}:${j}" class="sm${t.r === s.r ? ' on' : ''}">${E(tr('chSetN', j + 1))} · ${E(roleL(s.r))}</button>`).join('')}</div>` : '';
-    return `<div class="c tm"><div class="hd">${spr(t.k, 0, 'csp', LP(m.n))}<div><h3>${E(LP(m.n))}</h3><div>${tb(m.t)}</div></div></div>
-<p class="sm">${t.it ? `<b>${E(LI(t.it))}</b>${dup.has(t.it) ? ` <span class="warn">⚠ ${E(tr('chDupIt'))}</span>` : ''} · ` : ''}${E(LA(t.ab))} · ${E(LN(t.nat))} · ${E(spLine(t.sp))}${spSum(t.sp) > G.sp.total ? ` <span class="warn">⚠ ${E(tr('chSpOver', spSum(t.sp), G.sp.total))}</span>` : ''}</p>
-<ul class="mvl">${t.mv.map(n => { const v = MV[MVN[norm(n)]]; return `<li>${v ? `<span class="cdot" style="background:${TC[v.t]}"></span>` : ''}${E(LM(n))}</li>`; }).join('')}</ul>${t.r ? `<p class="mu sm">${E(tr('chRole', roleL(t.r)))}</p>` : ''}${THRV ? ctrLine(THRV.per[i] || []) + fallH(t, i) : ''}${chips}
-<div class="bar"><button data-c="edit:${i}" class="sm">✏️ ${E(tr('chEdit'))}</button>${i ? `<button data-c="up:${i}" class="sm">⬆️</button>` : ''}<button data-c="del:${i}" class="sm">✖ ${E(tr('chRemove'))}</button></div>${EDIT === i ? editH(i) : ''}</div>`;
+    const on = OPEN.has(t.k) || EDIT === i, over = spSum(t.sp) > G.sp.total, mvs = t.mv.map(n => { const v = MV[MVN[norm(n)]]; return [n, v]; });
+    return `<div class="c tm tcard${on ? ' open' : ''}"><div class="hd">${spr(t.k, 0, 'csp', LP(m.n))}<div><h3>${E(LP(m.n))}</h3><div>${tb(m.t)}</div></div></div>
+<button type="button" class="tcd" data-c="tcd:${t.k}" aria-expanded="${on}" aria-label="${E(tr('hwDt', LP(m.n)))}"><b>${t.it ? E(LI(t.it)) : '—'}${dup.has(t.it) ? ` <span class="warn">⚠ ${E(tr('chDupIt'))}</span>` : ''}${over ? ` <span class="warn">⚠ ${E(tr('chSpOver', spSum(t.sp), G.sp.total))}</span>` : ''}</b><span>${mvs.map(([n, v]) => `<i${v ? ` style="--tc:${TC[v.t]}"` : ''}>${E(LM(n))}</i>`).join('')}</span></button>${on ? `
+<p class="sm">${E(LA(t.ab))} · ${E(LN(t.nat))} · ${E(spLine(t.sp))}</p>
+<ul class="mvl">${mvs.map(([n, v]) => `<li>${v ? `<span class="cdot" style="background:${TC[v.t]}"></span>` : ''}${E(LM(n))}</li>`).join('')}</ul>${t.r ? `<p class="mu sm">${E(tr('chRole', roleL(t.r)))}</p>` : ''}${THRV ? ctrLine(THRV.per[i] || []) + fallH(t, i) : ''}${chips}
+<div class="bar"><button data-c="edit:${i}" class="sm">✏️ ${E(tr('chEdit'))}</button>${i ? `<button data-c="up:${i}" class="sm">⬆️</button>` : ''}<button data-c="del:${i}" class="sm">✖ ${E(tr('chRemove'))}</button></div>${EDIT === i ? editH(i) : ''}` : ''}</div>`;
   }).join('');
   const part = (k, h) => `<div${TSUB === k ? '' : ' hidden'}>${h}</div>`;
-  return part('my', `${sharedH()}<section class="c"><h2>${E(tr('chTeamT'))}</h2><p class="mu sm">${E(tr('chTeamP', G.level, G.sp.total, G.sp.max))}</p>${megas > 1 ? `<p class="mu sm">🧬 ${E(tr('chMegaOne'))}</p>` : ''}${TOPMSG ? `<p class="adv" role="status">✅ ${E(TOPMSG)}</p>` : ''}${TEAM.length ? `<div class="bar"><button data-c="share" class="sm">🔗 ${E(tr('chShare'))}</button></div><p class="mu sm" id="cshm" role="status">${E(SHMSG)}</p>` : ''}</section>
-${cards}${TEAM.length < 6 ? `<section class="c"><label for="cadd"><b>${E(tr('chAdd', TEAM.length + 1))}</b></label><input id="cadd" type="search" autocomplete="off" placeholder="${E(tr('chSearch'))}"><div id="caddr" class="res"></div></section>` : ''}
-${baH()}${myH()}
-<details class="c"><summary><b>📤 ${E(tr('chIO'))}</b></summary><p class="mu sm">${E(tr('chIOP'))}</p><textarea id="cio" rows="10" spellcheck="false">${E(toText(TEAM))}</textarea><div class="bar"><button data-c="imp">${E(tr('chImport'))}</button><button data-c="copy">${E(tr('chCopy'))}</button>${TEAM.length ? `<button data-c="clear">${E(tr('chClear'))}</button>` : ''}</div><p class="mu sm" id="ciom" role="status"></p></details>`) + part('best', totmH() + winH() + metaH() + (window.VIDC ? window.VIDC.html() : '')) + part('chk', TEAM.length > 3 ? `<h1 class="lkh">${E(tr('lkChk'))}</h1><p class="mu">${E(tr('lkChkP'))}</p>${ttH()}${tpH()}${swH()}${repH()}` : `<h1 class="lkh">${E(tr('lkChk'))}</h1><p>${E(tr('lkChkNo'))}</p><button data-c="go:team:my" class="on">🧩 ${E(tr('lkMy'))}</button>`);
+  const L = TEAM.length, msg = TOPMSG ? `<p class="adv" role="status">✅ ${E(TOPMSG)}</p>` : '';
+  const build = L < 6 ? `<section class="c"><h2 class="tbh">${E(tr(L ? 'chAdd' : 'lkBossT', L + 1))}</h2>${L ? '' : `<p class="mu sm tbp">${E(tr('hwTbP'))}</p>`}
+<div class="tb">${['d', 's'].map(f => `<button data-c="fmt:${f}" class="sm${FMT === f ? ' on' : ''}" aria-pressed="${FMT === f}">${E(tr(f === 'd' ? 'chFmtD' : 'chFmtS'))}</button>`).join('')}</div>
+<input id="cadd" type="search" autocomplete="off" placeholder="${E(tr('chSearch'))}" aria-label="${E(tr('chAdd', L + 1))}"><div id="caddr" class="res"></div>
+${L ? '' : `<div id="qpk"><p class="mu sm">${E(tr('hwQu'))}</p><div class="tb">${quickPk().map(k => `<button data-c="add:${k}:q">${spr(k, 0, 'ps', '')}${E(LP(BYK.get(k).n))}</button>`).join('')}</div></div>`}
+<button data-c="mk" class="on tbgo">✨ ${E(tr(L ? 'hwMk' : 'hwMk0'))}</button></section>` : '';
+  const top = L ? `<section class="c"><h2>${E(tr('chTeamT'))}</h2>${msg}<p class="mu sm">${E(tr('hwRd'))}</p><div class="bar"><button data-c="tfight" class="on">⚔️ ${E(tr('lkBat'))}</button><button data-c="share" class="sm">🔗 ${E(tr('chShare'))}</button></div><p class="mu sm" id="cshm" role="status">${E(SHMSG)}</p>${megas > 1 ? `<p class="mu sm">🧬 ${E(tr('chMegaOne'))}</p>` : ''}</section>` : msg;
+  return part('my', `${sharedH()}${L ? top + cards + build : msg + build}${myH()}
+<details class="tmo"${TMO ? ' open' : ''} id="ctmo"><summary><b>${E(tr('hwOpt'))}</b></summary><p class="mu sm">${E(tr('chTeamP', G.level, G.sp.total, G.sp.max))}</p><details class="c"><summary><b>📤 ${E(tr('chIO'))}</b></summary><p class="mu sm">${E(tr('chIOP'))}</p><textarea id="cio" rows="10" spellcheck="false">${E(toText(TEAM))}</textarea><div class="bar"><button data-c="imp">${E(tr('chImport'))}</button><button data-c="copy">${E(tr('chCopy'))}</button></div><p class="mu sm" id="ciom" role="status"></p></details>${L ? `<div class="bar"><button data-c="clear">${E(tr('chClear'))}</button></div>` : ''}</details>`) + part('best', totmH() + winH() + metaH() + (window.VIDC ? window.VIDC.html() : '')) + part('chk', TEAM.length > 3 ? `<h1 class="lkh">${E(tr('lkChk'))}</h1><p class="mu">${E(tr('lkChkP'))}</p>${ttH()}${tpH()}${swH()}${repH()}` : `<h1 class="lkh">${E(tr('lkChk'))}</h1><p>${E(tr('lkChkNo'))}</p><button data-c="go:team:my" class="on">🧩 ${E(tr('lkMy'))}</button>`);
 }
 /* My teams: teams saved in this browser */
 let MYMSG = '', TOPMSG = '';
@@ -409,7 +419,7 @@ function winH() {
   if (srcOf('d').src !== 'lim') return '';
   return `<details class="c wnc" id="cwn"${WNO ? ' open' : ''}><summary><b>🏅 ${E(tr('chWnT'))}</b></summary><input id="cwnq" type="search" autocomplete="off" placeholder="${E(tr('chWnF'))}" aria-label="${E(tr('chWnF'))}" value="${E(WNQ)}"><div id="cwnr" class="res">${winRes()}</div><div id="cwnb">${winB()}</div></details>`;
 }
-document.addEventListener('toggle', e => { if (e.target.id === 'cwn') { WNO = e.target.open ? 1 : 0; if (WNO) { if (WIN && WIN.err) WIN = null; winLoad(); } } }, true);
+document.addEventListener('toggle', e => { if (e.target.id === 'ctmo') TMO = e.target.open; if (e.target.id === 'cwn') { WNO = e.target.open ? 1 : 0; if (WNO) { if (WIN && WIN.err) WIN = null; winLoad(); } } }, true);
 /* your team against every top tournament team. First it finds your game plan (which four, which lead) by playing: every way to bring four with every
    lead, fewer and fewer of them with more and more battles; "pick for each opponent" is one of the candidates. Then two fresh battles against each team */
 const TTN = 2, TTRD = [[12, 30], [30, 10], [100, 3], [250, 1]]; let TT = LS.g('tt', null), TTR = null;
@@ -903,8 +913,9 @@ function repH() {
 
 /* ---------- build around a Pokémon: add whoever people pair it with most (usage teammates), one Mega, item clause, one weather ---------- */
 const WXA = {drought:'s', drizzle:'r', sandstream:'a', snowwarning:'h', orichalcumpulse:'s'};
-function buildAround(k0) {
-  const f = FMT, TM = USE[f].tm || {}, items = new Set(), team = [];
+/* seed = Pokémon that are already on the team: they stay as they are */
+function buildAround(k0, seed) {
+  const f = FMT, TM = USE[f].tm || {}, team = seed ? clone(seed) : [], items = new Set(team.map(t => t.it).filter(Boolean));
   const tryAdd = k => {
     const m = BYK.get(k); if (!m || team.some(t => BYK.get(t.k).d === m.d) || (m.tag && team.some(t => BYK.get(t.k).tag))) return false;
     const S = SETS[k] || {}, L = (S[f] || []).concat(S[f === 'd' ? 's' : 'd'] || []); if (!L.length) return false;
@@ -912,7 +923,7 @@ function buildAround(k0) {
     const st = L.find(s => !(s.it && items.has(s.it)) && !(WXA[norm(s.ab)] && wx.size && !wx.has(WXA[norm(s.ab)]))); if (!st) return false;
     team.push(fromSet(k, st)); if (st.it) items.add(st.it); return true;
   };
-  if (!tryAdd(k0)) team.push(fromSet(k0, null));
+  if (!seed && !tryAdd(k0)) team.push(fromSet(k0, null));
   while (team.length < 6) {
     const sc = {}; team.forEach(t => (TM[t.k] || []).forEach(([c, v]) => { sc[c] = (sc[c] || 0) + v; }));
     const C = Object.entries(sc).sort((a, b) => b[1] - a[1]).map(x => x[0]).concat(USE[f].top.map(x => x[0]));
@@ -920,15 +931,6 @@ function buildAround(k0) {
   }
   return team;
 }
-function baH() {
-  return `<details class="c"${BAQ ? ' open' : ''}><summary><b>🛠️ ${E(tr('chBaT'))}</b></summary><p class="mu sm">${E(tr('chBaP'))}</p><input id="cba" type="search" autocomplete="off" placeholder="${E(tr('chSearch'))}" value="${E(BAQ)}"><div id="cbar" class="res">${baRes(BAQ)}</div></details>`;
-}
-let BAQ = '';
-function baRes(q) {
-  const v = snorm(q); if (!v) return '';
-  return MONS.filter(m => (norm(m.n).includes(v) || snorm(LP(m.n)).includes(v)) && SETS[m.k]).sort((a, b) => useRank(a.k, FMT) - useRank(b.k, FMT)).slice(0, 8).map(m => `<button data-c="ba:${m.k}" class="rr">${spr(m.k, 0, 'ps', '')}<span>${E(LP(m.n))}</span> ${tb(m.t)}</button>`).join('');
-}
-
 /* ---------- test against the whole meta: quick battles against every usage and shared team of this format ---------- */
 const MTN = 50, MTL = 20;
 let MTLD = LS.g('mtl', 0);
@@ -1505,7 +1507,7 @@ document.addEventListener('pointermove', wcMove); document.addEventListener('poi
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-c]'); if (!b) return;
   const [q, v, w, x] = b.dataset.c.split(':');
-  if ((JOB || (MT && MT.run)) && ['fmt', 'br', 'brbest', 'padd', 'pdel', 'add', 'addset', 'set', 'up', 'del', 'clear', 'imp', 'tload', 'tmeta', 'useopp', 'tmuse', 'tmvs', 'tmct', 'ba', 'mtest', 'tvs', 'mopp', 'edit', 'fixok', 'wiok', 'shload', 'ctr', 'ctgo', 'fix', 'share', 'tsave', 'mrate', 'lnew', 'lgo', 'tload', 'tdel', 'dgo', 'rpgo', 'wgo', 'wnuse', 'wnvs', 'btgo', 'btuse', 'rise', 'riseok', 'ttgo', 'ttuse', 'tpgo', 'tpvs', 'mxgo', 'mxok'].includes(q)) return;
+  if ((JOB || (MT && MT.run)) && ['fmt', 'br', 'brbest', 'padd', 'pdel', 'add', 'addset', 'set', 'up', 'del', 'clear', 'imp', 'tload', 'tmeta', 'useopp', 'tmuse', 'tmvs', 'tmct', 'ba', 'mtest', 'tvs', 'mopp', 'edit', 'fixok', 'wiok', 'shload', 'ctr', 'ctgo', 'fix', 'share', 'tsave', 'mrate', 'lnew', 'lgo', 'tload', 'tdel', 'dgo', 'rpgo', 'wgo', 'wnuse', 'wnvs', 'btgo', 'btuse', 'rise', 'riseok', 'ttgo', 'ttuse', 'tpgo', 'tpvs', 'mxgo', 'mxok', 'mk'].includes(q)) return;
   if (q.startsWith('rv') && window.RPLV && window.RPLV.click(q, v)) return;
   if (q.startsWith('vc') && window.VIDC && window.VIDC.click(q, v, w)) return;
   if (q === 'fix') { b.disabled = true; b.textContent = '…'; setTimeout(() => { FIX = fixTeam(); rerender(); }, 30); return; }
@@ -1537,7 +1539,6 @@ document.addEventListener('click', e => {
   if (q === 'mtest') { if (SIMX && !SIMX.live && TEAM.length) metaTest(); return; }
   if (q === 'mstop') { if (MT) MT.stop = 1; return; }
   if (q === 'mopp') { OPP = +v; pushTeam(); SIMX.render(); window.scrollTo(0, 0); return; }
-  if (q === 'ba') { const team = buildAround(v), kept = loadTeam(team); MYMSG = tr('chBuilt', LP(BYK.get(v).n)) + (kept ? ' ' + tr('chKept') : ''); BAQ = ''; TOPMSG = MYMSG; rerender(); TOPMSG = ''; window.scrollTo(0, 0); return; }
   if (q === 'go' || q === 'tab' && v === 'team' && TAB === 'team') { if (RPL && v !== 'battle') { RPL = null; OPP = 0; pushTeam(); } if (v === 'team') tsub(w || 'my'); if (v === 'dex' && w) { DEX = w; DQ = ''; DT = -1; } TAB = v; LS.s('tab', v); show(); window.scrollTo(0, 0); const el = v === 'dex' && w && $('.dexl [data-c="dex:' + w + '"]'); if (el) el.scrollIntoView({block:'center'}); return; }
   if (q === 'tab') { if (RPL && v !== 'battle') { RPL = null; OPP = 0; pushTeam(); } TAB = v; LS.s('tab', v); show(); window.scrollTo(0, 0); return; }
   if (q === 'fmt') { if (SIMX && SIMX.live) return; FMT = v; OPP = 0; save(); if (TAB === 'battle') { pushTeam(); SIMX.render(); } else rerender(); return; }
@@ -1545,9 +1546,13 @@ document.addEventListener('click', e => {
   if (q === 'brbest') { BRING[FMT] = preview().best.slice(); save(); pushTeam(); SIMX.render(); return; }
   if (q === 'padd') { const r = parseText($('#cpt').value), msg = $('#cpm'); if (!r.out.length) { msg.textContent = tr('chPasteBad'); return; } OPPS.push({f:FMT, n:($('#cpn').value || '').trim() || tr('chPasteDef', OPPS.filter(o => o.f === FMT).length + 1), mons:r.out.slice(0, 6)}); OPP = oppList().length - 1; save(); pushTeam(); SIMX.render(); return; }
   if (q === 'pdel') { const o = oppList()[OPP]; if (o && o.own) { const own = OPPS.filter(z => z.f === FMT); OPPS.splice(OPPS.indexOf(own[OPP - ARCH[FMT].length]), 1); OPP = 0; save(); pushTeam(); SIMX.render(); } return; }
-  if (q === 'add') { addMon(v); rerender(); const s = $('#cadd'); if (s) s.focus(); return; }
+  if (q === 'add') { addMon(v); rerender(); const s = $('#cadd'); if (s && w !== 'q') s.focus(); return; }
   if (q === 'addset') { addMon(v, (SETS[v][w] || [])[+x]); rerender(); return; }
   if (q === 'set') { const t = TEAM[+v], st = (SETS[t.k][FMT] || [])[+w]; if (st) { TEAM[+v] = fromSet(t.k, st); save(); rerender(); } return; }
+  if (q === 'tcd') { OPEN.has(v) ? OPEN.delete(v) : OPEN.add(v); if (!OPEN.has(v) && EDIT >= 0 && TEAM[EDIT] && TEAM[EDIT].k === v) EDIT = -1; rerender(); return; }
+  if (q === 'mk') { const had = TEAM.length; if (had) { TEAM = buildAround(null, TEAM); BRING = {s:[], d:[]}; save(); } else { const w = TOTM && TOTM[FMT] && (TOTM[FMT].top3 || [TOTM[FMT].top])[0], o = w && oppList().find(x => x.id === w.id); loadTeam(o ? o.mons : buildAround(USE[FMT].top[0][0])); }
+    OPEN.clear(); rerender(); window.scrollTo(0, 0); return; }
+  if (q === 'tfight') { TAB = 'battle'; LS.s('tab', TAB); show(); window.scrollTo(0, 0); return; }
   if (q === 'edit') { EDIT = EDIT === +v ? -1 : +v; rerender(); return; }
   if (q === 'up') { const i = +v; [TEAM[i - 1], TEAM[i]] = [TEAM[i], TEAM[i - 1]]; BRING[FMT] = []; save(); rerender(); return; }
   if (q === 'del') { TEAM.splice(+v, 1); EDIT = -1; BRING = {s:[], d:[]}; save(); rerender(); return; }
@@ -1602,7 +1607,6 @@ document.addEventListener('input', e => {
   const t = e.target;
   if (t.id === 'cadd') addResults(t.value);
   else if (t.id === 'cdd') calcResults(t.value);
-  else if (t.id === 'cba') { BAQ = t.value; const r = $('#cbar'); if (r) r.innerHTML = baRes(BAQ); }
   else if (t.id === 'cwnq') { WNQ = t.value; const r = $('#cwnr'); if (r) r.innerHTML = winRes(); }
   else if (t.id === 'cdq') { DQ = t.value; rerender(1); }
 });

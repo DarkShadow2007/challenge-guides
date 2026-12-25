@@ -18,7 +18,7 @@ header{display:flex;align-items:center;gap:6px}h1{flex:1;font-size:1.5rem;line-h
 .ib{position:relative;flex:none;width:44px;height:44px;border:0;border-radius:50%;background:var(--chip);color:inherit;font-size:1.2rem;display:grid;place-items:center;cursor:pointer}.ib select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px}
 :is(a,button,input):focus-visible,label.ib:focus-within{outline:3px solid var(--ac);outline-offset:2px}
 .sub{color:var(--mu);margin:2px 0 12px}input{width:100%;font:inherit;color:inherit;background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:12px 14px;min-height:48px;margin-bottom:12px}
-.co{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:18px;text-decoration:none;color:#fff;margin-bottom:14px}.co span{flex:1}.co small{display:block;opacity:.85;font-size:.82rem}.co b{overflow-wrap:anywhere}.co i{flex:none;font-style:normal;width:44px;height:44px;border-radius:50%;background:#fff;color:#14161c;display:grid;place-items:center;padding-left:3px}
+.co{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:18px;text-decoration:none;color:#fff;margin-bottom:14px}.co em{flex:none;font-style:normal;font-size:1.65rem;line-height:1}.co span{flex:1;min-width:0}.co small{display:block;opacity:.85;font-size:.82rem}.co b{overflow-wrap:anywhere}.co i{flex:none;font-style:normal;width:44px;height:44px;border-radius:50%;background:#fff;color:#14161c;display:grid;place-items:center;padding-left:3px}
 .fl{display:flex;gap:8px;overflow-x:auto;margin:0 -14px 12px;padding:3px 14px;scrollbar-width:none}.fl::-webkit-scrollbar{display:none}.fl button{flex:none;font:inherit;font-size:.9rem;font-weight:600;color:inherit;background:var(--chip);border:0;border-radius:99px;padding:8px 15px;min-height:40px;cursor:pointer}.fl button[aria-pressed=true]{background:var(--tx);color:var(--bg)}
 .g{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(46%,160px),1fr));gap:11px}
 .t{position:relative;min-height:116px;border-radius:18px;padding:13px 14px;display:flex;flex-direction:column;justify-content:space-between;gap:10px;text-decoration:none;color:#fff;overflow:hidden}.t em{font-style:normal;font-size:1.65rem;line-height:1.1}.gi{display:block;width:52px;height:52px;border-radius:12px;object-fit:cover}.gi.px{image-rendering:pixelated;width:64px;height:64px;margin:-6px 0;border-radius:0}.gi.pk{image-rendering:pixelated;object-fit:contain;background:#0b0e1a}.gi.cb{width:40px;height:56px;margin:-2px 0;border-radius:4px}.t b{display:block;line-height:1.2;overflow-wrap:anywhere}.t small{display:block;font-size:.8rem;opacity:.88;margin-top:2px}
@@ -37,6 +37,7 @@ footer{max-width:760px;margin:0 auto;padding:4px 16px calc(20px + env(safe-area-
 <noscript><p><a href="bb2/">Boundless Black 2</a> · <a href="champions/">Pokémon Champions</a> · <a href="tcg/#real/start">Pokémon Cards</a> · <a href="tcg/#pocket/start">TCG Pocket</a></p></noscript>
 </main>
 <footer id="foot"></footer>
+<script src="icons.js"></script>
 <script>
 'use strict';
 /* Home menu. A new game is one line in GAMES (c: group for the filter, k: css class, s: small line below the name) and one per page in PAGES. */
@@ -60,10 +61,10 @@ let L = seen && get(LK[seen.g]) || get('b2:lang') || get('ch:lang') || get('tcg:
 const t = (k, ...a) => (T[L][k] ?? T.en[k] ?? k).replace(/\{(\d)\}/g, (m, i) => a[i] ?? '');
 const save = get('b2:mine');
 const GAMES = [
-  {id: 'bb2', u: 'bb2/', e: '🖤', i: () => { let x = ''; try { x = localStorage.getItem('home:ic-bb2'); } catch (e) {} return x || 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10022.png'; }, n: () => 'Boundless Black 2', c: 'hack', k: 'bb2', s: () => save && save.name ? t('me', save.name, save.badges ?? '?') : 'v1.1.0'},
-  {id: 'ch', u: 'champions/', e: '🏆', i: 'https://play-lh.googleusercontent.com/CpBUPy9eZPB-lVJzVtVtwE6IPvNbr6hvxwcLDkcw4_LXJd6HYh0nBl37AwjZOWB4IecEM3PcPoYcvd-T6JYldz4=s192', n: () => 'Pokémon Champions', c: 'comp', k: 'ch', s: () => 'Reg M-D'},
-  {id: 'real', u: 'tcg/#real/start', e: '🃏', i: 'https://tcg.pokemon.com/assets/img/global/tcg-card-back-2x.jpg', ic: 'cb', n: () => t('cards'), c: 'comp', k: 're', s: () => t('real')},
-  {id: 'pocket', u: 'tcg/#pocket/start', e: '📱', i: 'https://play-lh.googleusercontent.com/p_05nasYCOpKzbj4n-j6qFrWRu5mb4oBFiulf9kc-SdLssRKbIqIt8u-XkI2R07vfHh0KE_Vr4L8R0l7c3JTWw=s192', n: () => 'TCG Pocket', c: 'comp', k: 'po', s: () => t('pock')},
+  {id: 'bb2', u: 'bb2/', e: '🖤', n: () => 'Boundless Black 2', c: 'hack', k: 'bb2', s: () => save && save.name ? t('me', save.name, save.badges ?? '?') : 'v1.1.0'},
+  {id: 'ch', u: 'champions/', e: '🏆', n: () => 'Pokémon Champions', c: 'comp', k: 'ch', s: () => 'Reg M-D'},
+  {id: 'real', u: 'tcg/#real/start', e: '🃏', n: () => t('cards'), c: 'comp', k: 're', s: () => t('real')},
+  {id: 'pocket', u: 'tcg/#pocket/start', e: '📱', n: () => 'TCG Pocket', c: 'comp', k: 'po', s: () => t('pock')},
   {id: 'x1', e: '🎮', n: () => t('nextH'), c: 'hack', k: 'so', s: () => t('soon')},
   {id: 'x2', e: '🕹️', n: () => t('main'), c: 'main', k: 'so', s: () => t('soon')}
 ];
@@ -77,9 +78,8 @@ const rank = g => { const i = pins.indexOf(g.id); return i < 0 ? 99 : i; }, pinn
 const dark = () => { const s = document.documentElement.dataset.theme; return s ? s === 'dark' : matchMedia('(prefers-color-scheme:dark)').matches; };
 const thB = () => { const d = dark(), l = t(d ? 'lit' : 'drk'); $('#th').textContent = d ? '☀️' : '🌙'; $('#th').setAttribute('aria-label', l); $('#th').title = l; };
 const norm = s => s.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-/* game icon: i = picture address (or a function); the emoji stays if there is none or it can't load */
-const ico = g => { const u = typeof g.i === 'function' ? g.i() : g.i; return `<em aria-hidden="true">${u ? `<img class="gi${/^data:/.test(u) ? ' px' : /PokeAPI/.test(u) ? ' pk' : g.ic ? ' ' + g.ic : ''}" src="${esc(u)}" alt="" referrerpolicy="no-referrer" data-e="${g.e}">` : g.e}</em>`; };
-addEventListener('error', e => { const x = e.target; if (x && x.classList && x.classList.contains('gi')) x.replaceWith(x.dataset.e); }, true);
+/* game icons: icons.js; the emoji stays if there is none or it can't load */
+const ico = g => `<em aria-hidden="true">${gicon(g.id) || g.e}</em>`;
 const tile = g => { const x = `${ico(g)}<span><b>${esc(g.n())}</b><small>${esc(g.s())}</small></span>`; const on = pins.includes(g.id), pl = esc(t(on ? 'unp' : 'pin', g.n()));
   return g.u ? `<div class="tw"><a class="t ${g.k}" href="${g.u}">${x}</a><button class="pn" data-pin="${g.id}" aria-pressed="${on}" aria-label="${pl}" title="${pl}">${on ? '★' : '☆'}</button></div>` : `<div class="t so">${x}</div>`; };
 function draw() {
@@ -87,7 +87,7 @@ function draw() {
   const q = $('#q').hidden ? '' : norm($('#q').value.trim()), W = q.split(/\s+/), hit = s => W.every(w => norm(s).includes(w));
   // where you were last: the guide opened most recently, with a card battle that is still running
   const last = get('home:last'), g = last && GAMES.find(x => x.id === last.g && x.u); let c = '';
-  if (g && !q) { const b = g.id === 'real' || g.id === 'pocket' ? get(g.id === 'real' ? 'tcg:bt-r' : 'tcg:bt') : null, on = b && b.S, h = on ? t('btl', `${b.meN.replace('🧩 ', '')} – ${b.foeN}`) : g.n(); c = `<a class="co ${g.k}" href="${on ? `tcg/#${g.id}/play/go` : !last.p ? g.u : g.id === 'bb2' || g.id === 'ch' ? g.u + '#go=' + encodeURIComponent(last.p) : `tcg/#${g.id}/${last.p.split('/').map(encodeURIComponent).join('/')}`}"><span><small>${esc(t('cont'))}</small><b>${g.e} ${esc(h)}</b><small>${esc(on ? g.n() + (b.MT ? ` · 🏅 ${b.MT.w[0]}–${b.MT.w[1]}` : '') : g.s())}</small></span><i aria-hidden="true">▶</i></a>`; }
+  if (g && !q) { const b = g.id === 'real' || g.id === 'pocket' ? get(g.id === 'real' ? 'tcg:bt-r' : 'tcg:bt') : null, on = b && b.S, h = on ? t('btl', `${b.meN.replace('🧩 ', '')} – ${b.foeN}`) : g.n(); c = `<a class="co ${g.k}" href="${on ? `tcg/#${g.id}/play/go` : !last.p ? g.u : g.id === 'bb2' || g.id === 'ch' ? g.u + '#go=' + encodeURIComponent(last.p) : `tcg/#${g.id}/${last.p.split('/').map(encodeURIComponent).join('/')}`}">${ico(g)}<span><small>${esc(t('cont'))}</small><b>${esc(h)}</b><small>${esc(on ? g.n() + (b.MT ? ` · 🏅 ${b.MT.w[0]}–${b.MT.w[1]}` : '') : g.s())}</small></span><i aria-hidden="true">▶</i></a>`; }
   $('#co').innerHTML = c; $('#ft').hidden = !!q; $('#ft').innerHTML = ['all', 'hack', 'main', 'comp'].map(k => `<button data-f="${k}" aria-pressed="${F === k}">${esc(t(k))}</button>`).join('');
   if (q) { const A = GAMES.filter(x => x.u && hit(x.n() + ' ' + x.id)), P = PAGES.filter(p => { const y = GAMES.find(x => x.id === p[0]); return hit(y.n() + ' ' + t(p[3]) + ' ' + (T.en[p[3]] || '')); }); $('#ls').innerHTML = (A.length ? `<div class="g">${A.map(tile).join('')}</div>` : '') + P.map(p => `<a class="r" href="${p[1]}"><em aria-hidden="true">${p[2]}</em><span>${esc(t(p[3]))}<small>${esc(GAMES.find(x => x.id === p[0]).n())}</small></span></a>`).join('') || `<p class="sub">${esc(t('none'))}</p>`; }
   else $('#ls').innerHTML = `<div class="g">${pinned(GAMES.filter(x => F === 'all' || x.c === F)).map(tile).join('')}</div>`;

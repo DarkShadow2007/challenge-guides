@@ -309,14 +309,19 @@ let WTAB='';
 /* World holds the bosses, trainers and places, and the Pokédex: a row on top switches between them, the tab opens the last one */
 const GRP=['x','w','p'];
 function nsubR(){const el=$('#nsub');if(!el)return;const on=GRP.includes(tab);el.hidden=!on;if(!on)return;LS.s('gtab',tab);el.innerHTML=[['x','👑','navX'],['w','🗺️','lkMap'],['p','📖','navP']].map(([k,ic,l])=>`<button type="button" data-t="${k}">${ic} ${E(tr(l))}</button>`).join('')}
+/* one tap: a team for the next boss. From your box if you have one, else the team tested against this boss, else the guide picks */
+async function nbTeam(b){const bi=nextBoss();if(bi<0||b.disabled)return;let keys=null;const vi=BV[bi]||0;
+if(BOX.size&&SIMX){if(NXQ&&NXQ.bi===bi)keys=NXQ.keys;else{b.disabled=true;const i=b.querySelector('i');if(i)i.textContent='⏳';try{const p=boxPool(bi,!!MINE),q=p.length?await SIMX.quick(p,bi,vi,capFor(bi)):null;if(q&&q.sets.length)keys=[q.sets[q.lead],...q.sets.filter((v,j)=>j!==q.lead)].map(v=>v.m.k)}catch(e){console.warn(e)}b.disabled=false;if(i)i.textContent='▶'}}
+if(!keys&&SIMX){const t=SIMX.testedFor(bi,vi);if(t)keys=t.sets.map(v=>v.m.k)}
+bsub('team');loadTM(keys||[],bi)}
 /* start page: what do you want to do? Shared look: look.css */
 let NXA=0;
 function stR(){const el=$('#hv');if(!el||!BOSS.length)return;const bi=nextBoss(),b=BOSS[bi],R=MINE,on=!!(SIMX&&SIMX.live);
 const big=(at,e,a,s,c)=>`<button type="button" class="lkb ${c||''}" ${at}><em aria-hidden="true">${e}</em><span><b>${E(tr(a))}</b><small>${E(s)}</small></span></button>`,sm=(at,e,a,s)=>`<button type="button" class="lks" ${at}><em aria-hidden="true">${e}</em><span>${E(tr(a))}${s?`<small>${E(s)}</small>`:''}</span></button>`,row=(at,e,a,s)=>`<button type="button" class="lkr" ${at}><em aria-hidden="true">${e}</em><span>${E(a)}<small>${E(s)}</small></span></button>`;
-el.innerHTML=`<h1 class="lkh">${E(tr('lkQ'))}</h1>${on?`<button type="button" class="lkc" data-t="s"><span><b>⚔️ ${E(tr('lkCont'))}</b></span><i aria-hidden="true">▶</i></button>`:''}<div class="lkg">${big('data-t="x"','👑','lkBoss',b?BT(b)+(NXA?' · '+tr('srcLv',NXA):''):tr('nxAll'))}${big('data-stgo="team"','🧩','lkBossT',tr('lkBossTP'),'two')}</div>
+el.innerHTML=`<h1 class="lkh">${E(tr('lkQ'))}</h1>${on?`<button type="button" class="lkc" data-t="s"><span><b>⚔️ ${E(tr('lkCont'))}</b></span><i aria-hidden="true">▶</i></button>`:''}<div class="lkg">${big('data-t="x"','👑','lkBoss',b?BT(b)+(NXA?' · '+tr('srcLv',NXA):''):tr('nxAll'))}${big('data-stgo="team"','🧩','lkBossT',tr('lkBossTP'),'two')}</div>${b?`<button type="button" class="lkc nbt" data-stgo="next"><span><b>✨ ${E(tr('lkNbT'))}</b><small>${E(BT(b))}</small></span><i aria-hidden="true">▶</i></button>`:''}
 <div class="lkg">${sm('data-t="s"','⚔️','lkBat')}${sm('data-stgo="party"','📦','lkBox',BOX.size?String(BOX.size):'')}${sm('data-t="p"','📖','navP')}${sm('data-t="w"','🗺️','lkMap')}</div>
 <div class="lkt"><h2>${E(tr('lkToday'))}</h2>${row('data-stgo="where"','🎖️',tr('where'),STG[ST]+(ST<POST?' · '+tr('capOpt',CAPS[ST]).replace(/^[\s·]+/,''):''))}${R?row('data-stgo="party"','📂',tr('lkSavR'),R.name?tr('svOf',R.name,R.hours?R.hours[0]:'?',R.hours?R.hours[1]:'?',R.badges==null?'?':R.badges):tr('svT')):row('data-svgo="1"','📂',tr('lkSav'),tr('lkSavP'))}${row('data-wn="open"','📰',tr('lkNews'),tr(WNG[0][1][0][1]+'T'))}</div>`}
-document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-stgo]');if(!b)return;const k=b.dataset.stgo;if(k==='where'){hdSet(0);window.scrollTo({top:0,behavior:'smooth'});return}tab='b';show();bsub(k);window.scrollTo(0,0)});
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-stgo]');if(!b)return;const k=b.dataset.stgo;if(k==='where'){hdSet(0);window.scrollTo({top:0,behavior:'smooth'});return}if(k==='next'){nbTeam(b);return}tab='b';show();bsub(k);window.scrollTo(0,0)});
 function show(){SEEN(G.id,tab);if(tab=='t'){tab='b';bsub('presets')}['h','b','x','p','s','w'].forEach(k=>$('#'+{h:'hv',b:'bv',x:'xv',p:'pv',s:'sv',w:'wv'}[k]).hidden=tab!=k);if(tab=='h')stR();nsubR();if(tab=='w'&&WORLDX&&WTAB!=='w')WORLDX.render();WTAB=tab;if(tab=='x')document.querySelectorAll('#xl details.boss[open]').forEach(d=>{const el=$('#bi'+d.dataset.bi);if(el)el.innerHTML=bossInner(+d.dataset.bi)});tmbarR();{const n=$('#nxt'),w=WIDE.matches;if(n)n.hidden=!(tab=='x'||(tab=='b'&&w))||!n.innerHTML;document.body.classList.toggle('rail',!!(n&&!n.hidden));const ns=$('#nxs');if(ns)ns.hidden=!(tab=='b'&&!w)||!ns.innerHTML}buHint();bkFixR();if(tab=='s'&&SIMX)SIMX.render();document.querySelectorAll('[data-t]').forEach(b=>{if(!b.closest('#hv'))b.classList.toggle('on',b.dataset.t==tab||b.dataset.t=='g'&&GRP.includes(tab))})}
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
 if(d.t){if(d.t!=tab&&b.closest('#nav,#hv,#nsub'))window.scrollTo(0,0);tab=d.t=='g'?LS.g('gtab','x'):d.t;show();if(tab=='p')plist();if(b.classList.contains('tmb'))bsub('team')}
@@ -336,6 +341,7 @@ else if(d.mgvt){const box=b.closest('.my,article');if(box){box.querySelectorAll(
 else if(d.regen)teamRegen();
 else if(d.swap){const [i,k]=d.swap.split('|');teamSwap(+i,k)} else if(d.abw!=null){const n=b.closest('div').querySelector('.abwn');if(n){n.hidden=!n.hidden;b.setAttribute('aria-expanded',String(!n.hidden))}}
 else if(d.thload!=null)thLoad(+d.thload);
+else if(d.myt!=null)mytDo(d.myt,b);
 else if(d.sr){const [k,v]=d.sr.split('|');SR[k]=v;plist()}
 else if(d.bv){const [bi,j]=d.bv.split('|').map(Number);BV[bi]=j;$('#bi'+bi).innerHTML=bossInner(bi);{const s=$('#bst'+bi);if(s)s.outerHTML=bStrip(bi)}tgv()}
 else if(d.stp!=null){setStarter(+d.stp,'user')}
