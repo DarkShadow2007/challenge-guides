@@ -23,15 +23,15 @@ window.teamRow = (T, title, side, at) => { const x = s => String(s).replace(/[&<
 window.teamKeep = (id, T) => { try { const k = 'home:pk-' + id; if (T.length) localStorage.setItem(k, JSON.stringify(teamList(T))); else localStorage.removeItem(k); } catch (e) {} };
 window.teamBar = id => { let L = null; try { L = JSON.parse(localStorage.getItem('home:pk-' + id)); } catch (e) {} const h = Array.isArray(L) ? L.slice(0, 6).map(teamImg).join('') : ''; return h && `<span class="pk6" aria-hidden="true">${h}</span>`; };
 /* The big Pokémon on a Pokédex card, the same for every guide: a moving model with a shiny switch and a view from behind.
-   The guide says how: window.bigPic(k, shiny, back) = the <img class="bmi"> (what fills it in is up to the guide), window.bigBack(k) = is there a back view. x = small text next to the buttons */
+   The guide says how: window.bigPic(k, shiny, back) = the <img class="bgi"> (what fills it in is up to the guide), window.bigBack(k) = is there a back view. x = small text next to the buttons */
 window.bigMon = (k, m, t, x) => `<div class="bigm" data-k="${k}" data-tok="${teamTok(m)}" style="--a:${m.a};--b:${m.b || m.a}"><div class="bms">${bigPic(k, 0, 0)}</div><div class="bmb"><button type="button" class="sm" data-bm="sh" aria-pressed="false">✨ ${t.sh}</button><button type="button" class="sm" data-bm="bk" aria-pressed="false"${bigBack(k) ? '' : ' hidden'}>🔄 ${t.bk}</button>${x ? `<small class="mu">${x}</small>` : ''}</div></div>`;
 /* draws the pictures again, for one card or (after a change in the settings) for all */
 window.bigR = el => (el ? [el] : document.querySelectorAll('.bigm')).forEach(d => { const k = d.dataset.k, s = d.querySelector('[data-bm="sh"]'), b = d.querySelector('[data-bm="bk"]'), on = x => x.getAttribute('aria-pressed') === 'true'; b.hidden = !bigBack(k); d.querySelector('.bms').innerHTML = bigPic(k, on(s) ? 1 : 0, !b.hidden && on(b) ? 1 : 0); });
 /* nothing could be loaded: the badge in the type colours */
-window.bigGone = i => { const d = i.closest('.bigm'); if (d) d.querySelector('.bms').innerHTML = `<img class="bmi in" src="${d.dataset.tok}" alt="" width="96" height="96">`; return !!d; };
+window.bigGone = i => { const d = i.closest('.bigm'); if (d) d.querySelector('.bms').innerHTML = `<img class="bgi in" src="${d.dataset.tok}" alt="" width="96" height="96">`; return !!d; };
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-bm]'); if (!b) return; const on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', on); b.classList.toggle('on', on); bigR(b.closest('.bigm')); });
 /* as big as fits, but at most 1.7 times its own size, so small models stay sharp and small Pokémon stay smaller */
-document.addEventListener('load', e => { const i = e.target; if (!i.classList || !i.classList.contains('bmi')) return; const s = i.parentNode, w = i.naturalWidth, h = i.naturalHeight, f = Math.min(1.7, (s.clientWidth - 24) / w, (s.clientHeight - 22) / h); if (w && !i.classList.contains('px')) { i.style.width = Math.round(w * f) + 'px'; i.style.height = Math.round(h * f) + 'px'; } i.classList.add('in'); const p = s.querySelector('.bmw'); if (p) p.remove(); }, true);
+document.addEventListener('load', e => { const i = e.target; if (!i.classList || !i.classList.contains('bgi')) return; const s = i.parentNode, w = i.naturalWidth, h = i.naturalHeight, f = Math.min(1.7, (s.clientWidth - 24) / w, (s.clientHeight - 22) / h); if (w && !i.classList.contains('px')) { i.style.width = Math.round(w * f) + 'px'; i.style.height = Math.round(h * f) + 'px'; } i.classList.add('in'); const p = s.querySelector('.bmw'); if (p) p.remove(); }, true);
 /* Pictures you have seen stay on the device (../sw.js), and the pages open without internet. Not in automated tests, which replace files on the way */
 if ('serviceWorker' in navigator && !navigator.webdriver && /^https?:$/.test(location.protocol)) {
   const first = !navigator.serviceWorker.controller, sw = new URL('sw.js', document.currentScript.src);
@@ -74,3 +74,5 @@ if ('serviceWorker' in navigator && !navigator.webdriver && /^https?:$/.test(loc
   document.addEventListener('toggle', e => { if (e.target.classList && e.target.classList.contains('offd')) { F.open = e.target.open ? 1 : 0; if (F.open) offR(); } }, true);
   if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('controllerchange', () => O() && offR());
 })();
+/* where the pictures come from, with links: at the bottom of every guide that uses them. tr = the guide's text function, api = also uses PokéAPI's small pictures and Showdown's data */
+window.credH = (tr, api) => { const a = (u, n) => `<a href="${u}" target="_blank" rel="noopener">${n}</a>`; return tr('credP', a('https://www.smogon.com/', 'Smogon / Pokémon Showdown'), a('https://github.com/smogon/sprites', 'github.com/smogon/sprites')) + (api ? ' ' + tr('credD', a('https://pokeapi.co/', 'PokéAPI')) : ''); };

@@ -19,8 +19,8 @@ const webHas=k=>!!(WP.d&&WP.d.p[k]&&!WP.bad.has(k));
 const picURLs=(k,sh)=>picSrc()==='3'?webURLs(k,sh):[sprURL(k,sh?1:0)||''];
 const webLook=(i,u)=>{i.classList.toggle('gm',u.endsWith('.gif'));if(i.classList.contains('bsp'))i.classList.toggle('bksp',/-b[-.]/.test(u))};
 /* fills in an <img data-spr>; the big one on a Pokédex card (icons.js: bigMon) gets the moving model */
-function webSet(i){const k=i.dataset.spr,mv=i.classList.contains('bmi')&&moveOn(),L=webURLs(k,i.dataset.sh==='1',mv&&i.dataset.bk==='1',mv),u=L.shift();if(!u){webGone(i);return}i.dataset.f=L.join(' ');webLook(i,u);i.src=u}
-function webGone(i){if(i.classList.contains('bmi')){if(romHas(i.dataset.spr))sprSet(i);else bigGone(i);return}const a=i.closest('a.pic[data-pk]'),m=a&&BYK.get(a.dataset.pk);if(m)a.outerHTML=pic(m,{sh:a.dataset.sh==='1'});else if(romHas(i.dataset.spr)&&!i.classList.contains('bsp')){i.classList.remove('gm');sprSet(i)}else i.remove()}
+function webSet(i){const k=i.dataset.spr,mv=i.classList.contains('bgi')&&moveOn(),L=webURLs(k,i.dataset.sh==='1',mv&&i.dataset.bk==='1',mv),u=L.shift();if(!u){webGone(i);return}i.dataset.f=L.join(' ');webLook(i,u);i.src=u}
+function webGone(i){if(i.classList.contains('bgi')){if(romHas(i.dataset.spr))sprSet(i);else bigGone(i);return}const a=i.closest('a.pic[data-pk]'),m=a&&BYK.get(a.dataset.pk);if(m)a.outerHTML=pic(m,{sh:a.dataset.sh==='1'});else if(romHas(i.dataset.spr)&&!i.classList.contains('bsp')){i.classList.remove('gm');sprSet(i)}else i.remove()}
 /* back online: try the pictures that failed again */
 addEventListener('online',()=>{if(WP.bad.size){WP.bad.clear();sprRefresh();if(tab==='h')stR()}});
 const webTag=(k,sh,cls,alt,mv)=>{const u=mv?null:WP.ok.get(k+(sh?'s':''));return `<img${cls?` class="${cls}"`:''} data-spr="${E(k)}"${sh?' data-sh="1"':''}${mv?' data-mv="1"':''}${u?` src="${u}"`:''} alt="${E(alt||'')}">`};
@@ -34,11 +34,11 @@ const WTM={Normal:'00',Fire:'02',Water:'03',Ice:'05',Fighting:'07',Electric:'08'
 const webItem=(n,mv)=>{if(!WP.it)return null;if(/^(TM|HM)\d/.test(n)){const M=MV[MVN[norm(mv||tmMove(n)||'')]],t=M&&WTM[TY[M.t]||M.t];return t?'w:tr'+t:null}const k=norm(n);return WP.it.has(k)?'w:'+WP.it.get(k):null},webItemURL=k=>`${WPU}${WP.d.v}/src/minisprites/items/i${k.slice(2)}.png`;
 /* the 2D/3D button (⚙️ and the battle menu), only with a ROM */
 const picBtn=()=>SPR.on&&WP.d?`<span class="tb sspd">${[['3','3D'],['2','2D']].map(([v,l])=>`<button type="button" class="sm${picWant()===v?' on':''}" data-pst="${v}" aria-pressed="${picWant()===v}">${l}</button>`).join('')}</span>`:'';
-function picSet(v){LS.s('pst',v);picCls();document.querySelectorAll('img[data-spr]:not(.bsp):not(.bmi)').forEach(i=>{i.removeAttribute('src');delete i.dataset.f;i.classList.remove('gm')});sprRefresh();rmR();if(tab==='h')stR();if(SIMX&&SIMX.redraw)SIMX.redraw()}
+function picSet(v){LS.s('pst',v);picCls();document.querySelectorAll('img[data-spr]:not(.bsp):not(.bgi)').forEach(i=>{i.removeAttribute('src');delete i.dataset.f;i.classList.remove('gm')});sprRefresh();rmR();if(tab==='h')stR();if(SIMX&&SIMX.redraw)SIMX.redraw()}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-pst]');if(b)picSet(b.dataset.pst)});
 /* the big Pokémon on a Pokédex card: moving model online, the ROM's animation in 2D. While a model loads, the still picture stands in */
 window.bigBack=k=>webOn(k)?moveOn()&&!!(WP.d.p[k][1]&4):backHas(k);
-window.bigPic=(k,sh,bk)=>{const m=BYK.get(k),w=webOn(k),s=w&&moveOn()&&WP.d.p[k][1]&2?webURLs(k,sh)[0]:'';return `${s&&!s.endsWith('.gif')?`<img class="bmw" src="${s}" alt="" onerror="this.remove()">`:''}<img class="bmi${w?'':' px'}" data-spr="${E(k)}" data-mv="1"${sh?' data-sh="1"':''}${bk?' data-bk="1"':''} alt="${E((m?LP(m.n):'')+(sh?' · '+tr('shS'):''))}">`};
+window.bigPic=(k,sh,bk)=>{const m=BYK.get(k),w=webOn(k),s=w&&moveOn()&&WP.d.p[k][1]&2?webURLs(k,sh)[0]:'';return `${s&&!s.endsWith('.gif')?`<img class="bmw" src="${s}" alt="" onerror="this.remove()">`:''}<img class="bgi${w?'':' px'}" data-spr="${E(k)}" data-mv="1"${sh?' data-sh="1"':''}${bk?' data-bk="1"':''} alt="${E((m?LP(m.n):'')+(sh?' · '+tr('shS'):''))}">`};
 /* "Use without internet" (icons.js): every still picture of this game: Pokémon, items, TM discs, trainers */
 window.offSet={g:G.id,mb:G.offline.mb,tr:(k,...a)=>E(tr(k,...a)),num:n=>n.toLocaleString(LOC()),files:()=>['../','data','world','fx','save','pics'].map(k=>G.files[k]||k).concat(G.offline.files,LANG==='en'?[]:G.files.names+LANG+'.json'),
 alt:u=>G.trPicsAlt&&u.startsWith(G.trPics)?u.replace(G.trPics,G.trPicsAlt):'',pics:async()=>{if(!WP.d)throw 0;const T=new Set([...((await fetch(G.files.world).then(r=>r.text())).match(/"[0-9a-f]{16}"/g)||[]).map(x=>x.slice(1,-1)),...BOSS.map(b=>b.p).filter(Boolean)]);

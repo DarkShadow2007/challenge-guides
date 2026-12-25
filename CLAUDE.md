@@ -34,6 +34,7 @@ A guide site for the ROM hack **Pokémon Boundless Black 2** (challenge mode). I
 
 ## How to work (keep usage low)
 - **Testing**: small changes get a *quick check* only (syntax check plus one short test). Do the full test runs (many battles, every format) only for big simulator or AI changes, or when I ask.
+- **Shared styles** (`look.css`, `icons.js`): `grep` a new class name in all guides first, and look at one battle screenshot in BB2 and Champions before publishing (a reused name once made the Pokémon in battle invisible).
 - Don't re-read big files when you only need a part; search for the bit you need.
 - Fix bugs right away; don't list them as ideas.
 - Keep replies short. I read on my phone.

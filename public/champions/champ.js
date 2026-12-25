@@ -61,7 +61,7 @@ const bspr = (k, sh, alt, me, move, ko) => { const id = pid(k); if (!id) return 
 /* the big one on a Pokémon card (icons.js: bigMon), with shiny and back view */
 const mov = () => !!LS.g('smove', 1) && !calm.matches;
 window.bigBack = k => mov() && !!gmdl(k, 1);
-window.bigPic = (k, sh, bk) => { const m = BYK.get(k), sf = (u, x) => u && x ? u.replace(/\.(gif|png)$/, '-s.$1') : u, g = mov() ? gmdl(k, bk) : '', p = gpic(k), alt = (m ? LP(m.n) : '') + (sh ? ' · ' + tr('shS') : ''); return (g && p ? `<img class="bmw" src="${sf(p, sh)}" alt="" onerror="this.remove()">` : '') + picI([sf(g, sh), sf(p, sh), sh ? g : '', p, G.sprite(pid(k))], 'bmi', alt); };
+window.bigPic = (k, sh, bk) => { const m = BYK.get(k), sf = (u, x) => u && x ? u.replace(/\.(gif|png)$/, '-s.$1') : u, g = mov() ? gmdl(k, bk) : '', p = gpic(k), alt = (m ? LP(m.n) : '') + (sh ? ' · ' + tr('shS') : ''); return (g && p ? `<img class="bmw" src="${sf(p, sh)}" alt="" onerror="this.remove()">` : '') + picI([sf(g, sh), sf(p, sh), sh ? g : '', p, G.sprite(pid(k))], 'bgi', alt); };
 const bigH = m => pid(m.k) ? bigMon(m.k, {a:TC[m.t[0]], b:TC[m.t[1] ?? m.t[0]], n:LP(m.n)}, {sh:E(tr('shS')), bk:E(tr('bmBk'))}) : '';
 const abOf = m => m.a.map(i => AB[i]).filter(Boolean);
 const learn = m => m.L || (m.L = m.raw.map(i => MV[i]).filter(Boolean).sort((a, b) => LM(a.n).localeCompare(LM(b.n), LOC())));
@@ -1564,7 +1564,7 @@ function tourEnd() { TOURI = -1; LS.s('tour', 1); const root = $('#tour'); if (r
 function show() {
   try { localStorage.setItem('home:last', JSON.stringify({g: 'ch', p: TAB})); } catch (e) {} homeP();
   document.documentElement.lang = LANG;
-  document.title = tr('chTitle'); $('#sub').textContent = G.version; $('#nsub').innerHTML = subH(); $('#nsub').hidden = !$('#nsub').innerHTML; { const x = $('#nsub .on'); if (x) $('#nsub').scrollLeft = Math.max(0, x.offsetLeft - 60); }
+  document.title = tr('chTitle'); $('#sub').textContent = G.version; $('#foot').innerHTML = credH(tr, 1); $('#nsub').innerHTML = subH(); $('#nsub').hidden = !$('#nsub').innerHTML; { const x = $('#nsub .on'); if (x) $('#nsub').scrollLeft = Math.max(0, x.offsetLeft - 60); }
   $('#nav').innerHTML = TABS.map(([k, ic, l]) => `<button data-c="tab:${k}" class="${(INTAB[TAB] || TAB) === k ? 'on' : ''}" aria-current="${(INTAB[TAB] || TAB) === k ? 'page' : 'false'}"><i aria-hidden="true">${ic}</i><span>${E(tr(l))}</span></button>`).join('');
   $('#lang').value = LANG; $('#fl').textContent = $('#lang').selectedOptions[0].textContent.split(' ')[0];
   for (const k of ['start', 'team', 'dex', 'calc', 'news']) { const el = $('#p-' + k); el.hidden = TAB !== k; }
