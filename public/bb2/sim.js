@@ -3781,7 +3781,7 @@ function nextH() {
   /* B: a fight-again button with the best lead even when it is only a little better (or the same lead) */
   if (!better) h += `<div class="bar"><button data-q="nxlead:${best.k}">↩ ${E(tr('ntAgain', nm(best.k)))}</button></div>`;
   const tt = testedFor(OPP, VAR);
-  if (tt && tt.wr >= best.w + .1 && !sameTeam(tt.sets, sets)) h += `<div class="nto"><p><b>🏆 ${E(tr('ttBetter', pc(tt.wr), pc(best.w)))}</b></p><div class="tb">${tt.sets.map((v, i) => `<span class="pill">${i === tt.lead ? '★ ' : ''}${E(LP(v.m.n))}</span>`).join('')}</div><div class="bar"><button class="on" data-q="ttuse">${E(tr('opUse'))}</button><button data-q="ttload">${E(tr('opLoad'))}</button></div><p class="mu sm">${E(tr('ttNote', 200))}</p></div>`;
+  if (tt && tt.wr >= best.w + .1 && !sameTeam(tt.sets, sets)) h += `<div class="nto"><p><b>🏆 ${E(tr('ttBetter', pc(tt.wr), pc(best.w)))}</b></p><div class="tb">${tt.sets.map((v, i) => `<span class="pill">${i === tt.lead ? '★ ' : ''}${E(LP(v.m.n))}</span>`).join('')}</div><div class="bar"><button class="on" data-q="ttuse">${E(tr('opUse'))}</button><button data-q="ttload">${E(tr('opLoad'))}</button></div><p class="mu sm">${E(tr('ttNote', 1000))}</p></div>`;
   if ((best.w < .5 || (!NX.won && best.w < .85)) && !NX.opt && !NX.obusy && !NX.auto && !(tt && tt.wr >= .7 && tt.wr >= best.w + .1)) { NX.auto = 1; setTimeout(() => { if (NX && NX.b === B && !NX.opt && !NX.obusy) nxOpt(); }, 0); }
   /* the builder is always there (again after a new battle: it learns from every battle against this boss so far) */
   if (NX.obusy) h += `<p class="mu sm" role="status" id="nxp">${E(tr('ntBuilding', NX.op ? Math.round(NX.op[0] / NX.op[1] * 100) : 0))}</p>`;
@@ -3925,14 +3925,14 @@ document.addEventListener('click', e => {
   if (q === 'nxforget') { const hk = OPP + ':' + VAR; NXH.set(hk, {f:nxMem().f, n:0, w:0, ko:{}, sw:{}, t:{}}); nxSave(); render(); return; }
   if (q === 'nxopt2' && NX) { NX.opt = null; nxOpt(); return; }
   if (q === 'ttuse') { ttUse(OPP, VAR); return; }
-  if (q === 'ttload') { const t = testedFor(OPP, VAR); if (t) X.loadTM(t.sets.map(v => v.m.k), OPP); return; }
+  if (q === 'ttload') { const t = testedFor(OPP, VAR); if (t) { X.BV[OPP] = VAR; X.loadTM(t.sets.map(v => v.m.k), OPP, {sets:t.sets, lead:t.lead, vi:VAR}); } return; }
   if (q === 'nxlead') { LEAD = Math.max(0, Math.min(teamSets().length - 1, +v || 0)); RES = null; NEED = null; VIEW = null; SKIP = 0; PSEL = null; RSEL = null; NX = null; run(newBattle(0, 0)).then(() => { const x = document.getElementById('sbt'); if (x) x.scrollIntoView({block:'start'}); }); return; }
   if (q === 'wsgo') { readSetup(); wsRun(); return; }
   if (q === 'wsok' && WSO && WSO.L[+v]) { const x = WSO.L[+v]; OPT = {sets:x.sets, lead:simFmt() === 's' ? Math.min(LEAD, x.sets.length - 1) : 0, wr:x.w, opp:OPP, vr:VAR, base:WSO.base}; SRC = 'opt'; LEAD = OPT.lead; RES = null; render(); const e = document.getElementById('wsx'); if (e) e.scrollIntoView({block:'center'}); return; }
   if (q === 'optuse' && OPT) { SRC = 'opt'; LEAD = OPT.lead; OPP = OPT.opp; VAR = OPT.vr; RES = null; render(); window.scrollTo(0, 0); return; }
   /* after a battle: fight right away with the new team and its tested lead */
   if (q === 'optfight' && OPT) { SRC = 'opt'; LEAD = OPT.lead; OPP = OPT.opp; VAR = OPT.vr; RES = null; NEED = null; VIEW = null; SKIP = 0; PSEL = null; RSEL = null; NX = null; run(newBattle(0, 0)).then(() => { const x = document.getElementById('sbt'); if (x) x.scrollIntoView({block:'start'}); }); return; }
-  if (q === 'optload' && OPT) { X.loadTM(OPT.sets.map(v => v.m.k), OPT.opp); return; }
+  if (q === 'optload' && OPT) { const ex = OPT.tested || OPT.all || !(OPREAL && X.hasMine && X.hasMine()); if (ex) X.BV[OPT.opp] = OPT.vr || 0; X.loadTM(OPT.sets.map(v => v.m.k), OPT.opp, ex ? {sets:OPT.sets, lead:OPT.lead, vi:OPT.vr || 0} : null); return; }
   if (!teamSets().length && (q === 'start' || q === 'auto')) return;
   if (q === 'start') { readSetup(); RES = null; NEED = null; VIEW = null; SKIP = 0; PSEL = null; RSEL = null; run(newBattle(0, 0)).then(() => { const x = document.getElementById('sbt'); if (x) x.scrollIntoView({block:'start'}); }); }
   else if (q === 'auto') { readSetup(); RES = null; PROG = tr('sProg', 0, 100); render(); let same = 1; bg(() => autoRun(100, undefined, 1).then(r => { same = !BG || !BG.chg; return r; })).then(r => { RES = same ? r : null; render(); const x = document.getElementById('sres'); if (x) x.scrollIntoView({block:'start', behavior:'smooth'}); }); }

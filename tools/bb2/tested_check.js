@@ -27,11 +27,11 @@ const {chromium} = require('playwright'), fs = require('fs'), path = require('pa
       BV[bi] = vi; T.setOpp(bi, vi);
       /* a move the Pokémon (or an earlier stage of it) can't learn: say so, after a data update */
       for (const v of sets) { const all = new Set(); for (let m = v.m; m; m = BYK.get(PAR.get(m.k))) m.raw.forEach((x, j) => { if (j % 2 === 0) all.add(norm(MV[x].n)); }); for (const x of v.mv) if (!all.has(norm(x.n))) console.log('tc ' + key + ' ' + e.bn + ': ' + v.m.n + ' can\'t learn ' + x.n); }
-      const wr = await T.evalTeam(sets, e.lead, 200, 99991);
+      const wr = await T.evalTeam(sets, e.lead, 1000, 99991);
       setStage(Math.min(BOSS[bi].st, POST)); const s = document.querySelector('#tgt'); s.value = String(bi); s.dispatchEvent(new Event('change', {bubbles:true})); BV[bi] = vi; fillTeam(); await new Promise(r => setTimeout(r, 400)); while (SIMX.busy) await new Promise(r => setTimeout(r, 50));
-      /* the guide's team with its best lead (each lead 100 battles, then the best one 200) */
+      /* the guide's team with its best lead (each lead 100 battles, then the best one 1000) */
       const def = (LASTT && LASTT.bi === bi && LASTT.all) || []; let base = e.base, dl = null;
-      if (def.length) { let bk = 0, bw = -1; for (let k = 0; k < def.length; k++) { T.setOpp(bi, vi); const w = await T.evalTeam(def, k, 100, 99991); if (w > bw) { bw = w; bk = k; } } T.setOpp(bi, vi); base = await T.evalTeam(def, bk, 200, 99991); dl = def[bk].m.k; }
+      if (def.length) { let bk = 0, bw = -1; for (let k = 0; k < def.length; k++) { T.setOpp(bi, vi); const w = await T.evalTeam(def, k, 100, 99991); if (w > bw) { bw = w; bk = k; } } T.setOpp(bi, vi); base = await T.evalTeam(def, bk, 1000, 99991); dl = def[bk].m.k; }
       const o = {wr, base, def:def.map(v => v.m.k), dl}; if (fixI) { o.sets = sets.map(ser); o.lead = e.lead; }
       if (e.wr - wr > .1 || wr < .9) {
         const st = Math.min(BOSS[bi].st, POST), cap = capFor(bi), foes = bossFoes(bi, vi).filter(f => f.m), pool = availPool(bi), extra = [];

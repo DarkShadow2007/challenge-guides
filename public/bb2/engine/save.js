@@ -106,8 +106,8 @@ svData().then(()=>{let n=0;all.forEach(c=>{if(c.ix&&!c.i){const t=itNm(SVDV,c.ix
 const P=mineSets('party'),sp=new Set(P.map(v=>v.m.d)),tk=mpKeys(),same=!mpDef()&&tk.length===sp.size&&tk.every(k=>sp.has(spOf(k)));
 mineR();if(same&&P.some(v=>{const mg=myMega(v);return mg&&!tk.includes(mg.k)}))myUse();else mpSync()}).catch(()=>{})}
 /* names an earlier guide stored wrongly (item 356 was read as "Lift Key"; it is TM29) */
-function itFix(a){const R=G.save.itemRename||{};return Array.isArray(a)?a.map(x=>R[x]||x):a}
-function mineFix(M){if(!M)return M;if(M.bag){M.bag.tm=itFix(M.bag.tm);M.bag.it=itFix(M.bag.it)}const D=M.diff;if(D&&D.it){const it=itFix(D.it),tmv=it.filter(x=>/^(TM|HM)\d+$/.test(x));D.it=it.filter(x=>!tmv.includes(x));D.tm=[...new Set(itFix(D.tm||[]).concat(tmv))]}return M}
+function itRen(a){const R=G.save.itemRename||{};return Array.isArray(a)?a.map(x=>R[x]||x):a}
+function mineFix(M){if(!M)return M;if(M.bag){M.bag.tm=itRen(M.bag.tm);M.bag.it=itRen(M.bag.it)}const D=M.diff;if(D&&D.it){const it=itRen(D.it),tmv=it.filter(x=>/^(TM|HM)\d+$/.test(x));D.it=it.filter(x=>!tmv.includes(x));D.tm=[...new Set(itRen(D.tm||[]).concat(tmv))]}return M}
 function mineLoad(){const x=LS.g('mine',null);MINE=x&&x.party?mineFix(x):null;try{if(MINE&&!RUN.length)runAdd(MINE)}catch(e){}}
 /* is your own one of this Pokémon (party first, then box) a shiny? for its picture in the team builder */
 let MYSH=null;function mySh(k){if(!MINE)return false;if(!MYSH||MYSH.at!==MINE.at){const s=new Map();for(const w of ['box','party'])for(const c of MINE[w]||[]){const v=toSet(c);if(v)s.set(v.m.k,!!c.sh)}MYSH={at:MINE.at,s}}return !!MYSH.s.get(k)}

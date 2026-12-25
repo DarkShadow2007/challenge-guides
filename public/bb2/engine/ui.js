@@ -310,10 +310,10 @@ let WTAB='';
 const GRP=['x','w','p'];
 function nsubR(){const el=$('#nsub');if(!el)return;const on=GRP.includes(tab);el.hidden=!on;if(!on)return;LS.s('gtab',tab);el.innerHTML=[['x','👑','navX'],['w','🗺️','lkMap'],['p','📖','navP']].map(([k,ic,l])=>`<button type="button" data-t="${k}">${ic} ${E(tr(l))}</button>`).join('')}
 /* one tap: a team for the next boss. From your box if you have one, else the team tested against this boss, else the guide picks */
-async function nbTeam(b){const bi=nextBoss();if(bi<0||b.disabled)return;let keys=null;const vi=BV[bi]||0;
+async function nbTeam(b){const bi=nextBoss();if(bi<0||b.disabled)return;let keys=null,x=null;const vi=BV[bi]||0;
 if(BOX.size&&SIMX){if(NXQ&&NXQ.bi===bi)keys=NXQ.keys;else{b.disabled=true;const i=b.querySelector('i');if(i)i.textContent='⏳';try{const p=boxPool(bi,!!MINE),q=p.length?await SIMX.quick(p,bi,vi,capFor(bi)):null;if(q&&q.sets.length)keys=[q.sets[q.lead],...q.sets.filter((v,j)=>j!==q.lead)].map(v=>v.m.k)}catch(e){console.warn(e)}b.disabled=false;if(i)i.textContent='▶'}}
-if(!keys&&SIMX){const t=SIMX.testedFor(bi,vi);if(t)keys=t.sets.map(v=>v.m.k)}
-bsub('team');loadTM(keys||[],bi)}
+if(!keys&&SIMX){const t=SIMX.testedFor(bi,vi);if(t){keys=t.sets.map(v=>v.m.k);x={sets:t.sets,lead:t.lead,vi}}}
+bsub('team');loadTM(keys||[],bi,x)}
 /* start page: what do you want to do? Shared look: look.css */
 let NXA=0;
 function stR(){const el=$('#hv');if(!el||!BOSS.length)return;const bi=nextBoss(),b=BOSS[bi],R=MINE,on=!!(SIMX&&SIMX.live);
