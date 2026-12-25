@@ -1,5 +1,6 @@
 # What PokéAPI and PKHeX don't have: key|de|fr|es|it|ja|pt|pt-PT|fil (empty = stays English)
 [l]
+Move Reminder|Attacken erinnern|réapprendre une capacité|recordar movimientos|ricordare mosse|わざ思い出し|relembrar golpes|relembrar ataques|pag-alala ng move
 Goldenrod Radio Tower|Radioturm von Dukatia City|Tour Radio de Doublonville|Torre Radio de Ciudad Trigal|Torre Radio di Fiordoropoli|コガネ ラジオとう|Torre de Rádio de Goldenrod|Torre de Rádio de Goldenrod|Goldenrod Radio Tower
 Pokémon World Tournament|Pokémon World Tournament|Pokémon World Tournament|Pokémon World Tournament|Pokémon World Tournament|ポケモンワールドトーナメント|Pokémon World Tournament|Pokémon World Tournament|Pokémon World Tournament
 Max Dens in the Galar Wild Area|Dyna-Nester in der Naturzone|antres Dynamax des Terres Sauvages|nidos dinamax del Área Silvestre|tane Dynamax delle Terre Selvagge|ワイルドエリアの ポケモンの巣|tocas Dynamax da Wild Area|tocas Dynamax da Wild Area|mga Max Den sa Wild Area
@@ -80,6 +81,7 @@ Poké Radar|Pokéradar|Poké Radar|Pokéradar|Poké Radar|ポケトレ|Poké Rad
 Team Rocket|Team Rocket|Team Rocket|Team Rocket|Team Rocket|ロケット団|Equipe Rocket|Equipa Rocket|Team Rocket
 Team Magma|Team Magma|Team Magma|Equipo Magma|Team Magma|マグマ団|Equipe Magma|Equipa Magma|Team Magma
 Team Magma Admin|Magma-Vorstand|Admin Magma|Admin. Magma|Magmatenente|マグマ団幹部|Admin da Equipe Magma|Admin da Equipa Magma|Team Magma Admin
+Team Rocket Admin|Rocket-Vorstand|Admin Rocket|Admin. Rocket|Rockettenente|ロケット団幹部|Admin da Equipe Rocket|Admin da Equipa Rocket|Team Rocket Admin
 Team Aqua Admin|Aqua-Vorstand|Admin Aqua|Admin. Aqua|Idrotenente|アクア団幹部|Admin da Equipe Aqua|Admin da Equipa Aqua|Team Aqua Admin
 Team Galactic Commander|Galaktik-Commander|Commandant Galaxie|Comandante Galaxia|Comandante Galassia|ギンガ団幹部|Comandante Galactic|Comandante Galactic|Team Galactic Commander
 Kimono Girls|Kimono-Girls|Kimonos|Chicas Kimono|Kimono Girl|まいこはん|Garotas de Quimono|Raparigas de Quimono|Kimono Girls

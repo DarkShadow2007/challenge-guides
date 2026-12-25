@@ -7,7 +7,7 @@ function megaOk(m,s,avOnly){if(!m.tag||!MS[m.k])return false;if(!avOnly)return t
 /* species whose party Pokémon holds its Mega Stone: only their Mega is a candidate */
 function heldMegaM(){const o=new Map();try{if(MINE)mineSets('party').forEach(v=>{const mg=myMega(v);if(mg)o.set(v.m.d,mg.k)})}catch(e){}return o}
 function heldMegaD(){return new Set(heldMegaM().keys())}
-function pool(s,avOnly,leg,used){const HM=heldMegaD();return MONS.filter(m=>!(HM.has(m.d)&&!m.tag)&&(!m.tag||megaOk(m,s,avOnly)||HM.has(m.d))&&!(m.d===25&&!m.k.endsWith('-0'))&&!used.has(m.d)&&(leg||!isLeg(m))&&(m.tag?true:avOnly?availAt(m,s)&&!(KIDS.get(m.k)||[]).some(c=>{const x=BYK.get(c);return x&&availAt(x,s)}):!m.nfe&&m.bst>=420))}
+function pool(s,avOnly,leg,used){const HM=heldMegaD();return MONS.filter(m=>!(HM.has(m.d)&&!m.tag)&&(!m.tag||megaOk(m,s,avOnly)||HM.has(m.d))&&!(m.d===25&&!m.k.endsWith('-0')&&!G.sform)&&!used.has(m.d)&&(leg||!isLeg(m))&&(m.tag?true:avOnly?availAt(m,s)&&!(KIDS.get(m.k)||[]).some(c=>{const x=BYK.get(c);return x&&availAt(x,s)}):!m.nfe&&m.bst>=420))}
 const D2=[1.8,1.8,2.6,2.6,2.2],fit=(c,r)=>{const b=c.s;return[b[1]+b[5]/2,b[3]+b[5]/2,b[0]+b[2]+b[4]/3,b[0]+b[4]+b[2]/3,b[5]+(b[0]+b[2]+b[4])/3][r]/D2[r]};
 const prof=m=>TY.map((x,i)=>dm(i,m.t));
 function foeAtk(f){const ts=f.mv.map(x=>MV[x]).filter(x=>x&&x.c).map(x=>x.t);return ts.length?[...new Set(ts)]:f.t}

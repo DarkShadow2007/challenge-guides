@@ -114,6 +114,9 @@ function build(G) {
   /* ---------- moves ---------- */
   const MVID = Object.fromEntries(csv('moves').map(r => [r.id, norm(r.identifier)])), MFIX = {visegrip: 'visegrip', vicegrip: 'visegrip', feintattack: 'feintattack', faintattack: 'feintattack', smellingsalts: 'smellingsalts', highjumpkick: 'highjumpkick', hijumpkick: 'highjumpkick'};
   const mk = k => MFIX[k] || k, usedMv = new Set();
+  /* "level 1" moves of an evolved Pokémon that its earlier forms can't learn: only from the Move Reminder (a place, REMIND), in Generation 1 and 2 not at all; from Sword/Shield on it is free */
+  const RM = REMIND[G.id], TUT = (G.tutors || ['Move Tutor']).concat(RM ? [RM[0] + ': Move Reminder'] : []), RC = RM ? 300 + TUT.length - 1 : g < 3 ? 0 : 1, KN = {};
+  const known = k => { if (KN[k]) return KN[k]; const v = dexNow[k], p = v.prevo && norm(v.prevo), P = p && inG.has(p) ? known(p) : null, s = new Set(P || []), R = learnBy.get(pidOf(v)) || []; for (const r of R) if (r.pokemon_move_method_id === '1' && (+r.level !== 1 || !P)) s.add(r.move_id); return KN[k] = s; };
   const learn = {}; let usedVG = 0;
   const TMN = {}; for (const r of csv('machines')) if (+r.version_group_id === G.vg) { const it = MITEM[r.item_id] || ''; const m = /^(tm|hm|tr)(\d+)$/.exec(it); if (m) TMN[r.move_id] = [m[1].toUpperCase(), +m[2]]; }
   const tcode = {TM: 1000, HM: 2000, TR: 3000}, tms = {};
@@ -121,12 +124,12 @@ function build(G) {
   for (const k of own) {
     const v = dexNow[k], rows = learnBy.get(pidOf(v)) || (v.baseSpecies && learnBy.get(pidOf(dexNow[norm(v.baseSpecies)]))) || [], out = [];
     for (const r of rows) { const mv = moves[mk(MVID[r.move_id])]; if (!mv) { continue; } const me = r.pokemon_move_method_id, id = mv.num; let c = 0;
-      if (me === '1') c = Math.max(1, +r.level); else if (me === '4') { const t = TMN[r.move_id]; if (!t) continue; c = tcode[t[0]] + t[1]; } else if (me === '2') c = 400; else if (me === '3') c = 300; else if (me === '10') c = 1; else continue;
+      if (me === '1') { c = Math.max(1, +r.level); if (+r.level === 1 && RC !== 1 && v.prevo && inG.has(norm(v.prevo)) && !known(k).has(r.move_id)) { c = RC; if (!c) continue; } } else if (me === '4') { const t = TMN[r.move_id]; if (!t) continue; c = tcode[t[0]] + t[1]; } else if (me === '2') c = 400; else if (me === '3') { const w = G.tutorAt && G.tutorAt[mv.name]; c = 300 + (w ? Math.max(0, G.tutors.indexOf(w)) : 0); } else if (me === '10') c = 1; else continue;
       out.push([id, c]); usedMv.add(mk(MVID[r.move_id])); }
     out.sort((a, b) => a[0] - b[0] || a[1] - b[1]); const s = new Set(); learn[k] = out.filter(([a, b]) => !s.has(a + '|' + b) && s.add(a + '|' + b)).flat(); if (learn[k].length) usedVG++;
   }
   /* ---------- bosses of each version ---------- */
-  const vers = G.versions.map(V => ({V, rt: L.routes(V.route || G.route), lg: L.league(V.league || G.league)}));
+  const SY = G.story && require('./story/' + G.id + '.js'), vers = G.versions.map(V => SY ? {V, rt: SY.routes(V), lg: SY.league(V)} : {V, rt: L.routes(V.route || G.route), lg: L.league(V.league || G.league)});
   for (const {lg} of vers) for (const b of Object.values(lg)) for (const p of b.team) for (const m of p.mv) if (moves[mk(norm(m))]) usedMv.add(mk(norm(m)));
   const mvOut = {}, fx = {};
   const tcat = v => v.category === 'Status' ? 0 : g < 4 ? (['Fire', 'Water', 'Grass', 'Ice', 'Electric', 'Dark', 'Psychic', 'Dragon'].includes(v.type) ? 2 : 1) : v.category === 'Physical' ? 1 : 2;
@@ -138,7 +141,7 @@ function build(G) {
   const rows = {}, now = table('', 'pokedex'), stones = {};
   for (const k of own) {
     const v = dex[k] || now[k], t = v.types.map(x => TI[x]), bs = v.baseStats, a = v.abilities || {};
-    const ab = g < 3 ? [] : [a[0], a[1]].filter(Boolean).map(aid), h = g >= 5 && a.H && !(G.noHidden) ? aid(a.H) : 0;
+    const ab = g < 3 || (G.no || {}).ab ? [] : [a[0], a[1]].filter(Boolean).map(aid), h = g >= 5 && !(G.no || {}).ab && a.H && !(G.noHidden) ? aid(a.H) : 0;
     const tag = /^Mega/.test(v.forme || '') || /-Mega/.test(v.name) ? 'Mega' : v.forme === 'Primal' ? 'Primal' : '';
     rows[k] = [KEY[k], guideName(now[k]), v.num, t, [bs.hp, bs.atk, bs.def, bs.spa, bs.spd, bs.spe], ab, h, tag, learn[k], 0, 0, (v.evos || now[k].evos || []).some(e => inG.has(norm(e))) ? 1 : 0, /Restricted|Mythical|Sub-Legendary|Paradox/.test((now[k].tags || []).join()) || /Restricted|Mythical|Sub-Legendary/.test(((now[norm(now[k].baseSpecies || '')] || {}).tags || []).join()) ? 1 : 0];
     if (tag && v.requiredItem) stones[KEY[k]] = v.requiredItem;
@@ -174,7 +177,7 @@ function build(G) {
       const o = Object.assign({}, (G.boss || {})[r.boss], (V.boss || {})[r.boss]), cl = o.c || CLS(r, b, G), n = o.n || (b.name || r.name).replace(/ \(Optional\)/, '').replace('Ghestsis', 'Ghetsis').replace(/ &james/i, ' & James').replace(/^(Team Skull |Captain |Island Kahuna |Executive )/, '');
       const post = st >= POST, tag = o.tag || (b.opt.double ? 'Double battle' : '');
       const mk = f => b.team.filter(f).map(p => { const k = nameKey(p.n), key = k && KEY[k]; if (!key) { warn.push(V.id + ' boss Pokémon ' + p.n); return null; } const m = rows[k];
-        let ab = p.ab && abils[norm(p.ab)] ? abils[norm(p.ab)].name : g < 3 ? '' : (m[5].map(i => (abOut[i] || [''])[0])[0] || ''); if (g < 3) ab = '';
+        let ab = p.ab && abils[norm(p.ab)] ? abils[norm(p.ab)].name : g < 3 || (G.no || {}).ab ? '' : (m[5].map(i => (abOut[i] || [''])[0])[0] || ''); if (g < 3 || (G.no || {}).ab) ab = '';
         const it = p.it ? itemName(p.it) : ''; const ms = p.mv.map(x => moves[mk2(norm(x))]).filter(Boolean).map(v => v.num); if (p.mv.length !== ms.length) warn.push(V.id + ' move of ' + p.n + ': ' + p.mv.filter(x => !moves[mk2(norm(x))]).join());
         const row = [key, m[1], p.lv, ab, it, ms, '', 1, g < 3 ? 16 : g < 5 ? 24 : 31]; if (p.tera) row[11] = p.tera.replace(/^./, c => c.toUpperCase()); return row; }).filter(Boolean);
       const mk2 = x => MFIX[x] || x;
@@ -191,12 +194,13 @@ function build(G) {
     for (const e of ENCV.get(String(V.papi)) || []) {
       const ar = locA[e.location_area_id], s = SLOT[e.encounter_slot_id], me = MID[s.encounter_method_id], loc = nm(locN[ar.location_id] || '');
       if (!loc || /^\d+$/.test(loc) || (EVENT.test(loc) && !(G.keep && G.keep.test(loc)))) continue;
+      if (G.skyPost && /^overworld-flying/.test(MID[SLOT[e.encounter_slot_id].encounter_method_id]) && +e.max_level > 50) continue;
       const cs = (COND.get(e.id) || []).map(r => CID[r.encounter_condition_value_id]); if (cs.some(c => BADC.test(c))) continue;
       const pr = PNAME[e.pokemon_id], k = pidKey[e.pokemon_id] || defKey[+pr.species_id]; if (!k) continue;
       const tm = cs.filter(c => /^time-(morning|day|night)$/.test(c)).map(c => c.slice(5)), post = cs.some(c => POSTC.test(c)) ? 1 : 0, sw = cs.includes('swarm-yes') ? 1 : cs.includes('radar-on') ? 2 : 0, oth = cs.filter(c => !/^(time|swarm|radar|slot2|season)/.test(c)).join();
       const sub = areaP[ar.id] || '', m2 = /\(([^)]+)\)$/.exec(sub); let place = loc; const sp = partOf(m2 ? m2[1] : sub && sub !== loc && sub.startsWith(loc + ' ') ? sub.slice(loc.length + 1)  .replace(/^[-–,]\s*/, '') : ''); if (sp && !/unknown|^\(?(main|whole)|^Road \d/i.test(sp) && sp !== loc) place += ': ' + sp;
       const id = [KEY[k], place, METHOD[me] || me, post, sw].join('|'); let a = agg.get(id); if (!a) agg.set(id, a = {k, loc, place, me, post, sw, lo: 999, hi: 0, r: {}, t: new Set()});
-      a.lo = Math.min(a.lo, +e.min_level); a.hi = Math.max(a.hi, +e.max_level); const ck = cs.filter(c => /^(time|season|swarm|radar)/.test(c)).join() + '|' + oth; a.r[ck] = (a.r[ck] || 0) + (+s.rarity || 0); for (const t of tm.length ? tm : ['morning', 'day', 'night']) a.t.add(t);
+      a.lo = Math.min(a.lo, +e.min_level); a.hi = Math.max(a.hi, +e.max_level); const ck = cs.filter(c => /^(time|season|swarm|radar)/.test(c)).join() + '|' + oth; a.r[ck] = G.noRate ? -1 : (a.r[ck] || 0) + (+s.rarity || 0); for (const t of tm.length ? tm : ['morning', 'day', 'night']) a.t.add(t);
     }
     /* the newest games: PKHeX's lists instead of PokéAPI (no rates there) */
     if (G.pk) { const PK = require('./pk.js'), byF = {}; for (const k of own) (byF[dexNow[k].num] = byF[dexNow[k].num] || []).push(k);
@@ -219,7 +223,7 @@ function build(G) {
     /* availability: wild, gift, starter, then evolutions and eggs */
     const av = {};
     for (const [k, q] of Object.entries(best)) av[k] = [q[0], [q[1], q[2], q[3], /^(Gift|Egg|In-game|Fixed)/.test(q[2]) || q[4] < 0 ? 0 : q[4] + '%']];
-    const stl = V.starters || G.starters.lines; for (const l of stl) { const k = l[0] + '-0'; av[k] = [0, [G.starters.where[0], 'Starter choice', G.starters.where[2]]]; }
+    const stl = V.starters || G.starters.lines; for (const l of stl) { const k = V.starterForm ? KEY[norm(V.starterForm)] : l[0] + '-0'; av[k] = [0, [G.starters.where[0], 'Starter choice', G.starters.where[2]]]; }
     for (const [n, w] of Object.entries(Object.assign({}, G.extra, V.extra))) { const k = KEY[norm(n)]; if (k && (!av[k] || av[k][0] > w[0])) av[k] = [w[0], w.slice(1)]; }
     /* TMs and items: where and from when (finds.js) */
     const FI = finder(G, V, stageOf, POST), vtm = FI.tms(tms), vit = FI.items(Object.fromEntries(Object.entries(stones).map(([k, s]) => [rows[own.find(x => KEY[x] === k)][1], s])));
@@ -244,7 +248,7 @@ function build(G) {
   /* ---------- write ---------- */
   /* type chart: only what differs from today's (which the engine knows) */
   const CH = {}; if (g < 6) { CH['Ghost>Steel'] = CH['Dark>Steel'] = .5; } if (g === 1) Object.assign(CH, {'Ghost>Psychic': 0, 'Bug>Poison': 2, 'Poison>Bug': 2, 'Ice>Fire': 1});
-  const data = {g: G.id, gen: g, types: TYPES, colours: old.colours, chart: CH, moves: mvOut, abilities: abOut, megastones: stones, places: G.tutors || ['Move Tutor'], items: {}, tms: {}, tmMoves: tms, mons: own.map(k => rows[k]), edges, same: []};
+  const data = {g: G.id, gen: g, types: TYPES, colours: old.colours, chart: CH, moves: mvOut, abilities: abOut, megastones: stones, places: TUT, items: {}, tms: {}, tmMoves: tms, mons: own.map(k => rows[k]), edges, same: []};
   fs.writeFileSync(out + 'data.json', JSON.stringify(data)); fs.writeFileSync(out + 'fx.json', JSON.stringify(fx));
   for (const [v, d] of Object.entries(vout)) { fs.writeFileSync(out + 'world-' + v + '.json', JSON.stringify(worldOf(d))); const e = Object.assign({}, d); delete e.stat; delete e.order; delete e.itl; fs.writeFileSync(out + v + '.json', JSON.stringify(e)); }
   for (const {V} of vers) PACKS[V.id] = pack(G, V, vout[V.id]);
@@ -253,7 +257,9 @@ function build(G) {
   if (noItem.size) console.log('  evolution items without a place (after the story):', [...noItem].join(', '));
   for (const w of new Set(warn)) console.log('  !', w);
 }
-const noItem = new Set(), PACKS = {};
+/* where the Move Reminder is and from which point (Serebii's place pages) */
+const REMIND = {rs: ['Fallarbor Town', 3], emerald: ['Fallarbor Town', 3], oras: ['Fallarbor Town', 3], frlg: ['Two Island', 7], dp: ['Pastoria City', 3], platinum: ['Pastoria City', 4], bdsp: ['Pastoria City', 3], hgss: ['Blackthorn City', 7], bw: ['Mistralton City', 5], b2w2: ['Pokémon World Tournament', 5], xy: ['Dendemille Town', 6], sm: ['Mount Lanakila', 11], usum: ['Mount Lanakila', 11], lgpe: ['Indigo Plateau', 8]};
+const KEYN = {'Pikachu-Starter': '25-1', 'Eevee-Starter': '133-1'}, noItem = new Set(), PACKS = {};
 const EVOIT = new Set(Object.values(table('', 'pokedex')).map(v => v.evoItem).filter(Boolean).concat(['Thunderstone', 'DeepSeaTooth', 'DeepSeaScale', 'Razor Claw', 'Razor Fang', 'Oval Stone']));
 const itCat = n => /(ite|ite [XY])$/.test(n) && !/^(Eviolite|Bright)/.test(n) || n === 'Key Stone' ? 'Mega Stones' : EVOIT.has(n) ? 'Evolution Items' : 'Battle Items';
 /* the World tab: places in story order with their big battles, and the one-time Pokémon */
@@ -266,7 +272,7 @@ function worldOf(d) {
 const mbOf = G => { try { return Math.round(Object.keys(JSON.parse(fs.readFileSync(ENV.out + G.id + '/pics.json')).p).length * .0192 * 10) / 10; } catch (e) { return undefined; } };
 /* the game gives only one of these during the story: the two fossils of a cave, the two Pokémon of the Fighting Dojo, the Kanto starters of Kalos */
 const ONE = {rb: [[138, 140], [106, 107]], yellow: [[138, 140], [106, 107]], frlg: [[138, 140], [106, 107]], rs: [[345, 347]], emerald: [[345, 347]], oras: [[345, 347]], bw: [[564, 566]], b2w2: [[564, 566]], xy: [[696, 698], [1, 4, 7]]};
-const pack = (G, V, d) => ({one: ONE[G.id], mb: mbOf(G), id: V.id, grp: G.id, gen: G.gen, name: V.name, year: V.year || G.year, region: G.region, leaders: V.leaders || G.leaders, gyms: G.gyms, stages: V.stages || G.stages, starters: V.starters ? {lines: V.starters, where: G.starters.where} : G.starters, tutors: G.tutorStage, rules: G.rules});
+const pack = (G, V, d) => ({one: ONE[G.id], no: G.no, tutors: Object.assign({}, G.tutorSt, REMIND[G.id] ? {[REMIND[G.id][0] + ': Move Reminder']: REMIND[G.id][1]} : {}), sform: V.starterForm ? KEYN[V.starterForm] : undefined, mb: mbOf(G), id: V.id, grp: G.id, gen: G.gen, name: V.name, year: V.year || G.year, region: G.region, leaders: V.leaders || G.leaders, gyms: G.gyms, stages: V.stages || G.stages, starters: V.starters ? {lines: V.starters, where: G.starters.where} : G.starters, tutors: G.tutorStage, rules: G.rules});
 const ITALL = new Map(Object.values(table('', 'items')).map(i => [norm(i.name), i.name]));
 /* the part of a place in a few fixed words ("towards Pewter City", "B1F", "outside"), so it can be translated */
 const partOf = s => { if (!s) return ''; let m; if (/^(North|South|East|West)( East| West)? of |^Max Den|^Max Dens|^Wilds|^Entrance$|^Near |^Deep$|Lower Cave|Upper Cave|^outer$|^inner$|^forest|^Crater$|Heatran|^Cavern$|Zygarde|^Magnet/i.test(s)) return ''; if (/^Hidden Grotto/.test(s)) return 'Hidden Grotto'; if (s === 'towards PWT') return ''; s = s.replace(/’/g, "'"); if (/Unown caught|pillar|^interior|^E$|^[A-I]$|leftmost|rightmost|private|dining|exit$|^area$|intervention|^middle$|item rooms/i.test(s)) return ''; if ((m = /towards (.+)$/.exec(s))) return 'towards ' + m[1]; if ((m = /^(B?\d+)f?\b/i.exec(s)) && /^B?\d+F/i.test(s)) return m[1].toUpperCase() + 'F';

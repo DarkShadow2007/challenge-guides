@@ -16,6 +16,8 @@ By hand: `public/main/index.html` (list of games), `public/main/game.js` (config
 - pokemondb.net and www.serebii.net: places of TMs, evolution items, held items and Mega Stones
 - github.com/kwsch/PKHeX: wild Pokémon, gifts and trades of Brilliant Diamond/Shining Pearl and Scarlet/Violet, place names
 
+- www.serebii.net: big battles of games nuzlocke.data doesn't have (`story/<id>.json`, made with `teams_sb.py` from saved pages; `story/<id>.js` puts them in story order)
+
 ## Run (from the repo root)
 ```
 node tools/main/convert.js all          # or a group: emerald, bw, sv …
@@ -31,4 +33,4 @@ node tools/main/page.js                 # after a change of public/bb2/index.htm
 ## Known gaps
 - Places of TMs and items: `finds-tm.json` (`finds_tm.py`, pages pokemondb.net/<games>/tms) and `finds-it.json` (`finds_it.py`, pages www.serebii.net/itemdex/<item>.shtml, Mega Stones from xy/ and omegarubyalphasapphire/megaevolutions.shtml). Save the pages slowly (2 s apart). `finds.js` turns a place and its note into the point in the story; where the lists don't say in which part of a big cave a thing lies, it counts for the later visit. An evolution item without any place counts only after the story.
 - Trainers' exact stats aren't known: they are estimated (marked with ~).
-- Not covered yet: Let's Go, Legends: Arceus, Legends: Z-A; big battles of the Scarlet/Violet DLCs and the AI professor.
+- Not covered yet: Legends: Arceus, Legends: Z-A; big battles of the Scarlet/Violet DLCs and the AI professor.
