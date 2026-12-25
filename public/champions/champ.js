@@ -63,7 +63,9 @@ const baseOf = m => m.tag ? BYK.get(m.hb) || MONS.find(x => x.d === m.d && !x.ta
 /* ---------- your team (saved in the browser) ---------- */
 let FMT = LS.g('fmt', 'd'), TEAM = LS.g('team', []), BRING = LS.g('bring', {s:[], d:[]}), OPPS = LS.g('opps', []), SAVED = LS.g('saved', []), OPP = 0, TAB = GO || (KEEP && LS.g('tab', '')) || 'start', TSUB = LS.g('tsub', 'my'), TOTOP = 0, EDIT = -1, DEX = null, CALC = {a:0, d:''}, SIMX = null;
 const N = () => G.bring[FMT];
-const save = () => { LS.s('team', TEAM); LS.s('bring', BRING); LS.s('fmt', FMT); LS.s('opps', OPPS); LS.s('saved', SAVED); };
+// the pictures the home menu shows for this guide: your team, or the most used Pokémon while you have none (n: how many are yours)
+const homeP = () => { if (!PICS) return; const K = TEAM.length ? TEAM.map(m => m.k) : USE[FMT].top.slice(0, 6).map(x => x[0]); try { localStorage.setItem('home:pk-ch', JSON.stringify({n:TEAM.length, u:K.map(gpic).filter(Boolean)})); } catch (e) {} };
+const save = () => { homeP(); LS.s('team', TEAM); LS.s('bring', BRING); LS.s('fmt', FMT); LS.s('opps', OPPS); LS.s('saved', SAVED); };
 const clone = x => JSON.parse(JSON.stringify(x));
 const sameTeam = (a, b) => JSON.stringify(a.map(t => [t.k, t.mv, t.it, t.ab, t.nat, t.sp])) === JSON.stringify(b.map(t => [t.k, t.mv, t.it, t.ab, t.nat, t.sp]));
 /* keeps the team you have now in My teams (unless it's empty or already there), before another team replaces it */
@@ -863,10 +865,14 @@ const subH = () => { const L = SUBS[INTAB[TAB] || TAB]; return L ? L.map(([k, z,
 /* ---------- start page: what do you want to do? ---------- */
 function startH() {
   const T1 = TOTM && TOTM[FMT] && (TOTM[FMT].top3 || [TOTM[FMT].top])[0], o1 = T1 && (oppList().find(o => o.id === T1.id) || T1), up = risers().filter(k => BYK.has(k))[0], di = TEAM.length ? dailyOpp() : -1, d = DLY[dKey()], live = SIMX && SIMX.live, uw = upNow();
-  const big = (g, e, a, b, c = '') => `<button class="lkb ${c}" data-c="go:${g}"><em aria-hidden="true">${e}</em><span><b>${E(tr(a))}</b><small>${E(b)}</small></span></button>`, sm = (g, e, a, b) => `<button class="lks" data-c="go:${g}"><em aria-hidden="true">${e}</em><span>${E(tr(a))}${b ? `<small>${E(b)}</small>` : ''}</span></button>`, row = (g, e, a, b) => `<button class="lkr" data-c="go:${g}"><em aria-hidden="true">${e}</em><span>${E(a)}<small>${E(b)}</small></span></button>`;
-  return `<h1 class="lkh">${E(tr('lkQ'))}</h1>${live ? `<button class="lkc" data-c="go:battle:"><span><b>⚔️ ${E(tr('lkCont'))}</b></span><i aria-hidden="true">▶</i></button>` : ''}<div class="lkg">${big('battle:', '⚔️', 'lkBat', tr('lkBatP'))}${big('team:best', '🏆', 'lkTeam', o1 && o1.n ? tr('lkTeamP', o1.n) : tr('lkTeamP2'), 'two')}</div>
-<div class="lkg">${sm('team:my', '🧩', 'lkMy', TEAM.length ? tr('lkMyN', TEAM.length) : '')}${sm('team:chk', '🎯', 'lkChk')}${sm('dex:', '📖', 'chDexT')}${sm('calc:', '🧮', 'chCalcT')}</div>
-<div class="lkt"><h2>${E(tr('lkToday'))}</h2>${uw ? row('team:my', '⚠️', tr('chUpT', LP(BYK.get(uw.k).n)), upTx(uw)) : ''}${TEAM.length ? '' : row('team:my', '🌱', tr('lkTry'), tr('lkTryP'))}${di >= 0 ? row('battle:', d && d.w ? '✅' : '📅', tr('chDayT'), d && d.w ? tr('lkDone') : tr('lkOpp', oppList()[di].n)) : ''}${up && !uw ? row('dex:' + up, '📈', tr('lkUp', LP(BYK.get(up).n)), tr('lkUpP')) : ''}${row('news:', '📰', tr('lkNews'), dayL(G.news[0][0]))}</div>`;
+  // pictures instead of symbols: K = the Pokémon shown (your team's first and the foe picked in the battle tab, the best team, the Pokémon a line is about); the symbol stays as a small mark, or alone when there is no Pokémon
+  const op = oppList()[OPP], first = L => L && L[0] && L[0].k, hot = USE[FMT].top.map(x => x[0]).filter(k => BYK.has(k)), pk = L => L.filter(k => BYK.has(k)).map(k => spr(k, 0, '', '')).join(''), pic = (e, K) => { const h = pk((K || []).filter(Boolean)); return h ? `<em class="lkp" aria-hidden="true">${h}<i>${e}</i></em>` : `<em aria-hidden="true">${e}</em>`; };
+  const me = first(TEAM) || hot[0], VS = [me, (op ? op.mons.map(m => m.k) : []).concat(hot).find(k => k !== me)];
+  const big = (g, e, a, b, c = '', K) => `<button class="lkb ${c}" data-c="go:${g}">${pic(e, K)}<span><b>${E(tr(a))}</b><small>${E(b)}</small></span></button>`, sm = (g, e, a, b) => `<button class="lks" data-c="go:${g}"><em aria-hidden="true">${e}</em><span>${E(tr(a))}${b ? `<small>${E(b)}</small>` : ''}</span></button>`, row = (g, e, a, b, k) => `<button class="lkr" data-c="go:${g}">${pic(e, [k])}<span>${E(a)}<small>${E(b)}</small></span></button>`;
+  return `<h1 class="lkh">${E(tr('lkQ'))}</h1>${live ? `<button class="lkc" data-c="go:battle:"><span><b>⚔️ ${E(tr('lkCont'))}</b></span><i aria-hidden="true">▶</i></button>` : ''}<div class="lkg">${big('battle:', '⚔️', 'lkBat', tr('lkBatP'), 'vs', VS)}${big('team:best', '🏆', 'lkTeam', o1 && o1.n ? tr('lkTeamP', o1.n) : tr('lkTeamP2'), 'two', o1 && o1.mons ? o1.mons.slice(0, 3).map(m => m.k) : [])}</div>
+${TEAM.length ? `<button class="lkm" data-c="go:team:my"><span><b>🧩 ${E(tr('lkMy'))}</b><small>${E(tr('lkMyN', TEAM.length))}</small></span><span class="lkp6" aria-hidden="true">${pk(TEAM.map(m => m.k))}${'<i></i>'.repeat(6 - TEAM.length)}</span></button>` : ''}
+<div class="lkg">${TEAM.length ? '' : sm('team:my', '🧩', 'lkMy', '')}${sm('team:chk', '🎯', 'lkChk')}${sm('dex:', '📖', 'chDexT')}${sm('calc:', '🧮', 'chCalcT')}${TEAM.length ? sm('news:', '📰', 'lkNews', dayL(G.news[0][0])) : ''}</div>
+<div class="lkt"><h2>${E(tr('lkToday'))}</h2>${uw ? row('team:my', '⚠️', tr('chUpT', LP(BYK.get(uw.k).n)), upTx(uw), uw.k) : ''}${TEAM.length ? '' : row('team:my', '🌱', tr('lkTry'), tr('lkTryP'))}${di >= 0 ? row('battle:', d && d.w ? '✅' : '📅', tr('chDayT'), d && d.w ? tr('lkDone') : tr('lkOpp', oppList()[di].n), first(oppList()[di].mons)) : ''}${up && !uw ? row('dex:' + up, '📈', tr('lkUp', LP(BYK.get(up).n)), tr('lkUpP'), up) : ''}${TEAM.length ? '' : row('news:', '📰', tr('lkNews'), dayL(G.news[0][0]))}</div>`;
 }
 /* ---------- meta threats: the 40 most used Pokémon on their most used set, 1-on-1 against yours (+ = good for you) ---------- */
 const metaFoes = (f, n) => USE[f].top.slice(0, n || 40).map(x => { const st = setOf(x[0], f); return st && BYK.has(x[0]) ? fromSet(x[0], st) : null; }).filter(Boolean);
@@ -1551,7 +1557,7 @@ function tourPos() {
 }
 function tourEnd() { TOURI = -1; LS.s('tour', 1); const root = $('#tour'); if (root) root.hidden = true; }
 function show() {
-  try { localStorage.setItem('home:last', JSON.stringify({g: 'ch', p: TAB})); } catch (e) {}
+  try { localStorage.setItem('home:last', JSON.stringify({g: 'ch', p: TAB})); } catch (e) {} homeP();
   document.documentElement.lang = LANG;
   document.title = tr('chTitle'); $('#sub').textContent = G.version; $('#nsub').innerHTML = subH(); $('#nsub').hidden = !$('#nsub').innerHTML; { const x = $('#nsub .on'); if (x) $('#nsub').scrollLeft = Math.max(0, x.offsetLeft - 60); }
   $('#nav').innerHTML = TABS.map(([k, ic, l]) => `<button data-c="tab:${k}" class="${(INTAB[TAB] || TAB) === k ? 'on' : ''}" aria-current="${(INTAB[TAB] || TAB) === k ? 'page' : 'false'}"><i aria-hidden="true">${ic}</i><span>${E(tr(l))}</span></button>`).join('');

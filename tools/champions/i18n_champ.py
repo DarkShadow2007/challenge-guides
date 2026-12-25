@@ -64,7 +64,7 @@ TR = {
  "chPasteAdd": "Gegner hinzufügen", "chPasteDel": "Diesen Gegner entfernen", "chPasteDef": "Mein Gegner {0}",
  "chNoTeam": "Stell zuerst ein Team zusammen: Füge im Tab Team bis zu sechs Pokémon hinzu.", "chGoTeam": "Zum Team",
  "chBring": "{0} von deinen {1} mitbringen", "chBest": "Beste Wahl gegen dieses Team: {0}.", "chUseBest": "⭐ Auswahl nehmen",
- "chCalcT": "Schadensrechner", "chCalcP": "Dein Pokémon gegen jedes Pokémon mit seinem empfohlenen Set, Level 50, ohne Feldeffekte.",
+ "chCalcT": "Schadens\u00adrechner", "chCalcP": "Dein Pokémon gegen jedes Pokémon mit seinem empfohlenen Set, Level 50, ohne Feldeffekte.",
  "chCalcVs": "Gegen", "chCalcSet": "{0}: Set {1} mit {2}.", "chCalcYou": "{0} → {1}", "chCalcThem": "{0} → {1}",
  "chKO": "besiegt", "chKOc": "kann besiegen", "chSpeed": "Initiative: {0} {1} · {2} {3}",
  "chNewsT": "Neues", "chSrc": "Daten: die Champions-Dateien von Pokémon Showdown ({0}). Bilder: Pokémon Champions, Showdown (github.com/smogon/sprites), PokéAPI. Fan-Projekt, nicht verbunden mit The Pokémon Company.",
