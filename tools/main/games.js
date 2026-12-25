@@ -17,7 +17,8 @@ const KANTO_END = {'Cerulean Cave': 9, 'Route 23': 8, 'Victory Road': 8, 'Seafoa
 const JO = ['Falkner', 'Bugsy', 'Whitney', 'Morty', 'Chuck', 'Jasmine', 'Pryce', 'Clair', 'Lance', 'Lt. Surge', 'Sabrina', 'Erika', 'Misty', 'Janine', 'Brock', 'Blaine', 'Blue', 'Red'];
 const JOL = {c: 8, k1: 9, k2: 10, k3: 11, k5: 12, k4: 13, k6: 14, k7: 15, k8: 16, red: 17};
 const JOS = [['stg0'], ['stg1'], ...[2, 3, 4, 5, 6, 7, 8].map(n => ['stgN', n]), ['stgC'], ...[9, 10, 11, 12, 13, 14, 15, 16].map(n => ['stgN', n]), ['stgB', 'Red']];
-const END = [['stg0'], ['stg1'], ...[2, 3, 4, 5, 6, 7, 8].map(n => ['stgN', n]), ['stgEnd']], BT = L => [['stgS'], ...L.slice(0, -1).map(n => ['stgB', n]), ['stgC']];
+const END = [['stg0'], ['stg1'], ...[2, 3, 4, 5, 6, 7, 8].map(n => ['stgN', n]), ['stgEnd']], BT = (L, end = 'stgC') => [['stgS'], ...L.slice(0, -1).map(n => ['stgB', n]), [end]],
+  PLL = ['Kleavor', 'Lilligant', 'Arcanine', 'Electrode', 'Avalugg', 'Dialga & Palkia'], ZAL = ['Zach', 'Yvon', 'Xavi', 'Rintaro', 'Canari', 'Ivor', 'Corbeau', 'Jacinthe', 'Grisham', 'Taunie / Urbain'];
 const UN = ['Lenora', 'Burgh', 'Elesa', 'Clay', 'Skyla', 'Brycen'];
 
 /* ---------- Generation 1 and 2 ---------- */
@@ -138,13 +139,13 @@ module.exports = [
     boss: Object.assign({}, Object.fromEntries(['t1', 't2', 't3', 't4s', 't4v', 't5'].map(x => [x, {c: 'Titan'}])), Object.fromEntries(['giacomo', 'mela', 'atticus', 'ortega', 'eri'].map(x => [x, {c: 'Team Star Boss'}])), {ec: {c: 'Top Champion'}, penny: {n: 'Penny', c: 'Team Star Boss'}, clive: {c: 'Academy Director', n: 'Clavell'}}),
     versions: [{id: 'scarlet', name: 'Scarlet', pk: 'SL', papi: 0, route: 'sc'}, {id: 'violet', name: 'Violet', pk: 'VL', papi: 0, route: 'vi'}]},
   /* no turn-based battles as in the other games: the guide has no practice battle for these two (no.sim) */
-  {id: 'pla', gen: 8, mod: 'gen8legends', vg: 24, sb: 1, name: 'Legends: Arceus', year: 2022, region: 'Hisui', leaders: ['Kleavor', 'Lilligant', 'Arcanine', 'Electrode', 'Avalugg', 'Dialga & Palkia'], gyms: 5, leadId: {n1: 0, n2: 1, n3: 2, n4: 3, n5: 4, dp: 5}, story: 1, no: {ab: 1, ev: 1, it: 1, sim: 1}, noHidden: 1,
+  {id: 'pla', gen: 8, mod: 'gen8legends', vg: 24, sb: 1, name: 'Legends: Arceus', year: 2022, region: 'Hisui', leaders: PLL, stages: BT(PLL, 'stgEnd'), gyms: 5, leadId: {n1: 0, n2: 1, n3: 2, n4: 3, n5: 4, dp: 5}, story: 1, no: {ab: 1, ev: 1, it: 1, sim: 1}, noHidden: 1,
     only: (v, has) => has && !/^(Dialga-Origin|Palkia-Origin)$/.test(v.name), starters: {lines: [[722, 723, 724], [155, 156, 157], [501, 502, 503]], where: ['Jubilife Village', 'Starter choice', 5]}, tutors: ['Jubilife Village: Training Grounds'], tutorSt: {'Jubilife Village: Training Grounds': 3}, meth: {'Space-time distortion': 3, 'Mass outbreak': 2},
     fix: [['.', 'Fixed', '(Dialga|Palkia|Arceus|Uxie|Mesprit|Azelf|Heatran|Regigigas|Cresselia|Giratina|Tornadus|Thundurus|Landorus|Enamorus|Phione|Manaphy)$', 6], ['.', '', '^(Darkrai|Shaymin)', 99]],
     boss: Object.assign({}, Object.fromEntries(['w1', 'w2', 'w3', 'w4', 'w5', 'w6', 'w7', 'w8'].map(x => [x, {c: 'Warden'}])), Object.fromEntries(['m1', 'm2', 'm3'].map(x => [x, {c: 'Miss Fortune'}])), Object.fromEntries(['v1', 'v2'].map(x => [x, {c: 'Ginkgo Guild'}])), Object.fromEntries(['ak1', 'ak2', 'ak3', 'ak4', 'k1', 'k2', 's1', 's2', 's3', 'b1'].map(x => [x, {c: 'Galaxy Team'}])), {i1: {c: 'Pearl Clan'}, i2: {c: 'Pearl Clan'}, a1: {c: 'Diamond Clan'}, v3: {c: 'Pokémon Wielder'}}),
     versions: [{id: 'legends-arceus', name: 'Legends: Arceus', papi: 0}]},
-  {id: 'za', gen: 9, mod: 'gen9legends', vg: 30, sb: 1, name: 'Legends: Z-A', year: 2025, region: 'Kalos', leaders: ['Zach', 'Yvon', 'Xavi', 'Rintaro', 'Canari', 'Ivor', 'Corbeau', 'Jacinthe', 'Grisham', 'Taunie / Urbain'], gyms: 9, leadId: {Zach: 0, Yvon: 1, Xavi: 2, Rintaro: 3, Canari: 4, Ivor: 5, Corbeau: 6, Jacinthe: 7, Grisham: 8, TU: 9}, story: 1, no: {ab: 1, sim: 1}, noHidden: 1, mega: 4,
+  {id: 'za', gen: 9, mod: 'gen9legends', vg: 30, sb: 1, name: 'Legends: Z-A', year: 2025, region: 'Kalos', leaders: ZAL, stages: BT(ZAL, 'stgEnd'), gyms: 9, leadId: {Zach: 0, Yvon: 1, Xavi: 2, Rintaro: 3, Canari: 4, Ivor: 5, Corbeau: 6, Jacinthe: 7, Grisham: 8, TU: 9}, story: 1, no: {ab: 1, sim: 1}, noHidden: 1, mega: 4,
     only: (v, has) => has && v.name !== 'Greninja-Bond', starters: {lines: [[152, 153, 154], [498, 499, 500], [158, 159, 160]], where: ['Vert District', 'Starter choice', 5]}, dlc: /^Hyperspace/, areas: {'Lysandre Labs': 9, 'Lumiose Museum': 4}, boss: {ta: {c: 'DYN4MO'}, ca2: {c: 'DYN4MO'}, ca3: {c: 'DYN4MO'}, jo: {c: 'Fist of Justice'}, gw1: {c: 'Fist of Justice'}, gw2: {c: 'Fist of Justice'}, iv2: {c: 'Fist of Justice'}, ph1: {c: 'Rust Syndicate'}, ph2: {c: 'Rust Syndicate'}, co2: {c: 'Rust Syndicate'}, le: {c: 'SBC'}},
-    versions: [{id: 'legends-z-a', finds: 'legends-za', name: 'Legends: Z-A', papi: 0}]}
+    versions: [{id: 'legends-za', name: 'Legends: Z-A', papi: 0}]}
 ];
 for (const G of module.exports) for (const o of [G, ...G.versions]) if (o.areas) for (const k in o.areas) if (o.areas[k] === undefined) delete o.areas[k];

@@ -34,10 +34,10 @@ window.MGL = [
 {"id":"shield","g":8,"ic":889,"c":"b02357","n":{"en":"Shield","de":"Schild","fr":"Bouclier","es":"Escudo","it":"Scudo","ja":"シールド"},"u":"play/?g=shield"},
 {"id":"brilliant-diamond","g":8,"ic":483,"c":"3f8fc0","n":{"en":"Brilliant Diamond","de":"Strahlender Diamant","fr":"Diamant Étincelant","es":"Diamante Brillante","it":"Diamante Lucente","ja":"ブリリアントダイヤモンド"},"u":"play/?g=brilliant-diamond"},
 {"id":"shining-pearl","g":8,"ic":484,"c":"c0709c","n":{"en":"Shining Pearl","de":"Leuchtende Perle","fr":"Perle Scintillante","es":"Perla Reluciente","it":"Perla Splendente","ja":"シャイニングパール"},"u":"play/?g=shining-pearl"},
-{"id":"legends-arceus","g":8,"ic":493,"c":"4c6f86","n":{"en":"Legends: Arceus","de":"Legenden: Arceus","fr":"Légendes : Arceus","es":"Leyendas: Arceus","it":"Leggende: Arceus","ja":"LEGENDS アルセウス"}},
+{"id":"legends-arceus","g":8,"ic":493,"c":"4c6f86","n":{"en":"Legends: Arceus","de":"Legenden: Arceus","fr":"Légendes : Arceus","es":"Leyendas: Arceus","it":"Leggende: Arceus","ja":"LEGENDS アルセウス"},"u":"play/?g=legends-arceus"},
 {"id":"scarlet","g":9,"ic":1007,"c":"bf3324","n":{"en":"Scarlet","de":"Karmesin","fr":"Écarlate","es":"Escarlata","it":"Scarlatto","ja":"スカーレット"},"u":"play/?g=scarlet"},
 {"id":"violet","g":9,"ic":1008,"c":"6a3aa6","n":{"en":"Violet","de":"Purpur","es":"Púrpura","it":"Violetto","ja":"バイオレット"},"u":"play/?g=violet"},
-{"id":"legends-za","g":9,"ic":718,"c":"2f8a5f","n":{"en":"Legends: Z-A","de":"Legenden: Z-A","fr":"Légendes : Z-A","es":"Leyendas: Z-A","it":"Leggende: Z-A","ja":"レジェンズ Z-A"}}
+{"id":"legends-za","g":9,"ic":718,"c":"2f8a5f","n":{"en":"Legends: Z-A","de":"Legenden: Z-A","fr":"Légendes : Z-A","es":"Leyendas: Z-A","it":"Leggende: Z-A","ja":"レジェンズ Z-A"},"u":"play/?g=legends-za"}
 ];
 /* the name of a game in a language: mgName('red', 'de') = Rot */
 window.mgName = (id, l) => { const x = window.MGL.find(x => x.id === id); return x ? x.n[l] || x.n.en : ''; };

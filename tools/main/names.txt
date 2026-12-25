@@ -34,6 +34,9 @@ Roaming Hoenn|zieht durch Hoenn|se promène à Hoenn|vaga por Hoenn|vaga per Hoe
 Roaming Sinnoh|zieht durch Sinnoh|se promène à Sinnoh|vaga por Sinnoh|vaga per Sinnoh|シンオウ地方を移動|vaga por Sinnoh|vagueia por Sinnoh|gumagala sa Sinnoh
 Roaming Unova|zieht durch Einall|se promène à Unys|vaga por Teselia|vaga per Unima|イッシュ地方を移動|vaga por Unova|vagueia por Unova|gumagala sa Unova
 Roaming Kalos|zieht durch Kalos|se promène à Kalos|vaga por Kalos|vaga per Kalos|カロス地方を移動|vaga por Kalos|vagueia por Kalos|gumagala sa Kalos
+Heartwood|Innerwald|Forêt Lointaine|Bosque Recóndito|Foresta Lontana|おくのもり|||
+Main Access|Haupteingang|accès principal|acceso principal|accesso principale|メイン入口|acesso principal|acesso principal|pangunahing pasukan
+Canal Access|Zugang am Kanal|accès par le canal|acceso del canal|accesso dal canale|水路側の入口|acesso pelo canal|acesso pelo canal|pasukan sa kanal
 [me]
 Wild|wild|sauvage|salvaje|selvatico|野生|selvagem|selvagem|ligaw
 Overworld|sichtbar unterwegs|visible sur le terrain|visible en el mapa|visibile sulla mappa|フィールド|visível no mapa|visível no mapa|nakikita sa paligid
@@ -77,6 +80,15 @@ day|tagsüber|jour|día|giorno|昼|dia|dia|araw
 night|nachts|nuit|noche|notte|夜|noite|noite|gabi
 swarm|Schwarm|grouillement|plaga|branco|大量発生|bando|bando|kuyog
 Poké Radar|Pokéradar|Poké Radar|Pokéradar|Poké Radar|ポケトレ|Poké Radar|Poké Radar|Poké Radar
+Mass outbreak|Massenauftreten|apparition massive|aparición masiva|comparsa massiva|大量発生|aparição em massa|aparição em massa|mass outbreak
+Shaking tree|wackelnder Baum|arbre qui bouge|árbol que se mueve|albero che si muove|揺れる木|árvore balançando|árvore a abanar|umuugang puno
+Shaking ore deposit|wackelndes Erzvorkommen|gisement qui bouge|veta que se mueve|giacimento che si muove|揺れる鉱床|jazida balançando|jazida a abanar|umuugang bato
+Space-time distortion|Raum-Zeit-Verzerrung|distorsion spatio-temporelle|distorsión espaciotemporal|distorsione spazio-temporale|時空の歪み|distorção do espaço-tempo|distorção do espaço-tempo|space-time distortion
+Alpha|Elite-Pokémon|Baron|alfa|alfa|オヤブン|alfa|alfa|Alpha
+evening|abends|soir|atardecer|sera|夕方|entardecer|entardecer|takipsilim
+Form change|Formwechsel|changement de forme|cambio de forma|cambio di forma|フォルムチェンジ|mudança de forma|mudança de forma|pagpalit ng anyo
+Side mission|Nebenmission|mission secondaire|misión secundaria|missione secondaria|サイドミッション|missão secundária|missão secundária|side mission
+Fossil|Fossil|fossile|fósil|fossile|カセキ|fóssil|fóssil|fossil
 [cl]
 Team Rocket|Team Rocket|Team Rocket|Team Rocket|Team Rocket|ロケット団|Equipe Rocket|Equipa Rocket|Team Rocket
 Team Magma|Team Magma|Team Magma|Equipo Magma|Team Magma|マグマ団|Equipe Magma|Equipa Magma|Team Magma
@@ -101,6 +113,19 @@ Titan|Herrscher|Dominant|Dominante|Dominante|ヌシ|Titã|Titã|Titan
 Team Star Boss|Team-Star-Boss|Boss de la Team Star|Líder del Team Star|Capo del Team Star|スター団ボス|Chefe da Equipe Star|Chefe da Equipa Star|Team Star Boss
 Top Champion|Top-Champ|Maître Suprême|Campeona Suprema|Campionessa Suprema|トップチャンピオン|Campeã Suprema|Campeã Suprema|Top Champion
 Academy Director|Akademieleiter|Directeur de l’école|Director de la academia|Direttore dell’accademia|校長|Diretor da academia|Diretor da academia|Direktor ng academy
+Noble Pokémon|Edles Pokémon|Pokémon Monarque|Pokémon noble|Pokémon nobile|キング・クイーン|Pokémon nobre|Pokémon nobre|Noble na Pokémon
+Warden|Wächter|Gardien|Guardián|Guardiano|キャプテン|Guardião|Guardião|Warden
+Galaxy Team|Galaktik-Gruppe|Groupe Galaxie|Equipo Galaxia|Team Galassia|ギンガ団|Equipe Galáxia|Equipa Galáxia|Galaxy Team
+Pearl Clan|Perl-Clan|Clan Perle|Clan Perla|Clan Perla|シンジュ団|Clã Pérola|Clã Pérola|Pearl Clan
+Diamond Clan|Diamant-Clan|Clan Diamant|Clan Diamante|Clan Diamante|コンゴウ団|Clã Diamante|Clã Diamante|Diamond Clan
+Ginkgo Guild|Ginkgo-Gilde|Compagnie Ginkgo|Compañía Ginkgo|Ditta Ginkgo|イチョウ商会|Guilda Ginkgo|Guilda Ginkgo|Ginkgo Guild
+Miss Fortune|Banditin|Bandit|Bandida|Bandita|野盗三姉妹|Bandida|Bandida|Bandido
+Pokémon Wielder|Pokémon-Bändiger|Manieur de Pokémon|Domador de Pokémon|Domatore di Pokémon|ポケモン使い|Domador de Pokémon|Domador de Pokémon|Pokémon Wielder
+Legendary Pokémon|Legendäres Pokémon|Pokémon légendaire|Pokémon legendario|Pokémon leggendario|伝説のポケモン|Pokémon lendário|Pokémon lendário|Legendary na Pokémon
+Promotion Match|Aufstiegskampf|Combat de promotion|Combate de ascenso|Lotta di promozione|ランクアップ戦|Batalha de promoção|Combate de promoção|Laban para sa promotion
+Rogue Mega Evolution|Entfesselte Mega-Entwicklung|Méga-Évolution incontrôlée|Megaevolución descontrolada|Megaevoluzione incontrollata|暴走メガシンカ|Megaevolução descontrolada|Megaevolução descontrolada|Rogue Mega Evolution
+Fist of Justice|Die Gerechten|Dojo de la Justice|Círculo Justiciero|Gruppo Justice|ジャスティスの会|Punho da Justiça|Punho da Justiça|Fist of Justice
+Rust Syndicate|Corrosio-Clan|Clan Dérouillard|Clan Corrosión|Clan Ruggine|サビ組|Clã Ferrugem|Clã Ferrugem|Rust Syndicate
 [tn]
 Misty|Misty|Ondine|Misty|Misty|カスミ
 Erika|Erika|Erika|Erika|Erika|エリカ
@@ -235,3 +260,30 @@ Mela|||||メロコ
 Atticus|||||シュウメイ
 Ortega|||||オルティガ
 Eri|||||ビワ
+# How a Pokémon evolves. {m:…} move, {p:…} Pokémon, {i:…} item, {l:…} place in that language; {0} = what the text names
+[ev]
+lvAt|Levelaufstieg an diesem Ort: {0}|gagner un niveau à cet endroit : {0}|subir de nivel en: {0}|sale di livello in: {0}|{0}でレベルアップ|subir de nível em: {0}|subir de nível em: {0}|mag-level up sa: {0}
+Trade|Tausch|échange|intercambio|scambio|通信交換|troca|troca|trade
+Attack higher than Defense|Angriff höher als Verteidigung|Attaque plus haute que la Défense|Ataque mayor que Defensa|Attacco più alto della Difesa|こうげきがぼうぎょより高い|Ataque maior que a Defesa|Ataque maior do que a Defesa|mas mataas ang Attack kaysa Defense
+Defense higher than Attack|Verteidigung höher als Angriff|Défense plus haute que l’Attaque|Defensa mayor que Ataque|Difesa più alta dell’Attacco|ぼうぎょがこうげきより高い|Defesa maior que o Ataque|Defesa maior do que o Ataque|mas mataas ang Defense kaysa Attack
+Attack equal to Defense|Angriff und Verteidigung gleich hoch|Attaque égale à la Défense|Ataque igual a Defensa|Attacco uguale alla Difesa|こうげきとぼうぎょが同じ|Ataque igual à Defesa|Ataque igual à Defesa|magkapareho ang Attack at Defense
+Level up with Remoraid in the party|Levelaufstieg mit {p:Remoraid} im Team|gagner un niveau avec {p:Remoraid} dans l’équipe|subir de nivel con {p:Remoraid} en el equipo|sale di livello con {p:Remoraid} in squadra|{p:Remoraid}を手持ちに入れてレベルアップ|subir de nível com {p:Remoraid} na equipe|subir de nível com {p:Remoraid} na equipa|mag-level up na may {p:Remoraid} sa party
+High Beauty|hohe Schönheit|Beauté élevée|Belleza alta|Bellezza alta|うつくしさが高い|Beleza alta|Beleza alta|mataas na Beauty
+with a Dark type in the party|mit einem Unlicht-Pokémon im Team|avec un Pokémon Ténèbres dans l’équipe|con un Pokémon Siniestro en el equipo|con un Pokémon Buio in squadra|手持ちにあくタイプがいるとき|com um Pokémon Sombrio na equipe|com um Pokémon Sombrio na equipa|na may Dark type sa party
+holding the console upside down|und die Konsole verkehrt herum halten|en tenant la console à l’envers|con la consola boca abajo|tenendo la console capovolta|本体を逆さまに持つ|segurando o console de cabeça para baixo|com a consola virada ao contrário|habang nakabaligtad ang console
+full moon|bei Vollmond|pleine lune|luna llena|luna piena|満月の夜|lua cheia|lua cheia|kabilugan ng buwan
+Psyshield Bash 20 times in agile style|{m:Psyshield Bash} 20-mal in Tempotechnik|{m:Psyshield Bash} 20 fois en style rapide|{m:Psyshield Bash} 20 veces en estilo ágil|{m:Psyshield Bash} 20 volte in stile rapido|{m:Psyshield Bash}を早業で20回使う|{m:Psyshield Bash} 20 vezes no estilo ágil|{m:Psyshield Bash} 20 vezes no estilo ágil|{m:Psyshield Bash} nang 20 beses sa agile style
+Barb Barrage 20 times in strong style|{m:Barb Barrage} 20-mal in Krafttechnik|{m:Barb Barrage} 20 fois en style puissant|{m:Barb Barrage} 20 veces en estilo fuerte|{m:Barb Barrage} 20 volte in stile potente|{m:Barb Barrage}を力業で20回使う|{m:Barb Barrage} 20 vezes no estilo forte|{m:Barb Barrage} 20 vezes no estilo forte|{m:Barb Barrage} nang 20 beses sa strong style
+Psyshield Bash 20 times|{m:Psyshield Bash} 20-mal einsetzen|utiliser {m:Psyshield Bash} 20 fois|usar {m:Psyshield Bash} 20 veces|usare {m:Psyshield Bash} 20 volte|{m:Psyshield Bash}を20回使う|usar {m:Psyshield Bash} 20 vezes|usar {m:Psyshield Bash} 20 vezes|gamitin ang {m:Psyshield Bash} nang 20 beses
+Barb Barrage 20 times|{m:Barb Barrage} 20-mal einsetzen|utiliser {m:Barb Barrage} 20 fois|usar {m:Barb Barrage} 20 veces|usare {m:Barb Barrage} 20 volte|{m:Barb Barrage}を20回使う|usar {m:Barb Barrage} 20 vezes|usar {m:Barb Barrage} 20 vezes|gamitin ang {m:Barb Barrage} nang 20 beses
+Rage Fist 20 times|{m:Rage Fist} 20-mal einsetzen|utiliser {m:Rage Fist} 20 fois|usar {m:Rage Fist} 20 veces|usare {m:Rage Fist} 20 volte|{m:Rage Fist}を20回使う|usar {m:Rage Fist} 20 vezes|usar {m:Rage Fist} 20 vezes|gamitin ang {m:Rage Fist} nang 20 beses
+Lose 294 HP from recoil|294 KP durch Rückstoß verlieren|perdre 294 PV par contrecoup|perder 294 PS por retroceso|perdere 294 PS per contraccolpo|反動で294ダメージを受ける|perder 294 PS por recuo|perder 294 PS por recuo|mawalan ng 294 HP dahil sa recoil
+Near a special magnetic field|an einem Ort mit besonderem Magnetfeld|près d’un champ magnétique spécial|cerca de un campo magnético especial|vicino a un campo magnetico speciale|特別な磁場のある場所|perto de um campo magnético especial|perto de um campo magnético especial|malapit sa espesyal na magnetic field
+Darkness Scroll|{i:Scroll of Darkness}|{i:Scroll of Darkness}|{i:Scroll of Darkness}|{i:Scroll of Darkness}|{i:Scroll of Darkness}|{i:Scroll of Darkness}|{i:Scroll of Darkness}|{i:Scroll of Darkness}
+Scroll of Waters|{i:Scroll of Waters}|{i:Scroll of Waters}|{i:Scroll of Waters}|{i:Scroll of Waters}|{i:Scroll of Waters}|{i:Scroll of Waters}|{i:Scroll of Waters}|{i:Scroll of Waters}
+Level up after 1,000 steps in Let's Go|Levelaufstieg nach 1.000 Schritten, bei denen es neben dir läuft|gagner un niveau après 1 000 pas à tes côtés|subir de nivel tras 1000 pasos a tu lado|sale di livello dopo 1.000 passi al tuo fianco|外に出して1,000歩歩いたあとにレベルアップ|subir de nível depois de 1.000 passos ao seu lado|subir de nível depois de 1000 passos ao teu lado|mag-level up pagkatapos ng 1,000 hakbang sa tabi mo
+Defeat 3 Bisharp holding a Leader’s Crest|3 {p:Bisharp} besiegen, die {i:Leader’s Crest} tragen|vaincre 3 {p:Bisharp} qui tiennent {i:Leader’s Crest}|derrotar a 3 {p:Bisharp} que lleven {i:Leader’s Crest}|sconfiggere 3 {p:Bisharp} con {i:Leader’s Crest}|{i:Leader’s Crest}を持つ{p:Bisharp}を3匹倒す|derrotar 3 {p:Bisharp} com {i:Leader’s Crest}|derrotar 3 {p:Bisharp} com {i:Leader’s Crest}|talunin ang 3 {p:Bisharp} na may {i:Leader’s Crest}
+999 Gimmighoul Coins|999 × {i:Gimmighoul Coin}|999 × {i:Gimmighoul Coin}|999 × {i:Gimmighoul Coin}|999 × {i:Gimmighoul Coin}|{i:Gimmighoul Coin}999枚|999 × {i:Gimmighoul Coin}|999 × {i:Gimmighoul Coin}|999 {i:Gimmighoul Coin}
+3 critical hits in one battle|3 Volltreffer in einem Kampf|3 coups critiques en un combat|3 golpes críticos en un combate|3 brutti colpi in una lotta|1回のバトルで急所に3回当てる|3 acertos críticos em uma batalha|3 golpes críticos num combate|3 critical hit sa isang laban
+Walk under the stone bridge in Dusty Bowl after losing 49 HP|49 KP verlieren, dann unter dem Steinbogen durchgehen ({l:Dusty Bowl})|perdre 49 PV, puis passer sous l’arche de pierre ({l:Dusty Bowl})|perder 49 PS y pasar bajo el arco de piedra ({l:Dusty Bowl})|perdere 49 PS, poi passare sotto l’arco di pietra ({l:Dusty Bowl})|49ダメージ以上受けて石の橋の下を通る（{l:Dusty Bowl}）|perder 49 PS e passar sob o arco de pedra ({l:Dusty Bowl})|perder 49 PS e passar por baixo do arco de pedra ({l:Dusty Bowl})|mawalan ng 49 HP, tapos dumaan sa ilalim ng batong tulay ({l:Dusty Bowl})
+Walk under the bridge between Wild Zones 11 and 17 after losing 49 HP|49 KP verlieren, dann unter der Brücke zwischen den Wildsektoren 11 und 17 durchgehen|perdre 49 PV, puis passer sous le pont entre les zones sauvages 11 et 17|perder 49 PS y pasar bajo el puente entre las zonas salvajes 11 y 17|perdere 49 PS, poi passare sotto il ponte tra le zone selvagge 11 e 17|49ダメージ以上受けて、ワイルドゾーン11と17の間の橋の下を通る|perder 49 PS e passar sob a ponte entre as zonas selvagens 11 e 17|perder 49 PS e passar por baixo da ponte entre as zonas selvagens 11 e 17|mawalan ng 49 HP, tapos dumaan sa ilalim ng tulay sa pagitan ng Wild Zone 11 at 17

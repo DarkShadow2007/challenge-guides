@@ -24,10 +24,11 @@ function LEv(h){return String(h).split(', ').map(q=>{let m;
 if(m=/^Lv (\d+)(.*)$/.exec(q))return tr('srcLv',m[1])+(m[2]?' '+(EVP(m[2].trim())||m[2].trim()):'');
 if(q==='Trade or Linking Cord'&&EVP('tradeOr'))return EVP('tradeOr').replace('{0}',LI('Linking Cord'));
 if((m=/^Level up holding (.+)$/.exec(q))&&EVP('lvHolding'))return EVP('lvHolding').replace('{0}',LI(m[1]));
-if((m=/^holding (.+)$/.exec(q))&&EVP('holding'))return EVP('holding').replace('{0}',LI(m[1]));
+if((m=/^[Hh]olding (.+)$/.exec(q))&&EVP('holding'))return EVP('holding').replace('{0}',LI(m[1]));
 if((m=/^Level up knowing (.+)$/.exec(q))&&EVP('lvKnowing'))return EVP('lvKnowing').replace('{0}',LM(m[1]));
 if(!EVP(q)&&(m=/^[Kk]nowing (.+)$/.exec(q))&&EVP('knowing'))return EVP('knowing').replace('{0}',LM(m[1]));
 if((m=/^Trade for (.+)$/.exec(q))&&EVP('tradeFor'))return EVP('tradeFor').replace('{0}',LP(m[1]));
+if((m=/^Level up: (.+)$/.exec(q))&&EVP('lvAt'))return EVP('lvAt').replace('{0}',LL(m[1]));
 return EVP(q)||LI(q)}).join(', ')}
 const LV=x=>x==='Normal'?tr('dN'):/Challenge/.test(x)?tr('dC'):(/^with (.+)$/.test(x)?tr('withX',x.slice(5).split(', ').map(LP).join(', ')):x);
 const capL=c=>{const m=/^Pre-(.+)$/.exec(c||'');return m?tr('gBeforeS',LTN(m[1])):c==='Post-game'?tr('gAfter'):c};

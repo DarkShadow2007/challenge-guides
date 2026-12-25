@@ -18,7 +18,7 @@ const RIDE = {'Tauros Charge': 'Iki Town', 'Stoutland Search': 'Paniola Ranch', 
 const LATE = /^(Battle (Frontier|Park|Subway|Maison|Tree|Tower|Resort|Factory|Institute|Revolution)|Gear Station|PWT|Pokemon World Tournament|Trainer (Hill|Tower)|Black City|White Forest|Join Avenue|Pokeathlon Dome|Entree Forest|Cram-o-Matic|Item Printer|Max Raid.*|Grand Underground Vendor|Poké Pelago|Festival Plaza|Super Training.*|Pal Park|Ramanas Park)$/;
 
 function finder(G, V, stageOf, POST) {
-  const id = V.finds || V.id, F = FIELD[G.id] || {}, L = (V.leaders || G.leaders).map(nz), lead = n => { const a = nz(n); if (!a) return -1; const i = L.findIndex(x => x === a || x.includes(a) || a.includes(x)); return i >= 0 ? i : a.split(/(?:lizatate|tateliza)/).length > 1 ? L.findIndex(x => /tate/.test(x)) : -1; };
+  const id = V.id, F = FIELD[G.id] || {}, L = (V.leaders || G.leaders).map(nz), lead = n => { const a = nz(n); if (!a) return -1; const i = L.findIndex(x => x === a || x.includes(a) || a.includes(x)); return i >= 0 ? i : a.split(/(?:lizatate|tateliza)/).length > 1 ? L.findIndex(x => /tate/.test(x)) : -1; };
   const P = {}; for (const [k, v] of Object.entries(stageOf)) if (P[nz(k)] == null) P[nz(k)] = [v, k];
   for (const [k, v] of Object.entries(EXTRA[G.id] || {})) if (P[nz(k)] == null) P[nz(k)] = typeof v === 'string' ? P[nz(v)] || [POST, v] : [v, k];
   const at = p => P[nz(p)] || P[nz(String(p).replace(/ \(.*\)$/, ''))] || P[nz(String(p).split(/[:,]/)[0])];

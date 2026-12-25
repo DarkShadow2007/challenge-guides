@@ -199,15 +199,17 @@ const spd=B=>Math.floor(B.st[5]*(B.it==='Choice Scarf'?1.5:1));
 const koTxt=(p,D)=>{const hold=D.it==='Focus Sash'||norm(D.ab)==='sturdy';return p[0]>=100?tr(hold?'ko1h':'ko1'):p[1]>=100?tr(hold?'ko1ph':'ko1p'):p[0]>=50?tr('ko2'):p[1]>=50?tr('ko2p'):tr('koN',Math.ceil(100/Math.max(p[0],.1)))};
 const nf=x=>Number(x).toLocaleString(LOC());
 const fmtHow=h=>String(h).replace(/^Lv (\d+)/,(m,n)=>tr('srcLv',n));
-function rank(A,F){return A.map(a=>{const o=best(a,F),i=best(F,a),sa=spd(a),sf=spd(F),off=o?Math.min(100,(o.p[0]+o.p[1])/2):0,df=i?Math.min(100,(i.p[0]+i.p[1])/2):0;const win=o&&o.p[0]>=100&&sa>sf,dies=i&&i.p[0]>=100;return{a,o,i,sa,sf,s:off-df*.7+(sa>sf?15:0)+(win?60:0)+(dies&&!win?-50:0)}}).sort((x,y)=>y.s-x.s)}
+/* games with a battle system of their own (GAME.no.sim): no damage numbers and no turn order in the texts, only which move fits */
+const NOS=!!(G.no&&G.no.sim),effX=(mv,D)=>mv.c?dm(mv.t,D.t,D.ab):0,plineN=(x,F)=>{const e=x.o?effX(x.o.mv,F):0,b=x.i?effX(x.i.mv,x.a):0;return `<b>${E(LP(x.a.n))}</b>: ${E(!x.o?tr('plNoDmg'):tr(e>1?'mgNsHit':'mgNsUse',LM(x.o.mv.n),nf(e)))}.${b>1?' '+E(tr('mgNsBack',LM(x.i.mv.n),nf(b))):''}`};
+function rank(A,F){return A.map(a=>{const o=best(a,F),i=best(F,a),sa=spd(a),sf=spd(F),off=o?Math.min(100,(o.p[0]+o.p[1])/2):0,df=i?Math.min(100,(i.p[0]+i.p[1])/2):0;const win=o&&o.p[0]>=100&&sa>sf,dies=i&&i.p[0]>=100;return{a,o,i,sa,sf,s:off-df*.7+(NOS?0:(sa>sf?15:0)+(win?60:0)+(dies&&!win?-50:0))}}).sort((x,y)=>y.s-x.s)}
 const spT=x=>tr(x.sa>x.sf?'spFirst':x.sa===x.sf?'spTie':'spLast');
-const pline=(x,F)=>`<b>${E(LP(x.a.n))}</b>: ${E(x.o?tr('plDoes',LM(x.o.mv.n),nf(x.o.p[0]),nf(x.o.p[1]),koTxt(x.o.p,F)):tr('plNoDmg'))}; ${E(spT(x))}; ${E(x.i?tr('plTheir',LM(x.i.mv.n),nf(x.i.p[0]),nf(x.i.p[1])):tr('plTheirNone'))}.`;
+const pline=(x,F)=>NOS?plineN(x,F):`<b>${E(LP(x.a.n))}</b>: ${E(x.o?tr('plDoes',LM(x.o.mv.n),nf(x.o.p[0]),nf(x.o.p[1]),koTxt(x.o.p,F)):tr('plNoDmg'))}; ${E(spT(x))}; ${E(x.i?tr('plTheir',LM(x.i.mv.n),nf(x.i.p[0]),nf(x.i.p[1])):tr('plTheirNone'))}.`;
 function plan(team,foes,L,bt,lab){const A=team.map(v=>meB(v,L));let lead='';
 const rows=foes.map((f,fi)=>{const F=foeB(f);if(!F)return `<li class="pf">${E(tr('noData',LP(f.n),f.lv))}</li>`;
 const sc=rank(A,F),line=x=>pline(x,F);
 if(fi===0)lead=`<p><b>${E(tr('plLead',LP(sc[0].a.n)))}</b>${E(tr('plFirst',LP(F.n)))}</p>`;
-return `<li class="pf">${hd(F.m,'',f.lv)}<p>${E(tr('plSend'))} ${line(sc[0])}</p>${sc[1]?`<p class="mu">${E(tr('plBack'))} ${line(sc[1])}</p>`:''}<details><summary>${E(tr('plAll'))}</summary><div class="scroll"><table class="mx"><thead><tr><th>${E(tr('thP'))}</th><th>${E(tr('thYou'))}</th><th>${E(tr('thThey'))}</th><th>${E(tr('thSpd'))}</th></tr></thead><tbody>${sc.map(x=>`<tr><td>${E(LP(x.a.n))}</td><td>${x.o?`${E(LM(x.o.mv.n))} ${nf(x.o.p[0])}–${nf(x.o.p[1])}%`:'—'}</td><td>${x.i?`${E(LM(x.i.mv.n))} ${nf(x.i.p[0])}–${nf(x.i.p[1])}%`:'—'}</td><td>${x.sa} vs ${x.sf}</td></tr>`).join('')}</tbody></table></div></details></li>`});
-return `<section class="c plan"><h3>${E(tr('plT',bt))}${lab?' ('+E(LV(lab))+')':''}</h3><p class="mu">${E(tr('plIntro',L,DIFN[DIF]))}</p>${lead}<ol>${rows.join('')}</ol></section>`}
+return `<li class="pf">${hd(F.m,'',f.lv)}<p>${E(tr('plSend'))} ${line(sc[0])}</p>${sc[1]?`<p class="mu">${E(tr('plBack'))} ${line(sc[1])}</p>`:''}${NOS?'':`<details><summary>${E(tr('plAll'))}</summary><div class="scroll"><table class="mx"><thead><tr><th>${E(tr('thP'))}</th><th>${E(tr('thYou'))}</th><th>${E(tr('thThey'))}</th><th>${E(tr('thSpd'))}</th></tr></thead><tbody>${sc.map(x=>`<tr><td>${E(LP(x.a.n))}</td><td>${x.o?`${E(LM(x.o.mv.n))} ${nf(x.o.p[0])}–${nf(x.o.p[1])}%`:'—'}</td><td>${x.i?`${E(LM(x.i.mv.n))} ${nf(x.i.p[0])}–${nf(x.i.p[1])}%`:'—'}</td><td>${x.sa} vs ${x.sf}</td></tr>`).join('')}</tbody></table></div></details>`}</li>`});
+return `<section class="c plan"><h3>${E(tr('plT',bt))}${lab?' ('+E(LV(lab))+')':''}</h3>${NOS?'':`<p class="mu">${E(tr('plIntro',L,DIFN[DIF]))}</p>`}${lead}<ol>${rows.join('')}</ol></section>`}
 function ldWhy(v){const R=[],fm=ks=>v.mv.find(x=>ks.includes(norm(x.n))),an=norm(v.ab&&v.ab.n||'');let x;
 if(x=fm(['stealthrock','spikes','toxicspikes','stickyweb']))R.push(tr('ldHaz',LM(x.n)));
 if(x=fm(['fakeout']))R.push(tr('ldFO',LM(x.n)));

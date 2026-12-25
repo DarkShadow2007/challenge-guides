@@ -1,7 +1,7 @@
 /* Pokémon Legends: Z-A. Order and teams: Serebii's main mission pages (za.json). Rogue Mega Evolutions: the moves its pages describe, the level of the group they are met in */
 const S = require('./lib.js');
 const t = (id, at, name, from) => ({id, kind: 'other', at, name, from}), p = (id, at, name, from) => ({id, kind: 'promo', at, name, from});
-const R = (n, lv, at, mv) => ({id: 'r' + n, kind: 'rogue', at, name: 'Mega ' + n, team: [{n: n + '-Mega', lv, stats: '', mv}]});
+const R = (n, lv, at, mv) => ({id: 'r' + n, kind: 'rogue', at, name: n, team: [{n: n + '-Mega', lv, stats: '', mv}]});
 const V = 'Vert District', B = 'Bleu District', M = 'Magenta District', J = 'Jaune District', O = 'Rouge District', NB = 'North Boulevard', SB = 'South Boulevard', TU = 'Taunie / Urbain', q = x => 'quasarticoinc.#' + x;
 /* Taunie / Urbain: which Pokémon they have depends on the starter: [grass, water, fire] chosen */
 const U = (id, at, pg, [g, w, f]) => ({id, kind: 'rival', at, name: TU, st: {[pg + '#' + g]: 'grass', [pg + '#' + w]: 'water', [pg + '#' + f]: 'fire'}});

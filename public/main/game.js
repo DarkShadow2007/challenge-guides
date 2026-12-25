@@ -21,7 +21,7 @@
     leaders: P.leaders, gyms: P.leaders.slice(0, P.gyms), sidePhases: [], stages: P.stages,
     starters: P.starters, one: P.one || [], sform: P.sform, friends: [], tm: { base: 1000, hm: 2000 }, tmStage: {}, tmPlace: {}, itemStage: {}, tutorStage: P.tutors || {}, abilityPatch: 99,
     presets: [], teams: [], plainClasses: [], save: {}, bossRules: {},
-    news: [['2026-12-25', [['⚡', 'mgNw3', 'start']], 'c'], ['2026-12-25', [['💿', 'mgNw2', 'world']], 'b'], ['2026-12-25', [['🎮', 'mgNw1', 'start']], 'a']],
+    news: [['2026-12-25', [['🏮', 'mgNw4', 'start']], 'd'], ['2026-12-25', [['⚡', 'mgNw3', 'start']], 'c'], ['2026-12-25', [['💿', 'mgNw2', 'world']], 'b'], ['2026-12-25', [['🎮', 'mgNw1', 'start']], 'a']],
     /* the data of the group holds everything the versions share; this adds what belongs to the chosen version */
     prep: async d => {
       const r = await fetch(D + P.id + '.json'); if (!r.ok) throw new Error('HTTP ' + r.status); const v = await r.json();

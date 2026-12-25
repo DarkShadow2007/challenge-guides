@@ -76,6 +76,7 @@ function evoHow(v, G) {
   if (t === 'useItem') return inm(v.evoItem) + (/Frosl|Gallade/.test(n) ? (n === 'Froslass' ? ', female' : ', male') : '');
   if (t === 'levelFriendship') return 'High friendship' + (g === 3 && id === 'frlg' ? '' : tod);
   if (t === 'levelMove') return 'Level up knowing ' + v.evoMove; if (t === 'levelHold') return 'Level up holding ' + inm(v.evoItem) + tod;
+  if (n === 'Runerigus' && id === 'za') return 'Walk under the bridge between Wild Zones 11 and 17 after losing 49 HP';
   if (t === 'other') return EVX[n] && (g < 9 ? EVX[n] : EVX[n].replace(/ in (agile|strong) style$/, '')) || c.replace(/^./, x => x.toUpperCase());
   if (v.evoLevel) return 'Lv ' + v.evoLevel + (n === 'Wormadam' || n === 'Vespiquen' || n === 'Salazzle' ? ' female' : n === 'Mothim' ? ' male' : tod ? tod.slice(1) : '');
   return c ? c.replace(/^./, x => x.toUpperCase()) : null;
@@ -182,7 +183,7 @@ function build(G) {
       const mk = f => b.team.filter(f).map(p => { const k = nameKey(p.n), key = k && KEY[k]; if (!key) { warn.push(V.id + ' boss Pokémon ' + p.n); return null; } const m = rows[k];
         let ab = p.ab && abils[norm(p.ab)] ? abils[norm(p.ab)].name : g < 3 || (G.no || {}).ab ? '' : (m[5].map(i => (abOut[i] || [''])[0])[0] || ''); if (g < 3 || (G.no || {}).ab) ab = '';
         const it = p.it ? itemName(p.it) : ''; const ms = p.mv.map(x => moves[mk2(norm(x))]).filter(Boolean).map(v => v.num); if (p.mv.length !== ms.length) warn.push(V.id + ' move of ' + p.n + ': ' + p.mv.filter(x => !moves[mk2(norm(x))]).join());
-        const row = [key, m[1], p.lv, ab, it, ms, '', 1, g < 3 ? 16 : g < 5 ? 24 : 31]; if (p.tera) row[11] = p.tera.replace(/^./, c => c.toUpperCase()); return row; }).filter(Boolean);
+        const row = [key, m[1], p.lv, ab, it, ms, '', 0, g < 3 ? 16 : g < 5 ? 24 : 31]; if (p.tera) row[11] = p.tera.replace(/^./, c => c.toUpperCase()); return row; }).filter(Boolean);
       const mk2 = x => MFIX[x] || x;
       const ss = [...new Set(b.team.map(p => p.st).filter(Boolean))]; let v;
       if (ss.length) { const O = {grass: 0, fire: 1, water: 2}; const lab = {}; v = ss.sort((a, b) => (O[a] ?? 9) - (O[b] ?? 9)).map(s => { const T = mk(p => !p.st || p.st === s), S = (G.sb ? T.slice().reverse() : T).find(x => (G.varMon ? [G.varMon] : G.starters.lines).some(l => l.includes(+x[0].split('-')[0]))); return [S ? 'with ' + S[1] : 'Normal', T, null]; }); }
