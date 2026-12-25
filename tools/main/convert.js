@@ -1,7 +1,7 @@
 // Builds one main game's data files: node convert.js <group id> [<group id> ...] | all
 // Output: public/main/<group>/data.json (shared by its versions), <version>.json (wild Pokémon, bosses, places), fx.json (move effects)
 const fs = require('fs'), path = require('path'), L = require('./lib.js'), {csv, table, text, norm, genOf, guideName, SKIPF, ENV} = L;
-const GAMES = require('./games.js'), {finder} = require('./finds.js');
+const GAMES = require('./games.js'), {finder} = require('./finds.js'), LE = require('./legends.js');
 const old = JSON.parse(fs.readFileSync(ENV.bb2 + 'data.json')), oldFx = JSON.parse(fs.readFileSync(ENV.bb2 + 'fx.json'));
 const TYPES = old.types, TI = Object.fromEntries(TYPES.map((t, i) => [t, i]));
 const by = (rows, k) => { const m = new Map(); for (const r of rows) { if (!m.has(r[k])) m.set(r[k], []); m.get(r[k]).push(r); } return m; };
@@ -58,6 +58,7 @@ const SPOT = {magnet: {dp: 'Mt. Coronet', pt: 'Mt. Coronet', bw: 'Chargestone Ca
   moss: {dp: 'Eterna Forest', pt: 'Eterna Forest', bw: 'Pinwheel Forest', b2w2: 'Pinwheel Forest', xy: 'Route 20', oras: 'Petalburg Woods', sm: 'Lush Jungle', usum: 'Lush Jungle', bdsp: 'Eterna Forest'},
   ice: {dp: 'Route 217', pt: 'Route 217', bw: 'Twist Mountain', b2w2: 'Twist Mountain', xy: 'Frost Cavern', oras: 'Shoal Cave', sm: 'Mount Lanakila', usum: 'Mount Lanakila', bdsp: 'Route 217'}};
 function evoHow(v, G) {
+  if (G.sb) { const x = LE.evo(G.id, v); if (x !== undefined) return x; }
   const g = G.gen, n = v.name, id = G.id, c = v.evoCondition || '', t = v.evoType, tod = /at night/.test(c) ? ', night' : /during the day/.test(c) ? ', day' : /evening/.test(c) ? ', evening' : '';
   const spot = {Magnezone: 'magnet', Probopass: 'magnet', Vikavolt: 'magnet', Leafeon: 'moss', Glaceon: 'ice', Crabominable: 'ice'}[n];
   if (spot && SPOT[spot][id]) return 'Level up: ' + SPOT[spot][id];
@@ -100,8 +101,10 @@ const POSTC = /^(swarm-yes|radar-on|story-progress-(hall-of-fame|national-dex|be
 
 function build(G) {
   const out = ENV.out + G.id + '/'; fs.mkdirSync(out, {recursive: true});
-  const g = G.gen, mod = G.mod, dex = table(mod, 'pokedex'), moves = table(mod, 'moves'), moves9 = table('', 'moves'), abils = table(mod, 'abilities'), dexNow = table('', 'pokedex');
+  const g = G.gen, mod = G.mod, dex = table(mod, 'pokedex'), moves = G.sb ? Object.assign({}, table(mod, 'moves')) : table(mod, 'moves'), moves9 = table('', 'moves'), abils = table(mod, 'abilities'), dexNow = table('', 'pokedex');
   const POST = G.leaders.length, warn = [], itG = table(mod, 'items'); noItem.clear();
+  /* Legends games: type, class, PP (Z-A: seconds until it can be used again), power and accuracy of their own */
+  if (G.sb) for (const [n, [ty, ca, pp, bp, ac]] of Object.entries(LE.moves(G.id))) { const k = norm(n), v = moves[k]; if (!v) { warn.push('move ' + n); continue; } moves[k] = Object.assign({}, v, {type: ty, category: ca, pp, basePower: bp, accuracy: ac > 100 ? true : ac}); }
   /* ---------- which Pokémon ---------- */
   const learnBy = by(csv('pokemon_moves').filter(r => +r.version_group_id === G.vg), 'pokemon_id');
   const PID = new Map(csv('pokemon').map(r => [norm(r.identifier), r.id])), DEF = new Map(csv('pokemon').filter(r => r.is_default === '1').map(r => [+r.species_id, r.id]));
@@ -150,10 +153,10 @@ function build(G) {
   const abOut = {}; for (const k of abUse) abOut[abils[k].num] = [abils[k].name, text('abilities', k, g)];
   /* ---------- evolutions ---------- */
   const edges = [];
-  for (const k of own) { const v = dexNow[k]; if (/^Mega|^Primal/.test(v.forme || '')) { const h = KEY[norm(v.changesFrom || v.baseSpecies)]; edges.push([v.battleOnly ? KEY[norm([].concat(v.battleOnly)[0])] || h : h, KEY[k], v.requiredMove ? 'Knowing ' + v.requiredMove : 'Holding ' + v.requiredItem]); continue; }
+  for (const k of own) { const v = dexNow[k]; if (/^Mega|^Primal|-Mega/.test(v.forme || '')) { const h = KEY[norm(v.changesFrom || v.baseSpecies)] || KEY[norm(v.name.replace(/-Mega.*/, ''))] || KEY[norm(v.baseSpecies)]; edges.push([v.battleOnly ? KEY[norm([].concat(v.battleOnly)[0])] || h : h, KEY[k], v.requiredMove ? 'Knowing ' + v.requiredMove : 'Holding ' + v.requiredItem]); continue; }
     if (!v.prevo || !inG.has(norm(v.prevo)) || (genOf(v) > g)) continue; if (G.noEvo && G.noEvo.test(v.name)) continue; const how = evoHow(v, G); if (how) edges.push([KEY[norm(v.prevo)], KEY[k], how]); }
   /* ---------- each version: places, wild Pokémon, bosses ---------- */
-  const nameKey = n => { n = String(n).split('>')[0].replace(/-totem(-.*)?$/, ''); const f = norm(n); const A = {nidoranf: 'nidoranf', nidoranfemale: 'nidoranf', nidoranm: 'nidoranm', nidoranmale: 'nidoranm'}; let k = A[f] || f; if (inG.has(k)) return k; const v = dexNow[k]; if (v) { const b = norm(v.baseSpecies || v.name); if (inG.has(b)) return b; }
+  const nameKey = n => { n = String(n).split('>')[0].replace(/-totem(-.*)?$/, ''); const f = norm(n); const A = {nidoranf: 'nidoranf', nidoranfemale: 'nidoranf', nidoranm: 'nidoranm', nidoranmale: 'nidoranm'}; let k = A[f] || f; if (inG.has(k)) return k; if (G.sb && inG.has(k + 'hisui')) return k + 'hisui'; const v = dexNow[k]; if (v) { const b = norm(v.baseSpecies || v.name); if (inG.has(b)) return b; }
     const p = csv('pokemon').find(r => r.identifier === String(n).toLowerCase()); if (p) { const d = Object.keys(dexNow).find(q => dexNow[q].num === +p.species_id && !dexNow[q].forme); if (d && inG.has(d)) return d; } return null; };
   const pidKey = {}; for (const k of own) { const p = pidOf(dexNow[k]); if (p) pidKey[p] = k; }
   const defKey = {}; for (const k of own) if (!dexNow[k].forme) defKey[dexNow[k].num] = k;
@@ -182,7 +185,7 @@ function build(G) {
         const row = [key, m[1], p.lv, ab, it, ms, '', 1, g < 3 ? 16 : g < 5 ? 24 : 31]; if (p.tera) row[11] = p.tera.replace(/^./, c => c.toUpperCase()); return row; }).filter(Boolean);
       const mk2 = x => MFIX[x] || x;
       const ss = [...new Set(b.team.map(p => p.st).filter(Boolean))]; let v;
-      if (ss.length) { const O = {grass: 0, fire: 1, water: 2}; const lab = {}; v = ss.sort((a, b) => (O[a] ?? 9) - (O[b] ?? 9)).map(s => { const T = mk(p => !p.st || p.st === s), S = T.find(x => (G.varMon ? [G.varMon] : G.starters.lines).some(l => l.includes(+x[0].split('-')[0]))); return [S ? 'with ' + S[1] : 'Normal', T, null]; }); }
+      if (ss.length) { const O = {grass: 0, fire: 1, water: 2}; const lab = {}; v = ss.sort((a, b) => (O[a] ?? 9) - (O[b] ?? 9)).map(s => { const T = mk(p => !p.st || p.st === s), S = (G.sb ? T.slice().reverse() : T).find(x => (G.varMon ? [G.varMon] : G.starters.lines).some(l => l.includes(+x[0].split('-')[0]))); return [S ? 'with ' + S[1] : 'Normal', T, null]; }); }
       else v = [['Normal', mk(() => 1), null]];
       return [cl, n, post ? 'Post-game' : 'Pre-' + leaders[st], tag, post ? 'post' : 'pre', v, pl || '', 0];
     }
@@ -208,27 +211,31 @@ function build(G) {
       const ex = G.exclusive ? G.exclusive(V) : null;
       for (const e of [...PK.slots(G.pk, V.pk), ...PK.fixed(G.pk, V.pk).map(f => Object.assign(f, {fix: 1}))]) { const k = kOf(e.sp, e.form); if (!k || (ex && ex.has(e.sp + '-' + e.form))) continue; const pl = nm(e.place || (e.me === 'In-game trade' ? (G.trades || {})[e.sp + '-' + e.form] || '' : '')); if (!pl || e.me === 'Honey tree' && G.noHoney || EVENT.test(pl)) continue; if (e.lo > 100) continue; const loc = pl.replace(/ \((?!Area ).*$/, '') in stageOf && !(pl in stageOf) ? pl.replace(/ \((?!Area ).*$/, '') : pl;
         const id = [KEY[k], pl, e.me, 0, 0].join('|'); let a = agg.get(id); if (!a) agg.set(id, a = {k, loc, place: pl, me: e.me, post: 0, sw: 0, lo: 999, hi: 0, r: {x: -1}, t: new Set()}); a.lo = Math.min(a.lo, e.lo); a.hi = Math.max(a.hi, e.hi); if (e.t) a.t.add(e.t); else for (const t of ['morning', 'day', 'night']) a.t.add(t); } }
+    /* the Legends games: Serebii's place pages */
+    if (G.sb) { const add = (k, place, me, lo, hi, r, t) => { if (!inG.has(k)) { const q = nameKey(k); if (!q) { warn.push(V.id + ' wild ' + k); return; } k = q; } const loc = place.split(': ')[0], id = [KEY[k], place, me, 0, 0].join('|'); let a = agg.get(id); if (!a) agg.set(id, a = {k, loc, place, me, post: 0, sw: 0, lo: 999, hi: 0, r: {x: -1}, t: new Set()}); a.lo = Math.min(a.lo, lo); a.hi = Math.max(a.hi, hi); a.r.x = Math.max(a.r.x, r < 0 ? -1 : Math.max(1, Math.round(r))); for (const z of t.length ? t : ['morning', 'day', 'evening', 'night']) a.t.add(z); };
+      for (const e of LE.wild(G.id)) add(e.k, e.place, e.me, e.lo, e.hi, e.r, e.t); for (const [pl, me, k, lv, s] of LE.GIFTS[G.id]) { add(k, pl, me, lv, lv, -1, []); FIXL.push([pl.replace(/[()]/g, '\\$&') + '$', me + '$', '^' + rows[k][1].replace(/[()]/g, '\\$&') + '$', s]); } }
     for (const a of agg.values()) {
       const key = KEY[a.k]; let s = stageOf[a.loc]; if (s == null && G.dlc && G.dlc.test(a.loc)) s = POST; if (s == null) { noSt[a.loc] = (noSt[a.loc] || 0) + 1; continue; }
       const fx1 = FIXL.find(x => new RegExp('^(' + x[0] + ')').test(a.place) && (!x[1] || new RegExp('^(' + x[1] + ')').test(METHOD[a.me] || a.me)) && (!x[2] || new RegExp(x[2]).test(rows[a.k][1]))); if (fx1) { if (fx1[3] > 90) continue; s = Math.max(s, fx1[3]); }
       let m = METHOD[a.me] || a.me; if (cat[m] != null) s = Math.max(s, cat[m]); if (a.post) s = POST;
-      const gift = /^(Gift|Egg gift|In-game trade)$/.test(m); if (!gift) s = Math.max(s, a.lo ? Math.min(lvst(/^(Fixed|Roaming)/.test(m) ? Math.max(1, a.lo - 8) : a.lo), POST) : 0); if (/^SOS/.test(m)) s = Math.max(s, 1);
-      { const w = [...(a.t.size && a.t.size < 3 && g !== 3 ? a.t : []), ...(a.sw ? [a.sw === 1 ? 'swarm' : 'Poké Radar'] : [])]; if (w.length) m += ' (' + w.join('/') + ')'; }
+      const gift = /^(Gift|Egg gift|In-game trade|Side mission|Fossil)$/.test(m); if (!gift) s = Math.max(s, a.lo ? Math.min(lvst(/^(Fixed|Roaming)/.test(m) ? Math.max(1, a.lo - 8) : a.lo), POST) : 0); if (/^SOS/.test(m)) s = Math.max(s, 1);
+      { const w = [...(a.t.size && a.t.size < (G.sb ? 4 : 3) && g !== 3 ? a.t : []), ...(a.sw ? [a.sw === 1 ? 'swarm' : 'Poké Radar'] : [])]; if (w.length) m += ' (' + w.join('/') + ')'; }
       const rate = Math.min(100, Math.max(...Object.values(a.r))), RT = rate < 0 ? '' : null; seenA.add(a.loc);
-      (enc[key] = enc[key] || []).push([a.place, m, RT ?? (/^(Grass|Surf|Old|Good|Super|Rock|Head|Dark|Rust|Dust|Rippl|Fish|Shad|Flow|Rough|Horde|Hidden|Honey|Over|Div)/.test(m) ? rate : 100) + '%', ...(m === 'In-game trade' ? [0, 0] : [a.lo || 1, a.hi || a.lo || 1]), 0, s]);
+      (enc[key] = enc[key] || []).push([a.place, m, RT ?? (/^(Grass|Surf|Old|Good|Super|Rock|Head|Dark|Rust|Dust|Rippl|Fish|Shad|Flow|Rough|Horde|Hidden|Honey|Over|Div|Alpha|Space|Mass|Shaking)/.test(m) ? rate : 100) + '%', ...(m === 'In-game trade' && !G.sb || G.sb && !a.lo ? [0, 0] : [a.lo || 1, a.hi || a.lo || 1]), 0, s]);
       const q = [s, a.place, m, a.lo || 1, rate]; const o = best[key]; if (!o || q[0] < o[0] || (q[0] === o[0] && (q[4] > o[4]))) best[key] = q;
       if (/^Fixed|^Roaming/.test(m) && rows[a.k][12]) stat.push([key, a.place, s, a.lo, '']);
     }
     for (const l of Object.values(enc)) l.sort((a, b) => a[6] - b[6] || parseInt(b[2]) - parseInt(a[2]));
     /* availability: wild, gift, starter, then evolutions and eggs */
     const av = {};
-    for (const [k, q] of Object.entries(best)) av[k] = [q[0], [q[1], q[2], q[3], /^(Gift|Egg|In-game|Fixed)/.test(q[2]) || q[4] < 0 ? 0 : q[4] + '%']];
+    for (const [k, q] of Object.entries(best)) av[k] = [q[0], [q[1], q[2], q[3], /^(Gift|Egg|In-game|Fixed|Side|Fossil)/.test(q[2]) || q[4] < 0 ? 0 : q[4] + '%']];
     const stl = V.starters || G.starters.lines; for (const l of stl) { const k = V.starterForm ? KEY[norm(V.starterForm)] : l[0] + '-0'; av[k] = [0, [G.starters.where[0], 'Starter choice', G.starters.where[2]]]; }
     for (const [n, w] of Object.entries(Object.assign({}, G.extra, V.extra))) { const k = KEY[norm(n)]; if (k && (!av[k] || av[k][0] > w[0])) av[k] = [w[0], w.slice(1)]; }
+    if (G.sb) for (const k of own) for (const [re, pl, s] of LE.FORMS[G.id]) { const b = av[KEY[norm(dexNow[k].baseSpecies || '')]]; if (b && !av[KEY[k]] && re.test(dexNow[k].name)) av[KEY[k]] = pl ? [Math.max(b[0], s), [pl, 'Form change', 0]] : b; }
     /* TMs and items: where and from when (finds.js) */
     const FI = finder(G, V, stageOf, POST), vtm = FI.tms(tms), vit = FI.items(Object.fromEntries(Object.entries(stones).map(([k, s]) => [rows[own.find(x => KEY[x] === k)][1], s])));
     for (const n of Object.keys(vit)) if (!ITALL.has(norm(n)) && n !== 'Key Stone') delete vit[n];
-    if (FI.miss.size) warn.push(V.id + ' finds without a place: ' + [...FI.miss.keys()].join(', ').slice(0, 300));
+    if (FI.miss.size && !G.sb) warn.push(V.id + ' finds without a place: ' + [...FI.miss.keys()].join(', ').slice(0, 300));
     const itSt = n => { const x = (vit[n] || [])[1] ?? (G.itemStage || {})[n]; if (x != null) return x; const it = itG[norm(n)]; if (!it || it.gen > g || /Future/.test(it.isNonstandard || '')) return 99; noItem.add(n); return POST; };
     for (let pass = 0, ch = 1; ch && pass < 6; pass++) { ch = 0; for (const [a, b, how] of edges) { if (/^(Holding|Knowing D)/.test(how) || !av[a]) continue; let s = av[a][0], m;
       if ((m = /^Lv (\d+)/.exec(how))) s = Math.max(s, lvst(+m[1])); else if ((m = /^Level up: (.+)$/.exec(how))) s = Math.max(s, stageOf[m[1]] ?? POST); else { const it = (/holding (.+?)(,|$)/.exec(how) || [])[1] || (/^(Trade|High|Level|Rage|\d|Lose|Walk|Psy|Barb|Defeat)/.test(how) ? null : how.split(',')[0]); if (it) { const x = itSt(it); if (x === 99) { noItem.add(it + ' (never)'); continue; } s = Math.max(s, x); } else if (/^High friendship/.test(how)) s = Math.max(s, Math.min(POST, av[a][0] + 1)); else if (/^High Beauty/.test(how)) s = Math.max(s, G.beauty ?? POST); }
@@ -257,6 +264,7 @@ function build(G) {
   if (noItem.size) console.log('  evolution items without a place (after the story):', [...noItem].join(', '));
   for (const w of new Set(warn)) console.log('  !', w);
 }
+const KCL = {noble: 'Noble Pokémon', promo: 'Promotion Match', rogue: 'Rogue Mega Evolution', legend: 'Legendary Pokémon'};
 /* where the Move Reminder is and from which point (Serebii's place pages) */
 const REMIND = {rs: ['Fallarbor Town', 3], emerald: ['Fallarbor Town', 3], oras: ['Fallarbor Town', 3], frlg: ['Two Island', 7], dp: ['Pastoria City', 3], platinum: ['Pastoria City', 4], bdsp: ['Pastoria City', 3], hgss: ['Blackthorn City', 7], bw: ['Mistralton City', 5], b2w2: ['Pokémon World Tournament', 5], xy: ['Dendemille Town', 6], sm: ['Mount Lanakila', 11], usum: ['Mount Lanakila', 11], lgpe: ['Indigo Plateau', 8]};
 const KEYN = {'Pikachu-Starter': '25-1', 'Eevee-Starter': '133-1'}, noItem = new Set(), PACKS = {};
@@ -271,9 +279,9 @@ function worldOf(d) {
 /* mb: size of all still pictures of the game, for "use without internet" */
 const mbOf = G => { try { return Math.round(Object.keys(JSON.parse(fs.readFileSync(ENV.out + G.id + '/pics.json')).p).length * .0192 * 10) / 10; } catch (e) { return undefined; } };
 /* the game gives only one of these during the story: the two fossils of a cave, the two Pokémon of the Fighting Dojo, the Kanto starters of Kalos */
-const ONE = {rb: [[138, 140], [106, 107]], yellow: [[138, 140], [106, 107]], frlg: [[138, 140], [106, 107]], rs: [[345, 347]], emerald: [[345, 347]], oras: [[345, 347]], bw: [[564, 566]], b2w2: [[564, 566]], xy: [[696, 698], [1, 4, 7]]};
+const ONE = {rb: [[138, 140], [106, 107]], za: [[1, 4, 7]], yellow: [[138, 140], [106, 107]], frlg: [[138, 140], [106, 107]], rs: [[345, 347]], emerald: [[345, 347]], oras: [[345, 347]], bw: [[564, 566]], b2w2: [[564, 566]], xy: [[696, 698], [1, 4, 7]]};
 const pack = (G, V, d) => ({one: ONE[G.id], no: G.no, tutors: Object.assign({}, G.tutorSt, REMIND[G.id] ? {[REMIND[G.id][0] + ': Move Reminder']: REMIND[G.id][1]} : {}), sform: V.starterForm ? KEYN[V.starterForm] : undefined, mb: mbOf(G), id: V.id, grp: G.id, gen: G.gen, name: V.name, year: V.year || G.year, region: G.region, leaders: V.leaders || G.leaders, gyms: G.gyms, stages: V.stages || G.stages, starters: V.starters ? {lines: V.starters, where: G.starters.where} : G.starters, tutors: G.tutorStage, rules: G.rules});
-const ITALL = new Map(Object.values(table('', 'items')).map(i => [norm(i.name), i.name]));
+const ITALL = new Map(Object.values(table('', 'items')).map(i => [norm(i.name), i.name]).concat([['linkingcord', 'Linking Cord']]));
 /* the part of a place in a few fixed words ("towards Pewter City", "B1F", "outside"), so it can be translated */
 const partOf = s => { if (!s) return ''; let m; if (/^(North|South|East|West)( East| West)? of |^Max Den|^Max Dens|^Wilds|^Entrance$|^Near |^Deep$|Lower Cave|Upper Cave|^outer$|^inner$|^forest|^Crater$|Heatran|^Cavern$|Zygarde|^Magnet/i.test(s)) return ''; if (/^Hidden Grotto/.test(s)) return 'Hidden Grotto'; if (s === 'towards PWT') return ''; s = s.replace(/’/g, "'"); if (/Unown caught|pillar|^interior|^E$|^[A-I]$|leftmost|rightmost|private|dining|exit$|^area$|intervention|^middle$|item rooms/i.test(s)) return ''; if ((m = /towards (.+)$/.exec(s))) return 'towards ' + m[1]; if ((m = /^(B?\d+)f?\b/i.exec(s)) && /^B?\d+F/i.test(s)) return m[1].toUpperCase() + 'F';
   if (/mach bike/i.test(s)) return 'Mach Bike area'; if (/acro bike/i.test(s)) return 'Acro Bike area'; if ((m = /^Area (\d)/.exec(s))) return 'Area ' + m[1]; if (/^(outside|exterior|mountainside)/i.test(s)) return 'outside'; if (/^(inside|interior|cave$|back$)/i.test(s)) return 'inside'; if (/summit|^top$|apex|^roof$/i.test(s)) return 'top'; if (/waterfall/i.test(s)) return 'at the waterfall'; if (/^(NW|NE|SW|SE)$/.test(s)) return s; if (/small room/i.test(s)) return 'small room'; if (/^inside /.test(s)) return 'inside'; if (/poke mart/i.test(s)) return 'Poké Mart'; if (/pokemon center|pokémon center/i.test(s)) return 'Pokémon Center'; if ((m = /^expansion/.exec(s))) return 'new area'; if (/^Department Store/.test(s)) return 'Department Store'; if (/(house|condominiums)$/i.test(s) && !/'s house$/i.test(s)) return 'house'; if (/'s house$/i.test(s)) return s.replace(/House$/, 'house'); if (/ entrance$/.test(s)) return 'towards ' + s.replace(/ entrance$/, ''); if (/gate$/.test(s)) return 'gate'; if (/^room \d/.test(s)) return s; return s; };
@@ -281,7 +289,7 @@ const itemName = s0 => { const s = s0.replace(/-+held$/, ''); return iName(s); }
 const iName = s => inm(ITALL.get(norm(s)) || s.split('-').filter(Boolean).map(x => x[0].toUpperCase() + x.slice(1)).join(' '));
 const MITEM = Object.fromEntries(csv('items').map(r => [r.id, r.identifier]));
 const ENCV = by(csv('encounters'), 'version_id');
-const CLS = (r, b, G) => { const k = r.kind, n = b.name || r.name; if (k === 'gym-leader') return 'Leader'; if (k === 'elite-four') return 'Elite Four'; if (k === 'champion') return 'Champion'; if (k === 'evil-team') return (G.team && (G.team[n] || G.team._)) || 'Pokémon Trainer'; return 'Pokémon Trainer'; };
+const CLS = (r, b, G) => { const k = r.kind, n = b.name || r.name; if (KCL[k]) return KCL[k]; if (k === 'gym-leader') return 'Leader'; if (k === 'elite-four') return 'Elite Four'; if (k === 'champion') return 'Champion'; if (k === 'evil-team') return (G.team && (G.team[n] || G.team._)) || 'Pokémon Trainer'; return 'Pokémon Trainer'; };
 module.exports = {build};
 if (require.main === module) { const a = process.argv.slice(2); for (const G of GAMES) if (a[0] === 'all' || a.includes(G.id)) build(G);
   /* packs.js: the list of all games for the page and the home menu; games not converted this time keep their entry */

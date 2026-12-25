@@ -32,7 +32,7 @@ const perms = L => L.length < 2 ? [L] : L.flatMap((x, i) => perms(L.filter((_, j
 function pick(F, L) { if (!F) return null; if (!L.length) return F.has('') ? ['', 1] : null; const P = perms(L.slice(0, 5)).map(x => x.join('')); for (const x of P) if (F.has(x)) return [x, 1]; for (const x of P) for (const f of F.keys()) if (f && f !== 'f' && (f.startsWith(x) || (x.startsWith(f) && f.length > 3))) return [f, 0]; return null; }
 const out = {v:git(S, 'rev-parse', 'HEAD'), p:{}, i:[]}, loose = [], none = [], stand = [];
 for (const m of D.mons) {
-  const b = base.get(m[2]) || m[1], fb = flat(b), L = m[1] === b ? [] : want(m[1], b), F = forms.get(fb); let h = pick(F, L), sub = 0;
+  const b = (base.get(m[2]) || m[1]).replace(/^(Alolan|Galarian|Hisuian|Paldean|White-Striped) /, ''), fb = flat(b), L = m[1] === b ? [] : want(m[1], b), F = forms.get(fb); let h = pick(F, L), sub = 0;
   if (h && !h[1]) loose.push(m[1] + ' -> ' + F.get(h[0])); if (!h && L.includes('gmax')) h = pick(F, ['gmax']); if (!h) { h = pick(F, []); sub = L.length ? 64 : 0; if (sub) stand.push(m[1]); }
   if (!h) { none.push(m[0] + ' ' + m[1]); continue; }
   const stem = F.get(h[0]); let bits = sub; for (const k in K) if (set[k].has(stem)) bits |= K[k]; out.p[m[0]] = HOME[stem] && bits & 1 ? [stem, bits, HOME[stem]] : [stem, bits];

@@ -87,3 +87,5 @@ body:has(#sv:not([hidden]) #sbt.fs){overflow:hidden}
 img.tw2,.pic.sp img.tw2,img.mini.tw2{image-rendering:pixelated}img.sof,.pic.sp img.sof,img.mini.sof,img.bsp.sof{image-rendering:auto}
 /* pictures 3D/2D on the start page of a guide without a settings menu */
 .lkpic{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:14px 4px 12px;color:var(--mu)}.lkpic .tb{margin:0}
+/* a game without practice battles (GAME.no.sim: the two Legends games) */
+.nosim :is([data-t="s"],[data-nx=practice],[data-nx=opt],[data-mybattle],[data-wbat],[data-ttbat],[data-dg],[data-ldt]){display:none!important}.nosim .lkg .lks:last-child{grid-column:1/-1}.nsn{margin:-2px 4px 12px}
