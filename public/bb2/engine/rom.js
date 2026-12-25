@@ -382,7 +382,7 @@ try{const x=await romImport(f,rmProg);sprUse(x);let kept=1;try{await rmPut(x)}ca
 catch(e){console.warn(e);const rk=typeof e==='string'&&e.startsWith('rm');rmR(tr(rk?e:'rmBad')+(rk?'':` (${String(e&&e.name||e).slice(0,40)})`))}finally{RMBUSY=0;setTimeout(()=>rmProg(null),600);rmReset()}}
 /* a fresh, empty picker: picking the same file again always counts as a new pick */
 function rmReset(){const i=$('#rmf');if(!i)return;try{i.value=''}catch(e){}if(i.value||(i.files&&i.files.length)){const n=i.cloneNode();i.replaceWith(n)}}
-async function rmOff(){try{localStorage.removeItem('home:ic-bb2')}catch(e){}try{await rmDel()}catch(e){}SPR.on=0;SPR.u=SPR.B=SPR.K=SPR.meta=SPR.I=SPR.iu=SPR.N=SPR.cry=null;SPR.cache.clear();ANI.cache.clear();LASTR=null;RMLASTF=null;RMBUSY=0;rmReset();
+async function rmOff(){try{localStorage.removeItem('home:ic-bb2')}catch(e){}try{await rmDel()}catch(e){}SPR.on=0;SPR.u=SPR.B=SPR.K=SPR.meta=SPR.I=SPR.iu=SPR.N=SPR.cry=null;SPR.cache.clear();ANI.cache.clear();stKeep();LASTR=null;RMLASTF=null;RMBUSY=0;rmReset();
  const safe=f=>{try{f()}catch(e){console.warn(e)}};safe(()=>document.querySelectorAll('a.pic[data-pk]').forEach(a=>{const m=BYK.get(a.dataset.pk);if(m)a.outerHTML=pic(m)}));if(BOSS.length){safe(bosses);safe(boxR);safe(sugg);safe(bxs)}if(WORLDX&&tab==='w')safe(()=>WORLDX.render());rmR(tr('rmGone'))}
 /* the file picker: phones don't always send 'change' (same file again, or the app's own picker), so also look when the page comes back */
 const rmPicked=i=>{const f=i&&i.files&&i.files[0];if(f&&f!==RMLASTF)rmLoad(f)};

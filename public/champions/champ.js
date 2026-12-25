@@ -63,8 +63,9 @@ const baseOf = m => m.tag ? BYK.get(m.hb) || MONS.find(x => x.d === m.d && !x.ta
 /* ---------- your team (saved in the browser) ---------- */
 let FMT = LS.g('fmt', 'd'), TEAM = LS.g('team', []), BRING = LS.g('bring', {s:[], d:[]}), OPPS = LS.g('opps', []), SAVED = LS.g('saved', []), OPP = 0, TAB = GO || (KEEP && LS.g('tab', '')) || 'start', TSUB = LS.g('tsub', 'my'), TOTOP = 0, EDIT = -1, DEX = null, CALC = {a:0, d:''}, SIMX = null;
 const N = () => G.bring[FMT];
-// the pictures of your team, for the "Continue" bar of the home menu
-const homeP = () => { if (!PICS) return; try { localStorage.setItem('home:pk-ch', JSON.stringify(TEAM.map(m => gpic(m.k)).filter(Boolean))); } catch (e) {} };
+// your team as pictures (icons.js): on the start page and on the "Continue" bar of the home menu
+const teamT = () => TEAM.map(x => { const m = BYK.get(x.k), b = BYK.get(m.d + '-0') || m; return {u:[gpic(x.k), pid(x.k) ? G.sprite(pid(x.k)) : ''], n:LP(b.n), a:TC[m.t[0]], b:TC[m.t[1] ?? m.t[0]]}; });
+const homeP = () => { if (PICS) teamKeep('ch', teamT()); };
 const save = () => { homeP(); LS.s('team', TEAM); LS.s('bring', BRING); LS.s('fmt', FMT); LS.s('opps', OPPS); LS.s('saved', SAVED); };
 const clone = x => JSON.parse(JSON.stringify(x));
 const sameTeam = (a, b) => JSON.stringify(a.map(t => [t.k, t.mv, t.it, t.ab, t.nat, t.sp])) === JSON.stringify(b.map(t => [t.k, t.mv, t.it, t.ab, t.nat, t.sp]));
@@ -867,7 +868,7 @@ function startH() {
   const T1 = TOTM && TOTM[FMT] && (TOTM[FMT].top3 || [TOTM[FMT].top])[0], o1 = T1 && (oppList().find(o => o.id === T1.id) || T1), up = risers().filter(k => BYK.has(k))[0], di = TEAM.length ? dailyOpp() : -1, d = DLY[dKey()], live = SIMX && SIMX.live, uw = upNow();
   const big = (g, e, a, b, c = '') => `<button class="lkb ${c}" data-c="go:${g}"><em aria-hidden="true">${e}</em><span><b>${E(tr(a))}</b><small>${E(b)}</small></span></button>`, sm = (g, e, a, b) => `<button class="lks" data-c="go:${g}"><em aria-hidden="true">${e}</em><span>${E(tr(a))}${b ? `<small>${E(b)}</small>` : ''}</span></button>`, row = (g, e, a, b) => `<button class="lkr" data-c="go:${g}"><em aria-hidden="true">${e}</em><span>${E(a)}<small>${E(b)}</small></span></button>`;
   return `<h1 class="lkh">${E(tr('lkQ'))}</h1>${live ? `<button class="lkc" data-c="go:battle:"><span><b>⚔️ ${E(tr('lkCont'))}</b></span><i aria-hidden="true">▶</i></button>` : ''}<div class="lkg">${big('battle:', '⚔️', 'lkBat', tr('lkBatP'))}${big('team:best', '🏆', 'lkTeam', o1 && o1.n ? tr('lkTeamP', o1.n) : tr('lkTeamP2'), 'two')}</div>
-${TEAM.length ? `<button class="lkm" data-c="go:team:my"><span><b>🧩 ${E(tr('lkMy'))}</b><small>${E(tr('lkMyN', TEAM.length))}</small></span><span class="lkp6" aria-hidden="true">${TEAM.map(m => spr(m.k, 0, '', '')).join('')}${'<i></i>'.repeat(6 - TEAM.length)}</span></button>` : ''}
+${teamRow(teamT(), tr('lkMy'), tr('lkMyN', TEAM.length), 'data-c="go:team:my"')}
 <div class="lkg">${TEAM.length ? '' : sm('team:my', '🧩', 'lkMy', '')}${sm('team:chk', '🎯', 'lkChk')}${sm('dex:', '📖', 'chDexT')}${sm('calc:', '🧮', 'chCalcT')}${TEAM.length ? sm('news:', '📰', 'lkNews', dayL(G.news[0][0])) : ''}</div>
 <div class="lkt"><h2>${E(tr('lkToday'))}</h2>${uw ? row('team:my', '⚠️', tr('chUpT', LP(BYK.get(uw.k).n)), upTx(uw)) : ''}${TEAM.length ? '' : row('team:my', '🌱', tr('lkTry'), tr('lkTryP'))}${di >= 0 ? row('battle:', d && d.w ? '✅' : '📅', tr('chDayT'), d && d.w ? tr('lkDone') : tr('lkOpp', oppList()[di].n)) : ''}${up && !uw ? row('dex:' + up, '📈', tr('lkUp', LP(BYK.get(up).n)), tr('lkUpP')) : ''}${TEAM.length ? '' : row('news:', '📰', tr('lkNews'), dayL(G.news[0][0]))}</div>`;
 }

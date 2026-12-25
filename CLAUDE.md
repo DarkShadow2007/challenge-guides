@@ -28,6 +28,7 @@ A guide site for the ROM hack **Pokémon Boundless Black 2** (challenge mode). I
 - `data.json`, `fx.json` (move effects), `tested.json` (precomputed boss teams)
 - `i18n*.js`: translations; `game-bb2.js`: game config and news
 - `look.css`: the shared look of all three guides (start page, sub tabs, cards); `i18n-start.js`: start page texts for BB2 and Champions. The home menu is `public/index.html` (a new game = one line in `GAMES`)
+- `public/icons.js`: game icons and the "My team" row for every guide. Every new ROM hack or main game shows the player's team on its start page (`teamRow`) and on the home menu's Continue bar (`teamKeep`); see `stTeam` in `engine/ui.js`
 
 ## How to work (keep usage low)
 - **Testing**: small changes get a *quick check* only (syntax check plus one short test). Do the full test runs (many battles, every format) only for big simulator or AI changes, or when I ask.
