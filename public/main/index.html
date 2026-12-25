@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Pokémon main games · Challenge Guides</title>
+<meta name="description" content="Free guides for the Pokémon main games from Red and Blue to Scarlet and Violet: which Pokémon to catch, teams of all big battles, team builder and battle simulator with hints.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E%F0%9F%8E%AE%3C/text%3E%3C/svg%3E">
+<script>(window.thAll=function(){try{var t=JSON.parse(localStorage.getItem('b2:theme'));if(t=='dark'||t=='light')document.documentElement.setAttribute('data-theme',t);else document.documentElement.removeAttribute('data-theme')}catch(e){}})();addEventListener('pageshow',thAll)</script>
+<style>
+:root{color-scheme:light dark;--bg:#f6f6f3;--card:#fff;--tx:#1b1b1f;--mu:#5f5f68;--ac:#2b59c3;--on:#fff;--bd:#dcdcd6;--chip:#eceae3}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121317;--card:#1c1e24;--tx:#ececf0;--mu:#a2a2ae;--ac:#7ea2ff;--on:#0b1020;--bd:#2d3038;--chip:#262932}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#121317;--card:#1c1e24;--tx:#ececf0;--mu:#a2a2ae;--ac:#7ea2ff;--on:#0b1020;--bd:#2d3038;--chip:#262932}:root[data-theme="light"]{color-scheme:light}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+main{max-width:760px;margin:0 auto;padding:calc(12px + env(safe-area-inset-top,0px)) 14px 16px}
+header{display:flex;align-items:center;gap:8px}header a{flex:none;width:44px;height:44px;display:grid;place-items:center;text-decoration:none;font-size:1.25rem}h1{flex:1;font-size:1.4rem;line-height:1.15;margin:0;letter-spacing:-.01em}
+.ib{position:relative;flex:none;width:44px;height:44px;border-radius:50%;background:var(--chip);font-size:1.2rem;display:grid;place-items:center}.ib select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px}
+:is(a,button):focus-visible,label.ib:focus-within{outline:3px solid var(--ac);outline-offset:2px}
+.sub{color:var(--mu);margin:2px 0 10px}
+.fl{display:flex;gap:7px;overflow-x:auto;margin:0 -14px 6px;padding:3px 14px;scrollbar-width:none}.fl::-webkit-scrollbar{display:none}.fl button{flex:none;font:inherit;font-weight:600;font-size:.92rem;color:inherit;background:var(--chip);border:0;border-radius:99px;min-width:42px;min-height:42px;padding:0 13px;cursor:pointer}.fl button[aria-pressed=true]{background:var(--tx);color:var(--bg)}
+h2{font-size:.82rem;font-weight:600;color:var(--mu);margin:9px 0 4px}
+.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(23%,130px),1fr));gap:6px}
+.t{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;text-align:center;min-height:74px;padding:2px 3px 6px;border-radius:14px;text-decoration:none;color:#fff;background:linear-gradient(140deg,color-mix(in srgb,var(--c) 88%,#000),color-mix(in srgb,var(--c) 34%,#0d0f16));overflow-wrap:anywhere}
+.t b{font-size:.78rem;line-height:1.1;text-shadow:0 1px 2px #0008}.t img{width:44px;height:44px;margin-top:-1px;object-fit:contain;image-rendering:pixelated;filter:drop-shadow(0 2px 2px #0006)}.t small{font-size:.7rem;line-height:1.1;opacity:.9}
+.t.no{background:none;border:2px dashed var(--bd);color:var(--mu)}.t.no b{text-shadow:none}.t.no img{filter:grayscale(1);opacity:.55}
+.co{display:flex;align-items:center;gap:10px;padding:8px 14px;border-radius:16px;text-decoration:none;color:#fff;margin:0 0 8px;background:linear-gradient(140deg,color-mix(in srgb,var(--c) 88%,#000),color-mix(in srgb,var(--c) 34%,#0d0f16))}.co img.ic{width:48px;height:48px;image-rendering:pixelated}.co span{flex:1}.co small{display:block;opacity:.9;font-size:.8rem}.co i{font-style:normal;flex:none;width:40px;height:40px;border-radius:50%;background:#fff;color:#14161c;display:grid;place-items:center;padding-left:2px}
+.new{color:var(--mu);font-size:.86rem;margin:14px 0 0}
+footer{max-width:760px;margin:0 auto;padding:4px 16px calc(20px + env(safe-area-inset-bottom,0px));color:var(--mu);font-size:.74rem}footer a{color:inherit}
+</style>
+</head>
+<body>
+<main>
+<header><a href="../" aria-label="Challenge Guides">🏠</a><h1 id="h"></h1><label class="ib"><span id="fl" aria-hidden="true">🌐</span><select id="lang"></select></label></header>
+<p class="sub" id="sub"></p><div class="fl" id="ft" role="group"></div><div id="co"></div><div id="ls"></div><p class="new" id="nw"></p>
+</main>
+<footer>© Nintendo, Creatures, GAME FREAK · <a href="https://github.com/PokeAPI/pokeapi" target="_blank" rel="noopener">PokéAPI</a> · <a href="https://github.com/smogon/sprites" target="_blank" rel="noopener">Pokémon Showdown</a> · <a href="https://github.com/kwsch/PKHeX" target="_blank" rel="noopener">PKHeX</a> · <a href="https://github.com/domtronn/nuzlocke.data" target="_blank" rel="noopener">nuzlocke.data</a></footer>
+<script>window.I18N = {};</script><script src="list.js"></script><script src="i18n-main.js"></script>
+<script>
+'use strict';
+/* The page "Main games": one tile per game (list.js, written by tools/main/list.js), the games themselves open in play/?g=red */
+const $ = s => document.querySelector(s), get = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }, put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+const LANGS = {en: ['🇬🇧', 'English'], de: ['🇩🇪', 'Deutsch'], fr: ['🇫🇷', 'Français'], es: ['🇪🇸', 'Español'], it: ['🇮🇹', 'Italiano'], pt: ['🇧🇷', 'Português (Brasil)'], 'pt-PT': ['🇵🇹', 'Português (Portugal)'], fil: ['🇵🇭', 'Filipino'], ja: ['🇯🇵', '日本語']};
+let L = get('mg:lang') || get('b2:lang') || get('ch:lang') || get('tcg:lang') || navigator.language || 'en'; if (!LANGS[L]) L = LANGS[L.split('-')[0]] ? L.split('-')[0] : 'en'; put('mg:lang', L);
+const t = (k, a) => ((I18N[L] || {})[k] || I18N.en[k] || k).replace('{0}', a), REG = ['', 'Kanto', 'Johto', 'Hoenn', 'Sinnoh', {en: 'Unova', de: 'Einall', fr: 'Unys', es: 'Teselia', it: 'Unima', ja: 'イッシュ'}, 'Kalos', 'Alola', 'Galar', 'Paldea'], reg = g => typeof REG[g] === 'string' ? REG[g] : REG[g][L] || REG[g].en;
+const pic = x => `<img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${x.ic}.png" alt="" width="52" height="52" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`;
+let F = get('mg:gen') || 0;
+const tile = x => x.u ? `<a class="t" style="--c:#${x.c}" href="${x.u}">${pic(x)}<b>${esc(mgName(x.id, L))}</b></a>` : `<div class="t no">${pic(x)}<b>${esc(mgName(x.id, L))}</b><small>${esc(t('mlSoon'))}</small></div>`;
+function draw() {
+  document.documentElement.lang = L; $('#fl').textContent = LANGS[L][0]; $('#lang').value = L; $('#h').textContent = t('mlT'); document.title = t('mlT') + ' · Challenge Guides'; $('#sub').textContent = t('mlS'); $('#nw').textContent = t('mlNew');
+  const gens = [...new Set(MGL.map(x => x.g))].sort((a, b) => a - b); if (!gens.includes(F)) F = 0;
+  $('#ft').innerHTML = [0, ...gens].map(g => `<button data-f="${g}" aria-pressed="${F === g}"${g ? ` aria-label="${esc(t('mlG', g))}"` : ''}>${g || esc(t('mlAll'))}</button>`).join('');
+  const l = get('home:last'), x = l && /^mg-/.test(l.g) && MGL.find(x => 'mg-' + x.id === l.g && x.u);
+  $('#co').innerHTML = x ? `<a class="co" style="--c:#${x.c}" href="${x.u}${/^[hbxpsw]$/.test(l.p) ? '#go=' + l.p : ''}">${pic(x).replace('<img', '<img class="ic"')}<span><small>${esc(t('mlCont'))}</small><b>${esc(mgFull(x.id, L))}</b></span><i>▶</i></a>` : '';
+  $('#ls').innerHTML = gens.filter(g => !F || g === F).map(g => `<h2>${esc(t('mlG', g))} · ${esc(reg(g))}</h2><div class="g">${MGL.filter(x => x.g === g).map(tile).join('')}</div>`).join('');
+}
+$('#lang').innerHTML = Object.entries(LANGS).map(([k, x]) => `<option value="${k}">${x[0]} ${x[1]}</option>`).join('');
+$('#lang').onchange = e => { L = e.target.value; put('mg:lang', L); draw(); };
+$('#ft').onclick = e => { const b = e.target.closest('[data-f]'); if (b) { F = +b.dataset.f; put('mg:gen', F); draw(); } };
+addEventListener('pageshow', e => { if (e.persisted) { L = get('mg:lang') || L; draw(); } }); draw();
+if ('serviceWorker' in navigator && !navigator.webdriver) navigator.serviceWorker.register('../sw.js').catch(() => {});
+</script>
+</body>
+</html>

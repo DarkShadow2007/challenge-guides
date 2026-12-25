@@ -1,12 +1,12 @@
 /* Start-up: turns the loaded data files into the engine's tables and draws the page. Loaded last. */
 function init(d){
 TY=d.types;TC=d.colours;CAPS=d.caps;MS=d.megastones;PLC=d.places;ITM=d.items||{};TMS=d.tms||{};ENC=d.enc||{};TY.forEach((x,i)=>TI[x]=i);
-EF=TY.map(a=>TY.map(x=>CHART[a][0].includes(x)?2:CHART[a][1].includes(x)?.5:CHART[a][2].includes(x)?0:1));
+EF=TY.map(a=>TY.map(x=>{const o=d.chart&&d.chart[a+'>'+x];return o!=null?o:CHART[a][0].includes(x)?2:CHART[a][1].includes(x)?.5:CHART[a][2].includes(x)?0:1}));
 for(const [id,v] of Object.entries(d.moves)){MV[id]={id:+id,n:v[0],t:v[1],c:v[2],p:v[3],a:v[4],pp:v[5],k:norm(v[0])};MVN[norm(v[0])]=+id}
 for(const [id,v] of Object.entries(d.abilities)){AB[id]={id:+id,n:v[0],d:v[1]};ABN[norm(v[0])]=AB[id]}
 for(const r of d.mons){const m={k:r[0],n:r[1],d:r[2],t:r[3],s:r[4],a:r[5],h:r[6],tag:r[7],raw:r[8],av:r[9],wh:r[10],nfe:!!r[11],leg:!!r[12]};m.bst=m.s.reduce((a,b)=>a+b,0);MONS.push(m);BYK.set(m.k,m);if(!BYN.has(m.n.toLowerCase()))BYN.set(m.n.toLowerCase(),m);if(m.k.endsWith('-0')&&!BASE.has(m.d))BASE.set(m.d,m)}
 for(const [a,b,how] of d.edges){if(/^Holding|^Knowing Dragon Ascent/.test(how)){HOLD.set(b,a);const hm=BYK.get(b);if(hm){hm.hb=a;hm.hh=how}continue}PREVO.add(b);if(!PAR.has(b))PAR.set(b,a);if(!EDG.has(b))EDG.set(b,[a,how]);if(!KIDE.has(a))KIDE.set(a,[]);KIDE.get(a).push([b,how]);if(!KIDS.has(a))KIDS.set(a,[]);KIDS.get(a).push(b)}
-STAT=d.stat||[];SAMEF=d.same||[];rdApply();if(!RDX)AVMOVED=avItems();
+STAT=d.stat||[];SAMEF=d.same||[];rdApply();if(!RDX&&!G.grp)AVMOVED=avItems();
 /* a Mega is usable once its base, its stone and (not for Primals) the Key Stone are all obtainable */
 MONS.forEach(m=>{if(!m.tag||!MS[m.k]||m.av<0)return;let a=Math.max(m.av,itSt(MS[m.k]));if(m.tag!=='Primal')a=Math.max(a,itSt('Key Stone'));m.av=a>=99?-1:a});
 let ls=0;BOSS=d.bosses.map(([c,n,cap,tag,ph,v,w,chg])=>{c=String(c).replace(/⒆⒇/g,'Pokémon');const st=cap in CAPST?CAPST[cap]:cap===''&&ph!=='post'&&!G.sidePhases.some(p=>p[0]===ph)?ls:POST;ls=st;const vi=v.findIndex(x=>/Challenge/.test(x[0]));return{title:c==='Pokémon Trainer'?n:c+' '+n,bc:c,bn:n,cap,tag,st,v,w:w||'',chg:chg||null,dv:vi<0?0:vi}}).sort((a,b)=>a.st-b.st);
@@ -21,4 +21,4 @@ async function loadData(){const r=await fetch(G.files.data);if(!r.ok)throw new E
 const tot=G.files.dataSize||+r.headers.get('Content-Length')||0,rd=r.body.getReader(),parts=[],bar=$('#ldb i'),st=$('#st');let got=0,last=-1;
 for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;const p=tot?Math.min(99,Math.floor(got/tot*100)):0;if(p!==last){last=p;if(bar)bar.style.width=p+'%';if(st)st.textContent=tr('loadPct',p)}}
 const all=new Uint8Array(got);let o=0;for(const x of parts){all.set(x,o);o+=x.length}if(bar)bar.style.width='100%';return JSON.parse(new TextDecoder().decode(all))}
-Promise.all([loadData(),loadNames(LANG),sprBoot(),webBoot()]).then(([d])=>init(d)).catch(e=>{$('#st').textContent=tr('loadErr',e.message)});
+Promise.all([loadData().then(d=>G.prep?G.prep(d):d),loadNames(LANG),sprBoot(),webBoot()]).then(([d])=>init(d)).catch(e=>{$('#st').textContent=tr('loadErr',e.message)});

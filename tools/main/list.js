@@ -1,0 +1,14 @@
+/* node tools/main/list.js : public/main/list.js, the short list of all main games for the page "Main games" and the home menu:
+   names in every language, colour, icon (the Pokémon on the box, PokéAPI number). A game without a guide has no "u" and shows as "soon". */
+const fs = require('fs'), L = require('./lib.js'), {csv, ENV} = L, GAMES = require('./games.js');
+const LG = {de: 6, fr: 5, es: 7, it: 8, ja: 11}, N = {}; for (const r of csv('version_names')) (N[r.version_id] = N[r.version_id] || {})[r.local_language_id] = r.name;
+/* id: [box Pokémon, colour, year if there is no guide yet, PokéAPI version, generation, name] */
+const X = {red: [6, 'c8372d'], blue: [9, '2f6fc4'], yellow: [25, 'c79a14'], gold: [250, 'b98a1c'], silver: [249, '7f8fa3'], crystal: [245, '3fa1b8'], ruby: [383, 'b3282d'], sapphire: [382, '2b55b0'], emerald: [384, '1f8f55'], firered: [6, 'd9541e'], leafgreen: [3, '3f9440'],
+  diamond: [483, '5a86b8'], pearl: [484, 'b56e94'], platinum: [10007, '6f6f7d'], heartgold: [250, 'c28a1a'], soulsilver: [249, '8793a8'], black: [643, '3d3d47'], white: [644, '8d8d96'], black2: [10022, '26323f'], white2: [10023, 'a35a4a'],
+  x: [716, '2f62b0'], y: [717, 'b02a3c'], 'omega-ruby': [10078, 'b0261f'], 'alpha-sapphire': [10077, '1f4aa0'], sun: [791, 'd97f1c'], moon: [792, '5a47a8'], 'ultra-sun': [10155, 'd2611e'], 'ultra-moon': [10156, '4b3fae'],
+  'lets-go-pikachu': [25, 'cf9c14', 2018, 31, 7], 'lets-go-eevee': [133, '9a6233', 2018, 32, 7], sword: [888, '1f83b5'], shield: [889, 'b02357'], 'brilliant-diamond': [483, '3f8fc0', 0, 37], 'shining-pearl': [484, 'c0709c', 0, 38], 'legends-arceus': [493, '4c6f86', 2022, 39, 8], scarlet: [1007, 'bf3324', 0, 40], violet: [1008, '6a3aa6', 0, 41], 'legends-za': [718, '2f8a5f', 2025, 47, 9]};
+const have = {}; for (const G of GAMES) for (const V of G.versions) if (fs.existsSync(ENV.out + G.id + '/' + V.id + '.json')) have[V.id] = [G, V];
+const out = Object.keys(X).map(id => { const [ic, c, y, pa, ge] = X[id], [G, V] = have[id] || [], n = N[pa || V.papi] || {}, fix = s => s && s.replace(/’/g, "'").replace(/,/g, ''), nm = {en: G ? V.name : fix(n[9])};
+  for (const l in LG) { const v = fix(l === 'ja' ? n[11] || n[1] : n[LG[l]]); if (v && v !== nm.en) nm[l] = v; } return Object.assign({id, g: G ? G.gen : ge, ic, c, n: nm}, G ? {u: 'play/?g=' + id} : {}); });
+fs.writeFileSync(ENV.out + 'list.js', '/* The main games, written by tools/main/list.js */\nwindow.MGL = [\n' + out.map(x => JSON.stringify(x)).join(',\n') + '\n];\n/* the name of a game in a language: mgName(\'red\', \'de\') = Rot */\nwindow.mgName = (id, l) => { const x = window.MGL.find(x => x.id === id); return x ? x.n[l] || x.n.en : \'\'; };\nwindow.mgFull = (id, l) => (l === \'ja\' ? \'ポケモン \' : \'Pokémon \') + window.mgName(id, l);\n');
+console.log(out.length, 'games,', out.filter(x => x.u).length, 'with a guide; without a colour:', Object.keys(have).filter(x => !X[x]).join(', ') || '-');

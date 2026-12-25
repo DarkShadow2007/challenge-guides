@@ -6,7 +6,9 @@ window.GICON = {
   real: {u: 'https://tcg.pokemon.com/assets/img/global/tcg-card-back-2x.jpg', c: 'cb', e: '🃏'},
   pocket: {u: 'https://play-lh.googleusercontent.com/p_05nasYCOpKzbj4n-j6qFrWRu5mb4oBFiulf9kc-SdLssRKbIqIt8u-XkI2R07vfHh0KE_Vr4L8R0l7c3JTWw=s192', e: '📱'}
 };
-window.gicon = id => { const g = window.GICON[id]; if (!g) return ''; const u = typeof g.u === 'function' ? g.u() : g.u; return `<img class="gi${/^data:/.test(u) ? ' px' : /PokeAPI/.test(u) ? ' pk' : g.c ? ' ' + g.c : ''}" src="${u.replace(/"/g, '&quot;')}" alt="" referrerpolicy="no-referrer" data-e="${g.e}">`; };
+/* the main games: the Pokémon on the box (main/list.js) */
+const mgIc = id => { const p = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/', x = /^mg-/.test(id) && (window.MGL || []).find(x => 'mg-' + x.id === id); return x ? {u: p + 'pokemon/' + x.ic + '.png', e: '🎮'} : id === 'mg' || id === 'main' ? window.GAME && window.GAME.pack ? mgIc(window.GAME.id) : {u: p + 'items/master-ball.png', e: '🎮'} : null; };
+window.gicon = id => { const g = window.GICON[id] || mgIc(id); if (!g) return ''; const u = typeof g.u === 'function' ? g.u() : g.u; return `<img class="gi${/^data:/.test(u) ? ' px' : /PokeAPI/.test(u) ? ' pk' : g.c ? ' ' + g.c : ''}" src="${u.replace(/"/g, '&quot;')}" alt="" referrerpolicy="no-referrer" data-e="${g.e}">`; };
 addEventListener('error', e => { const x = e.target; if (x && x.classList && x.classList.contains('gi')) x.replaceWith(x.dataset.e); }, true);
 /* every <i data-gi="id"> already on the page gets its icon */
 document.querySelectorAll('[data-gi]').forEach(x => { x.innerHTML = window.gicon(x.dataset.gi); });

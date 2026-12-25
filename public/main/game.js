@@ -1,0 +1,32 @@
+/* GAME PACK for the main games: one page for all of them, ?g=emerald picks the game.
+   Everything that differs per game comes from packs.js and the data folders, both written by tools/main/convert.js.
+   The engine itself (sim.js, world.js, engine/) is the one of the Boundless Black 2 guide. */
+(() => {
+  const L = window.PACKS || [], q = new URLSearchParams(location.search).get('g'), P = L.find(p => p.id === q);
+  if (!P) { location.replace('../'); return; }   // no game chosen: to the list of games
+  const D = '../' + P.grp + '/', gen = P.gen;
+  const lang = () => { try { return JSON.parse(localStorage.getItem('mg:lang')) || 'en'; } catch (e) { return 'en'; } };   // one language for all main games
+  window.GAME = {
+    id: 'mg-' + P.id, grp: P.grp, pack: P, gen, get name() { return mgFull(P.id, lang()); }, version: '1.0', build: '2026-12-25',
+    source: { repo: 'https://github.com/PokeAPI/pokeapi', checked: '2026-12-25' },
+    storage: 'mg-' + P.id + ':',            // prefix of everything saved in the visitor's browser. Never change it
+    langKey: 'mg:lang',
+    backupApp: 'mg-' + P.id + '-guide',
+    files: { data: D + 'data.json', world: D + 'world-' + P.id + '.json', fx: D + 'fx.json', names: '../../bb2/names-', names2: '../names-', pics: D + 'pics.json' },
+    offline: { mb: P.mb || 15, get files() { const l = lang(); return [D + P.id + '.json'].concat(l === 'en' ? [] : ['../names-' + l + '.json']); } },
+    links: { report: 'https://discord.gg/uFcj93CcV5', dex: 'https://pokemondb.net/pokedex/' },
+    /* battle rules of the generation (sim.js): sleep length counts the turn it wakes up. easy: when every choice wins anyway, the hint stays with the direct one unless another saves this much more HP */
+    rules: Object.assign({ gen, noTested: 1, easy: .2 }, gen > 5 ? { terrain: 1 } : {}, gen > 8 ? { snow: 1 } : {}, gen === 1 ? { slp: [2, 3, 4, 5, 6, 7, 8] } : gen === 2 ? { slp: [2, 3, 4, 5, 6, 7] } : gen < 5 ? { slp: [2, 3, 4, 5] } : {}, P.rules),
+    leaders: P.leaders, gyms: P.leaders.slice(0, P.gyms), sidePhases: [], stages: P.stages,
+    starters: P.starters, friends: [], tm: { base: 1000, hm: 2000 }, tmStage: {}, tmPlace: {}, itemStage: {}, tutorStage: P.tutors || {}, abilityPatch: 99,
+    presets: [], teams: [], plainClasses: [], save: {}, bossRules: {},
+    news: [['2026-12-25', [['🎮', 'mgNw1', 'start']], 'a']],
+    /* the data of the group holds everything the versions share; this adds what belongs to the chosen version */
+    prep: async d => {
+      const r = await fetch(D + P.id + '.json'); if (!r.ok) throw new Error('HTTP ' + r.status); const v = await r.json();
+      for (const m of d.mons) { const a = v.av[m[0]]; m[9] = a ? a[0] : -1; m[10] = a ? a[1] : null; }
+      return Object.assign(d, { caps: v.caps, bosses: v.bosses, enc: v.enc, items: v.items || {}, tms: v.tms || {}, stat: [] });
+    }
+  };
+  document.querySelectorAll('[data-gi]').forEach(x => { x.innerHTML = window.gicon ? gicon(x.dataset.gi) : ''; });   // the game's icon at the top
+})();

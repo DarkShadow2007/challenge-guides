@@ -2,7 +2,7 @@
 const G=window.GAME,POST=G.leaders.length;
 const $=s=>document.querySelector(s);
 const E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const LS={g(k,d){try{const v=localStorage.getItem(G.storage+k);return v==null?d:JSON.parse(v)}catch(e){return d}},s(k,v){try{localStorage.setItem(G.storage+k,JSON.stringify(v))}catch(e){}}};
+const LSK=k=>k==='lang'&&G.langKey||G.storage+k,LS={g(k,d){try{const v=localStorage.getItem(LSK(k));return v==null?d:JSON.parse(v)}catch(e){return d}},s(k,v){try{localStorage.setItem(LSK(k),JSON.stringify(v))}catch(e){}}};
 /* the home menu can open a page directly (#go=x) and remembers where you were last */
 const GO=(m=>{if(!m)return'';try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}return m[1]})(/^#go=(h|b|x|p|s|w)$/.exec(location.hash)),SEEN=(g,p)=>{try{localStorage.setItem('home:last',JSON.stringify({g,p}))}catch(e){}};
 /* a reload stays where you were, a fresh visit begins on the start page */
@@ -15,8 +15,9 @@ const tr=(k,...a)=>{let s=(I18[LANG]&&I18[LANG][k])??(LANG==='pt-PT'&&I18.pt?I18
 let NMS={};const nm=(k,x)=>{const T=NMS[k];return (T&&T[x])||x};
 const LP=n=>nm('p',n),LM=n=>(NMS.m&&NMS.m[n])||(G.moveNames&&G.moveNames[n])||n,LA=n=>nm('a',n),LN=n=>nm('n',n),LC=n=>{const T=NMS.cl;if(!n||!T)return n;if(T[n])return T[n];if(!n.includes(' / '))return n;/* several classes in one ("Hiker / Worker ..."): each one */const m=/ \.\.\.$/.test(n);return n.replace(/ \.\.\.$/,'').split(' / ').map(x=>T[x]||x).join(' / ')+(m?' ...':'')},LAd=(n,d)=>(NMS.ad&&NMS.ad[n])||d,LT=i=>nm('t',TY[i]);
 const LI=n=>{if(!n)return n;const x=nm('i',n);if(x!==n)return x;const g=/^(.+) G$/.exec(n);return g&&nm('i',g[1])!==g[1]?nm('i',g[1])+' G':n};
-const LL=a=>a&&nm('l',a);const LO=a=>a&&nm('lo',a),LOs=a=>a&&LO(a).replace(/[.。]\s*$/,'');
-const LMe=x=>String(x).split(', ').map(q=>{const m=/^(.*?)( \d+)?$/.exec(q);return nm('me',m[1])+(m[2]||'')}).join(', ');
+/* main games: "Mt. Moon: 1F" = the place and its part */
+const LL=a=>{if(!a)return a;const x=nm('l',a);if(x!==a||!G.grp)return x;const i=a.indexOf(': ');return i<0?a:nm('l',a.slice(0,i))+': '+nm('l',a.slice(i+2))};const LO=a=>a&&nm('lo',a),LOs=a=>a&&LO(a).replace(/[.。]\s*$/,'');
+const LMe=x=>String(x).split(', ').map(q=>{if(G.grp){const p=/^(.+?) \((.+)\)$/.exec(q);if(p)return nm('me',p[1])+' ('+p[2].split('/').map(z=>nm('me',z)).join('/')+')'}const m=/^(.*?)( \d+)?$/.exec(q);return nm('me',m[1])+(m[2]||'')}).join(', ');
 const LAb=x=>String(x).split(' / ').map(LA).join(' / ');
 const EVP=k=>(NMS.ev&&NMS.ev[k])||null;
 function LEv(h){return String(h).split(', ').map(q=>{let m;
@@ -31,15 +32,17 @@ return EVP(q)||LI(q)}).join(', ')}
 const LV=x=>x==='Normal'?tr('dN'):/Challenge/.test(x)?tr('dC'):(/^with (.+)$/.test(x)?tr('withX',x.slice(5).split(', ').map(LP).join(', ')):x);
 const capL=c=>{const m=/^Pre-(.+)$/.exec(c||'');return m?tr('gBeforeS',LTN(m[1])):c==='Post-game'?tr('gAfter'):c};
 /* a trainer's name in the visitor's language; ordinary trainers who share a famous name (G.plainClasses) keep theirs */
-const LTN=(n,c)=>(c&&G.plainClasses&&G.plainClasses.includes(c))?n:(NMS.tn&&NMS.tn[n])||n,FMN=n=>{const c=LC(n);return c!==n?c:LTN(n)},FMJ=x=>x.includes(' and ')?tr('fmAnd',...x.split(' and ').map(y=>FMJ(y))):x.includes(' or ')?tr('fmOr',...x.split(' or ').map(FMN)):FMN(x),FMT=t=>{if(!t)return t;const m=/^(Double|Triple|Rotation|Multi) battle(?: with (.+))?$/.exec(t);if(!m)return t;const k={Double:'fmD',Triple:'fmT',Rotation:'fmR',Multi:'fmM'}[m[1]];return m[2]?tr('fmMw',FMJ(m[2])):tr(k)},BT=b=>b.bc==='Pokémon Trainer'?(b.bn==='Rival'?LC('Rival'):LTN(b.bn,b.bc)):LC(b.bc)+' '+LTN(b.bn,b.bc),SNM=n=>{const k='sn_'+norm(n),t=tr(k);return t!==k?t:MVN[norm(n)]?LM(n):n};
-async function loadNames(L){if(L==='en'||!L){NMS={};return}try{const r=await fetch(G.files.names+L+'.json');NMS=r.ok?await r.json():{}}catch(e){NMS={}}}
+const LTN=(n,c)=>(c&&G.plainClasses&&G.plainClasses.includes(c))?n:(NMS.tn&&NMS.tn[n])||(G.grp&&/ [\/&] /.test(n)?n.split(/( [\/&] )/).map(x=>(NMS.tn&&NMS.tn[x])||x).join(''):n),FMN=n=>{const c=LC(n);return c!==n?c:LTN(n)},FMJ=x=>x.includes(' and ')?tr('fmAnd',...x.split(' and ').map(y=>FMJ(y))):x.includes(' or ')?tr('fmOr',...x.split(' or ').map(FMN)):FMN(x),FMT=t=>{if(!t)return t;const m=/^(Double|Triple|Rotation|Multi) battle(?: with (.+))?$/.exec(t);if(!m)return t;const k={Double:'fmD',Triple:'fmT',Rotation:'fmR',Multi:'fmM'}[m[1]];return m[2]?tr('fmMw',FMJ(m[2])):tr(k)},BT=b=>b.bc==='Pokémon Trainer'?(b.bn==='Rival'?LC('Rival'):LTN(b.bn,b.bc)):LC(b.bc)+' '+LTN(b.bn,b.bc),SNM=n=>{const k='sn_'+norm(n),t=tr(k);return t!==k?t:MVN[norm(n)]?LM(n):n};
+async function loadNames(L){if(L==='en'||!L){NMS={};return}const get=async u=>{try{const r=await fetch(u+L+'.json');return r.ok?await r.json():{}}catch(e){return{}}};const [a,b]=await Promise.all([get(G.files.names),G.files.names2?get(G.files.names2):null]);
+/* a second name file adds to the shared one (main games: more places, trainers, methods) */
+if(b)for(const k in b)a[k]=Object.assign(a[k]||{},b[k]);NMS=a}
 /* typo-tolerant name search: restricted edit distance, so "macigkarp" still finds Magikarp */
 function osa(a,b,mx){const n=a.length,m=b.length;if(Math.abs(n-m)>mx)return mx+1;let p2=null,p=Array.from({length:m+1},(_,j)=>j);for(let i=1;i<=n;i++){const c=[i];let lo=i;for(let j=1;j<=m;j++){let v=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));if(p2&&i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1])v=Math.min(v,p2[j-2]+1);c.push(v);if(v<lo)lo=v}if(lo>mx)return mx+1;p2=p;p=c}return p[m]}
 function fuzzy(q,max){q=q.toLowerCase().replace(/[^a-z0-9à-ÿ ]/g,'');if(q.length<4)return[];const mx=q.length>=7?2:1,R=[];for(const m of MONS){if(m.tag)continue;let best=9;for(const s of [m.n,LP(m.n)]){const l=s.toLowerCase();for(const w of [l].concat(l.split(/[\s-]+/)))best=Math.min(best,osa(q,w,mx))}if(best<=mx)R.push([best,m])}return R.sort((a,b)=>a[0]-b[0]||a[1].d-b[1].d).slice(0,max||6).map(x=>x[1])}
 const mq=(m,v)=>KF(m.n).includes(v)||KF(LP(m.n)).includes(v),mp=(m,v)=>KF(m.n).startsWith(v)||KF(LP(m.n)).startsWith(v);
 const tHas=k=>!!(I18.en&&k in I18.en);
 const arrP=f=>new Proxy([],{get:(o,p)=>{const a=f(),v=a[p];return typeof v==='function'?v.bind(a):v}});
-const STG=arrP(()=>Array.from({length:POST+1},(x,i)=>i==0?tr('stg0'):i==1?tr('stg1'):i==POST?tr('stg9'):tr('stgN',i)));
+const STG=arrP(()=>G.stages?G.stages.map(([k,a])=>tr(k,a==null?'':LTN(String(a)))):Array.from({length:POST+1},(x,i)=>i==0?tr('stg0'):i==1?tr('stg1'):i==POST?tr('stg9'):tr('stgN',i)));
 const NEXT=G.leaders;
 const CAPST=Object.fromEntries(NEXT.map((n,i)=>['Pre-'+n,i]));
 const RL=arrP(()=>[0,1,2,3,4].map(i=>tr('r'+i)));

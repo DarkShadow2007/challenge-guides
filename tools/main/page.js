@@ -1,0 +1,17 @@
+// Writes public/main/play/index.html (the guide of one main game, ?g=emerald) from the Boundless Black 2 page, so both always have the same screens.
+// Run it after every change of public/bb2/index.html. The list of games is public/main/index.html, written by hand.
+const fs = require('fs'), path = require('path'), P = path.join(__dirname, '../../public/');
+let h = fs.readFileSync(P + 'bb2/index.html', 'utf8');
+const R = (a, b, n = 1) => { const c = h.split(a).length - 1; if (c !== n) throw new Error(c + 'x ' + a.slice(0, 80)); h = h.split(a).join(b); };
+R('href="look.css"', 'href="../../bb2/look.css"');
+R('<script src="game-bb2.js"></script>', '<script src="../packs.js"></script><script src="../list.js"></script><script src="../game.js"></script>');
+h = h.replace(/<script src="(i18n[^"]*|sim|world|engine\/[^"]*)(\.js)?"><\/script>/g, (m, f) => `<script src="../../bb2/${f.replace(/\.js$/, '')}.js"></script>`);
+R('<script src="../../bb2/world.js"></script>', '<script src="../i18n-main.js"></script><script src="../../bb2/world.js"></script>');
+R('<script src="../icons.js"></script>', '<script src="../../icons.js"></script>');
+R('data-gi="bb2"', 'data-gi="mg"');
+h = h.replace(/<title>[^<]*<\/title>/, '<title>Pokémon main games · Challenge Guides</title>');
+h = h.replace(/(<meta name="claude:search" content=")[^"]*/, '$1Free guide for the Pokémon main games: which Pokémon to catch, sets, every big battle, team builder and battle simulator with hints.');
+/* parts that only make sense for the ROM hack */
+R('</head>', '<style>body.mg :is(#rdv,#sav,#mine,#svhint,[data-bs=party],[data-bs=shop],.gsv:has(#gsvs),label[for=dif],#dif,#bak .svp,#rmv [data-i18n=rmCred],#rmv [data-i18n=rmCred2],#rmv .filebtn){display:none!important}.mgn{display:flex;align-items:center;gap:10px;margin:2px 0 0;font-size:.92rem}.mgn a{text-decoration:none;background:var(--chip);color:inherit;border-radius:99px;padding:8px 14px;min-height:40px;display:inline-flex;align-items:center;font-weight:600}.mgn b{overflow-wrap:anywhere}</style></head>');
+R('<body>', '<body class="mg">');
+fs.writeFileSync(P + 'main/play/index.html', h); console.log('public/main/play/index.html', h.length);

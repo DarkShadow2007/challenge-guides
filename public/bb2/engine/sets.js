@@ -61,11 +61,11 @@ return{m,r:tr('preset',SNM(r[0])),rs:'preset',ab,abAlt,nat:r[2],i:it,ev:r[4],mv,
 const mvH=v=>`<div class="mv">${v.mv.map(x=>`<span><i class="dot" style="background:${TC[x.t]}"></i>${E(LM(x.n))}<small class="${x.bad?'bad':''}">${E(x.src)}</small></span>`).join('')}</div>`;
 const abTag=v=>v.m.tag?'':v.ab.slot==='h'?tr('abH'):v.ab.slot===1?tr('ab2'):'';
 const evL=e=>String(e).replace(/\b(HP|Atk|Def|SpA|SpD|Spe)\b/g,k=>tr('s'+EVK[k]));
-const chgH=v=>v.chg&&v.chg.length?`<p class="chg sm">⏳ ${E(tr('chgP',v.chg.map(([k,a,b])=>{const L=k==='a'?LA:k==='i'?LI:LM;return b?L(a)+' → '+L(b):tr('chgDrop',L(a))}).join(', ')))}</p>`:'',ABW={truant:'awTru',defeatist:'awDef',slowstart:'awSlow',klutz:'awKlutz',stall:'awStall',wimpout:'awWimp',emergencyexit:'awWimp'},abwK=v=>v&&v.ab&&ABW[norm(v.ab.n)],abwB=v=>abwK(v)?` <button type="button" class="abw" data-abw aria-expanded="false" aria-label="${E(tr('awL'))}">⚠️</button>`:'',abwN=v=>abwK(v)?`<small class="abwn" hidden>💡 ${E(tr(abwK(v)))}</small>`:'',setH=v=>`<div class="g"><div><i>${E(tr('lAb'))}</i>${E(LA(v.ab.n))}${abwB(v)}<small>${E(LAd(v.ab.n,v.ab.d))}</small>${abwN(v)}${abTag(v)?`<small class="abt">${E(abTag(v))}</small>`:''}</div><div><i>${E(tr('lNat'))}</i>${E(LN(v.nat))}</div><div><i>${E(tr('lIt'))}</i>${itemTag(v.i)}${E(v.i?LI(v.i):tr('hwNoI'))}</div><div><i>${E(tr('lEv'))}</i>${E(evL(v.ev))}</div></div>${mvH(v)}${chgH(v)}`;
+const chgH=v=>v.chg&&v.chg.length?`<p class="chg sm">⏳ ${E(tr('chgP',v.chg.map(([k,a,b])=>{const L=k==='a'?LA:k==='i'?LI:LM;return b?L(a)+' → '+L(b):tr('chgDrop',L(a))}).join(', ')))}</p>`:'',ABW={truant:'awTru',defeatist:'awDef',slowstart:'awSlow',klutz:'awKlutz',stall:'awStall',wimpout:'awWimp',emergencyexit:'awWimp'},abwK=v=>v&&v.ab&&ABW[norm(v.ab.n)],abwB=v=>abwK(v)?` <button type="button" class="abw" data-abw aria-expanded="false" aria-label="${E(tr('awL'))}">⚠️</button>`:'',abwN=v=>abwK(v)?`<small class="abwn" hidden>💡 ${E(tr(abwK(v)))}</small>`:'',setH=v=>`<div class="g">${G.gen<3?'':`<div><i>${E(tr('lAb'))}</i>${E(LA(v.ab.n))}${abwB(v)}<small>${E(LAd(v.ab.n,v.ab.d))}</small>${abwN(v)}${abTag(v)?`<small class="abt">${E(abTag(v))}</small>`:''}</div><div><i>${E(tr('lNat'))}</i>${E(LN(v.nat))}</div>`}${G.gen<2||G.gen<3&&!v.i?'':`<div><i>${E(tr('lIt'))}</i>${itemTag(v.i)}${E(v.i?LI(v.i):tr('hwNoI'))}</div>`}${G.gen<3?'':`<div><i>${E(tr('lEv'))}</i>${E(evL(v.ev))}</div>`}</div>${mvH(v)}${chgH(v)}`;
 const FIXED=new Set('seismictoss nightshade superfang naturesmadness ruination finalgambit endeavor dragonrage sonicboom psywave'.split(' '));
 const mult=x=>x>=4?'×4':x>=2?'×2':x===0?'':x<=.25?'¼':'½';
 const badge=(i,s)=>`<span class="ty" style="background:${TC[i]};color:${TW.has(TY[i])?'#fff':'#1b1b1f'}">${LT(i)}${s?' '+s:''}</span>`;
-function tmH(v){const m=v.m,ab=v.ab&&v.ab.n,D=TY.map((x,i)=>dm(i,m.t,ab)),abx=TY.some((x,i)=>D[i]!==dm(i,m.t)),idx=f=>TY.map((x,i)=>i).filter(f);
+function tmH(v){const m=v.m,ab=v.ab&&v.ab.n,D=TY.map((x,i)=>dm(i,m.t,ab)),abx=TY.some((x,i)=>D[i]!==dm(i,m.t)),idx=f=>TY.map((x,i)=>i).filter(i=>f(i)&&!(G.gen<6&&TY[i]==='Fairy'||G.gen<2&&/^(Dark|Steel)$/.test(TY[i])));
 const atk=v.mv.map(x=>MV[MVN[norm(x.n)]]).filter(x=>x&&x.c),O=TY.map((x,i)=>atk.length?Math.max(...atk.map(y=>FIXED.has(y.k)?(EF[y.t][i]===0?0:1):EF[y.t][i])):0);
 const row=(k,l,none)=>l.length||none?`<div><i>${E(tr(k))}</i>${l.length?l.map(([i,s])=>badge(i,s)).join(''):`<span class="mu">${E(tr('none'))}</span>`}</div>`:'';
 return `<div class="tm">${row('wk',idx(i=>D[i]>1).sort((a,b)=>D[b]-D[a]).map(i=>[i,mult(D[i])]),1)}${row('rs',idx(i=>D[i]>0&&D[i]<1).sort((a,b)=>D[a]-D[b]).map(i=>[i,mult(D[i])]))}${row('im',idx(i=>D[i]===0).map(i=>[i,'']))}${atk.length?row('hitSE',idx(i=>O[i]>1).map(i=>[i,'']),1)+row('resBy',idx(i=>O[i]>0&&O[i]<1).map(i=>[i,'']))+row('cant',idx(i=>O[i]===0).map(i=>[i,''])):`<div><i>${E(tr('atk'))}</i><span class="mu">${E(tr('noAtk'))}</span></div>`}${abx?`<p class="stat">${E(tr('inclAb',LA(ab)))}</p>`:''}</div>`}
@@ -117,9 +117,9 @@ function cover(c,wk,ab){const res=[],imm=[];for(const i of wk){const x=dm(i,c.t,
 function covTxt(cv,ab){const pt=[];if(cv.res.length)pt.push(tr('cvRes',cv.res.map(([i,x,a])=>tr('cvDmg',LT(i),frac(x),a?tr('cvThanks',LA(ab)):'')).join(', ')));if(cv.imm.length)pt.push(tr('cvImm',cv.imm.map(([i,a])=>LT(i)+(a?tr('cvImmT',LA(ab)):'')).join(', ')));return pt.length?tr('cvWeak',pt.join(tr('cvAnd'))):''}
 function pickWhy(c,r,cv,sec,n,foes,bt,ab){const b=c.s;let s=tr('pw',RL[r],n,[tr('rf0',b[1],b[5]),tr('rf1',b[3],b[5]),tr('rf2',b[0],b[2]),tr('rf3',b[0],b[4]),tr('rf4',b[5],b[0])][r])+covTxt(cv,ab);
 if(foes){const o=foes.filter(f=>c.t.some(x=>dm(x,f.t,f.ab)>1)).length,dd=foes.filter(f=>Math.max(...foeAtk(f).map(x=>dm(x,c.t)))<1).length;s+=tr('pwBoss',bt,o,foes.length)+(dd?tr('pwBossR',dd):'.')}
-const wl=/^(Mega )?Evolve /.test(c.wh[0])?LP(c.wh[0].replace(/^(Mega )?Evolve /,'')):LL(c.wh[0]);if(c.av>=0)s+=c.av==0?tr('avStart',wl):c.av==POST?tr('avAfterC',wl):tr('avAfter',STG[c.av],wl);
+const wl=/^Breed /.test(c.wh[0])?tr('mgBreed',LP(c.wh[0].slice(6))):/^(Mega )?Evolve /.test(c.wh[0])?LP(c.wh[0].replace(/^(Mega )?Evolve /,'')):LL(c.wh[0]);if(c.av>=0)s+=c.av==0?tr('avStart',wl):c.av==POST?tr('avAfterC',wl):tr('avAfter',STG[c.av],wl);
 if(sec)s+=tr('runner',LP(sec.n));return s}
-function explain(v,ctx){ctx=ctx||{cap:100};const rows=[];if(v.pick)rows.push([tr('whyP'),v.pick]);rows.push([tr('lRole'),roleWhy(v)],[tr('lAb'),abWhy(v)],[tr('lNat'),natWhy(v)],[tr('lEv'),evWhy(v)],[tr('lIt'),itWhy(v)]);
+function explain(v,ctx){ctx=ctx||{cap:100};const rows=[];if(v.pick)rows.push([tr('whyP'),v.pick]);rows.push([tr('lRole'),roleWhy(v)]);if(!(G.gen<3))rows.push([tr('lAb'),abWhy(v)],[tr('lNat'),natWhy(v)],[tr('lEv'),evWhy(v)]);if(!(G.gen<3)||v.i)rows.push([tr('lIt'),itWhy(v)]);
 return `<details class="ex"><summary>${E(tr('why'))}</summary><dl>${rows.map(r=>`<dt>${E(r[0])}</dt><dd>${E(r[1])}</dd>`).join('')}<dt>${E(tr('lMoves'))}</dt><dd><ul>${v.mv.map(x=>`<li><b>${E(LM(x.n))}</b> <span class="mu">(${E(x.src)})</span>: ${E(mvWhy(x,v,ctx))} <i>${E(tr('getIt'))}</i> ${E(getMv(x,ctx.cap||100))}</li>`).join('')}</ul></dd></dl></details>`}
 const LEGN=new Set([144,145,146,150,151,243,244,245,249,250,251,772,773,905,...[[377,386],[480,494],[638,649],[716,721],[785,809],[888,898],[1001,1010],[1014,1017],[1020,1025]].flatMap(([a,b])=>Array.from({length:b-a+1},(x,i)=>a+i))]);
 const isLeg=m=>m.leg||LEGN.has(m.d)||(m.bst>=570&&!PREVO.has(m.k)&&!m.tag);
@@ -127,7 +127,7 @@ const availAt=(m,s)=>m.av>=0&&m.av<=s;
 /* ---------- what you can get at your progress ---------- */
 const VTM=G.tmStage;
 const VLOC=G.tmPlace;
-const BPI=new Set(G.bpItems);
+const BPI=new Set(G.bpItems||[]);
 const VIT=G.itemStage;
 const PLST=G.tutorStage;
 const TBOOST={Normal:'Silk Scarf',Fighting:'Black Belt',Flying:'Sharp Beak',Poison:'Poison Barb',Ground:'Soft Sand',Rock:'Hard Stone',Bug:'Silver Powder',Ghost:'Spell Tag',Steel:'Metal Coat',Fire:'Charcoal',Water:'Mystic Water',Grass:'Miracle Seed',Electric:'Magnet',Psychic:'Twisted Spoon',Ice:'Never-Melt Ice',Dragon:'Dragon Fang',Dark:'Black Glasses'};
@@ -141,7 +141,7 @@ const ownTM=k=>{const O=own();return !!(O&&O.tm.has(k))},ownIt=n=>{const O=own()
 const canTM=(k,s)=>ownTM(k)||tmSt(k)<=s,canIt=(n,s)=>!n||ownIt(n)||itSt(n)<=s;
 function pickItem(pref,m,ri,s){if(s==null||canIt(pref,s))return pref;const tb=m.t.map(t=>TBOOST[TY[t]]).filter(Boolean),poi=m.t.some(t=>TY[t]==='Poison');
 const L=ri<2?['Life Orb','Expert Belt',...tb,ri==0?'Muscle Band':'Wise Glasses']:ri<4?[m.nfe?'Eviolite':null,'Leftovers',poi?'Black Sludge':null,'Rocky Helmet','Expert Belt']:['Focus Sash','Leftovers','Expert Belt'];
-for(const x of L)if(x&&canIt(x,s))return x;return 'Expert Belt'}
+for(const x of L)if(x&&canIt(x,s))return x;return G.grp?['Sitrus Berry','Oran Berry','Lum Berry','Quick Claw','Focus Band','Leftovers','Shell Bell'].find(x=>canIt(x,s))||null:'Expert Belt'}
 /* items that exist only once at this point (an item ball or a gift, no shop yet): one Pokémon of the team gets it, attackers first
    for Expert Belt, walls first for the healing ones; the others get another item you can have, or none */
 const oneIt=(n,s)=>!!n&&VIT[n]!=null&&!ownIt(n)&&!(ITM[n]&&ITM[n][1]<=s)&&!(BPI.has(n)&&s>=3);

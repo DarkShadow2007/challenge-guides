@@ -1,0 +1,231 @@
+# What PokéAPI and PKHeX don't have: key|de|fr|es|it|ja|pt|pt-PT|fil (empty = stays English)
+[l]
+outside|außen|extérieur|exterior|esterno|外|lado de fora|exterior|labas
+inside|innen|intérieur|interior|interno|中|interior|interior|loob
+top|oben|sommet|cima|cima|頂上|topo|topo|tuktok
+entrance|Eingang|entrée|entrada|entrata|入口|entrada|entrada|pasukan
+gate|Durchgang|poste de passage|puesto de paso|varco|ゲート|portão|posto de passagem|gate
+house|Wohnhaus|maison|casa|casa|民家|casa|casa|bahay
+small room|kleiner Raum|petite salle|sala pequeña|stanza piccola|小部屋|sala pequena|sala pequena|maliit na silid
+at the waterfall|am Wasserfall|à la cascade|junto a la cascada|alla cascata|滝のところ|na cachoeira|na cascata|sa talon
+Mach Bike area|Bereich fürs Eilrad|zone du Vélo Course|zona de la Bici Carrera|zona della Bici da corsa|マッハじてんしゃのエリア|área da Mach Bike|área da Mach Bike|lugar para sa Mach Bike
+Acro Bike area|Bereich fürs Kunstrad|zone du Vélo Cross|zona de la Bici Acrobática|zona della Bici cross|ダートじてんしゃのエリア|área da Acro Bike|área da Acro Bike|lugar para sa Acro Bike
+SW|Südwesten|sud-ouest|suroeste|sud-ovest|南西|sudoeste|sudoeste|timog-kanluran
+SE|Südosten|sud-est|sureste|sud-est|南東|sudeste|sudeste|timog-silangan
+East|Osten|est|este|est|東|leste|leste|silangan
+West|Westen|ouest|oeste|ovest|西|oeste|oeste|kanluran
+new area|neuer Bereich|nouvelle zone|zona nueva|zona nuova|新エリア|área nova|área nova|bagong lugar
+Lake|See|lac|lago|lago|湖|lago|lago|lawa
+Lakeside|Seeufer|bord du lac|orilla del lago|riva del lago|湖のほとり|beira do lago|margem do lago|tabi ng lawa
+Gym|Arena|Arène|Gimnasio|Palestra|ジム|Ginásio|Ginásio|Gym
+Poké Mart|PokéMart|Boutique Pokémon|Tienda Pokémon|Pokémon Market|フレンドリィショップ|Poké Mart|Poké Mart|Poké Mart
+Pokémon Center|Pokémon-Center|Centre Pokémon|Centro Pokémon|Centro Pokémon|ポケモンセンター|Centro Pokémon|Centro Pokémon|Pokémon Center
+Department Store|Kaufhaus|Centre Commercial|Centro Comercial|Centro Commerciale|デパート|Loja de Departamentos|Centro Comercial|Department Store
+Prize Corner|Gewinnausgabe|guichet des prix|ventanilla de premios|banco premi|景品交換所|balcão de prêmios|balcão de prémios|palitan ng premyo
+Hidden Grotto|Versteckte Lichtung|Trouée Cachée|Claro Oculto|Meandro Nascosto|かくしあな|Gruta Escondida|Gruta Escondida|Hidden Grotto
+Roaming Johto|zieht durch Johto|se promène à Johto|vaga por Johto|vaga per Johto|ジョウト地方を移動|vaga por Johto|vagueia por Johto|gumagala sa Johto
+Roaming Kanto|zieht durch Kanto|se promène à Kanto|vaga por Kanto|vaga per Kanto|カントー地方を移動|vaga por Kanto|vagueia por Kanto|gumagala sa Kanto
+Roaming Hoenn|zieht durch Hoenn|se promène à Hoenn|vaga por Hoenn|vaga per Hoenn|ホウエン地方を移動|vaga por Hoenn|vagueia por Hoenn|gumagala sa Hoenn
+Roaming Sinnoh|zieht durch Sinnoh|se promène à Sinnoh|vaga por Sinnoh|vaga per Sinnoh|シンオウ地方を移動|vaga por Sinnoh|vagueia por Sinnoh|gumagala sa Sinnoh
+Roaming Unova|zieht durch Einall|se promène à Unys|vaga por Teselia|vaga per Unima|イッシュ地方を移動|vaga por Unova|vagueia por Unova|gumagala sa Unova
+Roaming Kalos|zieht durch Kalos|se promène à Kalos|vaga por Kalos|vaga per Kalos|カロス地方を移動|vaga por Kalos|vagueia por Kalos|gumagala sa Kalos
+[me]
+Wild|wild|sauvage|salvaje|selvatico|野生|selvagem|selvagem|ligaw
+Overworld|sichtbar unterwegs|visible sur le terrain|visible en el mapa|visibile sulla mappa|フィールド|visível no mapa|visível no mapa|nakikita sa paligid
+Gift|Geschenk|cadeau|regalo|regalo|もらう|presente|oferta|regalo
+Egg gift|Ei geschenkt|Œuf offert|huevo de regalo|Uovo in regalo|タマゴをもらう|ovo de presente|ovo oferecido|regalong itlog
+Starter choice|Starter-Wahl|choix du starter|Pokémon inicial|scelta dello starter|最初のポケモン|escolha do inicial|escolha do inicial|pagpili ng starter
+In-game trade|Tausch im Spiel|échange dans le jeu|intercambio en el juego|scambio nel gioco|ゲーム内交換|troca no jogo|troca no jogo|trade sa laro
+Fixed encounter|feste Begegnung|rencontre fixe|encuentro fijo|incontro fisso|固定シンボル|encontro fixo|encontro fixo|nakatakdang laban
+Roaming|zieht umher|en vadrouille|errante|errante|徘徊|errante|errante|gumagala
+Old Rod|Angel|Canne|Caña Vieja|Amo Vecchio|ボロのつりざお|Vara Velha|Cana Velha|Old Rod
+Good Rod|Profiangel|Super Canne|Caña Buena|Amo Buono|いいつりざお|Vara Boa|Cana Boa|Good Rod
+Super Rod|Superangel|Méga Canne|Supercaña|Super Amo|すごいつりざお|Super Vara|Super Cana|Super Rod
+Fishing in rippling water|Angeln im sprudelnden Wasser|pêche dans l’eau agitée|pesca en agua turbulenta|pesca nell’acqua increspata|泡立つ水面でつり|pesca em água agitada|pesca em água agitada|pangingisda sa kumukulong tubig
+Fishing on special tiles|Angeln an besonderen Stellen|pêche à des endroits spéciaux|pesca en casillas especiales|pesca in punti speciali|特定の場所でつり|pesca em pontos especiais|pesca em pontos especiais|pangingisda sa espesyal na lugar
+Rippling water|sprudelndes Wasser|eau agitée|agua turbulenta|acqua increspata|泡立つ水面|água agitada|água agitada|kumukulong tubig
+Bubbling spots|sprudelnde Stellen|zones de bulles|zonas de burbujas|punti con bolle|泡立つ場所|pontos com bolhas|pontos com bolhas|bumubulang lugar
+Headbutt|Kopfnuss am Baum|Coup d’Boule sur un arbre|Golpe Cabeza en un árbol|Bottintesta su un albero|木にずつき|Cabeçada na árvore|Cabeçada na árvore|Headbutt sa puno
+Rock Smash|Zertrümmerer|Éclate-Roc|Golpe Roca|Spaccaroccia|いわくだき|Rock Smash|Rock Smash|Rock Smash
+Honey tree|Honigbaum|arbre à miel|árbol con miel|albero con miele|甘いミツの木|árvore com mel|árvore com mel|punong may pulot
+Poké Flute|Pokéflöte|Poké Flûte|Poké Flauta|Pokéflauto|ポケモンのふえ|Poké Flauta|Poké Flauta|Poké Flute
+Squirt Bottle|Schiggykanne|Carapuce à O|Regadera|Annaffiatoio|ゼニガメじょうろ|Regador|Regador|Squirt Bottle
+Wailmer Pail|Wailmerkanne|Seau Wailmer|Wailmegadera|Vasca Wailmer|ホエルコじょうろ|Regador Wailmer|Regador Wailmer|Wailmer Pail
+Devon Scope|Devon-Scope|Devon Scope|Devon Scope|Devonscopio|デボンスコープ|Devon Scope|Devon Scope|Devon Scope
+Diving|Taucher|Plongée|Buceo|Sub|ダイビング|mergulho|mergulho|pagsisid
+Dust clouds|Staubwolken|nuages de poussière|nubes de polvo|nuvole di polvere|土煙|nuvens de poeira|nuvens de pó|ulap ng alikabok
+Shadows|Schatten auf Brücken|ombres sur un pont|sombras en puentes|ombre sui ponti|橋の影|sombras em pontes|sombras em pontes|anino sa tulay
+Horde|Massenbegegnung|horde|horda|orda|群れバトル|horda|horda|kawan
+Flowers|Blumenwiese|parterre de fleurs|flores|fiori|花畑|flores|flores|bulaklakan
+Rough terrain|unebener Boden|terrain accidenté|terreno irregular|terreno accidentato|荒れ地|terreno irregular|terreno irregular|baku-bakong lupa
+Ambush|Überraschungsangriff|embuscade|emboscada|imboscata|不意打ち|emboscada|emboscada|biglang sugod
+Rustling bushes|raschelnde Büsche|buissons agités|arbustos agitados|cespugli che si muovono|揺れる茂み|arbustos se mexendo|arbustos a mexer|gumagalaw na halaman
+Trash cans|Mülleimer|poubelles|cubos de basura|bidoni|ゴミ箱|latas de lixo|caixotes do lixo|basurahan
+Island Scan|Insel-Scan|Scanner des îles|Escáner Insular|Scanner delle Isole|しまスキャン|Escâner da Ilha|Scanner da Ilha|Island Scan
+SOS call|Hilferuf|appel à l’aide|llamada de auxilio|richiesta d’aiuto|仲間を呼ぶ|pedido de ajuda|pedido de ajuda|tawag ng tulong
+Berry tree|Beerenbaum|arbre à baies|árbol de bayas|albero di bacche|きのみの木|árvore de frutas|árvore de bagas|puno ng berry
+Max Raid Battle|Dyna-Raid|Raid Dynamax|Incursión Dinamax|Raid Dynamax|マックスレイドバトル|Reide Dynamax|Raid Dynamax|Max Raid Battle
+Grand Underground|Untergrundhöhlen|Grand Souterrain|Subsuelo|Grandi Sotterranei|地下大洞窟|Grande Subterrâneo|Grande Subterrâneo|Grand Underground
+Hyperspace|Hyperraum|Hyperespace|Hiperespacio|Iperspazio|異次元ミアレ|Hiperespaço|Hiperespaço|Hyperspace
+morning|morgens|matin|mañana|mattino|朝|manhã|manhã|umaga
+day|tagsüber|jour|día|giorno|昼|dia|dia|araw
+night|nachts|nuit|noche|notte|夜|noite|noite|gabi
+swarm|Schwarm|grouillement|plaga|branco|大量発生|bando|bando|kuyog
+Poké Radar|Pokéradar|Poké Radar|Pokéradar|Poké Radar|ポケトレ|Poké Radar|Poké Radar|Poké Radar
+[cl]
+Team Rocket|Team Rocket|Team Rocket|Team Rocket|Team Rocket|ロケット団|Equipe Rocket|Equipa Rocket|Team Rocket
+Team Magma|Team Magma|Team Magma|Equipo Magma|Team Magma|マグマ団|Equipe Magma|Equipa Magma|Team Magma
+Team Magma Admin|Magma-Vorstand|Admin Magma|Admin. Magma|Magmatenente|マグマ団幹部|Admin da Equipe Magma|Admin da Equipa Magma|Team Magma Admin
+Team Aqua Admin|Aqua-Vorstand|Admin Aqua|Admin. Aqua|Idrotenente|アクア団幹部|Admin da Equipe Aqua|Admin da Equipa Aqua|Team Aqua Admin
+Team Galactic Commander|Galaktik-Commander|Commandant Galaxie|Comandante Galaxia|Comandante Galassia|ギンガ団幹部|Comandante Galactic|Comandante Galactic|Team Galactic Commander
+Kimono Girls|Kimono-Girls|Kimonos|Chicas Kimono|Kimono Girl|まいこはん|Garotas de Quimono|Raparigas de Quimono|Kimono Girls
+Game Freak|GAME FREAK|GAME FREAK|GAME FREAK|GAME FREAK|ゲームフリーク|GAME FREAK|GAME FREAK|GAME FREAK
+Pokémon Professor|Pokémon-Professor|Professeur Pokémon|Profesor Pokémon|Professore Pokémon|ポケモン博士|Professor Pokémon|Professor Pokémon|Pokémon Professor
+Team Flare|Team Flare|Team Flare|Team Flare|Team Flare|フレア団|Equipe Flare|Equipa Flare|Team Flare
+Trial Captain|Captain|Capitaine|Capitán|Capitano|キャプテン|Capitão|Capitão|Trial Captain
+Totem Pokémon|Herrscher-Pokémon|Pokémon Dominant|Pokémon Dominante|Pokémon Dominante|ぬしポケモン|Pokémon Totem|Pokémon Totem|Totem Pokémon
+Island Kahuna|Inselkönig|Doyen|Kahuna|Kahuna|しまキング・しまクイーン|Kahuna|Kahuna|Island Kahuna
+Aether Foundation|Æther Foundation|Fondation Æther|Fundación Æther|Fondazione Æther|エーテル財団|Fundação Aether|Fundação Aether|Aether Foundation
+Ultra Recon Squad|Ultraforschungstrupp|Ultra-Commando|Unidad Ultra|Ultrapattuglia|ウルトラ調査隊|Esquadrão Ultra|Esquadrão Ultra|Ultra Recon Squad
+Wild Pokémon|Wildes Pokémon|Pokémon sauvage|Pokémon salvaje|Pokémon selvatico|野生のポケモン|Pokémon selvagem|Pokémon selvagem|Ligaw na Pokémon
+Team Rainbow Rocket|Team Rainbow Rocket|Team Rainbow Rocket|Team Rainbow Rocket|Team Rainbow Rocket|レインボーロケット団|Equipe Rainbow Rocket|Equipa Rainbow Rocket|Team Rainbow Rocket
+Champion Cup|Champ-Cup|Coupe de Maître|Copa de Campeones|Torneo dei Campioni|チャンピオンカップ|Copa dos Campeões|Taça dos Campeões|Champion Cup
+Macro Cosmos|Macro Cosmos|Macro Cosmos|Macrocosmos|Macro Cosmos|マクロコスモス|Macro Cosmos|Macro Cosmos|Macro Cosmos
+Titan|Herrscher|Dominant|Dominante|Dominante|ヌシ|Titã|Titã|Titan
+Team Star Boss|Team-Star-Boss|Boss de la Team Star|Líder del Team Star|Capo del Team Star|スター団ボス|Chefe da Equipe Star|Chefe da Equipa Star|Team Star Boss
+Top Champion|Top-Champ|Maître Suprême|Campeona Suprema|Campionessa Suprema|トップチャンピオン|Campeã Suprema|Campeã Suprema|Top Champion
+Academy Director|Akademieleiter|Directeur de l’école|Director de la academia|Direttore dell’accademia|校長|Diretor da academia|Diretor da academia|Direktor ng academy
+[tn]
+Misty|Misty|Ondine|Misty|Misty|カスミ
+Erika|Erika|Erika|Erika|Erika|エリカ
+Giovanni|Giovanni|Giovanni|Giovanni|Giovanni|サカキ
+Koga|Koga|Koga|Koga|Koga|キョウ
+Sabrina|Sabrina|Morgane|Sabrina|Sabrina|ナツメ
+Lorelei|Lorelei|Olga|Lorelei|Lorelei|カンナ
+Bruno|Bruno|Aldo|Bruno|Bruno|シバ
+Agatha|Agathe|Agatha|Agatha|Agatha|キクコ
+Jessie|Jessie|Jessie|Jessie|Jessie|ムサシ
+James|James|James|James|James|コジロウ
+Eusine|Eusin|Eusine|Eusine|Eugenius|ミナキ
+Executive|Vorstand|Admin|Ejecutivo|Generale|かんぶ|Executivo|Executivo|Executive
+May|Maike|Flora|Aura|Vera|ハルカ
+Brendan|Brix|Brice|Bruno|Brendon|ユウキ
+Norman|Norman|Norman|Norman|Norman|センリ
+Tate|Ben|Lévy|Vito|Tell|フウ
+Liza|Svenja|Tatia|Leti|Pat|ラン
+Sidney|Ulrich|Damien|Sixto|Fosco|カゲツ
+Phoebe|Antonia|Spectra|Fátima|Ester|フヨウ
+Glacia|Frosina|Glacia|Nívea|Frida|プリム
+Drake|Dragan|Aragon|Dracón|Drake|ゲンジ
+Courtney||Courtney|Carola|Rossella|カガリ
+Tabitha||Kelvin|Tatiano|Ottavio|ホムラ
+Matt||Matthieu|Matías|Alan|ウシオ
+Shelly||Sarah|Silvina|Ada|イズミ
+Juan|Juan|Juan|Galano|Rodolfo|アダン
+Barry|Barry|Barry|Israel|Barry|ジュン
+Mars|Mars|Mars|Venus|Martes|マーズ
+Jupiter|Jupiter|Jupiter|Ceres|Giovia|ジュピター
+Saturn|Saturn|Saturne|Saturno|Saturno|サターン
+Crasher Wake|Marinus|Lovis|Mananti|Omar|マキシ
+Volkner|Volkner|Tanguy|Lectro|Corrado|デンジ
+Aaron|Herbaro|Aaron|Alecrán|Aaron|リョウ
+Bertha|Teresa|Terry|Gaia|Terrie|キクノ
+Flint|Ignaz|Adrien|Fausto|Vulcano|オーバ
+Lucian|Lucian|Lucio|Delos|Luciano|ゴヨウ
+Cynthia|Cynthia|Cynthia|Cintia|Camilla|シロナ
+Li|||||コウセイ
+Proton|||||ランス
+Petrel|||||ラムダ
+Ariana|||||アテナ
+Archer|||||アポロ
+Cheren|Cheren|Tcheren|Cheren|Komor|チェレン
+N|N|N|N|N|N
+Cilan|Benny|Rachid|Millo|Spighetto|デント
+Chili|Maik|Armando|Zeo|Chicco|ポッド
+Cress|Colin|Noa|Maíz|Maisello|コーン
+Morimoto|Morimoto|Morimoto|Morimoto|Morimoto|森本
+Hugh|Matisse|Matis|Matís|Toni|ヒュウ
+Ingo|||||ノボリ
+Emmet|||||クダリ
+Viola|Viola|Violette|Violeta|Violetta|ビオラ
+Tierno|Tierno|Tierno|Benigno|Tierno|ティエルノ
+Trevor|Trovato|Trovato|Trovato|Trovato|トロバ
+Serena|Serena|Serena|Serena|Serena|セレナ
+Calem|Kalem|Kalem|Kalm|Calem|カルム
+Valerie|Valerie|Valériane|Valeria|Valérie|マーシュ
+Aliana|||||アケビ
+Celosia|||||コレア
+Bryony|||||バラ
+Mable|||||モミジ
+Malva|Pachira|Malva|Malva|Malva|パキラ
+Siebold|Narcisse|Narcisse|Narciso|Narciso|ズミ
+Wikstrom|Thymelot|Thyméo|Tileo|Timeos|ガンピ
+Drasna|Dracena|Dracéna|Drácena|Lila|ドラセナ
+Diantha|Diantha|Dianthéa|Dianta|Diantha|カルネ
+Aarune|||||リュウキ
+Hala|Hala|Pectorius|Kaudan|Hala|ハラ
+Lana|Tracy|Néphie|Nereida|Suiren|スイレン
+Kiawe|Kiawe|Kiawe|Kiawe|Kawe|カキ
+Mallow|Maho|Barbara|Lulú|Ibis|マオ
+Ilima|Elima|Althéo|Liam|Ilima|イリマ
+Olivia|Mayla|Alyxia|Mayla|Alyxia|ライチ
+Sophocles|Chrys|Chrys|Chris|Chrys|マーマネ
+Acerola|Lola|Margie|Zarala|Malpi|アセロラ
+Nanu|Yasu|Danh|Denio|Augusto|クチナシ
+Hapu|Hapu'u|Paloma|Hela|Hapi|ハプウ
+Kahili|Kahili|Kahili|Kahili|Kahili|カヒリ
+Kukui|Kukui|Euphorbe|Kukui|Kukui|ククイ
+Molayne|Marlon|Molène||Valente|マーレイン
+Faba|Fabian|Saubohne|Fabio|Vicio|ザオボー
+Lusamine|Samantha|Elsa-Mina|Samina|Samina|ルザミーネ
+Guzma|Bromley|Guzma|Guzmán|Guzman|グズマ
+Plumeria|Fran|Apocyne|Francine|Plumeria|プルメリ
+Gladion|Gladio|Gladio|Gladio|Iridio|グラジオ
+Hau|Tali|Tili|Tilo|Hau|ハウ
+Mina|||||マツリカ
+Dexio|||||デクシオ
+Sina|||||ジーナ
+Dulse|||||ダルス
+Soliera|||||シリン
+Ryuki|||||リュウキ
+Hop|Hop|Nabil|Paul|Hop|ホップ
+Bede|Betys|Travis|Berto|Beet|ビート
+Marnie|Mary|Rosemary|Roxy|Mary|マリィ
+Milo|Yarro|Percy|Percy|Yarrow|ヤロー
+Nessa|Kate|Donna|Cathy|Azzurra|ルリナ
+Kabu|Kabu|Kabu|Naboru|Kabu|カブ
+Bea|Saida|Faïza|Judith|Fabia|サイトウ
+Allister|Nio|Alistair|Alistair|Onion|オニオン
+Opal|Papella|Sally|Sally|Poppy|ポプラ
+Gordie|Mac|Chaz|Morris|Milo|マクワ
+Melony|Mel|Lona|Mel|Melania|メロン
+Piers|Nezz|Peterson|Nerio|Ginepro|ネズ
+Raihan|Roy|Roy|Roy|Laburno|キバナ
+Leon|Delion|Tarak|Lionel|Dandel|ダンデ
+Rose|Rose|Shehroz|Rose|Rose|ローズ
+Oleana|Olivia|Liv|Olivia|Olive|オリーヴ
+Klara|||||クララ
+Avery|||||セイボリー
+Mustard|||||マスタード
+Peony|||||ピオニー
+Nemona|Nemila|Menzi|Mencía|Nemi|ネモ
+Arven|Pepper|Pepper|Damián|Pepe|ペパー
+Penny|Cosima|Pania|Noa|Penny|ボタン
+Katy|Ronah|Éra|Araceli|Aceria|カエデ
+Brassius|Colzo|Colza|Brais|Brassius|コルサ
+Iono|Enigmara|Mashynn|e-Nigma|Kissera|ナンジャモ
+Kofu|Kombu|Kombu|Fuco|Algaro|ハイダイ
+Larry|Aoki|Okuba|Laureano|Ubaldo|アオキ
+Ryme|||||ライム
+Tulip|||||リップ
+Grusha|Grusha|Grusha|Grusha|Grusha|グルーシャ
+Rika|Cay|Cayenn|Cayena|Capsi|チリ
+Poppy|||||ポピー
+Hassel|||||ハッサク
+Geeta|Sagaria|Alisma|Ságita|Alisma|オモダカ
+Clavell|Clavel|Clavel|Clavel|Clavel|クラベル
+Giacomo|||||ピーニャ
+Mela|||||メロコ
+Atticus|||||シュウメイ
+Ortega|||||オルティガ
+Eri|||||ビワ
