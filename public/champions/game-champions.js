@@ -1,7 +1,7 @@
 /* GAME PACK: Pokémon Champions.
    The battle simulator (../bb2/sim.js) is shared with the Boundless Black 2 guide and reads this as window.GAME.
    Data comes from Pokémon Showdown's Champions files (data/mods/champions and its random-battle sets), turned into
-   data.json / fx.json / sets.json by the converter; pictures are PokéAPI's sprites. Before an update, check Showdown for a
+   data.json / fx.json / sets.json by the converter; pictures: the game's own and Showdown's 3D models (pics.json, tools/champions/pics.js), PokéAPI's sprites as a fallback. Before an update, check Showdown for a
    newer regulation (config/formats.ts: "[Gen 9 Champions] VGC ..."). */
 window.GAME = {
   id: 'champions',
@@ -11,6 +11,8 @@ window.GAME = {
   source: { repo: 'https://github.com/smogon/pokemon-showdown', path: 'data/mods/champions', format: '[Gen 9 Champions] VGC 2026 Reg M-D', checked: '2026-12-20' },
   storage: 'ch:',                  // prefix of everything saved in the visitor's browser. Never change it, or people lose their team
   files: { data: 'data.json', fx: 'fx.json', sets: 'sets.json', names: '../bb2/names-' },
+  // the game's own pictures and Showdown's moving models, always from the same saved state (v) of the public collection, see tools/champions/pics.js
+  pics: v => 'https://raw.githubusercontent.com/smogon/sprites/' + v + '/src/',
   sprite: id => 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/' + id + '.png',
   spriteBack: id => 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/back/' + id + '.png',
   links: { showdown: 'https://play.pokemonshowdown.com/' },
@@ -22,7 +24,7 @@ window.GAME = {
   sp: { total: 66, max: 32 },      // stat points: at most 32 in one stat, 66 in all
   bring: { s: 3, d: 4 },           // team preview: bring 6, pick 3 (singles) or 4 (doubles)
   // newest first: [date, [[icon, text key]]]
-  news: [['2026-12-25', [['🛡️', 'chNw61']], 'zh'], ['2026-12-25', [['⚠️', 'chNw60']], 'zg'], ['2026-12-25', [['🧩', 'chNw59']], 'zf'], ['2026-12-25', [['⚔️', 'chNw58']], 'ze'], ['2026-12-24', [['⭐', 'chNw57']], 'zd'], ['2026-12-23', [['🏟️', 'chNw53'], ['🔧', 'chNw54'], ['🛡️', 'chNw55'], ['🧠', 'chNw56']], 'zc'], ['2026-12-23', [['🚀', 'chNw49'], ['🏟️', 'chNw50'], ['🌦️', 'chNw51'], ['🌐', 'chNw52']], 'zb'], ['2026-12-23', [['🔍', 'chNw47'], ['🔧', 'chNw48']], 'za'], ['2026-12-23', [['🏟️', 'chNw44'], ['🎯', 'chNw45'], ['🌦️', 'chNw46']], 'z'], ['2026-12-23', [['🔧', 'chNw43']], 'y'],
+  news: [['2026-12-25', [['🖼️', 'chNw62'], ['📈', 'chNw63'], ['⚡', 'chNw64']], 'zi'], ['2026-12-25', [['🛡️', 'chNw61']], 'zh'], ['2026-12-25', [['⚠️', 'chNw60']], 'zg'], ['2026-12-25', [['🧩', 'chNw59']], 'zf'], ['2026-12-25', [['⚔️', 'chNw58']], 'ze'], ['2026-12-24', [['⭐', 'chNw57']], 'zd'], ['2026-12-23', [['🏟️', 'chNw53'], ['🔧', 'chNw54'], ['🛡️', 'chNw55'], ['🧠', 'chNw56']], 'zc'], ['2026-12-23', [['🚀', 'chNw49'], ['🏟️', 'chNw50'], ['🌦️', 'chNw51'], ['🌐', 'chNw52']], 'zb'], ['2026-12-23', [['🔍', 'chNw47'], ['🔧', 'chNw48']], 'za'], ['2026-12-23', [['🏟️', 'chNw44'], ['🎯', 'chNw45'], ['🌦️', 'chNw46']], 'z'], ['2026-12-23', [['🔧', 'chNw43']], 'y'],
     ['2026-12-23', [['🧠', 'chNw40'], ['🔗', 'chNw41'], ['📺', 'chNw42']], 'x'],
     ['2026-12-22', [['🧠', 'chNw36'], ['👥', 'chNw37'], ['🔧', 'chNw38'], ['⚡', 'chNw39'], ['👎', 'chNw35'], ['🎯', 'chNw34'], ['🤝', 'chNw33'], ['🏅', 'chNw32'], ['📊', 'chNw31'], ['🏆', 'chNw30'], ['🔍', 'chNw29'], ['🧠', 'chNw28'], ['⚙️', 'chNw27']]], ['2026-12-21', [['⚔️', 'chNw26'], ['⚡', 'chNw25'], ['🐞', 'chNw24'], ['🎯', 'chNw23'], ['🧠', 'chNw22'], ['🧠', 'chNw21'], ['💬', 'chNw20'], ['🤖', 'chNw19'], ['🔀', 'chNw18'], ['🔁', 'chNw17'], ['⭐', 'chNw16'], ['🎯', 'chNw15'], ['🔄', 'chNw14'], ['🎯', 'chNw13'], ['🧠', 'chNw12'], ['🤝', 'chNw11']]], ['2026-12-20', [['👑', 'chNw10'], ['🗓️', 'chNw9'], ['🏅', 'chNw8'], ['📅', 'chNw7'], ['🪜', 'chNw6'], ['🛡️', 'chNw5'], ['🔧', 'chNw4'], ['📊', 'chNw3'], ['📈', 'chNw2'], ['🏆', 'chNw1']]]]
 };

@@ -46,8 +46,16 @@ const BYK = new Map();
 const dm = (a, ts, ab) => { const k = norm(ab || ''); if (IMM[k] === TY[a]) return 0; let x = ts.reduce((p, t) => p * EF[a][t], 1); if (HALF[k] && HALF[k].includes(TY[a])) x /= 2; return x; };
 const tb = ts => ts.map(t => `<span class="ty" style="background:${TC[t]};color:${TW.has(TY[t]) ? '#fff' : '#1b1b1f'}">${E(LT(t))}</span>`).join('');
 const pid = k => { const m = BYK.get(k); return m && m.pid; };
-const spr = (k, sh, cls, alt) => { const id = pid(k); return id ? `<img${cls ? ` class="${cls}"` : ''} src="${G.sprite(id)}" alt="${E(alt || '')}" loading="lazy" width="96" height="96" onerror="this.style.visibility='hidden'">` : ''; };
-const bspr = (k, sh, alt, me, move, ko) => { const id = pid(k); if (!id) return ''; const f = G.sprite(id); return `<img class="bsp${ko ? ' ko' : ''}" src="${me ? G.spriteBack(id) : f}" alt="${E(alt || '')}" width="96" height="96"${me ? ` onerror="this.onerror=null;this.src='${f}'"` : ''}>`; };
+/* pictures: the game's own (every Pokémon); in battle Showdown's moving 3D models, yours from behind. pics.json says which file is which (tools/champions/pics.js).
+   If one can't be loaded, the next one in the list is tried: game picture, then the old small sprite */
+let PICS = null;
+const gpic = k => PICS && PICS.p[k] ? G.pics(PICS.v) + 'champions/s' + PICS.p[k] + '.png' : '', gmdl = (k, bk) => { const m = PICS && PICS.m[k]; return m && (!bk || m[1] === 2) ? G.pics(PICS.v) + 'models/s' + (m[0] || PICS.p[k]) + (bk ? '-b' : '') + '.gif' : ''; };
+const picC = (u, bk) => (u.includes('/PokeAPI/') ? '' : ' gp') + (u.endsWith('.gif') ? ' gm' : '') + (/-b\.gif$|\/back\//.test(u) ? ' bksp' : '');
+const picI = (L, cls, alt, at) => { L = L.filter(Boolean); return L.length ? `<img class="${((cls || '') + picC(L[0])).trim()}" src="${L[0]}" data-f="${L.slice(1).join(' ')}" alt="${E(alt || '')}" ${at || ''} width="96" height="96" onerror="picErr(this)">` : ''; };
+window.picErr = i => { const L = (i.dataset.f || '').split(' ').filter(Boolean), u = L.shift(); i.classList.remove('gp', 'gm', 'bksp'); if (!u) { i.onerror = null; i.style.visibility = 'hidden'; return; } i.dataset.f = L.join(' '); picC(u).split(' ').filter(Boolean).forEach(c => i.classList.add(c)); i.src = u; };
+const calm = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : {};
+const spr = (k, sh, cls, alt) => { const id = pid(k); return id ? picI([gpic(k), G.sprite(id)], cls, alt, 'loading="lazy"') : ''; };
+const bspr = (k, sh, alt, me, move, ko) => { const id = pid(k); if (!id) return ''; return picI([move && !calm.matches ? gmdl(k, me) : '', gpic(k), me ? G.spriteBack(id) : '', G.sprite(id)], 'bsp' + (ko ? ' ko' : ''), alt); };
 const abOf = m => m.a.map(i => AB[i]).filter(Boolean);
 const learn = m => m.L || (m.L = m.raw.map(i => MV[i]).filter(Boolean).sort((a, b) => LM(a.n).localeCompare(LM(b.n), LOC())));
 const baseOf = m => m.tag ? BYK.get(m.hb) || MONS.find(x => x.d === m.d && !x.tag && x.k.endsWith('-0')) || m : m;
@@ -195,7 +203,7 @@ const X = {
   foeLead(foes, n) { const L = FMT === 'd' ? [[0, 1], [0, 2], [1, 2]] : [[0], [1]]; if (foes.length < (FMT === 'd' ? 3 : 2)) return foes; const p = L[(n >>> 0) % L.length]; return [...p.map(i => foes[i]), ...foes.filter((f, i) => !p.includes(i))]; },
   bossFoes(bi) { const o = oppAt(bi); if (!o) return []; const p = o.rpl ? {foe:o.mons.map((x, i) => i)} : preview(); let mg = 0; return (p.foe.length ? p.foe : o.mons.map((x, i) => i).slice(0, N())).map(i => { const t = o.mons[i], m = BYK.get(t.k); if (m.tag) { if (mg) return foeOf(Object.assign({}, t, {k:baseOf(m).k})); mg = 1; } return foeOf(t); }); },
   real:() => [], hasMine:() => false, boxN:() => 0, defBoss:() => 0, capFor:() => G.level, pool:() => [], availPool:() => [], ttReady() {}, avWarn:() => '', loadTM() {}, ldWhy:() => '',
-  aniSpeed() {}, cry() {}, cryOn:() => false, aniOn:() => false,
+  styCh() { if (TAB === 'team') rerender(); }, aniSpeed() {}, cry() {}, cryOn:() => false, aniOn:() => PICS && !calm.matches ? 2 : 0,
   oppH, pickH,
   onEnd(e) { const o = oppList()[e.opp], p = preview(); if (o && !o.rpl) LASTB = {opp:e.opp, me:bringIx().map(i => TEAM[i]), fo:(p.foe.length ? p.foe : o.mons.map((x, i) => i).slice(0, N())).map(i => o.mons[i])}; ladEnd(e); dailyEnd(e); wkEnd(e); logEnd(e); }, endH(opp, win) { return endH(opp, win); }
 };
@@ -206,7 +214,7 @@ function oppH() {
   const p = preview(), foeShow = o ? o.mons.map((t, i) => `<span class="pk${p.foe.includes(i) ? ' br' : ''}" title="${E(LP(BYK.get(t.k).n))}">${spr(t.k, 0, 'ps', LP(BYK.get(t.k).n))}<small>${E(LP(BYK.get(t.k).n))}</small></span>`).join('') : '';
   return `${rplInH()}<p class="mu sm"><b>${E(tr('fmtL'))}</b></p><div class="tb">${['d', 's'].map(f => `<button data-c="fmt:${f}" class="${FMT === f ? 'on' : ''}" aria-pressed="${FMT === f}">${E(tr(f === 'd' ? 'chFmtD' : 'chFmtS'))}</button>`).join('')}</div>
 <label for="cop"><b>${E(tr('chOpp'))}</b></label>${oppSel(L, 'cop', OPP)}
-${rateSum()}${o ? `${rateOf(OPP) != null ? `<p class="sm"><b>${rateIc(rateOf(OPP))} ${E(rateTx(rateOf(OPP)))}</b>${rateOf(OPP) < 60 && troubleTx(OPP) ? ` <span class="mu">· ${E(troubleTx(OPP))}</span>` : ''}</p>` : ''}<p class="mu sm">${E(oppDesc(o))}</p><div class="pkr">${foeShow}</div>${TEAM.length ? `<p class="mu sm">${E(tr('chFoeBring', N()))}</p>` : ''}<div class="bar"><button data-c="useopp" class="sm">📥 ${E(tr('chUseTeam'))}</button></div>${ctrH(OPP)}<p class="mu sm" id="cum" role="status"></p>${leadsH(o)}` : ''}${dailyH()}${wkH()}${mtH()}${ladH()}${statsH()}${achH()}
+${rateSum()}${o ? `${rateOf(OPP) != null ? `<p class="sm"><b>${rateIc(rateOf(OPP))} ${E(rateTx(rateOf(OPP)))}</b>${rateOf(OPP) < 60 && troubleTx(OPP) ? ` <span class="mu">· ${E(troubleTx(OPP))}</span>` : ''}</p>` : ''}<p class="mu sm">${E(oppDesc(o))}</p><div class="pkr">${foeShow}</div>${TEAM.length ? `<p class="mu sm">${E(tr('chFoeBring', N()))}</p>` : ''}<div class="bar"><button data-c="useopp" class="sm">📥 ${E(tr('chUseTeam'))}</button></div>${ctrH(OPP, 1)}<p class="mu sm" id="cum" role="status"></p>${leadsH(o)}` : ''}${dailyH()}${wkH()}${mtH()}${ladH()}${statsH()}${achH()}
 <details class="cpaste"><summary>📋 ${E(tr('chPaste'))}</summary><p class="mu sm">${E(tr('chPasteP'))}</p><input id="cpn" type="text" placeholder="${E(tr('chPasteN'))}"><textarea id="cpt" rows="6" spellcheck="false"></textarea><div class="bar"><button data-c="padd">${E(tr('chPasteAdd'))}</button>${o && o.own ? `<button data-c="pdel">${E(tr('chPasteDel'))}</button>` : ''}</div><p class="mu sm" id="cpm" role="status"></p></details>`;
 }
 function leadsH(o) {
@@ -427,15 +435,15 @@ const ttKey = () => '2' + JSON.stringify(TEAM.map(t => [t.k, t.mv, t.it, t.ab, t
 const ttMine = () => TT && FMT === 'd' && TT.key === ttKey() ? TT : null;
 /* n battles against team t; S = the four you bring, lead first (null: the best pick for this opponent) */
 const ttVs = (t, S, n, mons) => playT({foe:t, bring:S || [], mons}, n, FMT === 'd' ? S && S.length > 1 ? [0, 1] : undefined : S ? 0 : undefined);
-/* wins, minus a little for leads that faint by turn 2 (r.ef, counted by the simulator): of two plans that win as often, take the one whose leads stay */
-const LDP = .1, ldSc = c => (c.w - LDP * (c.ef || 0)) / c.n;
+/* wins first, then what the safe / risky switch asks for (HP left and leads that stay, or fewer turns): the simulator's own score. rAdd sums up test results */
+const ldSc = (c, sty) => SIMX.teamSc({w:c.w / c.n, h:(c.h || 0) / c.n, ew:(c.ew || 0) / c.n, tw:(c.tw || 0) / c.n}, sty), rAdd = (c, q) => { for (const k of ['w', 'ef', 'ew', 'tw', 'h']) c[k] = (c[k] || 0) + (q[k] || 0); };
 async function ttPlan(T, tick, mons, fix, TTR1 = TTRD) { /* fix: T are the ways one opponent can come, so no choosing after seeing them */
   const me = mons || TEAM; if (me.length < 3) return null;
   let C = fix ? [] : [{S:null, w:0, n:0}]; for (const S of bringAll(me.map(pkInfo))) for (const L of FMT === 'd' ? pairs(S.length) : S.map((x, i) => [i])) C.push({S:[...L.map(i => S[i]), ...S.filter((x, i) => !L.includes(i))], w:0, n:0});
   const all = TTR1.reduce((s, [n], r) => s + n * (r ? Math.min(C.length, TTR1[r - 1][1]) : C.length), 0); let done = 0, stop = 0;
   for (const [n, k] of TTR1) {
     const L = []; for (let g = 0; g < n; g++) { const t = T[Math.random() * T.length | 0]; for (const c of C) L.push([c, t]); }
-    await each(L, async ([c, t]) => { const q = await ttVs(t, c.S, 1, mons); c.w += q.w; c.ef = (c.ef || 0) + q.ef; c.n++; if (++done % 10 === 0 && tick(done / all)) stop = 1; }, () => stop);
+    await each(L, async ([c, t]) => { const q = await ttVs(t, c.S, 1, mons); rAdd(c, q); c.n++; if (++done % 10 === 0 && tick(done / all)) stop = 1; }, () => stop);
     if (stop) return undefined;
     C.sort((a, b) => ldSc(b) - ldSc(a)); C = C.slice(0, k);
   }
@@ -1014,7 +1022,7 @@ async function metaTest() {
         await each(P, async L2 => {
           const q = await playT({opp:i}, MTL, FMT === 'd' ? L2 : L2[0]), w = Math.round(q.w / q.n * 100), ks = L2.map(a => TEAM[ix[a]].k), id = ks.slice().sort().join('+');
           const sc = ldSc(q); if (!row.lead || sc > row.lead.sc) row.lead = {w, ks, sc};
-          const A = MT.agg[id] || (MT.agg[id] = {ks, w:0, n:0}); A.w += w; A.e = (A.e || 0) + q.ef / q.n; A.n++;
+          const A = MT.agg[id] || (MT.agg[id] = {ks, w:0, n:0}); A.w += w; A.s = (A.s || 0) + sc; A.n++;
         }, () => MT.stop);
       }
       MT.res.push(row); MT.i++; { const k = teamKey(); if (RATE.key !== k) RATE = {key:k, r:{}}; RATE.r[i] = {w:Math.round(row.w * MTN / 100), n:MTN}; LS.s('rate', RATE); }
@@ -1031,7 +1039,7 @@ ${R && R.run ? `<p class="sm" role="status">${E(tr('chMtProg', R.i + 1, R.n, R.c
 }
 const ldN = ks => ks.map(k => LP(BYK.get(k).n)).join(' + ');
 function ldBest(R) {
-  const A = Object.values(R.agg || {}).filter(a => a.n >= Math.max(2, R.res.length / 3)).map(a => Object.assign({avg:Math.round(a.w / a.n)}, a)).sort((a, b) => (b.w - 100 * LDP * b.e) / b.n - (a.w - 100 * LDP * a.e) / a.n).slice(0, 3);
+  const A = Object.values(R.agg || {}).filter(a => a.n >= Math.max(2, R.res.length / 3)).map(a => Object.assign({avg:Math.round(a.w / a.n)}, a)).sort((a, b) => b.s / b.n - a.s / a.n).slice(0, 3);
   return A.length ? `<p class="sm"><b>${E(tr('chMtBestL'))}</b></p><ul class="cl">${A.map(a => `<li>${E(ldN(a.ks))}: <b>${a.avg}%</b> <small class="mu">(${E(tr('chMtLdN', a.n))})</small></li>`).join('')}</ul>` : '';
 }
 /* ---------- matchup ratings: quick battles (in small steps, in the background) of your team against every opponent of this format ---------- */
@@ -1076,7 +1084,7 @@ function foeVars(o, mons) {
 /* n such battles, from number g on; S = who comes, lead first (null: the engine's own pick) */
 async function vsOne(mons, o, n, g, S) {
   const V = foeVars(o, mons), b = (S || V.mine).slice(), t = {w:0, n:0, ef:0}, L = FMT === 'd' && b.length > 1 ? [0, 1] : FMT === 'd' ? undefined : S ? 0 : undefined;
-  for (let i = 0; i < n; i++) { const q = await playT({mons, bring:b, foe:V.foes[(g + i) % V.foes.length]}, 1, L); t.w += q.w; t.n += q.n; t.ef += q.ef; } return t;
+  for (let i = 0; i < n; i++) { const q = await playT({mons, bring:b, foe:V.foes[(g + i) % V.foes.length]}, 1, L); rAdd(t, q); t.n += q.n; } return t;
 }
 async function rateAll() {
   if (RATING || !SIMX || !TEAM.length) return; RATING = 1;
@@ -1119,7 +1127,7 @@ function rateShow() {
 /* ---------- counter team: the team (from the meta teams, plus two built to beat it) that wins most against one opponent ---------- */
 const CTN = 8, CTN2 = 24;
 let CTR = LS.g('ctr', {}), CT = null;
-const ctrId = i => { const o = oppList()[i]; return o ? FMT + '|' + (USRC.date || '') + '|' + JSON.stringify(o.mons.map(t => t.k)) : ''; };
+const ctrId = (i, sty) => { const o = oppList()[i]; return o ? ((sty || (SIMX && SIMX.sty())) === 'fast' ? 'f|' : '') + FMT + '|' + (USRC.date || '') + '|' + JSON.stringify(o.mons.map(t => t.k)) : ''; };
 function counterBuild(o, ban) {
   const F = o.mons, team = [], items = new Set(), cur = F.map(() => -100), mus = {};
   const cand = USE[FMT].top.slice(0, 80).map(x => x[0]).filter(k => BYK.has(k) && ((SETS[k] || {})[FMT] || []).length && !(ban && ban.has(k)));
@@ -1138,32 +1146,38 @@ function counterBuild(o, ban) {
   return team;
 }
 async function findCounter(i) {
-  const o = oppList()[i]; if (!o || JOB || !SIMX || SIMX.live || SIMX.busy) return;
-  JOB = 1; while (SIMX._test.B) { await sleep(30); if (SIMX.live) { JOB = 0; return; } }
-  const id = ctrId(i), keepT = TEAM, keepB = BRING, keepO = OPP;
+  const o = oppList()[i]; if (!o || JOB || !SIMX || SIMX.live) return;
+  /* a lead test may still run: show the progress line at once and start when it is done */
+  JOB = 1; CT = {i, id:ctrId(i), p:0, n:1}; ctShow(); while (SIMX._test.B || SIMX.busy) { await sleep(30); if (SIMX.live) { JOB = 0; CT = null; return; } }
+  const id = ctrId(i, 'safe'), keepT = TEAM, keepB = BRING, keepO = OPP;
   const C = oppList().map((x, j) => ({n:x.n, mons:x.mons, j})).filter(x => x.j !== i && JSON.stringify(x.mons.map(t => t.k)) !== JSON.stringify(o.mons.map(t => t.k)));
   const g1 = counterBuild(o), top = g1[0] ? g1[0].k : null;
   if (g1.length === 6) C.push({n:tr('chCtrTeam', core(g1)), mons:g1, gen:1});
   if (top) { const g2 = buildAround(top); if (g2.length === 6) C.push({n:tr('chCtrTeam', core(g2)), mons:g2, gen:1}); }
-  CT = {i, id, p:0, n:C.length + 4}; ctShow();
-  const test = async (c, n) => { const q = await vsOne(c.mons, o, n, c.t || 0); c.w = (c.w || 0) + q.w; c.t = (c.t || 0) + q.n; };
+  CT = {i, id, p:0, n:C.length + 6}; ctShow();
+  const test = async (c, n) => { const q = await vsOne(c.mons, o, n, c.t || 0); rAdd(c, q); c.t = (c.t || 0) + q.n; }, sc = (c, y) => ldSc(Object.assign({}, c, {n:c.t}), y), top3 = (L, y) => L.slice().sort((a, b) => sc(b, y) - sc(a, y)).slice(0, 3);
   try {
     await each(C, async c => { await test(c, CTN); CT.p++; ctShow(); });
-    const best3 = C.slice().sort((a, b) => b.w / b.t - a.w / a.t).slice(0, 3);
+    /* safe and risky share all test battles, so the safe team never wins less, and the switch answers at once */
+    const best3 = [...new Set([...top3(C, 'safe'), ...top3(C, 'fast')])];
     await each(best3, async c => { for (let k = 0; k < CTN2 / 8; k++) { await test(c, 8); await sleep(5); } CT.p++; ctShow(); });
-    const b = best3.sort((a, b) => b.w / b.t - a.w / a.t)[0];
-    if (b) {
+    for (const y of ['safe', 'fast']) {
+      const b = top3(best3, y)[0]; if (!b) continue;
       const br = bringBest(b.mons, o.mons, 0), P = FMT === 'd' ? pairs(br.length) : br.map((x, a) => [a]); let ld = null;
-      await each(P, async L2 => { const q = await vsOne(b.mons, o, 24, 0, [...L2, ...br.map((x, a) => a).filter(a => !L2.includes(a))].map(a => br[a])); if (!ld || ldSc(q) > ld.sc) ld = {w:q.w, sc:ldSc(q), ix:L2.map(a => br[a])}; });
-      CTR[id] = {n:b.n, mons:clone(b.mons), w:Math.round(b.w / b.t * 100), gen:b.gen || 0, br, ld:ld ? ld.ix : null}; const ks = Object.keys(CTR); if (ks.length > 40) delete CTR[ks[0]]; LS.s('ctr', CTR); }
+      await each(P, async L2 => { const q = await vsOne(b.mons, o, 24, 0, [...L2, ...br.map((x, a) => a).filter(a => !L2.includes(a))].map(a => br[a])), s = ldSc(q, y); if (!ld || s > ld.sc) ld = {w:q.w, sc:s, ix:L2.map(a => br[a])}; });
+      CTR[ctrId(i, y)] = {n:b.n, mons:clone(b.mons), w:Math.round(b.w / b.t * 100), tn:b.w ? b.tw / b.w : 0, h:b.w ? b.h / b.w : 0, gen:b.gen || 0, br, ld:ld ? ld.ix : null}; CT.p++; ctShow();
+    }
+    const [c1, c2] = ['safe', 'fast'].map(y => CTR[ctrId(i, y)]); if (c1 && c2 && JSON.stringify(c1.mons) === JSON.stringify(c2.mons)) c1.same = c2.same = 1;
+    const ks = Object.keys(CTR); if (ks.length > 80) for (const k of ks.slice(0, ks.length - 80)) delete CTR[k]; LS.s('ctr', CTR);
   } finally { TEAM = keepT; BRING = keepB; OPP = keepO; PREV = {key:'', foe:[], best:[]}; CT = null; JOB = 0; pushTeam(); ctShow(1); }
 }
 function ctShow(fin) { if (TAB === 'team') rerender(); else if (TAB === 'battle' && SIMX && !SIMX.live) SIMX.render(); }
-function ctrH(i) {
+/* sw: with the safe / risky switch (not in lists) */
+function ctrH(i, sw) {
   const c = CTR[ctrId(i)];
   if (CT && CT.i === i) return `<p class="sm" role="status">🛡️ ${E(tr('chCtrProg', Math.round(CT.p / CT.n * 100) + '%'))}</p><span class="pbar"><i style="width:${Math.round(CT.p / CT.n * 100)}%"></i></span>`;
-  if (!c) return `<button data-c="ctr:${i}" class="sm"${JOB ? ' disabled' : ''}>🛡️ ${E(tr('chCtrGo'))}</button>`;
-  return `<div class="ctr"><p class="sm">🛡️ <b>${E(tr('chCtrIs', c.n, c.w + '%'))}</b></p><div class="pkr sm2">${c.mons.map(t => `<span class="pk br">${spr(t.k, 0, 'ps', '')}<small>${E(LP(BYK.get(t.k).n))}</small></span>`).join('')}</div>${c.br ? `<p class="sm">${E(tr('chCtrBring', c.br.map(j => LP(BYK.get(c.mons[j].k).n)).join(', ')))}${c.ld ? ' · ' + E(tr('chCtrLead', c.ld.map(j => LP(BYK.get(c.mons[j].k).n)).join(' + '))) : ''}</p>` : ''}<div class="bar"><button data-c="ctgo:${i}" class="sm on">⚔️ ${E(tr('chCtrUse'))}</button></div></div>`;
+  const st = SIMX && sw ? SIMX.styH() : ''; const go = `<button data-c="ctr:${i}" class="sm"${JOB ? ' disabled' : ''}>🛡️ ${E(tr('chCtrGo'))}</button>`; if (!c) return sw ? `<div class="ctr">${st}${go}</div>` : go;
+  return `<div class="ctr">${st}<p class="sm">🛡️ <b>${E(tr('chCtrIs', c.n, c.w + '%'))}</b>${SIMX ? SIMX.styRes(c) : ''}</p><div class="pkr sm2">${c.mons.map(t => `<span class="pk br">${spr(t.k, 0, 'ps', '')}<small>${E(LP(BYK.get(t.k).n))}</small></span>`).join('')}</div>${c.br ? `<p class="sm">${E(tr('chCtrBring', c.br.map(j => LP(BYK.get(c.mons[j].k).n)).join(', ')))}${c.ld ? ' · ' + E(tr('chCtrLead', c.ld.map(j => LP(BYK.get(c.mons[j].k).n)).join(' + '))) : ''}</p>` : ''}<div class="bar"><button data-c="ctgo:${i}" class="sm on">⚔️ ${E(tr('chCtrUse'))}</button></div></div>`;
 }
 /* why a matchup is hard: the opponent's Pokémon that got the most KOs in the rating battles */
 const trouble = i => { const r = RATE.key === teamKey() && RATE.r[i]; if (!r || !r.ko) return []; return Object.entries(r.ko).sort((a, b) => b[1] - a[1]).slice(0, 2).filter(x => x[1] >= 2).map(x => x[0]); };
@@ -1412,7 +1426,7 @@ function rplInH() {
 function endH(opp, win) {
   if (SIMX.rpl || RPL) return `<div class="adv"><p class="sm">📺 ${E(tr('chRpWatch'))}</p><div class="bar"><button data-c="rplx" class="on">✖ ${E(tr('chRpExit'))}</button></div></div>`;
   const dl = opp === dailyOpp() && DLY[dKey()] ? `<div class="adv"><p class="sm">📅 <b>${E(tr('chDayRec', DLY[dKey()].w, DLY[dKey()].n))}</b>${DLY[dKey()].best ? ' · 🏆 ' + E(dailyTx(DLY[dKey()])) : ''}</p></div>` : '';
-  return `${newAchH()}${ladEndH(opp)}${dl}${!win && oppList()[opp] && !oppList()[opp].own ? `<div class="adv"><p class="sm">${E(tr('chLostCtr'))}</p>${ctrH(opp)}</div>` : ''}<div class="bar"><button data-c="rpshare" class="sm">🔗 ${E(tr('chRpShare'))}</button></div><p class="mu sm" id="crpm" role="status"></p>`;
+  return `${newAchH()}${ladEndH(opp)}${dl}${!win && oppList()[opp] && !oppList()[opp].own ? `<div class="adv"><p class="sm">${E(tr('chLostCtr'))}</p>${ctrH(opp, 1)}</div>` : ''}<div class="bar"><button data-c="rpshare" class="sm">🔗 ${E(tr('chRpShare'))}</button></div><p class="mu sm" id="crpm" role="status"></p>`;
 }
 /* ---------- your battles (live ones you played), for stats and achievements ---------- */
 let BLOG = LS.g('blog', []), BEAT = LS.g('beat', {d:[], s:[]}), ACH = LS.g('ach', {}), NEWACH = [];
@@ -1688,7 +1702,7 @@ document.addEventListener('change', e => {
 });
 async function boot() {
   $('#lang').innerHTML = LANGS.map(l => `<option value="${l}">${{en:'🇬🇧 English', de:'🇩🇪 Deutsch', fr:'🇫🇷 Français', es:'🇪🇸 Español', it:'🇮🇹 Italiano', pt:'🇧🇷 Português (Brasil)', 'pt-PT':'🇵🇹 Português (Portugal)', fil:'🇵🇭 Filipino', ja:'🇯🇵 日本語'}[l]}</option>`).join('');
-  const [d, s] = await Promise.all([fetch(G.files.data).then(r => r.json()), fetch(G.files.sets).then(r => r.json()), fetch('people.json').then(r => r.ok ? r.json() : null).then(j => { PPL = j; }).catch(() => {}), loadNames()]);
+  const [d, s] = await Promise.all([fetch(G.files.data).then(r => r.json()), fetch(G.files.sets).then(r => r.json()), fetch('people.json').then(r => r.ok ? r.json() : null).then(j => { PPL = j; }).catch(() => {}), fetch('pics.json').then(r => r.ok ? r.json() : null).then(j => { PICS = j; }).catch(() => {}), loadNames()]);
   TY = d.types; TC = d.colours; TY.forEach((x, i) => TI[x] = i); MS = d.megastones; ITEMS = d.items;
   EF = TY.map(a => TY.map(x => CHART[a][0].includes(x) ? 2 : CHART[a][1].includes(x) ? .5 : CHART[a][2].includes(x) ? 0 : 1));
   for (const [id, v] of Object.entries(d.moves)) { MV[id] = {id:+id, n:v[0], t:v[1], c:v[2], p:v[3], a:v[4], pp:v[5], tg:v[6], k:norm(v[0])}; MVN[norm(v[0])] = +id; }

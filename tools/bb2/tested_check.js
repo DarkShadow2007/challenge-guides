@@ -33,6 +33,7 @@ const {chromium} = require('playwright'), fs = require('fs'), path = require('pa
       const def = (LASTT && LASTT.bi === bi && LASTT.all) || []; let base = e.base, dl = null;
       if (def.length) { let bk = 0, bw = -1; for (let k = 0; k < def.length; k++) { T.setOpp(bi, vi); const w = (await T.evalTeam(def, k, 100, 99991, 2)).s; if (w > bw) { bw = w; bk = k; } } T.setOpp(bi, vi); base = await T.evalTeam(def, bk, 1000, 99991); dl = def[bk].m.k; }
       const o = {wr, base, def:def.map(v => v.m.k), dl}; if (fixI) { o.sets = sets.map(ser); o.lead = e.lead; }
+      if (e.f) o.fw = await T.evalTeam(e.f.sets.map(v => ({m:BYK.get(v.k), mv:v.mv.map(n => ({n})), nat:v.nat, ev:v.ev, ab:{n:v.ab}, i:v.i, iv:v.iv, lv:v.lv, r:v.r, role:v.role, tested:1})), e.f.lead, 1000, 99991);
       if (e.wr - wr > .1 || wr < .9) {
         const st = Math.min(BOSS[bi].st, POST), cap = capFor(bi), foes = bossFoes(bi, vi).filter(f => f.m), pool = availPool(bi), extra = [];
         for (const v of pool) for (const ri of [0, 1, 2, 3]) { if (ri === v.r || ri === autoRole(v.m)) continue; try { const x = genSet(v.m, ri, {cap, egg:false, foes, s:st}); x.lv = cap; if (x.mv && x.mv.length) extra.push(x); } catch (er) {} }
@@ -50,6 +51,7 @@ const {chromium} = require('playwright'), fs = require('fs'), path = require('pa
   for (const [k, o] of Object.entries(res)) {
     const e = d.T[k], dw = Math.abs(o.wr - e.wr), db = Math.abs(o.base - e.base);
     if (dw > .05 || db > .05 || o.sets) { console.log(k, e.bn, 'tested', e.wr, '->', o.wr, '| guide team', e.base, '->', o.base, o.sets ? '| new team' : ''); changed.push(k); }
+    if (e.f && o.fw != null) { if (o.fw < o.wr - .05) { delete e.f; console.log(k, e.bn, 'fast team dropped: wins', o.fw); } else e.f.wr = o.fw; }
     e.wr = o.wr; e.base = o.base; if (o.def.length) e.def = o.def; if (o.dl) e.dl = o.dl; if (o.sets) { e.sets = o.sets; e.lead = o.lead; }
   }
   console.log(changed.length, 'of', Object.keys(res).length, 'changed by more than 5 points');
