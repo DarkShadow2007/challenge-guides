@@ -40,6 +40,37 @@ if ('serviceWorker' in navigator && !navigator.webdriver && /^https?:$/.test(loc
     if (first) setTimeout(() => r.active && r.active.postMessage({keep:[location.origin + location.pathname, ...new Set(performance.getEntriesByType('resource').map(x => x.name))]}), 3000);
   }).catch(() => {}));
 }
-/* how much is kept: {n: pictures, mb}, and throwing it away */
-window.picKept = async () => { try { if (!window.caches || !(await caches.has('pics-1'))) return null; const c = await caches.open('pics-1'), L = await c.matchAll(); return {n:L.length, mb:L.reduce((a, r) => a + (+r.headers.get('content-length') || 0), 0) / 1048576}; } catch (e) { return null; } };
-window.picDrop = () => caches.delete('pics-1').catch(() => {});
+/* ---------- "Use without internet": what is kept on the device, saving a whole guide at once, deleting it again ----------
+   A guide sets window.offSet = {g: short name, tr: its text function, num: writes a number, and for the button: mb, files: () => site files it only loads when needed, pics: async () => addresses of all still pictures, alt: address => a second one to try}
+   and puts offBox() where the box belongs (or an element with data-off, which gets the same content). A guide with only {g, tr, num, kept} shows what was kept and the delete button. */
+(() => {
+  const F = {on:0, n:0, all:0, bad:0, open:0, html:'', miss:null}, O = () => window.offSet, can = () => !!(O() && window.caches && navigator.serviceWorker && navigator.serviceWorker.controller), pack = () => 'pack-' + O().g, stores = () => O().kept || ['pics-1', pack()];
+  const list = async () => [...new Set((await O().pics()).filter(Boolean))], has = async () => new Set(await caches.has(pack()) ? (await (await caches.open(pack())).keys()).map(r => r.url) : []);
+  const kept = async () => { let n = 0, b = 0, p = 0; for (const k of stores()) if (await caches.has(k)) for (const r of await (await caches.open(k)).matchAll()) { const z = +r.headers.get('content-length') || 0; n++; b += z; if (k === pack()) p += z; } return {n, mb:b / 1048576, pk:p / 1048576}; };
+  const mbs = x => O().num(x < 10 ? Math.round(x * 10) / 10 : Math.round(x));
+  const bar = () => `<div class="offp" role="progressbar" aria-valuemin="0" aria-valuemax="${F.all}" aria-valuenow="${F.n}"><i style="width:${F.all ? 100 * F.n / F.all : 0}%"></i></div><p class="sm">${O().tr('offRun', O().num(F.n), O().num(F.all))}</p>`;
+  const paint = h => { F.html = h; document.querySelectorAll('[data-off]').forEach(e => { e.innerHTML = h; }); document.querySelectorAll('.offd,[data-off]').forEach(e => { e.hidden = !h; }); };
+  window.offR = async () => {
+    if (!can() || F.on) { if (!can()) paint(''); return; }
+    const o = O(), t = o.tr, k = await kept(); let h = '';
+    if (o.pics) { if (F.miss == null) try { const L = await list(), H = await has(); F.all = L.length; F.miss = L.filter(u => !H.has(u)).length; } catch (e) { F.miss = -1; }
+      if (F.on) return; h = F.miss === 0 ? `<p>${t('offOk')}</p>` : `<p class="sm">${t('offP')}</p>${F.bad ? `<p class="sm">⚠️ ${t('offErr')}</p>` : ''}<div class="tb"><button type="button" class="pri" data-ofg="1">📥 ${t('offGo', mbs(Math.max(.1, o.mb - k.pk)))}</button></div>`; }
+    else h = `<p class="sm">${t('offC')}</p>`;
+    if (k.n > 4) h += `<p class="mu sm">${t('picKeep', o.num(k.n), mbs(k.mb))}</p><div class="tb"><button type="button" class="sm" data-ofx="1">${t('picDel')}</button></div>`; paint(h);
+  };
+  window.offBox = () => { setTimeout(offR); return `<details class="offd"${F.open ? ' open' : ''}${F.html ? '' : ' hidden'}><summary>📥 ${O().tr('offT')}</summary><div data-off>${F.html}</div></details>`; };
+  async function go() {
+    if (F.on) return; F.on = 1; F.bad = 0; const o = O(); if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+    try {
+      for (const f of o.files()) await fetch(f).then(r => r.blob()).catch(() => { F.bad++; });
+      const L = await list(), H = await has(), P = await caches.open(pack()), S = await caches.open('pics-1'), Q = L.filter(u => !H.has(u)); F.all = L.length; F.n = L.length - Q.length; let i = 0;
+      const show = () => { const x = `${bar()}<div class="tb"><button type="button" class="sm" data-ofs="1">${o.tr('offStop')}</button></div>`; if (document.querySelector('[data-ofs]')) { document.querySelectorAll('.offp').forEach(e => { e.outerHTML = bar().split('<p')[0]; }); document.querySelectorAll('.offp+p').forEach(e => { e.textContent = o.tr('offRun', o.num(F.n), o.num(F.all)); }); F.html = x; } else paint(x); };
+      show(); let last = 0; const one = async () => { while (F.on === 1 && F.bad < 6 && i < Q.length) { const u = Q[i++]; try { const get = x => fetch(x, {credentials:'omit'}).then(r => r.ok ? r : Promise.reject()), v = o.alt && o.alt(u); await P.put(u, await get(u).catch(e => v ? get(v) : Promise.reject(e))); await S.delete(u); F.n++; } catch (e) { F.bad++; } if (Date.now() - last > 200) { last = Date.now(); show(); } } };
+      await Promise.all([1, 2, 3, 4, 5, 6].map(one)); if (F.on === 1 && !F.bad) { const A = new Set(L); for (const r of await P.keys()) if (!A.has(r.url)) await P.delete(r); }
+    } catch (e) { F.bad++; }
+    F.on = 0; F.miss = null; offR();
+  }
+  document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-ofg],[data-ofs],[data-ofx]'); if (!b) return; const d = b.dataset; if (d.ofg) go(); else if (d.ofs) F.on = 2; else Promise.all(stores().map(k => caches.delete(k))).then(() => { F.miss = null; F.bad = 0; offR(); }); });
+  document.addEventListener('toggle', e => { if (e.target.classList && e.target.classList.contains('offd')) { F.open = e.target.open ? 1 : 0; if (F.open) offR(); } }, true);
+  if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('controllerchange', () => O() && offR());
+})();

@@ -3,6 +3,8 @@
 const START = window.START = (() => {
   const Z = k => G === 'real' ? k + '-r' : k, H = p => `#${G}/${p}`;
   const row = (e, p, a, b) => `<a class="lkr" href="${H(p)}"><em aria-hidden="true">${e}</em><span>${a}${b ? `<small>${b}</small>` : ''}</span></a>`, D1 = x => 'deck/' + encodeURIComponent(x[0]);
+  /* what the device keeps (../icons.js): card pictures you have looked at */
+  window.offSet = {g: 'tcg', kept: ['cards-1'], tr: t, num: n => n.toLocaleString(LANG === 'pt' ? 'pt-BR' : LANG)};
   P.start = () => {
     const m = X().m, s = LS.g(Z('bt'), null), best = [...m.d].slice(0, 25).sort((a, b) => adj(b) - adj(a))[0], T = [];
     // your own decks first, then what is close, then the news of the day
@@ -12,7 +14,7 @@ const START = window.START = (() => {
     const up = m.d.map(x => [x, trend(x)]).filter(([, r]) => r && r[2] && r[1] > 0).sort((a, b) => b[1][1] - a[1][1])[0]; if (up) T.push(row('📈', D1(up[0]), t('sUp', esc(dn(up[0]))), t('sUpP', num1(up[1][1]))));
     T.push(row('📰', 'news', esc(t(NEWS[0][1] + 't')), t('news') + ' · ' + day(NEWS[0][0])));
     const big = (p, e, a, b, c = '') => `<a class="lkb ${c}" href="${H(p)}"><em aria-hidden="true">${e}</em><span><b>${t(a)}</b><small>${b}</small></span></a>`, sm = (p, e, a, b = '') => `<a class="lks" href="${H(p)}"><em aria-hidden="true">${e}</em><span>${t(a)}${b ? `<small>${b}</small>` : ''}</span></a>`, own = Object.keys(COL).filter(k => COL[k]).length;
-    return `<h1 class="lkh">${t('sQ')}</h1>${s && s.S ? `<a class="lkc" href="${H('play/go')}"><span><small>${t('sCont')}</small><b>⚔️ ${esc(String(s.meN).replace('🧩 ', ''))} – ${esc(s.foeN)}</b></span><i aria-hidden="true">▶</i></a>` : ''}<div class="lkg">${big('play', '⚔️', 'sPlay', t('sPlayP'))}${big('decks', '📊', 'sDeck', t('sDeckP', esc(dn(best))), 'two')}</div><div class="lkg">${sm('build', '🧩', 'build', DK.length ? t('sN', DK.length) : '')}${sm('col', '📒', 'col', own ? t('sN', own) : '')}${sm('events', '🏆', 'evT2')}${sm('cards', '🎴', 'sAll')}</div><div class="lkt"><h2>${t('sToday')}</h2>${T.slice(0, 4).join('')}</div>`;
+    return `<h1 class="lkh">${t('sQ')}</h1>${s && s.S ? `<a class="lkc" href="${H('play/go')}"><span><small>${t('sCont')}</small><b>⚔️ ${esc(String(s.meN).replace('🧩 ', ''))} – ${esc(s.foeN)}</b></span><i aria-hidden="true">▶</i></a>` : ''}<div class="lkg">${big('play', '⚔️', 'sPlay', t('sPlayP'))}${big('decks', '📊', 'sDeck', t('sDeckP', esc(dn(best))), 'two')}</div><div class="lkg">${sm('build', '🧩', 'build', DK.length ? t('sN', DK.length) : '')}${sm('col', '📒', 'col', own ? t('sN', own) : '')}${sm('events', '🏆', 'evT2')}${sm('cards', '🎴', 'sAll')}</div><div class="lkt"><h2>${t('sToday')}</h2>${T.slice(0, 4).join('')}</div>${offBox()}`;
   };
   /* the pages of each bottom tab, shown as a row on top of them */
   const SUB = {play: [['play', '⚔️', 'plT'], ['puzzle', '🧩', 'puT'], ['stats', '📈', 'stT']], decks: [['decks', '📊', 'sWin2'], ['build', '🧩', 'build'], ['events', '🏆', 'evT2']], col: [['col', '📒', 'col'], ['add', '⚡', 'adT'], ['cards', '🎴', 'sAll'], ['trade', '🔁', 'trT', 'pocket']]};

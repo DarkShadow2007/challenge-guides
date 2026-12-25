@@ -49,6 +49,8 @@ const pid = k => { const m = BYK.get(k); return m && m.pid; };
 /* pictures: the game's own (every Pokémon); in battle Showdown's moving 3D models, yours from behind. pics.json says which file is which (tools/champions/pics.js).
    If one can't be loaded, the next one in the list is tried: game picture, then the old small sprite */
 let PICS = null;
+/* "Use without internet" (../icons.js) */
+window.offSet = {g:'ch', mb:G.offline.mb, tr:(k, ...a) => E(tr(k, ...a)), num:n => n.toLocaleString(LOC()), files:() => ['../', G.files.data, G.files.fx, G.files.sets, 'pics.json', ...G.offline.files, ...(LANG === 'en' ? [] : [G.files.names + LANG + '.json'])], pics:async () => { if (!PICS) throw 0; return Object.keys(PICS.p).map(gpic); }};
 const gpic = k => PICS && PICS.p[k] ? G.pics(PICS.v) + 'champions/s' + PICS.p[k] + '.png' : '', gmdl = (k, bk) => { const m = PICS && PICS.m[k]; return m && (!bk || m[1] === 2) ? G.pics(PICS.v) + 'models/s' + (m[0] || PICS.p[k]) + (bk ? '-b' : '') + '.gif' : ''; };
 const picC = (u, bk) => (u.includes('/PokeAPI/') ? '' : ' gp') + (u.endsWith('.gif') ? ' gm' : '') + (/-b\.gif$|\/back\//.test(u) ? ' bksp' : '');
 const picI = (L, cls, alt, at) => { L = L.filter(Boolean); return L.length ? `<img class="${((cls || '') + picC(L[0])).trim()}" src="${L[0]}" data-f="${L.slice(1).join(' ')}" alt="${E(alt || '')}" ${at || ''} width="96" height="96" onerror="picErr(this)">` : ''; };
@@ -875,7 +877,7 @@ function startH() {
   return `<h1 class="lkh">${E(tr('lkQ'))}</h1>${live ? `<button class="lkc" data-c="go:battle:"><span><b>⚔️ ${E(tr('lkCont'))}</b></span><i aria-hidden="true">▶</i></button>` : ''}<div class="lkg">${big('battle:', '⚔️', 'lkBat', tr('lkBatP'))}${big('team:best', '🏆', 'lkTeam', o1 && o1.n ? tr('lkTeamP', o1.n) : tr('lkTeamP2'), 'two')}</div>
 ${teamRow(teamT(), tr('lkMy'), tr('lkMyN', TEAM.length), 'data-c="go:team:my"')}
 <div class="lkg">${TEAM.length ? '' : sm('team:my', '🧩', 'lkMy', '')}${sm('team:chk', '🎯', 'lkChk')}${sm('dex:', '📖', 'chDexT')}${sm('calc:', '🧮', 'chCalcT')}${TEAM.length ? sm('news:', '📰', 'lkNews', dayL(G.news[0][0])) : ''}</div>
-<div class="lkt"><h2>${E(tr('lkToday'))}</h2>${uw ? row('team:my', '⚠️', tr('chUpT', LP(BYK.get(uw.k).n)), upTx(uw)) : ''}${TEAM.length ? '' : row('team:my', '🌱', tr('lkTry'), tr('lkTryP'))}${di >= 0 ? row('battle:', d && d.w ? '✅' : '📅', tr('chDayT'), d && d.w ? tr('lkDone') : tr('lkOpp', oppList()[di].n)) : ''}${up && !uw ? row('dex:' + up, '📈', tr('lkUp', LP(BYK.get(up).n)), tr('lkUpP')) : ''}${TEAM.length ? '' : row('news:', '📰', tr('lkNews'), dayL(G.news[0][0]))}</div>`;
+<div class="lkt"><h2>${E(tr('lkToday'))}</h2>${uw ? row('team:my', '⚠️', tr('chUpT', LP(BYK.get(uw.k).n)), upTx(uw)) : ''}${TEAM.length ? '' : row('team:my', '🌱', tr('lkTry'), tr('lkTryP'))}${di >= 0 ? row('battle:', d && d.w ? '✅' : '📅', tr('chDayT'), d && d.w ? tr('lkDone') : tr('lkOpp', oppList()[di].n)) : ''}${up && !uw ? row('dex:' + up, '📈', tr('lkUp', LP(BYK.get(up).n)), tr('lkUpP')) : ''}${TEAM.length ? '' : row('news:', '📰', tr('lkNews'), dayL(G.news[0][0]))}</div>${offBox()}`;
 }
 /* ---------- meta threats: the 40 most used Pokémon on their most used set, 1-on-1 against yours (+ = good for you) ---------- */
 const metaFoes = (f, n) => USE[f].top.slice(0, n || 40).map(x => { const st = setOf(x[0], f); return st && BYK.has(x[0]) ? fromSet(x[0], st) : null; }).filter(Boolean);
