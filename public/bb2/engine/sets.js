@@ -148,7 +148,7 @@ const oneIt=(n,s)=>!!n&&VIT[n]!=null&&!ownIt(n)&&!(ITM[n]&&ITM[n][1]<=s)&&!(BPI.
 function itUniq(all,s){const used=new Set(),atk=v=>/252 (Atk|SpA)/.test(String(v.ev)),hp=n=>n==='Leftovers'||n==='Black Sludge'||n==='Eviolite';all.forEach(v=>{if((v._it||v._real)&&v.i)used.add(v.i)});
 const O=all.map((v,i)=>i).filter(i=>oneIt(all[i].i,s)&&!all[i]._it&&!all[i]._real).sort((a,b)=>{const w=i=>atk(all[i])===!hp(all[i].i)?0:1;return w(a)-w(b)||a-b}),out=all.slice();
 for(const i of O){const v=all[i];if(!used.has(v.i)){used.add(v.i);continue}const m=v.m,tb=m.t.map(t=>TBOOST[TY[t]]).filter(Boolean),poi=m.t.some(t=>TY[t]==='Poison');
-const n=(atk(v)?['Life Orb',...tb,'Expert Belt','Sitrus Berry','Lum Berry']:[m.nfe?'Eviolite':0,poi?'Black Sludge':0,'Leftovers','Rocky Helmet','Sitrus Berry','Lum Berry','Expert Belt']).find(x=>x&&canIt(x,s)&&!(oneIt(x,s)&&used.has(x)))||null;if(n&&oneIt(n,s))used.add(n);out[i]=Object.assign({},v,{i:n})}return out}
+const n=(atk(v)?['Life Orb',...tb,'Expert Belt','Sitrus Berry','Lum Berry','Focus Sash']:[m.nfe?'Eviolite':0,poi?'Black Sludge':0,'Leftovers','Rocky Helmet','Sitrus Berry','Lum Berry','Expert Belt','Focus Sash']).find(x=>x&&canIt(x,s)&&!(oneIt(x,s)&&used.has(x)))||null;if(n&&oneIt(n,s))used.add(n);out[i]=Object.assign({},v,{i:n})}return out}
 function itWhereTxt(n){if(ownIt(n))return tr('itOwn');return itSrc(n).slice(0,2).map(([st,w],i)=>(i?w.replace(/^(The|Der|Die|Das|Le|La|Les|El|Los|Las|Il|Lo|O|A|Os|As|Ang) /,x=>x.toLowerCase()):w)+' ('+stW(st)+')').join(tr('itOr'))}
 /* role from a save Pokémon's real moves, nature and item */
 const DPHYS=['Bold','Impish','Relaxed','Lax'],DSPEC=['Calm','Careful','Sassy','Gentle'],DITEM=['Leftovers','Rocky Helmet','Eviolite','Black Sludge','Light Clay'];
