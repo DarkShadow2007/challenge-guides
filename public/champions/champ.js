@@ -52,10 +52,15 @@ let PICS = null;
 const gpic = k => PICS && PICS.p[k] ? G.pics(PICS.v) + 'champions/s' + PICS.p[k] + '.png' : '', gmdl = (k, bk) => { const m = PICS && PICS.m[k]; return m && (!bk || m[1] === 2) ? G.pics(PICS.v) + 'models/s' + (m[0] || PICS.p[k]) + (bk ? '-b' : '') + '.gif' : ''; };
 const picC = (u, bk) => (u.includes('/PokeAPI/') ? '' : ' gp') + (u.endsWith('.gif') ? ' gm' : '') + (/-b\.gif$|\/back\//.test(u) ? ' bksp' : '');
 const picI = (L, cls, alt, at) => { L = L.filter(Boolean); return L.length ? `<img class="${((cls || '') + picC(L[0])).trim()}" src="${L[0]}" data-f="${L.slice(1).join(' ')}" alt="${E(alt || '')}" ${at || ''} width="96" height="96" onerror="picErr(this)">` : ''; };
-window.picErr = i => { const L = (i.dataset.f || '').split(' ').filter(Boolean), u = L.shift(); i.classList.remove('gp', 'gm', 'bksp'); if (!u) { i.onerror = null; i.style.visibility = 'hidden'; return; } i.dataset.f = L.join(' '); picC(u).split(' ').filter(Boolean).forEach(c => i.classList.add(c)); i.src = u; };
+window.picErr = i => { const L = (i.dataset.f || '').split(' ').filter(Boolean), u = L.shift(); i.classList.remove('gp', 'gm', 'bksp'); if (!u) { i.onerror = null; if (!bigGone(i)) i.style.visibility = 'hidden'; return; } i.dataset.f = L.join(' '); picC(u).split(' ').filter(Boolean).forEach(c => i.classList.add(c)); i.src = u; };
 const calm = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : {};
 const spr = (k, sh, cls, alt) => { const id = pid(k); return id ? picI([gpic(k), G.sprite(id)], cls, alt, 'loading="lazy"') : ''; };
 const bspr = (k, sh, alt, me, move, ko) => { const id = pid(k); if (!id) return ''; return picI([move && !calm.matches ? gmdl(k, me) : '', gpic(k), me ? G.spriteBack(id) : '', G.sprite(id)], 'bsp' + (ko ? ' ko' : ''), alt); };
+/* the big one on a Pokémon card (icons.js: bigMon), with shiny and back view */
+const mov = () => !!LS.g('smove', 1) && !calm.matches;
+window.bigBack = k => mov() && !!gmdl(k, 1);
+window.bigPic = (k, sh, bk) => { const m = BYK.get(k), sf = (u, x) => u && x ? u.replace(/\.(gif|png)$/, '-s.$1') : u, g = mov() ? gmdl(k, bk) : '', p = gpic(k), alt = (m ? LP(m.n) : '') + (sh ? ' · ' + tr('shS') : ''); return (g && p ? `<img class="bmw" src="${sf(p, sh)}" alt="" onerror="this.remove()">` : '') + picI([sf(g, sh), sf(p, sh), sh ? g : '', p, G.sprite(pid(k))], 'bmi', alt); };
+const bigH = m => pid(m.k) ? bigMon(m.k, {a:TC[m.t[0]], b:TC[m.t[1] ?? m.t[0]], n:LP(m.n)}, {sh:E(tr('shS')), bk:E(tr('bmBk'))}) : '';
 const abOf = m => m.a.map(i => AB[i]).filter(Boolean);
 const learn = m => m.L || (m.L = m.raw.map(i => MV[i]).filter(Boolean).sort((a, b) => LM(a.n).localeCompare(LM(b.n), LOC())));
 const baseOf = m => m.tag ? BYK.get(m.hb) || MONS.find(x => x.d === m.d && !x.tag && x.k.endsWith('-0')) || m : m;
@@ -786,7 +791,7 @@ function dexCard(m) {
   const bars = m.s.map((v, i) => `<div class="sb${LS6(4) === STN[4] ? '' : ' w'}"><span>${E(LS6(i))}</span><b>${v}</b><i style="width:${Math.min(100, v / mx * 100)}%"></i></div>`).join('');
   const abl = abOf(m.tag ? m : b).map(a => `<li><b>${E(LA(a.n))}</b> <span class="mu">${E(LAdd(a))}</span></li>`).join('');
   const setL = f => (S[f] || []).map((s, j) => `<div class="set"><p><b>${E(roleL(s.r))}${s.u ? ' · ' + s.u + '%' : ''}</b> <small class="mu">${E(LI(s.it))} · ${E(LA(s.ab))} · ${E(LN(s.nat))} · ${E(spLine(s.sp))}</small></p><p class="sm">${s.mv.map(n => E(LM(n))).join(' · ')}</p>${TEAM.length < 6 ? `<button data-c="addset:${m.k}:${f}:${j}" class="sm">➕ ${E(tr('chAddSet'))}</button>` : ''}</div>`).join('') || `<p class="mu sm">${E(tr('chNoSet'))}</p>`;
-  return `<div class="c dexc">${spr(m.k, 0, 'csp', LP(m.n))}<div class="sbs">${bars}<p class="mu sm">${E(tr('chBst', m.bst))}${MS[m.k] ? ' · 🧬 ' + E(LI(MS[m.k])) : ''}</p></div>
+  return `<div class="c dexc">${bigH(m)}<div class="sbs">${bars}<p class="mu sm">${E(tr('chBst', m.bst))}${MS[m.k] ? ' · 🧬 ' + E(LI(MS[m.k])) : ''}</p></div>
 ${['d', 's'].map(f => { const u = useOf(m.k, f); return u ? `<p class="sm">📈 ${E(u[2] == null ? tr(f === 'd' ? 'chUseDn' : 'chUseSn', u[1] + '%', srcOf(f).reg) : tr(f === 'd' ? 'chUseD' : 'chUseS', u[1] + '%', u[2] + '%') + (srcOf(f).reg ? ' (' + srcOf(f).reg + ')' : ''))}${chgL(u, f)}</p>${wrL(m.k, f)}${pplL(m.k, f)}` : ''; }).join('')}${srcOf('d').src === 'lim' && useOf(m.k, 'd') ? `<div class="bar"><button data-c="wngo:${m.k}" class="sm">🏅 ${E(tr('chWnGo'))}</button></div>${wdH(m.k)}` : ''}${hisH(m.k)}
 ${bf ? `<p class="sm">ℹ️ ${E(tr('chBtlForm', LP(BYK.get(teamK(m.k)).n)))}</p>` : ''}${ctrLine(dexCtr(m.k))}<h3>${E(tr('chAbilities'))}</h3><ul class="abl">${abl}</ul>
 <h3>${E(tr('chSetsD'))}</h3>${setL('d')}<h3>${E(tr('chSetsS'))}</h3>${setL('s')}

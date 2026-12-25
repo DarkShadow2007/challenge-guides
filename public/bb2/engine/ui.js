@@ -44,10 +44,10 @@ function where(m,d){if(m.av<0){if(!m.tag&&(d||0)<2){const ev=[];(KIDS.get(m.k)||
 function pcard(m){const p=pre(m.n),sel=SR[m.k]??(p?'p0':'g'+autoRole(m)),cap=capOf(ST),v=sel[0]=='p'?presetSet(m,+sel.slice(1),cap,{s:ST,egg:$('#eg').checked}):genSet(m,+sel.slice(1),{cap,egg:$('#eg').checked,s:ST});v.rs=sel[0]=='p'?'preset':SR[m.k]?'user':'auto';
 const opts=(p?p[1].map((r,j)=>['p'+j,tr('preset',SNM(r[0]))]):[]).concat(RL.map((r,j)=>['g'+j,r]));
 const abl=[...m.a.map(id=>AB[id]),m.h&&!m.tag?Object.assign({h:1},AB[m.h]):null].filter(Boolean);
-return `<article class="c">${hd(m,E(tr('bst',m.bst))+dexMark(m))}<p class="stat">${m.s.map((x,i)=>E(tr('s'+i))+' '+x).join(' · ')}</p><p class="stat">${abl.map(a=>`<b>${E(LA(a.n))}</b>${a.h?E(tr('hidden')):''}: ${E(LAd(a.n,a.d))}`).join('<br>')}</p><p class="stat">${where(m)}${MS[m.k]?'<br>💎 '+E(megaTx(m)):''}${evoTxt(m,ST)?'<br>'+E(evoTxt(m,ST)):''}</p>${shinyH(m)}${encH(m)}<div class="tb">${opts.map(x=>`<button data-sr="${E(m.k)}|${x[0]}" class="${x[0]==sel?'on':''}">${E(x[1])}</button>`).join('')}<button data-add="${E(m.k)}" data-go="1">${E(tr('teamBtn'))}</button><button data-bxt="${E(m.k)}" class="${BOX.has(m.k)?'on':''}">${E(BOX.has(m.k)?tr('inBox'):tr('toBox'))}</button><button type="button" data-cmp="${E(m.k)}" class="${CMP.includes(m.k)?'on':''}">⚖️ ${E(tr('cmpBtn'))}</button></div>${setH(v)}${tmH(v)}<p class="why">${E(tr('usable',cap))}</p>${explain(v,{cap,egg:$('#eg').checked})}</article>`}
-/* normal and shiny picture side by side when the pictures come from the ROM, else a link to PokémonDB's sprites */
-function shinyH(m){const a=sprTag(m.k,0,'',LP(m.n),0,1),b=a&&sprTag(m.k,1,'',tr('shS'),0,1);
-if(a&&b)return `<div class="shw"><figure>${a}<figcaption>${E(tr('shN'))}</figcaption></figure><figure>${b}<figcaption>✨ ${E(tr('shS'))}</figcaption></figure><p class="stat">${E(tr('shinyOdds'))}</p></div>`;
+const big=shinyH(m),up=big.startsWith('<div');
+return `<article class="c">${hd(m,E(tr('bst',m.bst))+dexMark(m))}${up?big:''}<p class="stat">${m.s.map((x,i)=>E(tr('s'+i))+' '+x).join(' · ')}</p><p class="stat">${abl.map(a=>`<b>${E(LA(a.n))}</b>${a.h?E(tr('hidden')):''}: ${E(LAd(a.n,a.d))}`).join('<br>')}</p><p class="stat">${where(m)}${MS[m.k]?'<br>💎 '+E(megaTx(m)):''}${evoTxt(m,ST)?'<br>'+E(evoTxt(m,ST)):''}</p>${up?'':big}${encH(m)}<div class="tb">${opts.map(x=>`<button data-sr="${E(m.k)}|${x[0]}" class="${x[0]==sel?'on':''}">${E(x[1])}</button>`).join('')}<button data-add="${E(m.k)}" data-go="1">${E(tr('teamBtn'))}</button><button data-bxt="${E(m.k)}" class="${BOX.has(m.k)?'on':''}">${E(BOX.has(m.k)?tr('inBox'):tr('toBox'))}</button><button type="button" data-cmp="${E(m.k)}" class="${CMP.includes(m.k)?'on':''}">⚖️ ${E(tr('cmpBtn'))}</button></div>${setH(v)}${tmH(v)}<p class="why">${E(tr('usable',cap))}</p>${explain(v,{cap,egg:$('#eg').checked})}</article>`}
+/* the big moving Pokémon with its shiny switch (icons.js); without any pictures a link to PokémonDB's sprites */
+function shinyH(m){if(sprHas(m.k))return bigMon(m.k,{a:TC[m.t[0]],b:TC[m.t[1]??m.t[0]],n:LP(m.n)},{sh:E(tr('shS')),bk:E(tr('bmBk'))},E(tr('shinyOdds')));
 return `<p class="stat">✨ <a href="https://pokemondb.net/sprites/${slug(m)}" target="_blank" rel="noopener">${E(tr('shinyL'))}</a> · ${E(tr('shinyOdds'))}</p>`}
 /* Pokédex filter: only Pokémon your save's Pokédex hasn't caught */
 let PNC=LS.g('pnc',0);
@@ -303,7 +303,7 @@ function svOff(){const had=!!MINE;try{localStorage.removeItem(G.storage+'mine');
  setStage(0);BEAT={};LS.s('beat',BEAT);try{svRen();mineR();bkSync();nxtR()}catch(e){console.warn(e)}gsvR();if(SIMX)SIMX.render();if(WORLDX&&tab==='w')WORLDX.render();
  const m=$('#svxm');if(m)m.textContent=had?tr('svGone2'):''}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#svx');if(b)svOff()});
-function gearR(){gsvR();const sh=$('#gsheet'),b=$('#gear');if(!sh||!b)return;sh.hidden=!GEAR;b.setAttribute('aria-expanded',GEAR?'true':'false');b.classList.toggle('on',!!GEAR)}
+function gearR(){gsvR();if(GEAR)picKR();const sh=$('#gsheet'),b=$('#gear');if(!sh||!b)return;sh.hidden=!GEAR;b.setAttribute('aria-expanded',GEAR?'true':'false');b.classList.toggle('on',!!GEAR)}
 /* the World tab is drawn when you switch to it (and by the code that changes its data), not on every show() */
 let WTAB='';
 /* World holds the bosses, trainers and places, and the Pokédex: a row on top switches between them, the tab opens the last one */
