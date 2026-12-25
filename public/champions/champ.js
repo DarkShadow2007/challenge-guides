@@ -1396,7 +1396,7 @@ const newAchH = () => { if (!NEWACH.length) return ''; const L = NEWACH; return 
 /* a picture of your badges, rank and record to share */
 async function achImg() {
   const W = 1080, rows = Math.ceil(ACHS.length / 2), H = 430 + rows * 106 + 110, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
-  const dark = matchMedia('(prefers-color-scheme: dark)').matches, bg = dark ? '#16181d' : '#f6f4ee', card = dark ? '#22252c' : '#ffffff', tx = dark ? '#eceae4' : '#1d1f24', mu = dark ? '#9a9ca3' : '#6b6d72', ac = '#2b62d9';
+  const dark = (document.documentElement.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : '')) === 'dark', bg = dark ? '#16181d' : '#f6f4ee', card = dark ? '#22252c' : '#ffffff', tx = dark ? '#eceae4' : '#1d1f24', mu = dark ? '#9a9ca3' : '#6b6d72', ac = '#2b62d9';
   const F = (sz, b) => `${b ? '700 ' : ''}${sz}px system-ui, "Noto Color Emoji", sans-serif`, fit = (t, w) => { while (x.measureText(t).width > w && t.length > 4) t = t.slice(0, -2) + '…'; return t; };
   x.fillStyle = bg; x.fillRect(0, 0, W, H);
   x.fillStyle = ac; x.fillRect(0, 0, W, 14);

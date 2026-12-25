@@ -122,7 +122,8 @@ const dif=$('#dif'),dn=dif.options[dif.selectedIndex]?dif.options[dif.selectedIn
 b.innerHTML=`<span class="hdt"><b>${RANDO?`<span title="${E(tr('rdPill'))}">🎲</span> `:''}${E(STG[ST])}</b>${ST<POST?E(tr('capOpt',CAPS[ST])):''} · ${E(dn)}${$('#avf').checked?' · '+E(tr('hdAvf')):''}</span><span class="hde" aria-hidden="true">✏️</span><span class="vh">${E(tr('hdEdit'))}</span>`}
 function hdSet(v){HDMIN=v?1:0;LS.s('hdmin',HDMIN);hdR()}
 /* ---------- theme ---------- */
-let THEME=LS.g('theme','auto'),VTH=document.documentElement.getAttribute('data-theme');
+let THEME=LS.g('theme','auto'),VTH=THEME==='auto'?document.documentElement.getAttribute('data-theme'):null;
+addEventListener('pageshow',e=>{if(e.persisted){THEME=LS.g('theme','auto');thApply()}});
 new MutationObserver(()=>{const r=document.documentElement,v=r.getAttribute('data-theme');if(THEME==='auto')VTH=v;else if(v!==THEME){VTH=v;r.setAttribute('data-theme',THEME)}}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 function thApply(){const r=document.documentElement;if(THEME==='auto'){if(VTH)r.setAttribute('data-theme',VTH);else r.removeAttribute('data-theme')}else r.setAttribute('data-theme',THEME);
 const b=$('#thb');if(b){const t=tr({auto:'thAuto',light:'thLight',dark:'thDark'}[THEME]);b.innerHTML=`${{auto:'🌓',light:'☀️',dark:'🌙'}[THEME]} <span>${E(t)}</span>`;b.setAttribute('aria-label',t);b.title=t}}
