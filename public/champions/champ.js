@@ -65,7 +65,9 @@ const bspr = (k, sh, alt, me, move, ko) => { const id = pid(k); if (!id) return 
 const mov = () => !!LS.g('smove', 1) && !calm.matches;
 window.bigBack = k => twoD.get() === '2' ? !!g2(k).length : mov() && !!gmdl(k, 1);
 window.bigPic = (k, sh, bk) => { const m = BYK.get(k), sf = (u, x) => u && x ? u.replace(/\.(gif|png)$/, '-s.$1') : u, g = mov() && twoD.get() === '3' ? gmdl(k, bk) : '', p = gpic(k), alt = (m ? LP(m.n) : '') + (sh ? ' · ' + tr('shS') : ''); return (g && p ? `<img class="bmw" src="${sf(p, sh)}" alt="" onerror="this.remove()">` : '') + picI([...g2(k, sh, bk, mov()), sf(g, sh), sf(p, sh), sh ? g : '', p, G.sprite(pid(k))], 'bgi', alt); };
-const bigH = m => pid(m.k) ? bigMon(m.k, {a:TC[m.t[0]], b:TC[m.t[1] ?? m.t[0]], n:LP(m.n)}, {sh:E(tr('shS')), bk:E(tr('bmBk'))}) : '';
+const bigH = m => pid(m.k) ? bigMon(m.k, {a:TC[m.t[0]], b:TC[m.t[1] ?? m.t[0]], n:LP(m.n)}, {sh:E(tr('shS')), bk:E(tr('bmBk')), cr:E(tr('cryA', LP(m.n)))}) : '';
+/* cries (../cries.js) */
+window.cryKey = k => [+k.split('-')[0], PICS && PICS.p[k]];
 const abOf = m => m.a.map(i => AB[i]).filter(Boolean);
 const learn = m => m.L || (m.L = m.raw.map(i => MV[i]).filter(Boolean).sort((a, b) => LM(a.n).localeCompare(LM(b.n), LOC())));
 const baseOf = m => m.tag ? BYK.get(m.hb) || MONS.find(x => x.d === m.d && !x.tag && x.k.endsWith('-0')) || m : m;
@@ -216,7 +218,7 @@ const X = {
   foeLead(foes, n) { const L = FMT === 'd' ? [[0, 1], [0, 2], [1, 2]] : [[0], [1]]; if (foes.length < (FMT === 'd' ? 3 : 2)) return foes; const p = L[(n >>> 0) % L.length]; return [...p.map(i => foes[i]), ...foes.filter((f, i) => !p.includes(i))]; },
   bossFoes(bi) { const o = oppAt(bi); if (!o) return []; const p = o.rpl ? {foe:o.mons.map((x, i) => i)} : preview(); let mg = 0; return (p.foe.length ? p.foe : o.mons.map((x, i) => i).slice(0, N())).map(i => { const t = o.mons[i], m = BYK.get(t.k); if (m.tag) { if (mg) return foeOf(Object.assign({}, t, {k:baseOf(m).k})); mg = 1; } return foeOf(t); }); },
   real:() => [], hasMine:() => false, boxN:() => 0, defBoss:() => 0, capFor:() => G.level, pool:() => [], availPool:() => [], ttReady() {}, avWarn:() => '', loadTM() {}, ldWhy:() => '',
-  styCh() { if (TAB === 'team') rerender(); }, aniSpeed() {}, cry() {}, cryOn:() => false, aniOn:() => PICS && !calm.matches ? 2 : 0,
+  styCh() { if (TAB === 'team') rerender(); }, aniSpeed() {}, cry:(k, r) => cryPlay(k, r), cryOn:() => true, aniOn:() => PICS && !calm.matches ? 2 : 0,
   oppH, pickH,
   onEnd(e) { const o = oppList()[e.opp], p = preview(); if (o && !o.rpl) LASTB = {opp:e.opp, me:bringIx().map(i => TEAM[i]), fo:(p.foe.length ? p.foe : o.mons.map((x, i) => i).slice(0, N())).map(i => o.mons[i])}; ladEnd(e); dailyEnd(e); wkEnd(e); logEnd(e); }, endH(opp, win) { return endH(opp, win); }
 };

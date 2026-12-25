@@ -54,7 +54,7 @@ window.WORLD = function (X) {
     const ic = X.itemTag(x.n, x.mv);
     return `<li class="wit${own ? ' own' : ''}${ic ? ' wic' : ''}">${ic}<span><b>${own ? '✓ ' : ''}${E(itemName(x))}</b> <span class="pill">${E(X.stW(x.st))}</span><br><span class="mu sm">${E(X.LOs(x.w))}${x.b2 ? ' · ' + E(tr('wB2')) : ''}</span></span></li>`;
   }
-  // a Pokémon chip: its picture (pictures from the ROM), ✓ when your save's Pokédex has it caught (else: when it's in your party or box)
+  // a Pokémon chip: its picture, ✓ when your save's Pokédex has it caught (else: when it's in your party or box)
   const caughtSp = k => { const C = X.dexC(); return C ? C.has(parseInt(k, 10)) : null; };
   function monChip(k, n, extra, own) {
     const m = X.BYK.get(k), c = caughtSp(k), ok = c == null ? own : c, im = m ? X.sprTag(m.k, 0, 'wsp', '') : '';
@@ -190,7 +190,7 @@ window.WORLD = function (X) {
   }
   function trainersH() {
     const rg = [['all', 'wAll'], ['unova', 'wUnova'], ['johto', 'wJohto']], tg = [['wtbs', TBS, 'wBossOnly', '⭐'], ['wtnb', TNB, 'wNotBeat', '🎯'], ['wtnow', TNOW, 'wNowT', '📍']], L = tListH();
-    return `${X.getMine() ? X.profH() : ''}${X.sprOn() ? '' : `<p class="sm"><button type="button" class="lnk" data-rmgo="1">🖼️ ${E(tr('rmNudge'))}</button></p>`}
+    return `${X.getMine() ? X.profH() : ''}
 <input id="wtq" type="search" placeholder="${E(tr('wTQ'))}" value="${E(TQ)}" aria-label="${E(tr('wTQ'))}">
 <div class="tb wseg" role="radiogroup" aria-label="${E(tr('wRegion'))}">${rg.map(([k, l]) => `<button type="button" role="radio" aria-checked="${TRG === k}" data-wtrg="${k}" class="${TRG === k ? 'on' : ''}">${E(tr(l))}</button>`).join('')}</div>
 <div class="tb">${tg.map(([k, v, l, ic]) => `<button type="button" aria-pressed="${!!v}" data-wtt="${k}" class="${v ? 'on' : ''}">${ic} ${E(tr(l))}</button>`).join('')}</div>
@@ -202,8 +202,7 @@ window.WORLD = function (X) {
     const q = low(IQ.trim()), cats = ['all'].concat(Object.keys(CATK).filter(c => W.I.some(x => x.cat === c)));
     let L = W.I.filter(x => (ICAT === 'all' || x.cat === ICAT) && (!q || x.q.includes(q) || low(itemName(x)).includes(q)));
     const more = L.length - 80; L = L.slice(0, 80);
-    const nud = X.itemIcons() ? '' : `<p class="sm"><button type="button" class="lnk" data-rmgo="1">🖼️ ${E(tr(X.sprOn() ? 'rmAgain' : 'rmNudgeI'))}</button></p>`;
-    return `${nud}<input id="wiq" type="search" placeholder="${E(tr('wIQ'))}" value="${E(IQ)}" aria-label="${E(tr('wIQ'))}"><div class="tb wcat">${cats.map(c => `<button type="button" data-wcat="${E(c)}" class="${ICAT === c ? 'on' : ''}">${E(c === 'all' ? tr('wAll') : tr(CATK[c]))}</button>`).join('')}</div>
+    return `<input id="wiq" type="search" placeholder="${E(tr('wIQ'))}" value="${E(IQ)}" aria-label="${E(tr('wIQ'))}"><div class="tb wcat">${cats.map(c => `<button type="button" data-wcat="${E(c)}" class="${ICAT === c ? 'on' : ''}">${E(c === 'all' ? tr('wAll') : tr(CATK[c]))}</button>`).join('')}</div>
 <ul class="wits" id="wil">${L.map(itemLi).join('') || `<li class="mu">${E(tr('wNone'))}</li>`}</ul>${more > 0 ? `<p class="mu sm">${E(tr('wMore', more))}</p>` : ''}`;
   }
 

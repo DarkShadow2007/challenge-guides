@@ -94,9 +94,9 @@ if(D.tm.length)row('💿',tr('dfT'),D.tm.map(k=>{const n=tmMove(k);return n?k+' 
 if(D.it.length)row('🎒',tr('dfI'),D.it.map(LI).join(', '));
 return `<details class="dfc" id="dfc"${LS.g('dfo',0)===D.from?'':' open'}><summary>📈 <b>${E(hd)}</b></summary>${L.length?`<ul class="dfl">${L.join('')}</ul>`:`<p class="sm mu">${E(tr('dfNone'))}</p>`}</details>`}
 /* TMs and HMs are named from their item number (G.save.tmItems), so a wrong name in the item table can't hide one */
-function tmName(id){for(const [a,p,f,l] of G.save.tmItems||[])if(id>=a&&id<=a+l-f)return p+String(f+id-a).padStart(2,'0');const r=romIt(id);return r&&/^(TM|HM)\d+$/.test(r)?r:null}
-/* the hack's own items (and TMs) after the original ones are named from the ROM, when it has been added */
-const romIt=id=>(typeof SPR!=='undefined'&&SPR.N&&SPR.N[id])||null,NEWIT=(G.rom&&G.rom.items&&G.rom.items.newFirst)||639,itNm=(D,id)=>id>=NEWIT?(romIt(id)||(D&&D.it[id])||null):((D&&D.it[id])||romIt(id));
+function tmName(id){for(const [a,p,f,l] of G.save.tmItems||[])if(id>=a&&id<=a+l-f)return p+String(f+id-a).padStart(2,'0');return null}
+/* an item's name from its number in the save (save-data.json) */
+const itNm=(D,id)=>D&&D.it[id]||null;
 /* save-data, once loaded: lets Pokémon read earlier with an item the guide didn't know yet show it now */
 let SVDV=null;
 /* at start: a save read earlier may hold items the guide couldn't name then (the hack's own items, like Mega Stones).

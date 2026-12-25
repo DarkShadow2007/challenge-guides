@@ -225,3 +225,5 @@ rockP|In this order. Tested at level 40 against everything the opponent can have
 slot|Pokémon {0}|Pokémon {0}|Pokémon {0}|Pokémon {0}|Pokémon {0}|Pokémon {0}|Pokémon {0}|Pokémon {0}|{0}匹目
 catchable|you can catch it|kannst du fangen|tu peux l’attraper|puedes capturarlo|puoi catturarlo|dá para pegar|dá para apanhar|puwedeng hulihin|ゲットできる
 goodH|What beats it|Was dagegen hilft|Ce qui le bat|Qué le gana|Cosa lo batte|O que vence|O que vence|Ano ang tatalo rito|対策
+cry|Play {0}'s cry|Ruf von {0} abspielen|Écouter le cri de {0}|Oír el grito de {0}|Ascolta il verso di {0}|Ouvir o grito de {0}|Ouvir o grito de {0}|I-play ang cry ni {0}|{0}の鳴き声を再生
+cries|Cries|Rufe|Cris|Gritos|Versi|Gritos|Gritos|Mga cry|鳴き声

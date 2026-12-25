@@ -2737,7 +2737,7 @@ const MOVE = () => !!X.LS.g('smove', 1), MOVEV = () => { const v = X.LS.g('smove
 const SPD = () => { const v = X.LS.g('sspd', null); return v || (X.LS.g('sanim', 1) ? 'norm' : 'off'); }, SPF = () => ({slow:1.7, norm:1, fast:.45})[SPD()] || 1;
 const SND = () => !!(X.cryOn && X.cryOn() && X.LS.g('ssnd', 1));
 /* a Pokémon's cry when it comes out (lower when it faints), like the games */
-const cryOf = e => { if (!SND() || !B || !e || !e[2] || !e[2][0]) return; const k = e[1], t = e[2][0]; if (k !== 'lgGo' && k !== 'lgSend' && k !== 'lgFaint') return; const sd = B.sides[t.s], m = sd && sd.mons.find(x => x.n === t.n); const d = m && m.m && (m.m.d || (X.BYK && X.BYK.get(m.m.k) || {}).d); if (d) X.cry(d, k === 'lgFaint' ? .78 : 1); };
+const cryOf = e => { if (!SND() || !B || !e || !e[2] || !e[2][0]) return; const k = e[1], t = e[2][0]; if (k !== 'lgGo' && k !== 'lgSend' && k !== 'lgFaint') return; const sd = B.sides[t.s], m = sd && sd.mons.find(x => x.n === t.n); if (m && m.m) X.cry(m.m.k, k === 'lgFaint' ? .78 : 1); };
 const ANIM = () => SPD() !== 'off', HINTS = () => !!X.LS.g('shint', 1);
 let HPV = new WeakMap();
 const sleep = ms => new Promise(r => setTimeout(r, ms));

@@ -1,11 +1,11 @@
-/* Pokémon pictures without a ROM, 3D or 2D: still pictures in lists, moving ones in battle and on a Pokédex card, from Pokémon Showdown's public collection.
+/* Pokémon pictures, 3D or 2D: still pictures in lists, moving ones in battle and on a Pokédex card, from Pokémon Showdown's public collection.
    pics.json says which file shows which Pokémon (made by tools/pics.js, for any game: set files.pics in the game's config).
-   3D is the default, the button (icons.js) switches to 2D: the game's own sprites if the visitor has loaded a ROM (rom.js), else the DS style ones of the collection. From generation 6 on those are by the
+   3D is the default, the button (icons.js) switches to 2D: the DS style ones of the collection. From generation 6 on those are by the
    Smogon Sprite Project: free for non-profit use with credit and a link (credH in icons.js), so the credit line has to stay */
 const WP={d:null,bad:new Set(),ok:new Map(),it:null};
 const picWant=()=>LS.g('pst','3')==='2'?'2':'3';
-/* where pictures come from right now: '3' and '2' online, 'rom' the visitor's ROM, '' none */
-const picSrc=()=>WP.d&&picWant()==='3'?'3':SPR.on?'rom':WP.d?'2':'';
+/* which pictures right now: '3', '2' or '' none */
+const picSrc=()=>WP.d?picWant():'';
 const picCls=()=>document.documentElement.classList.toggle('p3d',picSrc()==='3');
 function webBoot(){if(!G.files.pics)return Promise.resolve();return Promise.race([fetch(G.files.pics).then(r=>r.ok?r.json():null).then(d=>{if(d){WP.d=d;WP.it=new Map(d.i.map(n=>[n.replace(/_/g,''),n]));picCls()}}).catch(()=>{}),new Promise(r=>setTimeout(r,4000))])}
 /* addresses, best first. sh shiny, bk back view, mv moving */
@@ -19,13 +19,13 @@ if(b&1)L.push(x[2]?`${WPU}${WP.d.v}/src/minisprites/pokemon/home/s${x[2]}.png`:f
 return[...new Set(L)]}
 const webHas=k=>!!(WP.d&&WP.d.p[k]&&!WP.bad.has(k));
 /* the still picture(s) of a Pokémon wherever they come from, for the team row (icons.js) */
-const picURLs=(k,sh)=>picSrc()==='rom'?[sprURL(k,sh?1:0)||'']:webURLs(k,sh);
+const picURLs=(k,sh)=>webURLs(k,sh);
 /* gm: never bigger than it is · tw2: 2D, drawn with sharp pixels · sof: a 3D picture standing in for a missing 2D one */
 const webCls=u=>[u.endsWith('.gif')||is2D(u)?'gm':'',is2D(u)?'tw2':picSrc()==='2'?'sof':''].filter(Boolean);
 const webLook=(i,u)=>{i.classList.remove('gm','tw2','sof');i.classList.add(...webCls(u));if(i.classList.contains('bsp'))i.classList.toggle('bksp',isBack(u))};
 /* fills in an <img data-spr>; the big one on a Pokédex card (icons.js: bigMon) gets the moving model */
 function webSet(i){const k=i.dataset.spr,mv=i.classList.contains('bgi')&&moveOn(),L=webURLs(k,i.dataset.sh==='1',(mv||picSrc()==='2')&&i.dataset.bk==='1',mv),u=L.shift();if(!u){webGone(i);return}i.dataset.f=L.join(' ');webLook(i,u);i.src=u}
-function webGone(i){if(i.classList.contains('bgi')){if(romHas(i.dataset.spr))sprSet(i);else bigGone(i);return}const a=i.closest('a.pic[data-pk]'),m=a&&BYK.get(a.dataset.pk);if(m)a.outerHTML=pic(m,{sh:a.dataset.sh==='1'});else if(romHas(i.dataset.spr)&&!i.classList.contains('bsp')){i.classList.remove('gm','tw2','sof');sprSet(i)}else i.remove()}
+function webGone(i){if(i.classList.contains('bgi')){bigGone(i);return}const a=i.closest('a.pic[data-pk]'),m=a&&BYK.get(a.dataset.pk);if(m)a.outerHTML=pic(m,{sh:a.dataset.sh==='1'});else i.remove()}
 /* back online: try the pictures that failed again */
 addEventListener('online',()=>{if(WP.bad.size){WP.bad.clear();sprRefresh();if(tab==='h')stR()}});
 const webTag=(k,sh,cls,alt,mv)=>{const u=mv?null:WP.ok.get(k+(sh?'s':''));cls=[cls,...(u?webCls(u):[])].filter(Boolean).join(' ');return `<img${cls?` class="${cls}"`:''} data-spr="${E(k)}"${sh?' data-sh="1"':''}${mv?' data-mv="1"':''}${u?` src="${u}"`:''} alt="${E(alt||'')}">`};
@@ -34,14 +34,14 @@ function webBattle(k,sh,alt,me,move,ko){const L=webURLs(k,sh,me,move&&!matchMedi
 /* a picture that can't load: the next address, at the end the coloured badge */
 document.addEventListener('error',e=>{const i=e.target;if(!i||i.tagName!=='IMG'||!i.src.startsWith(WPU)&&!is2D(i.src))return;if(i.dataset.it){i.remove();return}if(!i.dataset.spr)return;const L=(i.dataset.f||'').split(' ').filter(Boolean),u=L.shift();i.dataset.f=L.join(' ');if(u){webLook(i,u);i.src=u;return}WP.bad.add(i.dataset.spr);WP.ok.delete(i.dataset.spr+(i.dataset.sh?'s':''));webGone(i)},true);
 document.addEventListener('load',e=>{const i=e.target;if(i&&i.tagName==='IMG'&&i.dataset.spr&&!i.dataset.mv&&!i.classList.contains('bsp')&&(i.src.startsWith(WPU)||is2D(i.src)))WP.ok.set(i.dataset.spr+(i.dataset.sh?'s':''),i.src)},true);
-/* item icons: the game's own if the ROM is loaded, else the collection's. TMs: a disc in the colour of the move's type (its icons for technical records) */
+/* item icons. TMs: a disc in the colour of the move's type (its icons for technical records) */
 const WTM={Normal:'00',Fire:'02',Water:'03',Ice:'05',Fighting:'07',Electric:'08',Ground:'10',Psychic:'11',Bug:'18',Poison:'22',Dragon:'24',Steel:'31',Dark:'32',Ghost:'33',Grass:'65',Rock:'75',Flying:'89',Fairy:'90'};
 const webItem=(n,mv)=>{if(!WP.it)return null;if(/^(TM|HM)\d/.test(n)){const M=MV[MVN[norm(mv||tmMove(n)||'')]],t=M&&WTM[TY[M.t]||M.t];return t?'w:tr'+t:null}const k=norm(n);return WP.it.has(k)?'w:'+WP.it.get(k):null},webItemURL=k=>`${WPU}${WP.d.v}/src/minisprites/items/i${k.slice(2)}.png`;
 /* the 2D/3D button (icons.js): ⚙️, battle menu, Pokédex cards */
 window.twoD={on:()=>!!WP.d,get:picWant,set:picSet};
 function picSet(v){LS.s('pst',v);picCls();WP.ok.clear();WP.bad.clear();document.querySelectorAll('img[data-spr]:not(.bsp):not(.bgi)').forEach(i=>{i.removeAttribute('src');delete i.dataset.f;i.classList.remove('gm','tw2','sof')});sprRefresh();rmR();stKeep();if(tab==='h')stR();if(SIMX&&SIMX.redraw)SIMX.redraw()}
-/* the big Pokémon on a Pokédex card: moving model online, the ROM's animation in 2D. While a model loads, the still picture stands in */
-window.bigBack=k=>webOn(k)?picSrc()==='2'?!!(WP.d.p[k][1]&128):moveOn()&&!!(WP.d.p[k][1]&4):backHas(k);
+/* the big Pokémon on a Pokédex card: moving model in 3D. While a model loads, the still picture stands in */
+window.bigBack=k=>webOn(k)?picSrc()==='2'?!!(WP.d.p[k][1]&128):moveOn()&&!!(WP.d.p[k][1]&4):false;
 window.bigPic=(k,sh,bk)=>{const m=BYK.get(k),w=webOn(k),s=w&&moveOn()&&picSrc()==='3'&&WP.d.p[k][1]&2?webURLs(k,sh)[0]:'';return `${s&&!s.endsWith('.gif')?`<img class="bmw" src="${s}" alt="" onerror="this.remove()">`:''}<img class="bgi${w?'':' px'}" data-spr="${E(k)}" data-mv="1"${sh?' data-sh="1"':''}${bk?' data-bk="1"':''} alt="${E((m?LP(m.n):'')+(sh?' · '+tr('shS'):''))}">`};
 /* "Use without internet" (icons.js): every still picture of this game: Pokémon, items, TM discs, trainers */
 window.offSet={g:G.id,mb:G.offline.mb,tr:(k,...a)=>E(tr(k,...a)),num:n=>n.toLocaleString(LOC()),files:()=>['../','data','world','fx','save','pics'].map(k=>G.files[k]||k).concat(G.offline.files,LANG==='en'?[]:G.files.names+LANG+'.json'),

@@ -3,16 +3,16 @@ const pre=n=>PRE.find(p=>p[0]==n);
 const dm=(a,ts,ab)=>{const k=norm(ab||'');if(IMM[k]===TY[a])return 0;let x=ts.reduce((p,t)=>p*EF[a][t],1);if(HALF[k]&&HALF[k].includes(TY[a]))x/=2;return x};
 const tb=ts=>ts.map(t=>`<span class="ty" style="background:${TC[t]};color:${TW.has(TY[t])?'#fff':'#1b1b1f'}">${LT(t)}</span>`).join('');
 const slug=m=>{const b=BASE.get(m.d)||m;return encodeURIComponent(b.n.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[.'’:]/g,'').replace(/♀/g,'-f').replace(/♂/g,'-m').trim().replace(/\s+/g,'-'))};
-/* the Pokémon's picture (online or from the player's ROM: engine/webpics.js, engine/rom.js), else its type colours and Pokédex number */
+/* the Pokémon's picture (engine/pics.js, engine/webpics.js), else its type colours and Pokédex number */
 const pic=(m,o)=>{const a=TC[m.t[0]],b=TC[m.t[1]??m.t[0]],sh=o&&o.sh?1:0,at=`data-pk="${E(m.k)}"${sh?' data-sh="1"':''} href="${G.links.dex}${slug(m)}" aria-label="${E(tr('picAria',LP(m.n)))}"`;
-const st=sh?`<b class="shs" title="${E(tr('shiny'))}">★</b>`:'',im=sprTag(m.k,sh,'','',0,1);if(im)return `<a class="pic sp" ${at} style="--a:${a};--b:${b}">${im}${st}</a>`;
+const st=sh?`<b class="shs" title="${E(tr('shiny'))}">★</b>`:'',im=sprTag(m.k,sh,'','',1);if(im)return `<a class="pic sp" ${at} style="--a:${a};--b:${b}">${im}${st}</a>`;
 return `<a class="pic" ${at} style="background:linear-gradient(135deg,${a} 50%,${b} 50%)"><span>#${m.d}</span><i>↗</i>${st}</a>`};
 /* what a game doesn't have (older generations, Let's Go, the Legends games): abilities, natures, EVs, held items (1 = never, 2 = shown only if there is one) */
 const NOx=G.no||{};
 const mgI=m=>m&&m.tag&&MS[m.k]?` <span class="mgb" role="img" aria-label="${E(tr(m.tag==='Primal'?'mgPA':'mgA'))}" title="${E(tr(m.tag==='Primal'?'mgPA':'mgA'))}">💎</span>`:'';
 function megaTx(m){const st=MS[m.k];if(!m.tag||!st)return '';let t=tr('mgNeed',LI(st),itWhereTxt(st)||'—');if(m.tag!=='Primal'&&!ownIt('Key Stone')&&itSt('Key Stone')>=ST)t+=' '+tr('mgKey',LI('Key Stone'),itWhereTxt('Key Stone')||'—');return t.replace(/\.\./g,'.')}
 const megaP=m=>m.tag&&MS[m.k]?`<p class="mega sm">💎 <b>${E(tr(m.tag==='Primal'?'mgPA':'mgA'))}</b> · ${E(megaTx(m))}</p>`:'';
-const hd=(m,sub,lv,o)=>`<div class="hd">${pic(m,o)}<div><h3>${E(LP(m.n))}${mgI(m)}${typeof cryBtn==='function'?cryBtn(m):''}${lv?' <span class="mu">'+E(tr('srcLv',lv))+'</span>':''}<small>${sub||''}</small></h3>${tb(m.t)}</div></div>`;
+const hd=(m,sub,lv,o)=>`<div class="hd">${pic(m,o)}<div><h3>${E(LP(m.n))}${mgI(m)}${lv?' <span class="mu">'+E(tr('srcLv',lv))+'</span>':''}<small>${sub||''}</small></h3>${tb(m.t)}</div></div>`;
 const capOf=s=>CAPS[s]>100?100:CAPS[s];
 function learn(m){if(!m.L){m.L=new Map();for(let i=0;i<m.raw.length;i+=2){const id=m.raw[i],c=m.raw[i+1],o=m.L.get(id)||{};if(c<=100)o.lv=c;else if(c>=G.tm.base)o.tm=c;else if(c===400)o.egg=1;else o.mt=c-300;m.L.set(id,o)}}return m.L}
 const avO=(o,cap,ctx)=>{if(ctx.s==null)return o;const r={};if(o.lv&&o.lv<=cap)r.lv=o.lv;if(o.tm&&canTM(tmKey(o),ctx.s))r.tm=o.tm;if(o.mt!=null&&tutSt(o.mt)<=ctx.s)r.mt=o.mt;if(ctx.egg&&o.egg)r.egg=1;return r};
