@@ -63,7 +63,9 @@ const baseOf = m => m.tag ? BYK.get(m.hb) || MONS.find(x => x.d === m.d && !x.ta
 /* ---------- your team (saved in the browser) ---------- */
 let FMT = LS.g('fmt', 'd'), TEAM = LS.g('team', []), BRING = LS.g('bring', {s:[], d:[]}), OPPS = LS.g('opps', []), SAVED = LS.g('saved', []), OPP = 0, TAB = GO || (KEEP && LS.g('tab', '')) || 'start', TSUB = LS.g('tsub', 'my'), TOTOP = 0, EDIT = -1, DEX = null, CALC = {a:0, d:''}, SIMX = null;
 const N = () => G.bring[FMT];
-const save = () => { LS.s('team', TEAM); LS.s('bring', BRING); LS.s('fmt', FMT); LS.s('opps', OPPS); LS.s('saved', SAVED); };
+// the pictures of your team, for the "Continue" bar of the home menu
+const homeP = () => { if (!PICS) return; try { localStorage.setItem('home:pk-ch', JSON.stringify(TEAM.map(m => gpic(m.k)).filter(Boolean))); } catch (e) {} };
+const save = () => { homeP(); LS.s('team', TEAM); LS.s('bring', BRING); LS.s('fmt', FMT); LS.s('opps', OPPS); LS.s('saved', SAVED); };
 const clone = x => JSON.parse(JSON.stringify(x));
 const sameTeam = (a, b) => JSON.stringify(a.map(t => [t.k, t.mv, t.it, t.ab, t.nat, t.sp])) === JSON.stringify(b.map(t => [t.k, t.mv, t.it, t.ab, t.nat, t.sp]));
 /* keeps the team you have now in My teams (unless it's empty or already there), before another team replaces it */
@@ -1552,7 +1554,7 @@ function tourPos() {
 }
 function tourEnd() { TOURI = -1; LS.s('tour', 1); const root = $('#tour'); if (root) root.hidden = true; }
 function show() {
-  try { localStorage.setItem('home:last', JSON.stringify({g: 'ch', p: TAB})); } catch (e) {}
+  try { localStorage.setItem('home:last', JSON.stringify({g: 'ch', p: TAB})); } catch (e) {} homeP();
   document.documentElement.lang = LANG;
   document.title = tr('chTitle'); $('#sub').textContent = G.version; $('#nsub').innerHTML = subH(); $('#nsub').hidden = !$('#nsub').innerHTML; { const x = $('#nsub .on'); if (x) $('#nsub').scrollLeft = Math.max(0, x.offsetLeft - 60); }
   $('#nav').innerHTML = TABS.map(([k, ic, l]) => `<button data-c="tab:${k}" class="${(INTAB[TAB] || TAB) === k ? 'on' : ''}" aria-current="${(INTAB[TAB] || TAB) === k ? 'page' : 'false'}"><i aria-hidden="true">${ic}</i><span>${E(tr(l))}</span></button>`).join('');
