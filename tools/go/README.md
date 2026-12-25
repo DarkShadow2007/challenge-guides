@@ -4,6 +4,10 @@ Everything in `public/go/` that is data (`data.json`, `l/*.json`, `names-*.json`
 
 ## Refresh (monthly, or after a new season or a balance change of attacks)
 
+**In one go:** `node tools/go/refresh.js <scratch folder>` (about 2 minutes) downloads everything, writes the data, checks it and says what changed. A scheduled task runs it every month. The last line starts with `DONE`, `NOTHING NEW` or `STOPPED` (then every old file is back). By hand, step by step:
+
+Saved teams on the players' phones hold positions in the lists of Pokémon and attacks, so `convert.js` never moves an entry: new ones go to the end, and what is gone stays, marked as not in the game.
+
 1. Clones: `pvpoke/pvpoke` and `PokeMiners/game_masters`. For the names also the game's text files from `PokeMiners/pogo_assets` (`Texts/Latest APK/JSON/i18n_<language>.json`), saved as `english.json`, `german.json`, `french.json`, `spanish.json`, `italian.json`, `brazilianportuguese.json`, `japanese.json` in one folder.
 2. `node tools/go/convert.js <pvpoke> <game_masters> <texts>` writes `data.json`, one file per league and the names.
 3. `node tools/pics.js public/go <smogon/sprites clone>` writes `pics.json`.
@@ -19,7 +23,8 @@ New or changed texts: `tools/go/i18n.txt` (nine languages per line), then `node 
 - Battle values, rankings, matchups and usage of attacks: [PvPoke](https://github.com/pvpoke/pvpoke), MIT License, © 2019 pvpoke.
 - Raid values of attacks, type chart, weather: the game master ([PokeMiners](https://github.com/PokeMiners/game_masters)).
 - Raid bosses and Team GO Rocket: [LeekDuck.com](https://leekduck.com/), collected by [ScrapedDuck](https://github.com/bigfoott/ScrapedDuck). Conditions: no paywall, no ads, credit to both. Keep the credit line (`credGo`).
-- Raid counters are an estimate: attacker at level 40 with 15/15/15, average over the boss's attacks, sorted by damage per second and staying power. Boss HP and the number of people needed are not shown, because there is no checked source for them here.
+- Raid counters are an estimate: attacker at level 40 with 15/15/15, average over the boss's attacks, sorted by damage per second and staying power. 
+- Boss HP, time limit and boss level per raid level (for "How many people?"): the open raid calculator [DialgaDex](https://github.com/mgrann03/dialgadex) (`scripts/pokemon_utils.js`, `scripts/calc.js`; read on 2026-12-25). Only the numbers are used, not its code. Primal and Elite Raids show no number of people. Stronger enraged Shadow bosses: [pokemongo.com](https://pokemongo.com/news/shadow-raids).
 - Names of cups are only in English.
 
 ## Battle rules in `sim.js`

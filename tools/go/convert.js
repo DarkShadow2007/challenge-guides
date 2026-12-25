@@ -28,21 +28,26 @@ const nameOf = p => { let n = p.speciesName.replace(' (Shadow)', ''); if (FIX[n]
   let m = /^(.+?) \((Mega)( [A-Z])?\)$/.exec(n); if (m) { const mg = `Mega ${m[1]}${m[3] || ''}`; return mg; } m = /^(.+?) \(Primal\)$/.exec(n); if (m) return 'Primal ' + m[1];
   m = /^(.+?) \((Alolan|Galarian|Hisuian|Paldean)\)$/.exec(n); if (m) return `${m[2]} ${m[1]}`;
   m = /^(.+?) \((.+)\)$/.exec(n); if (!m) return n; for (const t of [`${m[2]} ${m[1]}`, `${m[2]} Form ${m[1]}`, `${m[1]} (${m[2]})`]) if (bbNames.has(t)) return t; if (PLAIN.has(m[2])) return m[1]; return `${m[2]} ${m[1]}`; };
+/* Saved teams on the players' phones hold positions in the list (Pokémon and attacks). So everything that was in the last data.json keeps its place and key, new things are added at the end, and what is gone stays as "not in the game" */
+const OLD = fs.existsSync(OUT + 'data.json') ? J(OUT + 'data.json') : null, was = new Map(); if (OLD) OLD.mons.forEach((m, i) => { const q = m[2] + '|' + m[1]; if (!was.has(q)) was.set(q, []); was.get(q).push([m[0], i]); });
+const taken = new Map(), keyFor = (d, n) => { const a = was.get(d + '|' + n); if (a && a.length) return a.shift(); if (!taken.has(d)) taken.set(d, OLD ? Math.max(-1, ...OLD.mons.filter(m => m[2] === d).map(m => +m[0].split('-')[1])) + 1 : 0); const x = taken.get(d); taken.set(d, x + 1); return [d + '-' + x, 1e9]; }, place = new Map();
 const isSh = p => /_shadow$/.test(p.speciesId), forms = ['aegislash_blade', 'minior_meteor', 'mimikyu_busted', 'cramorant_gulping', 'cramorant_gorging', 'morpeko_hangry'];
 const list = g.pokemon.filter(p => !isSh(p) && (p.released || forms.includes(p.speciesId) || (byId.get(p.speciesId + '_shadow') || {}).released) && !(p.tags || []).some(t => /^duplicate/.test(t)));
 const seen = new Map(), at = new Map(), rows = [], names = new Map(); list.sort((a, b) => a.dex - b.dex);
 const base = p => { const n = nameOf(p); return n === 'Zygarde' || !/^(Mega|Primal|Alolan|Galarian|Hisuian|Paldean|Shadow) /.test(n) && !/\(/.test(p.speciesName) ? 0 : 1; };
 for (const d of [...new Set(list.map(p => p.dex))]) {
   const A = list.filter(p => p.dex === d).sort((a, b) => (forms.includes(a.speciesId) - forms.includes(b.speciesId)) || (base(a) - base(b)) || (PLAIN.has((/\((.+)\)/.exec(b.speciesName) || [])[1]) - PLAIN.has((/\((.+)\)/.exec(a.speciesName) || [])[1])));
-  A.forEach((p, i) => {
-    const s = byId.get(p.speciesId + '_shadow'), sh = s && s.released, n = nameOf(p), k = d + '-' + i, tg = p.tags || [], o = {}; if (names.has(n) && p.speciesId !== 'minior_meteor') console.log('! same name twice:', n, p.speciesId); names.set(n, names.get(n) || k);
+  A.forEach(p => {
+    const s = byId.get(p.speciesId + '_shadow'), sh = s && s.released, n = nameOf(p), [k, pos] = keyFor(d, n), tg = p.tags || [], o = {}; if (names.has(n) && p.speciesId !== 'minior_meteor') console.log('! same name twice:', n, p.speciesId); names.set(n, names.get(n) || k);
     if (sh) { o.sh = 1; if (JSON.stringify(s.defaultIVs) !== JSON.stringify(p.defaultIVs)) o.siv = ['cp500', 'cp1500', 'cp2500'].map(c => (s.defaultIVs[c] || []).join('/')); }
     if (tg.includes('mega')) o.mg = tg.includes('supermega') ? 2 : 1; if (tg.includes('legendary') || tg.includes('wildlegendary') || tg.includes('ultrabeast')) o.lg = 1; if (tg.includes('mythical')) o.my = 1; if (!p.released) o.no = 1;
     if (p.thirdMoveCost) o.c3 = p.thirdMoveCost / 1000; if (p.family) o.fa = p.family.id.replace('FAMILY_', ''); if (p.buddyDistance) o.bd = p.buddyDistance;
     const ch = p.chargedMoves.filter(m => mvAll.has(m)), ex = (p.extraChargedMoves || []).filter(m => mvAll.has(m) && mvAll.get(m).isMegaMove); if (ex.length) o.x = ex.map(mv); const el = (p.eliteMoves || []).concat(p.legacyMoves || []); if (el.length) o.el = el; if (s && s.chargedMoves.includes('FRUSTRATION')) o.fr = 1;
-    rows.push([k, n, d, p.types.filter(t => t && t !== 'none').map(ti), p.baseStats.atk, p.baseStats.def, p.baseStats.hp, p.fastMoves.filter(m => mvAll.has(m)).map(mv), ch.map(mv), ['cp500', 'cp1500', 'cp2500'].map(c => (p.defaultIVs[c] || []).join('/')), o]); at.set(p.speciesId, k);
+    rows.push([k, n, d, p.types.filter(t => t && t !== 'none').map(ti), p.baseStats.atk, p.baseStats.def, p.baseStats.hp, p.fastMoves.filter(m => mvAll.has(m)).map(mv), ch.map(mv), ['cp500', 'cp1500', 'cp2500'].map(c => (p.defaultIVs[c] || []).join('/')), o]); at.set(p.speciesId, k); place.set(k, pos);
   });
 }
+const gone = OLD ? OLD.mons.filter(m => !place.has(m[0])) : []; for (const m of gone) { place.set(m[0], OLD.mons.indexOf(m)); names.set(m[1], names.get(m[1]) || m[0]); const id = a => a.map(i => OLD.mv[i].id), o = {...m[10], no:1}; if (o.x) o.x = id(o.x); if (o.el) o.el = id(o.el); rows.push([...m.slice(0, 7), id(m[7]), id(m[8]), m[9], o]); console.log('! not in the source any more:', m[1]); }
+rows.sort((a, b) => place.get(a[0]) - place.get(b[0]));
 ['AIR_SLASH', 'PSYCHO_CUT', 'AURA_WHEEL_DARK', 'GULP_MISSILE_ARROKUDA', 'GULP_MISSILE_PIKACHU', 'RETURN', 'FRUSTRATION'].forEach(mv);
 /* ---- leagues ---- */
 const TX = l => { const d = J(TXT + '/' + l + '.json').data, m = new Map(); for (let i = 0; i < d.length; i += 2) m.set(d[i], d[i + 1]); return m; };
@@ -59,7 +64,7 @@ for (const [id, cup, cp, title] of cups) {
   const ty = (c.include || []).find(x => x.filterType === 'type'); if (ty) o.ty = ty.values.map(ti).filter(x => x >= 0); const noT = (c.exclude || []).find(x => x.filterType === 'type'); if (noT) o.nt = noT.values.map(ti).filter(x => x >= 0);
   L.push(o); LF.push([id, out]); if (miss) console.log(id, 'not in the list:', miss);
 }
-for (const id of [...used].sort()) moves[id] = moveRow(id);
+const oldMv = OLD ? OLD.mv.map(m => m.id) : []; for (const id of oldMv.concat([...used].filter(x => !oldMv.includes(x)).sort())) { if (mvAll.has(id)) moves[id] = moveRow(id); else { const {id:_, ...m} = OLD.mv.find(m => m.id === id); moves[id] = m; console.log('! attack not in the source any more:', id); } }
 /* moves and Pokémon as numbers: index in data.mv, and index in data.mons times 2 (+1 = Shadow) */
 const MI = new Map(Object.keys(moves).map((m, i) => [m, i])), mi = a => a.map(m => MI.get(m)), RI = new Map(rows.map((r, i) => [r[0], i])), ri = k => RI.get(k.replace('*', '')) * 2 + (k.endsWith('*') ? 1 : 0);
 for (const [id, out] of LF) { const f = `${OUT}l/${id}.json`; fs.writeFileSync(f, JSON.stringify(out.map(([k, s, m, r, w, c, f, h]) => [ri(k), s, mi(m), r, w.flatMap(x => [ri(x[0]), x[1]]), c.flatMap(x => [ri(x[0]), x[1]]), f.flatMap(x => [MI.get(x[0]) ?? -1, x[1]]), h.flatMap(x => [MI.get(x[0]) ?? -1, x[1]])]))); console.log(id, out.length, Math.round(fs.statSync(f).size / 1024) + ' KB'); }
@@ -68,6 +73,7 @@ for (const r of rows) { r[7] = mi(r[7].filter(Boolean)); r[8] = mi(r[8].filter(B
 const src = fs.readFileSync(PV + '/src/js/pokemon/Pokemon.js', 'utf8'), cpm = JSON.parse(/var cpms = (\[[^\]]+\])/.exec(src)[1]);
 const we = Object.fromEntries(master.filter(x => /^WEATHER_AFFINITY_/.test(x.templateId)).map(x => [x.templateId.slice(17).toLowerCase(), x.weatherAffinities.pokemonType.map(t => ti(t.replace('POKEMON_TYPE_', '').toLowerCase()))]));
 const data = {v:g.timestamp.slice(0, 10), T, eff, cpm, mv:Object.entries(moves).map(([id, m]) => ({id, ...m})), L, we, forms:Object.fromEntries(forms.map(f => [f, at.get(f)])), mons:rows};
+for (const f of fs.readdirSync(OUT + 'l')) if (!LF.some(x => x[0] + '.json' === f)) { fs.unlinkSync(OUT + 'l/' + f); console.log('cup is over:', f); }
 fs.writeFileSync(OUT + 'data.json', JSON.stringify(data)); console.log('Pokémon', rows.length, 'moves', Object.keys(moves).length, 'without raid values:', Object.keys(moves).filter(m => !moves[m].v && !moves[m].plus).join(' '), Math.round(fs.statSync(OUT + 'data.json').size / 1024) + ' KB');
 /* ---- names in the other languages: the game's own texts ---- */
 const LG = {de:'german', fr:'french', es:'spanish', it:'italian', pt:'brazilianportuguese', 'pt-PT':'brazilianportuguese', ja:'japanese', fil:null}, E = TX('english'), enP = [];
