@@ -3,7 +3,7 @@
    "Save everything" (icons.js: offSet) puts a guide's pictures into its own store pack-<guide>, which is never cleared here.
    The site's own files always come from the internet; the copy on the device is only used when that fails. */
 const PIC = 'pics-1', CARD = 'cards-1', SITE = 'site-1', MAX = 100 * 1048576;
-const isPic = u => /^https:\/\/(raw\.githubusercontent\.com\/(smogon|PokeAPI|magickappy)|magickappy\.github\.io)\/[^?#]+\.(png|gif)$|^https:\/\/play-lh\.googleusercontent\.com\/[\w=-]+$/.test(u);
+const isPic = u => /^https:\/\/(raw\.githubusercontent\.com\/(smogon|PokeAPI|magickappy)|magickappy\.github\.io)\/[^?#]+\.(png|gif)$|^https:\/\/play-lh\.googleusercontent\.com\/[\w=\/-]+$/.test(u);
 const isCard = u => /^https:\/\/(assets\.tcgdex\.net|images\.pokemontcg\.io|raw\.githubusercontent\.com\/PocketDecks)\/[^?#]+\.(png|webp)$/.test(u);
 /* the store a picture belongs to */
 const box = u => isPic(u) ? PIC : isCard(u) ? CARD : '';

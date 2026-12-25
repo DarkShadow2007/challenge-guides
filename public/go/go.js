@@ -117,6 +117,6 @@ document.addEventListener('input', e => { const x = e.target; if (x.id === 'q') 
 addEventListener('DOMContentLoaded', async () => {
   try { [D] = await Promise.all([get('data.json'), webBoot()]); } catch (e) { $('#m').innerHTML = `<p>${E(t('offline'))}</p>`; return; }
   GOSIM.init(D); MONS = D.mons; MV = D.mv; MONS.forEach((m, i) => BYK.set(m[0], {n:m[1], i}));
-  window.offSet = {g:'go', mb:G.offline.mb || 2.2, tr:(k, ...a) => E(t(k, ...a)), num:n => num(n, 1), files:() => ['../', './', 'data.json', 'pics.json', ...D.L.map(l => `l/${l.id}.json`), ...(LANG === 'en' ? [] : [`names-${LANG}.json`])], pics:async () => { if (!WP.d) throw 0; const K = Object.keys(WP.d.p); return K.map(k => webURLs(k, 0, 0, 0, picSrc() === '2')[0]); }};
+  window.offSet = {g:'go', get mb() { return picSrc() === '2' ? 5.5 : 15; }, tr:(k, ...a) => E(t(k, ...a)), num:n => num(n, 1), files:() => ['../', './', 'data.json', 'pics.json', ...D.L.map(l => `l/${l.id}.json`), ...(LANG === 'en' ? [] : [`names-${LANG}.json`])], pics:async () => { if (!WP.d) throw 0; const K = Object.keys(WP.d.p); return K.map(k => webURLs(k, 0, 0, 0, picSrc() === '2')[0]); }};
   keep(); draw();
 });
