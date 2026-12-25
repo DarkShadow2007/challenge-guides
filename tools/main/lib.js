@@ -75,7 +75,7 @@ function guideName(v) {
 function routes(f) { return fs.readFileSync(ENV.nuz + 'routes/' + f + '.txt', 'utf8').split('\n').map(l => l.trim()).filter(l => l && !l.startsWith('#')).map(l => { const b = l.startsWith('--'), p = l.replace(/^--/, '').split('|').map(x => x.trim()); return b ? {boss: p[1], place: p[0], kind: p[2], name: p[3]} : {area: p[0], mons: (p[1] || '').split(',').filter(Boolean)}; }); }
 function league(f) {
   const R = {}; let cur = null;
-  for (let l of fs.readFileSync(ENV.nuz + 'leagues/' + f + '.txt', 'utf8').split('\n')) { l = l.trim(); if (!l) { cur = null; continue; } if (l.startsWith('#')) continue;
+  for (let l of fs.readFileSync(ENV.nuz + 'leagues/' + f + '.txt', 'utf8').split('\n')) { l = l.trim(); if (!l || l.startsWith('#')) continue;
     if (l.startsWith('--')) { const p = l.slice(2).split('|').map(x => x.trim()), pic = (p[3] || '').split('#'); cur = R[p[0]] = {id: p[0], name: (p[1] || '').split('#')[0].trim(), spec: p[2] || '', note: (pic.slice(1).join('#') || '').trim(), team: [], opt: {}}; continue; }
     if (l.startsWith('==')) { const m = /^==\s*(\w+)\s*:\s*(.*)$/.exec(l); if (m && cur) cur.opt[m[1]] = m[2]; continue; }
     if (!cur) continue; const p = l.split('|').map(x => x.trim()); if (p.length < 2) continue;

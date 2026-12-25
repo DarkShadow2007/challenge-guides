@@ -1,7 +1,7 @@
 // Builds one main game's data files: node convert.js <group id> [<group id> ...] | all
 // Output: public/main/<group>/data.json (shared by its versions), <version>.json (wild Pokémon, bosses, places), fx.json (move effects)
 const fs = require('fs'), path = require('path'), L = require('./lib.js'), {csv, table, text, norm, genOf, guideName, SKIPF, ENV} = L;
-const GAMES = require('./games.js'), {finder} = require('./finds.js'), LE = require('./legends.js');
+const GAMES = require('./games.js'), {finder} = require('./finds.js'), LE = require('./legends.js'), GIM = require('./gim.js');
 const old = JSON.parse(fs.readFileSync(ENV.bb2 + 'data.json')), oldFx = JSON.parse(fs.readFileSync(ENV.bb2 + 'fx.json'));
 const TYPES = old.types, TI = Object.fromEntries(TYPES.map((t, i) => [t, i]));
 const by = (rows, k) => { const m = new Map(); for (const r of rows) { if (!m.has(r[k])) m.set(r[k], []); m.get(r[k]).push(r); } return m; };
@@ -154,6 +154,7 @@ function build(G) {
     if (tag && v.requiredItem) stones[KEY[k]] = v.requiredItem;
   }
   fx._w = Object.fromEntries(own.map(k => [KEY[k], (dex[k] || now[k]).weightkg]).filter(x => x[1]));
+  { const o = GIM.gimData(G, Object.keys(fx)); if (o) fx._g = o; } /* Tera, Z-Moves, Dynamax */
   const abOut = {}; for (const k of abUse) abOut[abils[k].num] = [abils[k].name, text('abilities', k, g)];
   /* ---------- evolutions ---------- */
   const edges = [];
@@ -175,7 +176,7 @@ function build(G) {
     for (const [a, b] of V.move || G.move || []) { const i = rt.findIndex(r => r.boss === a), x = rt.splice(i, 1)[0]; rt.splice(rt.findIndex(r => r.boss === b), 0, x); }
     for (const r of rt) {
       if (r.area) { if (/^Starter/.test(r.area)) continue; for (const a of [].concat(nm(r.area) || []).filter(Boolean)) if (stageOf[a] == null) { stageOf[a] = st; order.push(a); } continue; }
-      const b = lg[r.boss]; if (!b) { warn.push(V.id + ': no team for ' + r.boss); continue; }
+      const b = lg[r.boss]; if (b && (G.fixTeam || {})[r.boss] && !b.fx) { b.fx = 1; G.fixTeam[r.boss](b.team); } if (!b) { warn.push(V.id + ': no team for ' + r.boss); continue; }
       const pl = ((V.boss || {})[r.boss] || (G.boss || {})[r.boss] || {}).p || nm(r.place); if (pl && stageOf[pl] == null) { stageOf[pl] = st; order.push(pl); }
       bosses.push(mkBoss(b, r, st, pl)); const li = isLead(r); if (li != null) st = li < 0 ? POST : Math.max(st, li + 1);
     }
@@ -191,8 +192,9 @@ function build(G) {
         const row = [key, m[1], p.lv, ab, it, ms, '', 0, g < 3 ? 16 : g < 5 ? 24 : 31]; if (p.tera) row[11] = p.tera.replace(/^./, c => c.toUpperCase()); return row; }).filter(Boolean);
       const mk2 = x => MFIX[x] || x;
       const ss = [...new Set(b.team.map(p => p.st).filter(Boolean))]; let v;
-      if (ss.length) { const O = {grass: 0, fire: 1, water: 2}; const lab = {}; v = ss.sort((a, b) => (O[a] ?? 9) - (O[b] ?? 9)).map(s => { const T = mk(p => !p.st || p.st === s), S = (G.sb ? T.slice().reverse() : T).find(x => (G.varMon ? [G.varMon] : G.starters.lines).some(l => l.includes(+x[0].split('-')[0]))); return [S ? 'with ' + S[1] : 'Normal', T, null]; }); }
+      if (ss.length) { const O = {grass: 0, fire: 1, water: 2}; const lab = {}; v = ss.sort((a, b) => (O[a] ?? 9) - (O[b] ?? 9)).map(s => { const T = mk(p => !p.st || p.st === s), S = (G.sb ? T.slice().reverse() : T).find(x => (G.varMon ? [G.varMon] : [...G.starters.lines, ...(G.varLine || [])]).some(l => l.includes(+x[0].split('-')[0]))); return [S ? 'with ' + S[1] : 'Normal', T, null]; }); }
       else v = [['Normal', mk(() => 1), null]];
+      if (GIM.KIND[G.id] === 'dmax') { const d = GIM.DM[n + '|' + pl]; if (d) for (const x of v) x[1][x[1].length - 1][11] = d; }
       return [cl, n, post ? 'Post-game' : 'Pre-' + leaders[st], tag, post ? 'post' : 'pre', v, pl || '', 0];
     }
     /* wild Pokémon */
@@ -240,6 +242,7 @@ function build(G) {
     if (G.sb) for (const k of own) for (const [re, pl, s] of LE.FORMS[G.id]) { const b = av[KEY[norm(dexNow[k].baseSpecies || '')]]; if (b && !av[KEY[k]] && re.test(dexNow[k].name)) av[KEY[k]] = pl ? [Math.max(b[0], s), [pl, 'Form change', 0]] : b; }
     /* TMs and items: where and from when (finds.js) */
     const FI = finder(G, V, stageOf, POST), vtm = FI.tms(tms), vit = FI.items(Object.fromEntries(Object.entries(stones).map(([k, s]) => [rows[own.find(x => KEY[x] === k)][1], s])));
+    GIM.crystals(G, vit, leaders, POST);
     for (const n of Object.keys(vit)) if (!ITALL.has(norm(n)) && n !== 'Key Stone') delete vit[n];
     if (FI.miss.size && !G.sb) warn.push(V.id + ' finds without a place: ' + [...FI.miss.keys()].join(', ').slice(0, 300));
     const itSt = n => { const x = (vit[n] || [])[1] ?? (G.itemStage || {})[n]; if (x != null) return x; const it = itG[norm(n)]; if (!it || it.gen > g || /Future/.test(it.isNonstandard || '')) return 99; noItem.add(n); return POST; };
@@ -263,7 +266,7 @@ function build(G) {
   /* ---------- write ---------- */
   /* type chart: only what differs from today's (which the engine knows) */
   const CH = {}; if (g < 6) { CH['Ghost>Steel'] = CH['Dark>Steel'] = .5; } if (g === 1) Object.assign(CH, {'Ghost>Psychic': 0, 'Bug>Poison': 2, 'Poison>Bug': 2, 'Ice>Fire': 1});
-  const data = {g: G.id, gen: g, types: TYPES, colours: old.colours, chart: CH, moves: mvOut, abilities: abOut, megastones: stones, places: TUT, items: {}, tms: {}, tmMoves: tms, mons: own.map(k => rows[k]), edges, same: []};
+  const data = {g: G.id, gen: g, types: TYPES, colours: old.colours, chart: CH, moves: mvOut, abilities: abOut, megastones: stones, places: TUT, items: {}, tms: {}, tmMoves: tms, mons: own.map(k => rows[k]), edges, same: []}; if (fx._g && fx._g.i) data.gim = {i: fx._g.i};
   fs.writeFileSync(out + 'data.json', JSON.stringify(data)); fs.writeFileSync(out + 'fx.json', JSON.stringify(fx));
   for (const [v, d] of Object.entries(vout)) { fs.writeFileSync(out + 'world-' + v + '.json', JSON.stringify(worldOf(d))); const e = Object.assign({}, d); delete e.stat; delete e.order; delete e.itl; fs.writeFileSync(out + v + '.json', JSON.stringify(e)); }
   for (const {V} of vers) PACKS[V.id] = pack(G, V, vout[V.id]);

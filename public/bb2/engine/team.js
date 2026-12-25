@@ -93,12 +93,12 @@ const partner=L.find(x=>isF(x)&&(nm.length?nm.includes(x.n):!mgNamed(x).length))
 if(nm.length){const c=L.filter(x=>x!==t&&!isF(x)&&nm.includes(x.n)&&(!partner||mgNamed(x).includes(partner.n)));mate=c.find(x=>x.tag===t.tag)||c.find(x=>mgNamed(x).includes(t.n))||c[0]||null}
 else{const o=L.filter(x=>!isF(x)&&!mgNamed(x).length),i=o.indexOf(t);mate=i>=0?o[i^1]||null:null}
 return{foes:[t,mate].filter(Boolean),partner}}
-const mgTeam=(t,vi)=>{const v=t.v[Math.min(vi||0,t.v.length-1)]||t.v[0];return v[1].map(p=>{const m=BYK.get(p[0]);return{m,n:p[1],lv:lvA(p),ab:p[3],it:p[4],mv:p[5],nat:p[6],iv:ivA(p[8]),ev:p[9]||null,t:m?m.t:[]}})};
+const mgTeam=(t,vi)=>{const v=t.v[Math.min(vi||0,t.v.length-1)]||t.v[0];return v[1].map(p=>{const m=BYK.get(p[0]);return{m,n:p[1],lv:lvA(p),ab:p[3],it:p[4],mv:p[5],nat:p[6],iv:ivA(p[8]),ev:p[9]||null,g:p[11]||null,t:m?m.t:[]}})};
 const mgPV=t=>{const i=BOSS.findIndex(b=>b.bn===t.n&&b.v.length===t.v.length);return i>=0?BV[i]||0:0};
 /* for the simulator and the boxes: the two opposing teams and your partner's team */
 function multiOf(bi,vi){const b=bget(bi);if(!b||!MGOF)return null;const t=b.src;if(!t)return null;const r=b.mo||mgResolve(t);if(!r||!r.foes.length)return null;
 const me=r.partner===t;return{foes:r.foes.map((x,j)=>mgTeam(x,me?0:j===0?vi:0)),fn:r.foes.map(x=>x.c==='Pokémon Trainer'?x.n:x.c+' '+x.n),fo:r.foes.map(x=>({bc:x.c,bn:x.n})),partner:r.partner?{n:r.partner.n,mons:mgTeam(r.partner,me?vi:mgPV(r.partner))}:null}}
-function bossFoes(bi,vi){const b=bget(bi);if(b&&b.mo){const M=multiOf(bi,vi);if(M){const A=M.foes[0],L=A.concat(M.foes[1]||[]);L.mi=A.length;return L}}return b.v[vi][1].map(p=>{const m=BYK.get(p[0]);return{m,n:p[1],lv:lvA(p),ab:p[3],it:p[4],mv:p[5],nat:p[6],iv:ivA(p[8]),ev:p[9]||null,t:m?m.t:[]}})}
+function bossFoes(bi,vi){const b=bget(bi);if(b&&b.mo){const M=multiOf(bi,vi);if(M){const A=M.foes[0],L=A.concat(M.foes[1]||[]);L.mi=A.length;return L}}return b.v[vi][1].map(p=>{const m=BYK.get(p[0]);return{m,n:p[1],lv:lvA(p),ab:p[3],it:p[4],mv:p[5],nat:p[6],iv:ivA(p[8]),ev:p[9]||null,g:p[11]||null,t:m?m.t:[]}})}
 function matchup(v,foes){if(!foes)return '';const good=foes.filter(f=>v.mv.some(x=>x.c&&dm(x.t,f.t,f.ab)>1)).map(f=>LP(f.n)),risk=foes.filter(f=>f.mv.some(id=>{const x=MV[id];return x&&x.c&&dm(x.t,v.m.t,v.ab.n)>1})).map(f=>LP(f.n));return `<p class="mt"><b>${E(tr('hits'))}</b> ${E(good.length?good.join(', '):tr('noneThem'))}${risk.length?`<br><b>${E(tr('watch'))}</b> ${E(risk.join(', '))}`:''}</p>`}
 function capFor(bi){const b=bget(bi);if(!b)return capOf(ST);const s=b.st;return s<POST?Math.min(100,CAPS[s]):Math.min(100,Math.max(...bossFoes(bi,BV[bi]).map(f=>f.lv)))}
 /* Pokémon you picked yourself that you can't have yet at this point (not in your save or box): named, with when they become available */
