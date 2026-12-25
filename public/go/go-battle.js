@@ -1,0 +1,164 @@
+/* Pokémon GO guide: practice battles. The rules are in sim.js, the computer player and the numbers behind the ⭐ hint in ai.js.
+   Two ways to play: "step by step" (fast attacks run by themselves, the battle stops whenever there is something to decide) and "like the game" (tap yourself, nothing waits). */
+'use strict';
+const BATTLE = window.BATTLE = (() => {
+  const S0 = GOSIM, B = S0.B; let b = null, open = 0, timer = 0, menu = 0, cache = new Map();
+  const cfg = Object.assign({lv:'normal', mode:'calm', sp:2, hint:1}, LS.g('bcfg', {})), save = () => LS.s('bcfg', cfg);
+  const L = () => LG[b.lg].L, cap = () => D.L.find(x => x.id === b.lg).cp;
+  const spec = x => { const k = JSON.stringify([x.i, x.sh ? 1 : 0, x.iv || 0, x.f, x.c, cap()]); if (!cache.has(k)) cache.set(k, S0.make(x, cap())); return cache.get(k); };
+  const pairs = new Map(), pv = (a, c) => { let m = pairs.get(a); if (!m) pairs.set(a, m = new Map()); if (!m.has(c)) m.set(c, (GOAI.duel(a, c, 1) + GOAI.duel(a, c, 0)) / 2); return m.get(c); };
+  const table = P => { const M = [P[0].map(() => []), P[1].map(() => [])]; P[0].forEach((x, i) => P[1].forEach((y, j) => { const v = pv(x, y); M[0][i][j] = v; M[1][j][i] = 1 - v; })); return M; };
+  const mon = (s, j) => s ? b.foe[j] : b.my[j], act = s => b.S[B[s]], hpOf = (s, j) => b.S[B[s] + 8 + j * 6], seen = (s, j) => b.S[B[s] + 13 + j * 6];
+  /* what side s can't know about the other side is guessed: Pokémon that weren't shown yet, attacks that weren't used yet */
+  function worlds(s, n) {
+    const o = 1 - s, R = GOTEAM.rng(b.seed + b.S[0] * 13 + s), W = [], T = o ? b.foe : b.my, Q = b.P[s];
+    for (let k = 0; k < n; k++) {
+      const have = []; T.forEach((x, j) => { if (seen(o, j)) have.push([x.i * 2 + (x.sh ? 1 : 0), 0, [x.f, ...x.c], [99], [], [], [], []]); });
+      const all = GOTEAM.foe(L(), R, have), extra = all.slice(have.length); let e = 0;
+      const X = T.map((x, j) => { if (seen(o, j)) { if (!o) return b.P[0][j]; const u = b.used[j] || [], r = rowOf(x.i, x.sh, {id:b.lg}); if (!r || u.length >= x.c.length) return b.P[1][j]; const c = u.slice(), p = r[7]; let g = 0; while (c.length < Math.min(2, x.c.length) && g++ < 40) { let z = R() * 100, y = -1; for (let q = 0; q < p.length; q += 2) if ((z -= p[q + 1]) <= 0) { y = p[q]; break; } if (y < 0) y = r[2][1 + Math.floor(R() * (r[2].length - 1))]; if (y >= 0 && !c.includes(y)) c.push(y); } return spec({i:x.i, sh:x.sh, f:x.f, c, iv:x.iv}); } const r = extra[e++]; return r ? spec(GOTEAM.setOf(r)) : b.P[o][j]; });
+      const P = s ? [X, Q] : [Q, X], hide = T.map((_, j) => j).filter(j => !seen(o, j)); W.push({P, M:table(P), fix:S => { for (const j of hide) { S[B[o] + 8 + j * 6] = X[j].hp; S[B[o] + 12 + j * 6] = 0; } }});
+    } return W;
+  }
+  /* ---------- start / keep / go on ---------- */
+  function start(foe) {
+    const l = lg(), T = team(); if (T.length < 3) return; cache.clear(); pairs.clear(); b = {lg:l.id, my:T, foe:null, seed:(Date.now() ^ Math.random() * 1e9) >>> 0 || 1, used:{}, rec:[], log:[], lv:cfg.lv};
+    const R = GOTEAM.rng(b.seed); b.foe = foe || GOTEAM.foe(L(), R).map(GOTEAM.setOf); build(); b.S = S0.start(b.P, b.seed); b.lead = 1; show();
+  }
+  const build = () => { b.P = [b.my.map(spec), b.foe.map(spec)]; b.M = table(b.P); };
+  const keepB = () => LS.s('bt', b && !b.S[3] ? {lg:b.lg, my:b.my, foe:b.foe, seed:b.seed, used:b.used, rec:b.rec.slice(-60), log:b.log.slice(-30), lv:b.lv, S:[...b.S]} : null);
+  async function resume() { const x = LS.g('bt', null); if (!x || !x.S) return false; await league(x.lg); LS.s('lg', x.lg); cache.clear(); pairs.clear(); b = {...x, S:Float64Array.from(x.S)}; build(); show(); return true; }
+  function show() { open = 1; b.ph = 'run'; b.q = null; b.ready = -1; b.fk = -1; b.next = 0; b.begun = 0; menu = 0; b.at0 = 0; frame(); if (b.S[B[0] + 5] || b.S[B[1] + 5]) afterKO(); loop(); }
+  function hide() { open = 0; clearInterval(timer); timer = 0; if (b) keepB(); $('#sbt').hidden = true; document.documentElement.classList.remove('bt'); }
+  const loop = () => { clearInterval(timer); timer = open && !menu ? setInterval(tick, 500 / (cfg.mode === 'live' ? 1 : cfg.sp)) : 0; };
+  /* ---------- one turn ---------- */
+  const say = (h, c = '') => { b.log.push([b.S[0], h]); const e = $('#bmsg'); if (e) e.innerHTML = `<span class="${c}">${h}</span>`; };
+  const who = s => E(pn(mon(s, act(s)).i)), mName = m => E(mn(m.x));
+  function log(k, s, x, y, z) {
+    const n = who(s), foe = who(1 - s);
+    if (k === 'hit') { if (s) { const u = b.used[act(1)] = b.used[act(1)] || []; if (!u.includes(x.x)) u.push(x.x); } const G2 = b.P[1 - s][act(1 - s)], e = S0.ef(x.t, S0.fm(b.P, b.S, 1 - s).ty); say(z === 1 ? t('mShield', n, mName(x), foe) : z === 2 ? t('mDisg', n, mName(x), foe) : t('mHit', n, mName(x), pct(Math.min(1, y / G2.hp))) + (e > 1.1 ? ' ' + t('super') : e < .9 ? ' ' + t('notvery') : ''), s ? 'fo' : 'me'); b.anim = 1; }
+    else if (k === 'stage') { const f = (q, v) => v ? [0, 1].filter(i => v[i]).map(i => t(v[i] > 0 ? 'up' : 'down', q, t(i ? 'def' : 'atk'))).join(' ') : ''; say([f(n, x.bs), f(foe, x.bo)].filter(Boolean).join(' '), 'st'); }
+    else if (k === 'gulp') say(t('mGulp', n, foe)); else if (k === 'in') say(t(s ? 'mInF' : 'mIn', E(pn(mon(s, x).i))), s ? 'fo' : 'me'); else if (k === 'ko') say(t('mKo', n), s ? 'me' : 'fo'); else if (k === 'form') say(t('mForm', n));
+    else if (k === 'fast' && open) { const e = $(s ? '#meM' : '#foM'); if (e) { e.classList.remove('hitA'); void e.offsetWidth; e.classList.add('hitA'); } }
+  }
+  function tick() {
+    if (!open || menu || !b || b.ph !== 'run') return; const S = b.S, P = b.P; if (S[3]) return end();
+    if (!b.begun) { S0.begin(S); b.begun = 1; } let x0 = 0; const me = S0.can(S, 0);
+    if (me) {
+      if (S[1]) x0 = b.q >= 10 && S0.canSw(S, 0, b.q - 10) ? b.q : 0;
+      else if (b.q !== null && b.q !== undefined && legal(b.q)) x0 = b.q;
+      else if (cfg.mode === 'live') x0 = b.hold || b.auto ? 1 : 0;
+      else { if (need()) return ask(); x0 = 1; }
+      if (x0 && x0 !== 1) b.q = null; else if (x0 === 1) b.q = null;
+    }
+    if (b.x1 === undefined) b.x1 = S0.can(S, 1) ? foeMove() : 0;
+    turn([x0, b.x1]);
+  }
+  const legal = x => x === 1 || (x >= 10 ? S0.canSw(b.S, 0, x - 10) : x > 1 && S0.fm(b.P, b.S, 0).c[x - 2] && b.S[S0.at(b.S, 0) + 1] >= S0.fm(b.P, b.S, 0).c[x - 2].e);
+  /* the computer: easy = rules of thumb with mistakes, normal = rules of thumb, hard = tries every choice like the hint does */
+  function foeMove() {
+    const S = b.S, P = b.P; if (b.lv === 'hard') { const O = GOAI.moves(P, S, 1); if (O.length < 2) return O[0] || 0; if (O.every(x => x < 2 || x > 9) && S[0] % 5) return S[1] ? 0 : 1; return GOAI.think(worlds(1, 4), S, 1, 24, O)[0][0]; }
+    const x = GOAI.play(P, S, 1, b.lv === 'easy' ? null : b.M); return b.lv === 'easy' && x > 1 && x < 5 && S0.rnd(S) < .45 && S[S0.at(S, 1) + 1] < 90 ? 1 : x;
+  }
+  function foeGuard(x) { const S = b.S; if (b.gk === S[0]) return b.gv; b.gk = S[0]; const T = S.slice(); return b.gv = b.lv === 'hard' ? (([n, y]) => y > n)(GOAI.shieldQ(worlds(1, 4), S, 1, x, 24)) : b.lv === 'easy' ? T[1] >= 0 && S0.rnd(T) < .5 : GOAI.guard(b.P, T, 1); }
+  function turn(x) {
+    const S = b.S, P = b.P, T = S.slice(); let asked = 0; if (S[B[0] + 1] > 0 && x[1] > 1 && x[1] < 5) { S0.act(P, T, x, (Z, d) => d ? foeGuard(x) : (asked = 1, false)); if (asked && b.sh === undefined) { b.x = x; b.ph = 'shield'; b.opt = null; if (cfg.mode === 'live') b.dl = Date.now() + 6000; controls(); return; } }
+    b.anim = 0; S0.act(P, S, x, (Z, d) => d ? foeGuard(x) : !!b.sh, log); if (x[1] === 1 && !b.sawF) b.sawF = 1; b.sh = undefined; b.x1 = undefined; b.begun = 0; b.x = null;
+    if (b.anim) { b.ph = 'anim'; upd(); controls(); setTimeout(() => { if (!b || b.ph !== 'anim') return; b.ph = 'run'; settle(); }, cfg.mode === 'live' ? 1700 : 2400 / Math.sqrt(cfg.sp)); } else settle();
+  }
+  function settle() { upd(); if (b.S[3]) return setTimeout(end, 700); if (b.S[B[0] + 5] || b.S[B[1] + 5]) return afterKO(); if (b.S[0] % 6 === 0) keepB(); controls(1); }
+  function afterKO() {
+    const S = b.S; b.q = null; b.ready = -1; if (S[B[1] + 5]) { const j = b.lv === 'hard' && !S[B[0] + 5] ? GOAI.think(worlds(1, 4), S, 1, 24)[0][0] - 10 : GOAI.next(b.P, S, 1, b.M); if (!S[B[0] + 5]) S0.replace(b.P, S, 1, j, log); else b.fj = j; }
+    if (S[B[0] + 5]) { const O = GOAI.moves(b.P, S, 0); if (O.length === 1) return pick(O[0] - 10, 1); b.ph = 'pick'; b.opt = null; if (cfg.mode === 'live') b.dl = Date.now() + 12000; controls(); } else { b.ph = 'run'; upd(); controls(); }
+  }
+  function pick(j, only) { const S = b.S; if (!only) note('pick', 10 + j); S0.replace(b.P, S, 0, j, log); if (S[B[1] + 5]) { S0.replace(b.P, S, 1, b.fj, log); } b.ph = 'run'; b.fk = -1; keepB(); upd(); controls(); }
+  /* ---------- hint ---------- */
+  const N = 48;
+  function think() { if (b.opt && b.ot === b.S[0] + b.ph) return b.opt; const W = worlds(0, 6); b.ot = b.S[0] + b.ph; if (b.ph === 'shield') { const [n, y] = GOAI.shieldQ(W, b.S, 0, b.x, N); b.opt = [[1, y], [0, n]].sort((p, q) => q[1] - p[1]); } else b.opt = GOAI.think(W, b.S, 0, N); b.win = b.opt[0][1]; return b.opt; }
+  /* step by step: is there something to decide right now? */
+  function need() {
+    const S = b.S, O = GOAI.moves(b.P, S, 0); if (O.length < 2) return false; const a = S0.at(S, 0), en = S[a + 1], F = S0.fm(b.P, S, 0), rd = F.c.filter(m => en >= m.e).length, fk = act(0) * 10 + act(1); let why = 0;
+    if (fk !== b.fk) { b.fk = fk; b.ready = rd; b.next = 0; if (O.some(x => x >= 10)) why = 1; if (rd) why = 1; } else if (rd > b.ready) { b.ready = rd; why = 1; } else if (rd < b.ready) b.ready = rd;
+    if (why) { b.opt = null; return true; } if (S[0] < b.next && en + F.f.g <= 100) return false; if (!rd && S[0] % 4) return false; b.opt = null; const r = think(), f = r.find(x => x[0] === 1); return r[0][0] !== 1 && (!f || r[0][1] - f[1] > .012) || en + F.f.g > 100 && r[0][0] !== 1;
+  }
+  const ask = () => { b.ph = 'ask'; think(); controls(); keepB(); };
+  function note(kind, x) { const r = b.opt; if (!r || r.length < 2) return; const c = r.find(y => y[0] === x); if (c) b.rec.push([b.S[0], kind, x, r[0][0], Math.round(c[1] * 1000) / 1000, Math.round(r[0][1] * 1000) / 1000, act(0), act(1), Math.round(b.S[S0.at(b.S, 1)] / b.P[1][act(1)].hp * 100)]); }
+  function choose(x) {
+    if (b.ph === 'shield') { note('shield', x); b.sh = !!x; b.ph = 'run'; const y = b.x; return turn(y); }
+    if (b.ph === 'pick') return pick(x - 10); if (cfg.mode === 'live') { if (x > 1) { b.q = b.q === x ? null : x; controls(); } return; }
+    if (b.ph !== 'ask' && b.ph !== 'run') return; if (b.ph === 'ask') note('move', x); b.q = x; b.ph = 'run'; if (x === 1) b.next = b.S[0] + S0.fm(b.P, b.S, 0).f.d * 2; controls(); tick();
+  }
+  const say1 = x => x === 1 ? t('kTap') : x >= 10 ? t('kSw', pn(b.my[x - 10].i)) : t('kThrow', mn(S0.fm(b.P, b.S, 0).c[x - 2].x));
+  /* one sentence for the best choice, and the reasons behind "Why?" */
+  function hintT(r) {
+    const S = b.S, F = S0.fm(b.P, S, 0), en = S[S0.at(S, 0) + 1], x = r[0][0], foe = pn(b.foe[act(1)].i), fh = S[S0.at(S, 1)], sh = S[B[1] + 1];
+    if (b.ph === 'shield') return x ? t('hSh') : t('hNoSh'); if (b.ph === 'pick') return t('hPick', pn(b.my[x - 10].i)); if (x >= 10) return t('hSw', pn(b.my[x - 10].i));
+    if (x > 1) { const m = F.c[x - 2], h = S0.hits(b.P, S, 0, m); return h >= fh ? t(sh ? 'hKoS' : 'hKo', mn(m.x), foe) : sh ? t('hThrowS', mn(m.x)) : t('hThrow', mn(m.x)); }
+    const c = F.c.map((m, i) => [Math.ceil((m.e - en) / F.f.g), m]).filter(q => q[0] > 0).sort((p, q) => p[0] - q[0])[0], mf = S0.hits(b.P, S, 0, F.f); if (mf * 3 >= fh) return t('hFarm', foe); return c ? t('hWait', mn(c[1].x), c[0]) : t('hSave');
+  }
+  function whyT(r) {
+    const S = b.S, L2 = r.map(([x, v]) => `<li><span>${E(b.ph === 'shield' ? t(x ? 'kSh' : 'kNoSh') : say1(x))}</span><b>${pct(v)}</b></li>`).join(''), foe = pn(b.foe[act(1)].i), F = S0.fm(b.P, S, 0), H = S0.fm(b.P, S, 1), out = [];
+    if (b.ph !== 'pick') { const e = S0.ef(H.f.t, F.ty); if (e > 1.1) out.push(t('wFast', foe, mn(H.f.x))); const m = b.M[0][act(0)][act(1)]; out.push(t(m > .56 ? 'wGood' : m < .44 ? 'wBad' : 'wEven', pn(b.my[act(0)].i), foe)); if (S[B[1] + 2] > 0) out.push(t('wClock', num(S[B[1] + 2] / 2))); }
+    return `<ul class="why">${L2}</ul><p class="mu sm">${E(t('whyP'))}</p>${out.map(x => `<p class="sm">${E(x)}</p>`).join('')}`;
+  }
+  /* ---------- drawing: the frame once, then only what changes (so that the moving pictures don't start again) ---------- */
+  const side = s => `<div class="gt ${s ? 'fo' : 'me'}" id="${s ? 'foT' : 'meT'}"></div><div class="fmon ${s ? 'fo' : ''}" id="${s ? 'foM' : 'meM'}"><div class="bspw"></div><div class="fmi"><div class="bn"></div><div class="ghp"><i></i></div><div class="gen"></div></div></div>`;
+  function frame() {
+    const e = $('#sbt'); e.hidden = false; document.documentElement.classList.add('bt'); const l = D.L.find(x => x.id === b.lg);
+    e.innerHTML = `<div class="fsi"><div class="fh"><button type="button" data-b="hide" aria-label="${E(t('backB'))}">‹</button><div class="gwt"><b>${E(lname(l))}</b><div class="gwc" id="gwc"></div></div><button type="button" data-b="menu" aria-label="${E(t('settings'))}">☰</button></div><div class="ff"><div>${side(1)}</div><div class="gmsg" id="bmsg" aria-live="polite">${b.log.length ? `<span>${b.log[b.log.length - 1][1]}</span>` : `<span>${E(t('mStart', pn(b.foe[0].i)))}</span>`}</div><div>${side(0).replace(/^(<div class="gt.*?<\/div>)(.*)$/, '$2$1')}</div></div><div class="fc" id="bc"></div></div><div id="bsh"></div>`;
+    b.dk = {}; upd(); controls();
+  }
+  function upd() {
+    if (!open) return; const S = b.S;
+    for (const s of [0, 1]) {
+      const j = act(s), x = mon(s, j), q = S0.at(S, s), p = b.P[s][j], box = $(s ? '#foM' : '#meM'), F = S0.fm(b.P, S, s), k = `${j}/${S[q + 4]}`, ko = S[q] <= 0;
+      if (b.dk[s] !== k) { b.dk[s] = k; const key = MONS[F.i][0], w = webBattle(key, 0, pn(x.i), !s, moveOn()); box.querySelector('.bspw').innerHTML = w || `<img class="bsp" src="${teamTok(tokOf(x.i))}" alt="">`; }
+      box.classList.toggle('ko', ko); const st = [[S[q + 2], 'atk'], [S[q + 3], 'def']].filter(y => y[0]).map(([v, n]) => `<i class="stg ${v > 0 ? 'up' : 'dn'}">${E(t(n))} ${v > 0 ? '+' : '−'}${Math.abs(v)}</i>`).join('');
+      box.querySelector('.bn').innerHTML = `<b>${E(pn(x.i))}</b>${shd(x.sh)} ${tys(F.ty)}${st}`; const f = S[q] / p.hp, h = box.querySelector('.ghp i'); h.style.width = Math.max(0, f * 100) + '%'; h.className = f > .5 ? '' : f > .2 ? 'mid' : 'low'; box.querySelector('.ghp').dataset.n = pct(f);
+      box.querySelector('.gen').innerHTML = s ? `<span class="mu">${E(t('foeE', num(S[q + 1])))}</span>${F.c.filter((m, i) => (b.used[j] || []).includes(m.x)).map(m => `<i class="em${S[q + 1] >= m.e ? ' on' : ''}" style="--t:${T18[m.t]}">${E(mn(m.x))}</i>`).join('')}` : `<span class="mu">${E(t('myE', num(S[q + 1])))}</span>`;
+      const T = s ? b.foe : b.my; $(s ? '#foT' : '#meT').innerHTML = `<span class="shs" aria-label="${E(t('shields', S[B[s] + 1]))}">${[0, 1].map(z => `<i class="${z < S[B[s] + 1] ? 'on' : ''}">🛡️</i>`).join('')}</span><span class="bls">${T.map((y, z) => { const u = seen(s, z) || !s; return `<i class="bl${hpOf(s, z) <= 0 ? ' x' : ''}${z === j ? ' on' : ''}">${u ? im(y.i) : '?'}</i>`; }).join('')}</span>${S[B[s] + 2] > 0 ? `<span class="clk">🔁 ${num(Math.ceil(S[B[s] + 2] / 2))} s</span>` : ''}`;
+    }
+    fill(); if (b.win !== undefined) $('#gwc').innerHTML = `<i style="width:${Math.round(b.win * 100)}%"></i><span>${E(t('winNow', pct(b.win)))}</span>`;
+  }
+  let ck = '';
+  function controls(soft) {
+    if (!open) return; const S = b.S, e = $('#bc'), live = cfg.mode === 'live', F = S0.fm(b.P, S, 0), a = S0.at(S, 0), en = S[a + 1], q = b.q;
+    const mvB = (m, i) => { const h = S0.hits(b.P, S, 0, m), fh = S[S0.at(S, 1)], ok = en >= m.e, ef = S0.ef(m.t, S0.fm(b.P, S, 1).ty); return `<button type="button" class="gmv${ok ? ' rdy' : ''}${q === 2 + i ? ' sel' : ''}" data-x="${2 + i}" style="--t:${T18[m.t]};--p:${Math.min(100, en / m.e * 100)}%"${ok && ['ask', 'run'].includes(b.ph) ? '' : ' disabled'}><b>${E(mn(m.x))}</b><small>${h >= fh ? '💥 ' : ''}${pct(Math.min(1, h / b.P[1][act(1)].hp))}${ef > 1.1 ? ' ▲' : ef < .9 ? ' ▼' : ''} · ${ok ? E(t('rdy')) : `${num(Math.ceil((m.e - en) / F.f.g))}×`}</small></button>`; };
+    const swB = pk => `<div class="gsw">${b.my.map((x, j) => { if (j === act(0) && !pk) return ''; const f = hpOf(0, j) / b.P[0][j].hp, dis = f <= 0 || (!pk && (S[B[0] + 2] > 0 || !['ask', 'run'].includes(b.ph))), m = b.M[0][j][act(1)]; if (pk && f <= 0) return ''; return `<button type="button" data-x="${10 + j}"${dis ? ' disabled' : ''} class="${q === 10 + j ? 'sel' : ''}">${im(x.i)}<span><b>${E(pn(x.i))}</b><small>${f <= 0 ? E(t('out')) : pct(f) + (S[S0.at(S, 1)] > 0 ? ' · ' + E(t(m > .56 ? 'mGood' : m < .44 ? 'mBad' : 'mEven')) : '')}</small></span></button>`; }).join('')}</div>`;
+    const hint = r => { const x = r[0][0]; return `<div class="hw"><b>⭐ ${E(hintT(r))}</b><div class="hwb"><button type="button" class="pri" data-x="${x}">${E(t('doIt'))}</button>${b.ph === 'ask' && x !== 1 ? `<button type="button" data-x="1">${E(t('kTap'))}</button>` : ''}<button type="button" data-b="why">${E(t('why'))}</button></div></div>`; };
+    let h = '';
+    if (b.ph === 'shield') { const H = S0.fm(b.P, S, 1), en1 = S[S0.at(S, 1) + 1], U = b.used[act(1)] || [], can = H.c.filter(m => U.includes(m.x) && en1 >= m.e), hide = H.c.length > U.length, r = cfg.hint || !live ? think() : null; h = `<div class="ask"><b>🛡️ ${E(t('shQ', pn(b.foe[act(1)].i)))}</b>${live ? '<div class="pb"><i id="dl"></i></div>' : ''}<p class="sm">${can.map(m => `${E(mn(m.x))}: ${pct(Math.min(1, S0.hits(b.P, S, 1, m) / b.P[0][act(0)].hp))}`).join(' · ')}${hide ? (can.length ? ' · ' : '') + E(t('unk')) : ''} <span class="mu">(${E(t('youHave', pct(S[a] / b.P[0][act(0)].hp)))})</span></p></div>${cfg.hint ? `<p class="hl">⭐ ${E(hintT(r))}</p>` : ''}<div class="two2"><button type="button" class="${cfg.hint && r[0][0] ? 'pri' : ''}" data-x="1">🛡️ ${E(t('kSh'))}</button><button type="button" class="${cfg.hint && !r[0][0] ? 'pri' : ''}" data-x="0">${E(t('kNoSh'))}</button></div>${cfg.hint ? `<button type="button" class="lnk" data-b="why">${E(t('why'))}</button>` : ''}`; }
+    else if (b.ph === 'pick') { const r = cfg.hint ? think() : null; h = `<div class="ask"><b>${E(t('pickQ'))}</b>${live ? '<div class="pb"><i id="dl"></i></div>' : ''}</div>${r ? `<p class="hl">⭐ ${E(hintT(r))}</p>` : ''}${swB(1)}${r ? `<button type="button" class="lnk" data-b="why">${E(t('why'))}</button>` : ''}`; }
+    else { const r = b.ph === 'ask' && cfg.hint ? think() : null; h = (r ? hint(r) : b.ph === 'ask' ? `<div class="hw"><b>${E(t('yourTurn'))}</b><div class="hwb"><button type="button" class="pri" data-x="1">${E(t('kTap'))}</button></div></div>` : live ? '' : `<div class="hw idle"><b>${b.ph === 'anim' ? '💥' : '⚡'} ${E(b.ph === 'anim' ? '…' : t('running', mn(F.f.x)))}</b><p class="mu sm">${E(t('runP'))}</p></div>`) + `<div class="gmvs n${F.c.length}">${F.c.map(mvB).join('')}</div>` + (live ? `<button type="button" class="gtap" data-tap><b>⚡ ${E(mn(F.f.x))}</b><small>${E(t('tapP'))}</small></button>` : '') + swB(0); }
+    const key = h; if (soft && key === ck && e.innerHTML) return; ck = key; if (live && soft && b.hold) { const T = e.querySelector('.gmvs'), n = document.createElement('div'); n.innerHTML = h; if (T) { T.innerHTML = n.querySelector('.gmvs').innerHTML; const w = e.querySelector('.gsw'), v = n.querySelector('.gsw'); if (w && v) w.innerHTML = v.innerHTML; fill(); return; } } e.innerHTML = h; fill(); if (b.win !== undefined && $('#gwc')) $('#gwc').innerHTML = `<i style="width:${Math.round(b.win * 100)}%"></i><span>${E(t('winNow', pct(b.win)))}</span>`;
+  }
+  /* like the game: time runs out for shield and switch */
+  setInterval(() => { if (!open || !b || cfg.mode !== 'live' || !b.dl || menu) return; if (b.ph !== 'shield' && b.ph !== 'pick') { b.dl = 0; return; } const l = b.dl - Date.now(), e = $('#dl'); if (e) e.style.width = Math.max(0, l / (b.ph === 'shield' ? 6000 : 12000) * 100) + '%'; if (l <= 0) { b.dl = 0; choose(b.ph === 'shield' ? 0 : 10 + GOAI.next(b.P, b.S, 0, b.M)); } }, 200);
+  /* ---------- end and review ---------- */
+  function end() {
+    if (!open || b.done) return; b.done = 1; clearInterval(timer); timer = 0; b.ph = 'end'; LS.s('bt', null); const w = b.S[3] === 1, st = LS.g('st', {}), z = st[b.lg] = st[b.lg] || [0, 0]; z[w ? 0 : 1]++; LS.s('st', st);
+    const bad = b.rec.map(r => [r, r[5] - r[4]]).filter(x => x[1] > .04).sort((p, q) => q[1] - p[1]).slice(0, 3), nam = (r, x) => { if (r[1] === 'shield') return t(x ? 'kSh' : 'kNoSh'); if (x === 1) return t('kTap'); if (x >= 10) return t('kSw', pn(b.my[x - 10].i)); const m = b.P[0][r[6]].F[0].c[x - 2]; return m ? t('kThrow', mn(m.x)) : '…'; };
+    $('#bc').innerHTML = `<div class="hw endw"><b>${w ? '🏆 ' + E(t('won')) : b.S[3] === 3 ? E(t('tie')) : '💔 ' + E(t('lost'))}</b><p class="mu sm">${E(t('stat', z[0], z[1]))}</p></div>${b.rec.length ? `<div class="rev"><h3>${E(t(bad.length ? 'revT' : 'revOk'))}</h3>${bad.map(([r, d]) => `<div class="rv"><small class="mu">${E(t('revAt', pn(b.my[r[6]].i), pn(b.foe[r[7]].i), num(r[8]) + '%'))}</small><p>${E(t('revYou', nam(r, r[2])))}<br><b>${E(t('revB', nam(r, r[3])))}</b> <span class="tag no">−${pct(d)}</span></p></div>`).join('')}</div>` : ''}<div class="two2"><button type="button" class="pri" data-b="new">⚔️ ${E(t('newF'))}</button><button type="button" data-b="same">🔁 ${E(t('sameF'))}</button></div><button type="button" data-b="hide">${E(t('close'))}</button>`; b.win = w ? 1 : 0; upd();
+  }
+  /* ---------- menu ---------- */
+  const seg = (k, L3) => `<div class="tb seg">${L3.map(([v, a]) => `<button type="button" data-c="${k}:${v}" class="${String(cfg[k]) === String(v) ? 'on' : ''}">${E(a)}</button>`).join('')}</div>`;
+  const setH = () => `<b>${E(t('modeT'))}</b>${seg('mode', [['calm', t('calm')], ['live', t('live')]])}<p class="mu sm">${E(t(cfg.mode === 'live' ? 'liveP' : 'calmP'))}</p>${cfg.mode === 'calm' ? `<b>${E(t('speed'))}</b>${seg('sp', [[1, '1×'], [2, '2×'], [4, '4×']])}` : ''}<b>${E(t('hints'))}</b>${seg('hint', [[1, t('on')], [0, t('off')]])}`;
+  function sheet(h) { const e = $('#bsh'); if (!h) { e.innerHTML = ''; menu = 0; loop(); return; } menu = 1; clearInterval(timer); e.innerHTML = `<button type="button" class="shx" data-b="close" aria-label="${E(t('close'))}"></button><div class="sht" role="dialog">${h}<button type="button" class="wide" data-b="close">${E(t('close'))}</button></div>`; }
+  document.addEventListener('click', e => {
+    const c = e.target.closest('[data-c]'); if (c) { const [k, v] = c.dataset.c.split(':'); cfg[k] = k === 'sp' || k === 'hint' ? +v : v; save(); if (menu) { $('.sht .bset').innerHTML = setH(); if (b.ph === 'ask' && cfg.mode === 'live') b.ph = 'run'; ck = ''; controls(); } else re(); return; }
+    if (!open) return; const x = e.target.closest('#sbt [data-x]'); if (x && !x.disabled) return choose(+x.dataset.x); const m = e.target.closest('#sbt [data-b]'); if (!m) return; const f = m.dataset.b;
+    if (f === 'hide') { hide(); if (location.hash === '#play/go') location.hash = '#play'; else draw(); } else if (f === 'why') sheet(`<h3>${E(t('whyT'))}</h3>${whyT(think())}`); else if (f === 'close') sheet(''); else if (f === 'new') start(); else if (f === 'same') start(b.foe);
+    else if (f === 'menu') sheet(`<div class="bset">${setH()}</div><b>${E(t('picL'))}</b>${picBtn()}<details class="mo"><summary>${E(t('logT'))}</summary>${b.log.slice(-25).reverse().map(l => `<p class="sm">${l[1]}</p>`).join('')}</details><button type="button" class="wide" data-b="quit">🏳️ ${E(t('quit'))}</button>`); else if (f === 'quit') { LS.s('bt', null); b = null; open = 0; clearInterval(timer); $('#sbt').hidden = true; document.documentElement.classList.remove('bt'); if (location.hash === '#play/go') location.hash = '#play'; else draw(); }
+  });
+  const down = e => { if (open && e.target.closest('[data-tap]')) { b.hold = 1; e.preventDefault(); } }, up = () => { if (b) b.hold = 0; };
+  document.addEventListener('pointerdown', down); ['pointerup', 'pointercancel', 'blur'].forEach(k => addEventListener(k, up)); document.addEventListener('contextmenu', e => { if (e.target.closest('[data-tap]')) e.preventDefault(); });
+  addEventListener('visibilitychange', () => { if (document.hidden && open) keepB(); }); addEventListener('pagehide', () => { if (open) keepB(); });
+  return {start, resume, hide, cfg, seg, setH, get open() { return !!open; }, get b() { return b; }, tick, choose, redraw() { if (open) { b.dk = {}; upd(); ck = ''; controls(); } }};
+})();
+P.play = async go => {
+  if (go === 'go') { if (BATTLE.open) return ''; if (await BATTLE.resume()) return ''; location.replace('#play'); return ''; }
+  const l = lg(), T = team(), c = BATTLE.cfg, b = LS.g('bt', null), st = (LS.g('st', {})[l.id] || [0, 0]);
+  return `<h1>${E(t('lkBat'))}</h1>${lgSel()}${b && b.S ? `<a class="lkc" href="#play/go"><span><small>${E(t('lkCont'))}</small><b>⚔️ ${E(b.my.map(x => pn(x.i)).join(', '))}</b></span><i aria-hidden="true">▶</i></a>` : ''}${T.length === 3 ? teamRow(T.map(x => ({...tokOf(x.i), u:urls(x.i)})), t('lkMy'), T.map(x => pn(x.i)).join(', '), 'data-go="my"') : `<div class="c"><p>${E(t('needT'))}</p><div class="bar"><button class="pri" data-a="lend">✨ ${E(t('lend'))}</button><button data-go="team">🧩 ${E(t('lkTeam'))}</button></div></div>`}<div class="c bset"><b>${E(t('foeLv'))}</b>${BATTLE.seg('lv', [['easy', t('easy')], ['normal', t('normalL')], ['hard', t('hard')]])}${BATTLE.setH()}</div><button class="pri wide go" data-a="fight"${T.length === 3 ? '' : ' disabled'}>⚔️ ${E(t('startB'))}</button>${st[0] + st[1] ? `<p class="mu sm">${E(t('stat', st[0], st[1]))}</p>` : ''}`;
+};
+A.fight = () => { history.pushState(null, '', '#play/go'); shown = '#play/go'; BATTLE.start(); };
+A.lend = async btn => { btn.disabled = true; btn.textContent = t('searching'); const l = lg(), r = await GOTEAM.build({L:LG[l.id].L, cap:l.cp, pool:LG[l.id].L.slice(0, 60).map(GOTEAM.setOf), fix:[]}); if (r.length) { saveTeam(r[0].T); toast(t('saved')); } re(); };
+twoD.set = v => { LS.s('pst', v); picCls(); WP.ok.clear(); WP.bad.clear(); document.querySelectorAll('img[data-spr]:not(.bsp):not(.bgi)').forEach(i => { i.removeAttribute('src'); delete i.dataset.f; i.classList.remove('gm', 'tw2', 'sof'); }); fill(true); bigR(); keep(); BATTLE.redraw(); if (R[0] === 'start') re(); };

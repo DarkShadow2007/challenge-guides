@@ -55,15 +55,15 @@ const GOAI = (() => {
   function out(P, S, M, cap = 1200) { let n = 0; while (!S[3] && n++ < cap) { fill(P, S, M); G.begin(S); G.act(P, S, [play(P, S, 0, M), play(P, S, 1, M)], (S, d) => guard(P, S, d)); } return value(P, S); }
   /* all choices of side s right now */
   const moves = (P, S, s) => { const L = []; if (S[B[s] + 5]) { for (let k = 0; k < P[s].length; k++) if (S[B[s] + 8 + k * 6] > 0) L.push(10 + k); return L; } if (!S[1]) { L.push(1); fm(P, S, s).c.forEach((m, i) => { if (S[at(S, s) + 1] >= m.e) L.push(2 + i); }); } else L.push(0); for (let k = 0; k < P[s].length; k++) if (canSw(S, s, k)) L.push(10 + k); return L; };
-  /* tries each choice n times. worlds: list of {P, M} = possible teams of the other side (what hasn't been seen is guessed). Returns [[choice, value 0..1], …] best first */
-  function think(W, S0, s, n = 24, L = moves(W[0].P, S0, s), kind = '') {
-    const R = L.map(() => 0); for (let k = 0; k < n; k++) { const {P, M} = W[k % W.length], seed = (k * 2654435761 + 12345) >>> 0 || 1; L.forEach((x, i) => { const S = S0.slice(); S[2] = seed; let v;
-      if (kind === 'shield') { G.act(P, S, [S.X0, S.X1], () => x); } else if (S[B[s] + 5]) { G.replace(P, S, s, x - 10); } else { const a = [0, 0]; a[s] = x; a[1 - s] = play(P, S, 1 - s, M); G.act(P, S, a, (S, d) => guard(P, S, d)); }
+  /* tries each choice n times. worlds: list of {P, M, fix(S)} = possible teams of the other side (what hasn't been seen is guessed; fix puts the guess into the copy). Returns [[choice, value 0..1], …] best first */
+  function think(W, S0, s, n = 24, L = moves(W[0].P, S0, s)) {
+    const R = L.map(() => 0); for (let k = 0; k < n; k++) { const {P, M, fix} = W[k % W.length], seed = (k * 2654435761 + 12345) >>> 0 || 1; L.forEach((x, i) => { const S = S0.slice(); S[2] = seed; if (fix) fix(S); let v;
+      if (S[B[s] + 5]) { G.replace(P, S, s, x - 10); } else { const a = [0, 0]; a[s] = x; a[1 - s] = play(P, S, 1 - s, M); G.act(P, S, a, (S, d) => guard(P, S, d)); }
       v = out(P, S, M); R[i] += s ? 1 - v : v; }); }
     return L.map((x, i) => [x, R[i] / n]).sort((a, b) => b[1] - a[1]);
   }
   /* use a shield? x = the choices of this turn (one of them is the charged attack that is coming) */
-  function shieldQ(W, S0, d, x, n = 24) { const R = [0, 0], o = 1 - d, H = fm(W[0].P, S0, o), en = S0[at(S0, o) + 1], K = H.c.map((m, i) => i).filter(i => en >= H.c[i].e); for (let k = 0; k < n; k++) { const {P, M} = W[k % W.length], seed = (k * 2654435761 + 999) >>> 0 || 1, c = K[k % K.length]; [0, 1].forEach(u => { const S = S0.slice(); S[2] = seed; const y = x.slice(); y[o] = 2 + c; let first = 1; G.act(P, S, y, (S, z) => z === d && first ? (first = 0, !!u) : guard(P, S, z)); const v = out(P, S, M); R[u] += d ? 1 - v : v; }); } return [R[0] / n, R[1] / n]; }
+  function shieldQ(W, S0, d, x, n = 24) { const R = [0, 0], o = 1 - d, H = fm(W[0].P, S0, o), en = S0[at(S0, o) + 1], K = H.c.map((m, i) => i).filter(i => en >= H.c[i].e); for (let k = 0; k < n; k++) { const {P, M, fix} = W[k % W.length], seed = (k * 2654435761 + 999) >>> 0 || 1, c = K[k % K.length]; [0, 1].forEach(u => { const S = S0.slice(); S[2] = seed; if (fix) fix(S); const y = x.slice(); y[o] = 2 + c; let first = 1; G.act(P, S, y, (S, z) => z === d && first ? (first = 0, !!u) : guard(P, S, z)); const v = out(P, S, M); R[u] += d ? 1 - v : v; }); } return [R[0] / n, R[1] / n]; }
   return {duel, table, play, guard, next, out, moves, think, shieldQ, value, fill, worth};
 })();
 if (typeof module !== 'undefined') module.exports = GOAI;
