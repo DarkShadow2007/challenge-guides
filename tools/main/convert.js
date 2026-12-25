@@ -97,6 +97,9 @@ const SLOT = Object.fromEntries(csv('encounter_slots').map(r => [r.id, r])), CON
 const PNAME = Object.fromEntries(csv('pokemon').map(r => [r.id, r]));
 /* events of the time (tickets, distributions, other consoles): not something a player can still get in the game itself */
 const EVENT = /^(—|Pokémon Dream|Navel Rock|Birth Island|Faraway Island|Newmoon Island|Flower Paradise|Hall of Origin|Sinjoh Ruins|Liberty Garden|Poké Pelago|Unknown|Pokémon (HOME|Bank)|Dynamax Adventure)/;
+/* where forms change (www.serebii.net: itemdex/<item>.shtml, pokedex-…/<number>.shtml "changes form"); Platinum's Rotom needs an event item */
+const FORMAT = [[/^Rotom-/, {bw: 'Route 9', b2w2: 'Route 9', xy: 'Lumiose City', usum: 'Route 1', bdsp: 'Eterna Galactic Building', sv: 'Porto Marinada'}], [/^Giratina-Origin$/, {platinum: 'Distortion World', oras: 'Route 130', usum: "Hau'oli City"}],
+  [/^Kyurem-/, {b2w2: 'Giant Chasm', oras: 'Gnarled Den', usum: 'Aether Paradise', sv: 'Porto Marinada'}, n => /Black/.test(n) ? 'Zekrom' : 'Reshiram'], [/^Necrozma-D/, {usum: 'Mount Lanakila', sv: 'Porto Marinada'}, n => /Dusk/.test(n) ? 'Solgaleo' : 'Lunala'], [/^(Tornadus|Thundurus|Landorus)-Therian$/, {oras: 'Mauville City', usum: 'Heahea City'}], [/^Ogerpon-(Well|Hearth|Corner)/, {sv: 'Dreaded Den'}]];
 const BADC = /^(slot2-(?!none)|other-event|other-virtual-console|save-data|story-progress-national-dex-never|other-complete-mt|radio-|weekday-never)/;
 const POSTC = /^(swarm-yes|radar-on|story-progress-(hall-of-fame|national-dex|beat-elite-four-round-two|beat-red|finished-looker|catch-all|catch-five|save-village)|other-snorlax-11|tv-option|johto-safari-blocks-(?!inactive)|other-(captured-all|level-100|raikou|groudon|dialga|tornadus|reshiram|uxie|scan-qr|find-50|regirock|castform))/;
 
@@ -134,7 +137,7 @@ function build(G) {
   }
   /* ---------- bosses of each version ---------- */
   const SY = G.story && require('./story/' + G.id + '.js'), vers = G.versions.map(V => SY ? {V, rt: SY.routes(V), lg: SY.league(V)} : {V, rt: L.routes(V.route || G.route), lg: L.league(V.league || G.league)});
-  for (const {lg} of vers) for (const b of Object.values(lg)) for (const p of b.team) for (const m of p.mv) if (moves[mk(norm(m))]) usedMv.add(mk(norm(m)));
+  for (const {V, lg} of vers) for (const b of [...Object.values(lg), ...(G.after ? require('./story/' + G.after + '.js')(V) : [])]) for (const p of b.team) for (const m of p.mv) if (moves[mk(norm(m))]) usedMv.add(mk(norm(m)));
   const mvOut = {}, fx = {};
   const tcat = v => v.category === 'Status' ? 0 : g < 4 ? (['Fire', 'Water', 'Grass', 'Ice', 'Electric', 'Dark', 'Psychic', 'Dragon'].includes(v.type) ? 2 : 1) : v.category === 'Physical' ? 1 : 2;
   for (const k of [...usedMv].sort((a, b) => moves[a].num - moves[b].num)) { const v = moves[k]; mvOut[v.num] = [v.name, TI[v.type] ?? 0, tcat(v), v.basePower || (v.category === 'Status' ? 0 : 1), v.accuracy === true ? 101 : v.accuracy, v.pp]; fx[norm(v.name)] = fxOf(k, v, moves9[k]); }
@@ -176,9 +179,11 @@ function build(G) {
       const pl = ((V.boss || {})[r.boss] || (G.boss || {})[r.boss] || {}).p || nm(r.place); if (pl && stageOf[pl] == null) { stageOf[pl] = st; order.push(pl); }
       bosses.push(mkBoss(b, r, st, pl)); const li = isLead(r); if (li != null) st = li < 0 ? POST : Math.max(st, li + 1);
     }
+    /* battles after the story that the list doesn't have */
+    if (G.after) for (const x of require('./story/' + G.after + '.js')(V)) bosses.push(mkBoss({name: x.name, team: x.team, opt: x.double ? {double: 1} : {}}, {boss: x.id, name: x.name, kind: 'other', c: x.c}, POST, x.at));
     for (const [a, s] of Object.entries(Object.assign({}, G.areas, V.areas))) { stageOf[a] = s; if (!order.includes(a)) order.push(a); }
     function mkBoss(b, r, st, pl) {
-      const o = Object.assign({}, (G.boss || {})[r.boss], (V.boss || {})[r.boss]), cl = o.c || CLS(r, b, G), n = o.n || (b.name || r.name).replace(/ \(Optional\)/, '').replace('Ghestsis', 'Ghetsis').replace(/ &james/i, ' & James').replace(/^(Team Skull |Captain |Island Kahuna |Executive )/, '');
+      const o = Object.assign({}, (G.boss || {})[r.boss], (V.boss || {})[r.boss]), cl = o.c || r.c || CLS(r, b, G), n = o.n || (b.name || r.name).replace(/ \(Optional\)/, '').replace('Ghestsis', 'Ghetsis').replace(/ &james/i, ' & James').replace(/^(Team Skull |Captain |Island Kahuna |Executive )/, '');
       const post = st >= POST, tag = o.tag || (b.opt.double ? 'Double battle' : '');
       const mk = f => b.team.filter(f).map(p => { const k = nameKey(p.n), key = k && KEY[k]; if (!key) { warn.push(V.id + ' boss Pokémon ' + p.n); return null; } const m = rows[k];
         let ab = p.ab && abils[norm(p.ab)] ? abils[norm(p.ab)].name : g < 3 || (G.no || {}).ab ? '' : (m[5].map(i => (abOut[i] || [''])[0])[0] || ''); if (g < 3 || (G.no || {}).ab) ab = '';
@@ -248,7 +253,9 @@ function build(G) {
       if (G.dayCare != null) for (const [a, b, how] of edges) if (av[b] && !av[a] && !/^(Holding|Knowing D)/.test(how) && !legK(b)) { const s = Math.max(av[b][0], G.dayCare); av[a] = [Math.min(s, POST), ['Breed ' + rowName(b), 'Egg gift', 0]]; ch = 1; } }
     function rowName(key) { const k = own.find(x => KEY[x] === key); return rows[k][1]; }
     function legK(key) { const k = own.find(x => KEY[x] === key); return rows[k][12]; }
-    for (const m of own) if (rows[m][7]) av[KEY[m]] = [G.mega ?? POST, ['Mega Evolve ' + rowName((edges.find(e => e[1] === KEY[m]) || [])[0]), rows[m][7], 0]];
+    /* other forms: from the place where the Pokémon changes or the item for it lies; the two dragons that fuse are both needed */
+    if (!G.sb) for (const k of own) { const F = FORMAT.find(f => f[0].test(dexNow[k].name)), pl = F && F[1][G.id], b = pl && av[KEY[norm(dexNow[k].baseSpecies)]], w = F && F[2] && F[2](dexNow[k].name); if (!b || av[KEY[k]] || w && !av[KEY[norm(w)]]) continue; av[KEY[k]] = [Math.max(b[0], w ? av[KEY[norm(w)]][0] : 0, stageOf[pl] ?? POST), [pl, 'Form change', 0]]; }
+    for (const m of own) if (rows[m][7]) { const b = av[(edges.find(e => e[1] === KEY[m]) || [])[0]]; if (b) av[KEY[m]] = [Math.max(b[0], G.mega ?? POST), ['Mega Evolve ' + rowName(edges.find(e => e[1] === KEY[m])[0]), rows[m][7], 0]]; }
     if (Object.keys(noSt).length) warn.push(V.id + ' places without a stage: ' + Object.keys(noSt).join(', '));
     vout[V.id] = {caps, bosses, av, enc, stat, tms: vtm, items: vit, itl: Object.entries(vit).map(([n, w]) => [n, w[0], w[1], itCat(n)]), order: order.filter(a => seenA.has(a) || bosses.some(b => b[6] === a)).map(a => [a, (stageOf[a] ?? 0) >= POST ? 'post' : 'pre', stageOf[a] ?? 0])};
   }

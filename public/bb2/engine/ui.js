@@ -5,8 +5,8 @@ if(o.tm){const key=tmKey(o),T=TMS[key];return T?tr('gmTM',key,LOs(T[1]),stW(T[2]
 if(o.mt!=null)return tr('gmTut',PLC[o.mt]?String(PLC[o.mt]).split(', ').map(LL).join(', '):tr('gmTutX'));if(o.egg)return tr('gmEgg');if(o.lv)return tr('gmHi',o.lv);return ''}
 function lvNote(how,s){const mm=String(how).match(/^Lv (\d+)/);if(mm){const n=+mm[1];if(s>=POST||n<=CAPS[s])return tr('lvNow');const k=CAPS.findIndex(c=>c>=n);return tr('lvWait',CAPS[s],k>=POST?tr('lvAfterC'):tr('lvWaitHave',STG[k].toLowerCase()),CAPS[k])}
 const it=Object.keys(ITM).find(k=>String(how).includes(k));return it?'. '+tr('gmTM',LI(it),LO(ITM[it][0]),stW(ITM[it][1])):'.'}
-function evoTxt(m,s){const out=[],pe=EDG.get(m.k);if(pe){const p=BYK.get(pe[0]);out.push(tr('evFrom',p?LP(p.n):'?',LEv(pe[1]))+lvNote(pe[1],s))}
-for(const [b,how] of (KIDE.get(m.k)||[])){const c=BYK.get(b);if(c&&!c.tag)out.push(tr('evInto',LP(c.n),LEv(how))+lvNote(how,s))}return out.join(' ')}
+function evoTxt(m,s){const out=[],pe=EDG.get(m.k);if(pe){const p=BYK.get(pe[0]);out.push(tr('evFrom',p?LP(p.n):'?',LEv(pe[1]))+(p&&p.av<0?'.':lvNote(pe[1],s)))}
+for(const [b,how] of (KIDE.get(m.k)||[])){const c=BYK.get(b);if(c&&!c.tag)out.push(tr('evInto',LP(c.n),LEv(how))+(m.av<0?'.':lvNote(how,s)))}return out.join(' ')}
 function getH(v,ctx){const s=ctx&&ctx.s!=null?ctx.s:ST,ev=evoTxt(v.m,s);return `<p class="stat">${where(v.m)}${ev?'<br>'+E(ev):''}</p>`}
 /* main games: one line per place and method, sorted by when you can go there */
 function encM(e){if(!e.length)return'';const st=e.map(x=>x[6]),li=x=>`<li class="${x[6]>ST?'mu':''}">${E(LL(x[0]))}: ${E(LMe(x[1]))}${x[4]?', '+E(tr('srcLv',x[3]+(x[4]!==x[3]?'–'+x[4]:''))):''}${x[2]&&x[2]!=='100%'?', '+E(x[2]):''}${x[6]>ST?' · '+E(stW(x[6])):''}</li>`;return`<details class="ex"><summary>${E(tr('catch',e.length))}</summary><ul>${e.slice(0,40).map(li).join('')}</ul></details>`}

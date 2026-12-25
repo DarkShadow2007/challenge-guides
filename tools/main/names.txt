@@ -112,6 +112,9 @@ Macro Cosmos|Macro Cosmos|Macro Cosmos|Macrocosmos|Macro Cosmos|マクロコス�
 Titan|Herrscher|Dominant|Dominante|Dominante|ヌシ|Titã|Titã|Titan
 Team Star Boss|Team-Star-Boss|Boss de la Team Star|Líder del Team Star|Capo del Team Star|スター団ボス|Chefe da Equipe Star|Chefe da Equipa Star|Team Star Boss
 Top Champion|Top-Champ|Maître Suprême|Campeona Suprema|Campionessa Suprema|トップチャンピオン|Campeã Suprema|Campeã Suprema|Top Champion
+AI Professor|KI-Professor|Professeur IA|Profesor IA|Professore IA|AI博士|Professor IA|Professor IA|AI Professor
+BB League Elite Four|BB-Liga: Top Vier|Conseil 4 de la Ligue BB|Alto Mando de la Liga BB|Superquattro della Lega BB|ブルベリーグ四天王|Elite dos Quatro da Liga BB|Elite dos Quatro da Liga BB|BB League Elite Four
+BB League Champion|BB-Liga: Champ|Maître de la Ligue BB|Campeón de la Liga BB|Campione della Lega BB|ブルベリーグチャンピオン|Campeão da Liga BB|Campeão da Liga BB|BB League Champion
 Academy Director|Akademieleiter|Directeur de l’école|Director de la academia|Direttore dell’accademia|校長|Diretor da academia|Diretor da academia|Direktor ng academy
 Noble Pokémon|Edles Pokémon|Pokémon Monarque|Pokémon noble|Pokémon nobile|キング・クイーン|Pokémon nobre|Pokémon nobre|Noble na Pokémon
 Warden|Wächter|Gardien|Guardián|Guardiano|キャプテン|Guardião|Guardião|Warden
@@ -239,6 +242,8 @@ Klara|||||クララ
 Avery|||||セイボリー
 Mustard|||||マスタード
 Peony|||||ピオニー
+Kieran|||||スグリ
+Carmine|||||ゼイユ
 Nemona|Nemila|Menzi|Mencía|Nemi|ネモ
 Arven|Pepper|Pepper|Damián|Pepe|ペパー
 Penny|Cosima|Pania|Noa|Penny|ボタン
