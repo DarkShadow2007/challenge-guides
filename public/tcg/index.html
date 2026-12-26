@@ -81,6 +81,20 @@ dialog{border:0;padding:0;background:var(--bg);color:var(--tx);width:min(100vw,6
 .bxo.go .bxy{animation:bxline .26s ease-out both,bxglow .5s .26s ease-out forwards}
 .bxo.go .bxh.lo{animation:bxshake .26s linear,bxdrop .5s .95s ease-in forwards}
 .bxo.go .bxz{visibility:visible;animation:bxrise .55s .5s cubic-bezier(.2,.9,.3,1.15) both,bxzoom .4s 1.12s ease-in forwards}
+.bxo.ten{margin-top:46px;width:min(94vw,430px);aspect-ratio:1/.56;max-width:100%}
+.bxu{position:absolute;top:0;width:30%;left:calc(var(--i) * 7.77%);z-index:calc(var(--i) + 3);--u:clamp(0,calc(var(--t) * 11.5 - var(--i)),1);animation:bxin2 .4s calc(var(--i) * .045s) ease-out backwards}
+.ten .bxh.up{transform:rotate(calc(var(--u) * 8deg)) translateY(calc(var(--u) * -7px))}
+.ten:not(.go) .bxh{animation-delay:calc(var(--i) * -.24s)}
+.ten>.bxy{z-index:20}.ten>.bxz{left:35%;right:35%;top:10%}
+.ten.go .bxh.up{animation-delay:calc(.1s + var(--i) * .04s)}
+.ten.go .bxh.lo{animation:bxshake .26s calc(var(--i) * .04s) linear,bxdrop .45s calc(.8s + var(--i) * .035s) ease-in forwards}
+.ten.go .bxz{animation:bxrise .55s .75s cubic-bezier(.2,.9,.3,1.15) both,bxzoom2 .45s 1.45s ease-in forwards}
+.bxd{display:flex;gap:5px;justify-content:center;margin:0 0 2px}.bxd i{width:9px;height:15px;border-radius:2px;background:var(--bd)}.bxd i.l0,.bxd i.l1,.bxd i.l2{background:var(--mu)}.bxd i.l3{background:#5aa9ff}.bxd i.l4{background:#ffc93c}.bxd i.l5{background:#ff6ad5}.bxd i.on{outline:2px solid var(--ac);outline-offset:1px}
+.bxn.np{animation:bxnp .34s ease-out}
+@keyframes bxin2{from{transform:translateY(46px);opacity:0}}
+#m{overflow-x:clip}
+@keyframes bxnp{from{transform:translateX(70%);opacity:0}}
+@keyframes bxzoom2{to{transform:translateY(4%) scale(1.75)}}
 @keyframes bxfloat{50%{translate:0 -7px}}
 @keyframes bxline{from{width:calc(var(--t) * 94%)}to{width:94%;opacity:1}}
 @keyframes bxglow{30%{height:26px;margin-top:-13px;opacity:1}to{height:60px;margin-top:-30px;opacity:0;width:94%}}
@@ -91,7 +105,7 @@ dialog{border:0;padding:0;background:var(--bg);color:var(--tx);width:min(100vw,6
 @keyframes bxzoom{to{transform:translateY(-6%) scale(1.28)}}.bxn{width:min(68vw,270px);perspective:900px;margin:10px auto}.bxt{display:block;position:relative;aspect-ratio:245/337;transform-style:preserve-3d;animation:bxfl .38s ease-out both}.bxt.slow{animation:bxsl 1.15s ease-in-out both}.bxt>*{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}.bxk{transform:rotateY(180deg);border-radius:4.5% / 3.3%;border:9px solid #20377c;background:radial-gradient(circle at 50% 50%,#fff 0 9%,#1b1b1f 9.5% 13%,#0000 13.5%),linear-gradient(#e0473d 0 48.6%,#1b1b1f 48.7% 51.3%,#f3f3f0 51.4%)}@keyframes bxfl{from{transform:rotateY(180deg) scale(.86)}to{transform:none}}@keyframes bxsl{0%{transform:rotateY(180deg) scale(.86)}18%{transform:rotateY(174deg)}30%{transform:rotateY(186deg)}42%{transform:rotateY(174deg)}55%{transform:rotateY(180deg) scale(1.04)}100%{transform:none}}
 .bxn.l3 .bxk,.bxn.l3 .k>img{box-shadow:0 0 26px 4px #5aa9ff}.bxn.l4 .bxk,.bxn.l4 .k>img{box-shadow:0 0 34px 7px #ffc93c}.bxn.l5 .bxk,.bxn.l5 .k>img{box-shadow:0 0 40px 10px #ff6ad5}.bxi{min-height:3.2em}.bxi.late{animation:bxin .3s .85s both}@keyframes bxin{from{opacity:0}}.bxi small{display:block;font-weight:400;color:var(--mu)}.bxi em,.bxc>em{font-style:normal;font-weight:700;font-size:.7rem;background:var(--ok);color:var(--card);border-radius:99px;padding:1px 7px}
 .bxc{position:relative}.bxc>em{position:absolute;left:-4px;top:-7px;box-shadow:0 0 0 2px var(--bg)}.bxc.l3 .k{box-shadow:0 0 0 3px #5aa9ff}.bxc.l4 .k{box-shadow:0 0 0 3px #ffc93c}.bxc.l5 .k{box-shadow:0 0 0 3px #ff6ad5}.bxf::after{content:"";position:absolute;inset:0;border-radius:4.5% / 3.3%;pointer-events:none;background:linear-gradient(115deg,#0000 30%,#ff9ae055 42%,#9af0ff66 50%,#fff59a55 58%,#0000 70%);background-size:260% 100%;mix-blend-mode:screen;animation:bxsh 3.4s linear infinite}@keyframes bxsh{from{background-position:130% 0}to{background-position:-130% 0}}.bxm.no .k img,.bxm.no .nop{filter:grayscale(1);opacity:.38}
-@media(prefers-reduced-motion:reduce){.bxt,.bxt.slow,.bxi.late,.bxf::after,.bxo .bxh,.bxo.go>*{animation:none!important}.hol{transform:none}}
+@media(prefers-reduced-motion:reduce){.bxt,.bxt.slow,.bxi.late,.bxf::after,.bxo .bxh,.bxu,.bxn.np,.bxo.go>*{animation:none!important}.hol{transform:none}}
 footer{max-width:760px;margin:0 auto;padding:6px 16px 20px;color:var(--mu);font-size:.78rem}
 :root{--g1:#137064;--g2:#10211e}:root.pk{--g1:#6636a0;--g2:#1d142c}
 </style><link rel="stylesheet" href="../bb2/look.css"></head>
