@@ -3,7 +3,7 @@
 'use strict';
 const PACKS = window.PACKS = (() => {
   let ALL = null, OP = null, WAIT = 0; const POOL = {}, H = p => `#${G}/${p}`, SV = () => LS.g('packs-' + G, {n: {}, c: {}, b: []}), D2 = () => ALL[G], num = n => n.toLocaleString(LANG === 'pt' ? 'pt-BR' : LANG);
-  const need = async () => { ALL = ALL || await get('packs.json'); await HOLO.load(); HOLO.cuts(); if (G === 'real' && !X().old) old(await get('old.json')); }, base = async () => { ALL = ALL || await get('packs.json'); };
+  const need = async () => { ALL = ALL || await get('packs.json'); await HOLO.load(); HOLO.cuts(); new Image().src = 'https://images.pokemontcg.io/card-back.png'; if (G === 'real' && !X().old) old(await get('old.json')); }, base = async () => { ALL = ALL || await get('packs.json'); };
   /* sets from before 2023 (old.json, tools/tcg/old.py): put behind the normal cards, so that the search, "My cards" and the deck tools don't see them (d.nc, d.ns, d.nf) */
   function old(o) {
     const d = D.real; if (d.old) return; d.old = 1; const S = d.sets.length, F0 = d.f.length, R0 = d.r.length; for (const x of o.sets) d.sets.push(x); for (const x of o.f) { d.f.push(x); d.pr.push([]); d.best.push(-1); d.use.push([]); d.pop.push(0); } for (const x of o.r) d.r.push(x);
