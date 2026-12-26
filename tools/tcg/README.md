@@ -28,6 +28,14 @@ Two games in one page: the real card game (`real`) and TCG Pocket (`pocket`). Pa
 
 Pictures are not copied into the site: they load from assets.tcgdex.net, images.pokemontcg.io and raw.githubusercontent.com (PocketDecks). A card without a picture shows as a plain card.
 
-Things to know: a card's version is `SET-number`; versions with the same name, HP, attacks and ability share one entry in `f`, so owning any version counts. Pocket decks "A B" and "B A" are one deck. There are no pull rates yet for the C sets, so the pack advice only counts cards there. The draw chance formula was checked against simulated hands.
+Things to know: a card's version is `SET-number`; versions with the same name, HP, attacks and ability share one entry in `f`, so owning any version counts. Pocket decks "A B" and "B A" are one deck. The C sets have no published rates in the data yet, so they use those of the last B set (`packs.py`). The draw chance formula was checked against simulated hands.
 
 Page files added later: `tcg-start.js` (start page, the pages inside each bottom tab, `#<game>/play/go` = continue the running battle), `tcg-say.js` (hint sentences, arrow), `sim-work.js` `LINE` (plan for the rest of the turn). The shared look of all guides is `public/bb2/look.css`; the home menu (`public/index.html`) reads `home:last`, written by every guide.
+
+## Pack opener
+
+- `python3 packs.py [cache dir]` → `public/tcg/packs.json` (what is in every pack, how likely) and the chance per pack in `pocket.json`. `cards.py` runs it at the end, so new sets come by themselves. Page: `public/tcg/tcg-packs.js` (`P.packs`, `P.album`); opened cards are stored as `packs-<game>`, apart from "My cards" (`col-<game>`).
+- Pocket: the game's own rates. Estimates: sets without rates in the data, promo packs (every card equally likely). First Partners: 1 card, 99.95 % / 0.05 % Mew.
+- Real cards: nobody official publishes rates. `RATE` in `packs.py` = one in N packs, counted by others: mostly the TCGplayer articles "<set> Pull Rates" (about 1,000 to 8,000 packs each), also PokeBeach, PokeCompare, cardcodex.com, obsidia-tcg.store. The second text of a line lists what is only a guess. A new set gets the numbers of Pitch Black, marked as estimate, until a line is added; look for its TCGplayer article a few weeks after release.
+- Pack structure (Scarlet & Violet onwards): 1 basic Energy, 4 Common, 3 Uncommon, 2 reverse holo slots (ACE SPEC, shiny, ball patterns in the first; Illustration, Special Illustration, Mega Hyper Rare in the second), 1 Rare or better. 30th Celebration has its own. God packs of real sets are left out: the numbers found differ too much.
+- Real promos (SVP, MEP) aren't sold in packs, the page says so and gives a random one. Pack pictures of real sets are drawn by the page (set logo from TCGdex plus a card of the set).

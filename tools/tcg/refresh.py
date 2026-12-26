@@ -35,6 +35,9 @@ for g in ('real', 'pocket'):
     a, b = old[f'majors-{g}.json'], new[f'majors-{g}.json']; A = {e[0]: e for e in a['ev']}; B = {e[0]: e for e in b['ev']}
     if set(A) - set(B): bad.append(f'majors {g}: {len(set(A) - set(B))} tournaments are gone')
     if any(not 1 <= len(rd(f'majors-{g}-{e[6]}.json')['ev'][e[0]]) for e in b['ev'][:12]): bad.append(f'majors {g}: a tournament without players')
+pk = rd('packs.json')
+for g, mn in (('real', 26), ('pocket', 60)):
+    if len(pk[g]['p']) < mn: bad.append(f'{g}: packs are missing')
 if bad: stop('; '.join(bad[:8]))
 r = subprocess.run(['node', os.path.join(H, 'sim_test.js'), '15'], capture_output=True, text=True); print(r.stdout[:900])
 if r.returncode or 'errors []' not in r.stdout: stop('the battle test found errors')

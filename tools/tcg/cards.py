@@ -83,17 +83,8 @@ def pocket():
             e = en.get((x['set'].lower().replace('-', ''), x['number']))
             if e and x['name'] != e: cnt[l][e][x['name']] += 1
         for n, x in cnt[l].items(): NM[l].setdefault(n, pick(x))
-    # how likely each card is in one pack (%): the rates of the game per slot and rarity, shared by the cards of that rarity in the pack
-    PR = rd(b, 'dist/pullRates.json'); db = rd(b, 'dist/cards.no-image.min.json'); sk = lambda x: x.lower().replace('-', '').replace('promo', 'p'); num = collections.Counter((sk(x['set']), q, x['rarity']) for x in db for q in x.get('packs') or []); odds = {}
-    for x in db:
-        r = PR.get(x['set']); best = 0
-        for q in x.get('packs') or []:
-            v = sum(t['appearance_rate'] / 100 * sl.get(x['rarity'], 0) for t in (r or {}).values() for sl in t['slots'].values()) / num[(sk(x['set']), q, x['rarity'])]; best = max(best, v)
-        odds[(sk(x['set']), x['number'])] = (best, x.get('packs') or [])
-    tot = collections.Counter()
-    for (k, n), (v, q) in odds.items():
-        for z in q: tot[(k, z)] += v
-    print('  cards per pack by the rates (should be 5):', sorted({round(v / 100, 1) for v in tot.values() if v}))
+    # packs of each card; how likely it is per pack (c[7]) is written by packs.py
+    sk = lambda x: x.lower().replace('-', '').replace('promo', 'p'); odds = {(sk(x['set']), x['number']): x.get('packs') or [] for x in rd(b, 'dist/cards.no-image.min.json')}
     for c in cs:
         k = c['set_code']; code = {'pa':'P-A', 'pb':'P-B', 'pc':'P-C'}.get(k) or k[0].upper() + k[1:]
         if k not in si:
@@ -101,9 +92,9 @@ def pocket():
         sets[si[k]][4] += 1; cat = 0 if c['type'] == 'Pokémon' else 1; ab = c['ability'] or {}; at = [[x['name'], x['cost'] or '', str(x['damage'] or ''), x['effect'] or ''] for x in (c['attacks'] or {}).values() if x['name']]
         o = [c['name'], cat, TY.get(c['subtype'], '') if not cat else '', c['health'] or 0, {'Basic':0, 'Stage 1':1, 'Stage 2':2}.get(c['stage'], 0), c['evolves_from'] or '', c['retreat'] or 0, TY.get(c['weakness'], '') if not cat else '', '', c['subtype'] if cat else 'Mega' if c['mega'] else 'ex' if c['ex'] else '', 1, [[ab['name'], ab['effect'] or '']] if ab.get('exists') else [], at, c['card_text'] or '', c.get('points') or 1]
         f = P.fn(c['name'] if cat else J([c['name'], o[3], [x[:3] for x in at], ab.get('name')]), o); no = str(int(c['id'].split('-')[1])) if c['id'].split('-')[1].isdigit() else c['id'].split('-')[1]; pic = c['image'].replace(base, ''); assert not pic.startswith('http'), pic
-        ov, oq = odds.get((k, int(no) if no.isdigit() else no), (0, [])); pk = ' / '.join(oq) if 0 < len(oq) else c['pack'] or ''
+        oq = odds.get((k, int(no) if no.isdigit() else no), []); pk = ' / '.join(oq) if 0 < len(oq) else c['pack'] or ''
         if pk and pk not in packs: packs.append(pk)
-        P.c.append([si[k], no, f, R.index(c['rarity']) if c['rarity'] in R else 9, '' if pic == f'{k}/{no}.webp' else pic, packs.index(pk) + 1 if pk else 0, c['pack_points'] or 0, float(f'{ov:.3g}')])
+        P.c.append([si[k], no, f, R.index(c['rarity']) if c['rarity'] in R else 9, '' if pic == f'{k}/{no}.webp' else pic, packs.index(pk) + 1 if pk else 0, c['pack_points'] or 0, 0])
     write('pocket', sets, P, {'r': R, 'p': packs, 'img': base})
 def write(n, sets, P, x):
     o = {'date': time.strftime('%Y-%m-%d'), 'sets': sets, **x, 'f': P.f, 'c': P.c}; open(OUT + n + '.json', 'w', encoding='utf8').write(J(o)); print(n, len(sets), 'sets', len(P.c), 'cards', len(P.f), 'different', os.path.getsize(OUT + n + '.json') // 1024, 'KB')
@@ -117,3 +108,4 @@ for l in ('de', 'fr', 'es'):  # one spelling: Mega-Altaria-ex (es: Mega-Altaria 
     for n, v in NM[l].items():
         if n.endswith(' ex'): NM[l][n] = re.sub(r'^(M[eé]ga) ', r'\1-', v if l == 'es' else re.sub(r' ex$', '-ex', v)) if n.startswith('Mega ') else v if l == 'es' else re.sub(r' ex$', '-ex', v)
 for l, o in NM.items(): o = {k: v for k, v in o.items() if k in used}; open(f'{OUT}names-{l}.json', 'w', encoding='utf8').write(J(o)); print(l, len(o), 'of', len(used), 'names')
+subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'packs.py'), CA], check=True)  # booster packs and their rates
