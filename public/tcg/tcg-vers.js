@@ -33,7 +33,7 @@ const VERS = window.VERS = (() => {
   A.trGo = e => {
     const k = e.dataset.k, i = idA(k), s = PACKS.SV(), P = i != null && !s.c[k] && plan(s, i); if (!P) return;
     for (const [q, n] of P) for (let z = 0; z < n; z++) { const V = vers(s, q), f = V.reduce((a, c) => a + s.v[q + '|' + c], 0); if (s.c[q] > f && (s.c[q] - f > 1 || !V.some(c => s.v[q + '|' + c] > 1))) s.c[q]--; else { const c = V.sort((a, b) => s.v[q + '|' + b] - s.v[q + '|' + a])[0]; s.v[q + '|' + c]--; s.c[q]--; } }
-    s.c[k] = 1; if (!LS.s('packs-' + G, s)) return; SFX.card(3, 1); done = k; const el = $('#trb'); if (el) el.outerHTML = box(i); done = ''; const y = scrollY; draw(); scrollTo(0, y);
+    s.c[k] = 1; if (!LS.s('packs-' + G, s)) return; own(); SFX.card(3, 1); done = k; const el = $('#trb'); if (el) el.outerHTML = box(i); done = ''; const y = scrollY; draw(); scrollTo(0, y);
   };
   const line = s => { const w = worth(s); return w ? `<p class="sm">🔁 ${t('dwL', num(w))}</p>` : ''; };
   // called for every big card in the viewer

@@ -1,5 +1,5 @@
 /* Pack opener and album of the opened cards. What is in a pack and how likely: packs.json (tools/tcg/packs.py).
-   The album is kept apart from "My cards" (COL): opened cards are only for fun and must not change the deck advice. */
+   Opened cards also show up in "My cards" and count for decks (PUL in tcg.js) unless the reader turns that off there. */
 'use strict';
 const PACKS = window.PACKS = (() => {
   let ALL = null, OP = null, WAIT = 0; const POOL = {}, H = p => `#${G}/${p}`, SV = () => LS.g('packs-' + G, {n: {}, c: {}, b: []}), D2 = () => ALL[G], num = n => n.toLocaleString(LANG === 'pt' ? 'pt-BR' : LANG);
@@ -31,7 +31,7 @@ const PACKS = window.PACKS = (() => {
     s.b = s.b.map((x, i) => [x, i]).sort((a, b) => b[0][1] - a[0][1] || b[1] - a[1]).slice(0, 24).sort((a, b) => a[1] - b[1]).map(x => x[0]); return s;
   }
   // save opened cards; f: 'n' = a pack was opened, 'w' = a Wonder Pick. Newly reached goals are kept for the message
-  let WON = []; function take(p, L, f, n) { const s0 = SV(); if (!s0.g) GOALS.check(s0, book()); const g = s0.g, s = keep(p, L); s.g = g; if (f === 'w') s.w = (s.w || 0) + 1; else s.n[p.i] += n; WON = GOALS.check(s, book()); if (!LS.s('packs-' + G, s)) return false; LS.s('packL-' + G, p.s); return true; }
+  let WON = []; function take(p, L, f, n) { const s0 = SV(); if (!s0.g) GOALS.check(s0, book()); const g = s0.g, s = keep(p, L); s.g = g; if (f === 'w') s.w = (s.w || 0) + 1; else s.n[p.i] += n; WON = GOALS.check(s, book()); if (!LS.s('packs-' + G, s)) return false; own(); LS.s('packL-' + G, p.s); return true; }
   const won = () => { if (WON.length && !WON.said) { WON.said = 1; setTimeout(SFX.goal, 350); } return GOALS.won(WON, SV(), book()); };
   /* ---------- how a pack looks ---------- */
   const set = p => X().sets.find(s => s[0] === p.s), title = p => { const s = setN(set(p)); return p.t || (p.r ? p.n ? `${s} ${p.n}` : s : p.n ? `${s} · ${nm(p.n)}` : s); };
