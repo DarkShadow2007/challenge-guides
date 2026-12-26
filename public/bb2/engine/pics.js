@@ -4,7 +4,7 @@ const moveOn=()=>!!LS.g('smove',1)&&!(window.matchMedia&&matchMedia('(prefers-re
 /* an <img> for a Pokémon picture ('' without one); already-drawn pictures go in at once, so redrawn screens don't flicker */
 const sprTag=(k,sh,cls,alt,mv)=>webOn(k)?webTag(k,sh,cls,alt,mv):'';
 /* small pictures in lists */
-const mini=(k,sh)=>sprTag(k,sh?1:0,'mini','');
+const mini=(k,sh)=>{const h=sprTag(k,sh?1:0,'mini','');return sh&&h?`<span class="msh">${h}${shinyB(E(tr('shiny')))}</span>`:h};
 /* the picture for a battle: moving when wanted and possible, the back view for your own side */
 const bsprTag=(k,sh,alt,me,move,ko)=>webOn(k)?webBattle(k,sh,alt,me,move,ko):'';
 /* item icons: English item name, or a TM/HM (then the disc of its move's type) */

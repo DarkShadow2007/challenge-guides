@@ -28,7 +28,7 @@ function webSet(i){const k=i.dataset.spr,mv=i.classList.contains('bgi')&&moveOn(
 function webGone(i){if(i.classList.contains('bgi')){bigGone(i);return}const a=i.closest('a.pic[data-pk]'),m=a&&BYK.get(a.dataset.pk);if(m)a.outerHTML=pic(m,{sh:a.dataset.sh==='1'});else i.remove()}
 /* back online: try the pictures that failed again */
 addEventListener('online',()=>{if(WP.bad.size){WP.bad.clear();sprRefresh();if(tab==='h')stR()}});
-const webTag=(k,sh,cls,alt,mv)=>{const u=mv?null:WP.ok.get(k+(sh?'s':''));cls=[cls,...(u?webCls(u):[])].filter(Boolean).join(' ');return `<img${cls?` class="${cls}"`:''} data-spr="${E(k)}"${sh?' data-sh="1"':''}${mv?' data-mv="1"':''}${u?` src="${u}"`:''} alt="${E(alt||'')}">`};
+const webTag=(k,sh,cls,alt,mv)=>{const u=mv?null:WP.ok.get(k+(sh?'s':''));cls=[cls,...(u?webCls(u):[])].filter(Boolean).join(' ');return `<img${cls?` class="${cls}"`:''} crossorigin="anonymous" data-spr="${E(k)}"${sh?' data-sh="1"':''}${mv?' data-mv="1"':''}${u?` src="${u}"`:''} alt="${E(alt||'')}">`};
 /* battle: front or back view, moving unless it is switched off */
 function webBattle(k,sh,alt,me,move,ko){const L=webURLs(k,sh,me,move&&!matchMedia('(prefers-reduced-motion: reduce)').matches),u=L.shift();return u?`<img class="${['bsp',...webCls(u),isBack(u)?'bksp':'',ko?'ko':''].filter(Boolean).join(' ')}" data-spr="${E(k)}"${sh?' data-sh="1"':''} src="${u}" data-f="${L.join(' ')}" alt="${E(alt||'')}">`:''}
 /* a picture that can't load: the next address, at the end the coloured badge */

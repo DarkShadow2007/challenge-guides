@@ -26,7 +26,7 @@ const mn = x => ((NM[LANG] || {}).m || {})[x] || MV[x].n, tn = i => ((NM[LANG] |
 const ty = i => `<i class="ty" style="--t:${T18[i]}">${E(tn(i))}</i>`, tys = L => L.map(ty).join('');
 const tok = m => `<img src="${teamTok(m)}" alt="">`, tokOf = i => ({n:pn(i), a:T18[MONS[i][3][0]], b:T18[MONS[i][3][1] ?? MONS[i][3][0]]});
 /* pictures: <img data-spr>, filled after drawing */
-const im = (i, c = '') => urls(i).length ? `<img class="ms ${c}" data-spr="${MONS[i][0]}" alt="" loading="lazy" width="48" height="48">` : `<img class="ms ${c}" src="${teamTok(tokOf(i))}" alt="" width="48" height="48">`;
+const im = (i, c = '') => urls(i).length ? `<img class="ms ${c}" crossorigin="anonymous" data-spr="${MONS[i][0]}" alt="" loading="lazy" width="48" height="48">` : `<img class="ms ${c}" src="${teamTok(tokOf(i))}" alt="" width="48" height="48">`;
 const fill = again => document.querySelectorAll('img[data-spr]:not(.bsp)').forEach(i => { if (again || !i.getAttribute('src')) webSet(i); });
 const shd = sh => sh ? `<i class="shd">${E(t('shadow'))}</i>` : '';
 const urls = i => webURLs(MONS[i][0]);

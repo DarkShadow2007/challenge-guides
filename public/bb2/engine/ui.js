@@ -325,7 +325,7 @@ bsub('team');loadTM(keys||[],bi,x)}
 let NXA=0;
 /* "My team" on the start page and on the home menu's Continue bar: the team in the builder, else the party of your save, else the last team you built. Pictures from picURLs (webpics.js), coloured badges without any */
 function stTeam(){let K=mpKeys(),w='team';if(!K.length){K=mineSets('party').map(v=>v.m.k);w='party'}if(!K.length&&!BUILT){const h=LS.g('thist',[])[0];K=h?h.ks.map(e=>e.k):[];w='last'}
-return{w,ks:K,T:[...new Set(K)].map(k=>BYK.get(k)).filter(Boolean).slice(0,6).map(m=>({u:picURLs(m.k,w!=='last'&&mySh(m.k)),n:LP((BASE.get(m.d)||m).n),a:TC[m.t[0]],b:TC[m.t[1]??m.t[0]]}))}}
+return{w,ks:K,T:[...new Set(K)].map(k=>BYK.get(k)).filter(Boolean).slice(0,6).map(m=>({u:picURLs(m.k,w!=='last'&&mySh(m.k)),s:w!=='last'&&mySh(m.k)?1:0,n:LP((BASE.get(m.d)||m).n),a:TC[m.t[0]],b:TC[m.t[1]??m.t[0]]}))}}
 function stKeep(){if(BOSS.length)try{teamKeep(G.id,stTeam().T)}catch(e){console.warn(e)}}
 addEventListener('pagehide',stKeep);document.addEventListener('visibilitychange',()=>{if(document.hidden)stKeep()});
 function stR(){const el=$('#hv');if(!el||!BOSS.length)return;const tm=stTeam();stKeep();const bi=nextBoss(),b=BOSS[bi],R=MINE,on=!!(SIMX&&SIMX.live);
