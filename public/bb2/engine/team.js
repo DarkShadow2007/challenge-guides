@@ -121,6 +121,8 @@ function ldTestR(){const el=$('#ldt'),T=LASTT;if(!el||!T||T.bi==null||T.bi<0||!S
   e.innerHTML=`<p class="sm"><b>🧪 ${E(r.b===h0?tr('ldTst1',LP(all[r.b].m.n),pc(r.w)):r.tt?tr('ldTst3',LP(all[r.b].m.n),pc(r.w)):tr('ldTst2',LP(all[r.b].m.n),pc(r.w),pc(r.w0),LP(all[h0].m.n)))}${r.ef!=null?' '+E(tr('ldEf',LP(all[h0].m.n),pc(r.ef)+'%')):''}</b></p><p class="mu sm">${E(tr('ldTstN',r.n))}</p>`};
  const t=SIMX.testedFor&&SIMX.testedFor(bi,vi),cur=all.map(v=>v.m.k);
  if(t&&all.every(v=>v._tx)&&t.sets.every(v=>cur.includes(v.m.k))){const i=all.findIndex(v=>v._ts.ld);if(i>=0){show({b:i,w:t.wr,w0:null,n:1000,tt:1});return}}
+ /* the safest six for a Nuzlocke (run.js) come with their own lead: it was chosen to keep everyone alive, not just to win */
+ const b6=window.B6L;if(b6&&b6.id===bi+':'+vi+':'+cur.slice().sort().join()&&all.every(v=>v._tx)){show({b:cur.indexOf(b6.k),w:b6.w,w0:null,n:60,tt:1});return}
  if(t&&t.dl&&t.def.length===cur.length&&cur.every(k=>t.def.includes(k))&&cur.includes(t.dl)){const i=cur.indexOf(t.dl);show({b:i,w:t.base,w0:null,n:1000,tt:1});return}
  const c=LDC.get(key);if(c&&c!==1){show(c);return}
  el.innerHTML=`<p class="mu sm">⏳ ${E(tr('ldTstRun'))}</p>`;if(c===1)return;LDC.set(key,1);

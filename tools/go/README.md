@@ -2,6 +2,8 @@
 
 Everything in `public/go/` that is data (`data.json`, `l/*.json`, `names-*.json`, `pics.json`, `live.json`, `i18n-go.js`) is written by these scripts. Written by hand: `index.html`, `go.js` (frame, start, rankings, Pokémon page, IV check), `go-team.js`, `go-battle.js`, `go-raid.js`, `sim.js` (battle rules), `ai.js` (computer player and hint), `team.js` (team search).
 
+Power-up prices (Stardust, Candy, Candy XL, factors for Shadow, Purified and Lucky, second Charged Attack) come from the game master too: `up` in `data.json`, shown by `public/go/go-up.js`. `convert.js` stops if their shape changes.
+
 ## Refresh (weekly, or after a new season or a balance change of attacks)
 
 **In one go:** `node tools/go/refresh.js <scratch folder>` (about 2 minutes) downloads everything, writes the data, checks it and says what changed. The weekly scheduled task for all guides runs it. The last line starts with `DONE`, `NOTHING NEW` or `STOPPED` (then every old file is back). In a cloud session where the clone of a public repository is refused, call `add_repo` with access `read` for `pvpoke/pvpoke` and `smogon/sprites` first. By hand, step by step:

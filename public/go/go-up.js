@@ -1,0 +1,32 @@
+/* Pokémon GO: what powering up costs. #up/<Pokémon*2+shadow>. Prices: data.json "up", straight from the game master (tools/go/convert.js) */
+'use strict';
+const UP = window.UP = (() => {
+  const Z = k => LS.g('up', {})[k] || {}, put = (k, o) => { const a = LS.g('up', {}); a[k] = {...Z(k), ...o}; const K = Object.keys(a); if (K.length > 80) delete a[K[0]]; LS.s('up', a); };
+  /* from level a to level b: [Stardust, Candy, Candy XL]; o = {sh, pu, lu} */
+  const cost = (dex, a, b, o = {}) => { const u = D.up, p = u.o[dex] || u, f = o.sh ? u.m[0] : o.pu ? u.m[1] : 1, r = [0, 0, 0], up = x => Math.ceil(x * f - 1e-9); for (let l = a; l < b - .1; l += .5) { const n = Math.floor(l) - 1; r[0] += Math.round(p.d[n] * f * (o.lu ? u.m[2] : 1)); if (l < u.xl) r[1] += up(p.c[n]); else r[2] += up(p.x[n + 1 - u.xl]); } return r; };
+  const second = (m, o = {}) => { const c = m[10].c3; if (!c) return null; const f = o.sh ? D.up.s2[0] : o.pu ? D.up.s2[1] : 1; return [Math.round(c * 1000 * f), Math.ceil(({10:25, 50:50, 75:75, 100:100}[c] || 0) * f - 1e-9)]; };
+  /* the level that fits CP and IVs: exact, else the closest one below */
+  const lvOf = (i, cp, iv) => { let b = 1, e = 0; for (let l = 1; l <= 50; l += .5) { const c = cpIv(i, [l, ...iv]); if (c <= cp) b = l; if (c === cp) e = 1; } return [b, e]; };
+  const st = k => { const b = box().find(x => x.i === k >> 1 && !!x.sh === !!(k & 1)), z = Z(k); return {iv:z.iv || b && b.iv || [10, 10, 10], lv:z.lv || 20, to:z.to || 40, cp:z.cp || '', pu:k & 1 ? 0 : z.pu || 0, lu:k & 1 ? 0 : z.lu || 0, m2:z.m2 || 0}; };
+  /* short line for lists: only for Pokémon whose level is known */
+  const line = (k, to = 40) => { const z = Z(k); if (!z.lv || z.lv >= to) return ''; const s = st(k), c = cost(MONS[k >> 1][2], s.lv, to, {sh:k & 1, pu:s.pu, lu:s.lu}); return t('upL', to, num(c[0]), num(c[1])); };
+  return {cost, second, lvOf, st, put, line, Z};
+})();
+let uq = '';
+const upR = k => { const i = k >> 1, m = MONS[i], s = UP.st(k), o = {sh:k & 1, pu:s.pu, lu:s.lu}, to = Math.max(s.lv, s.to), c = UP.cost(m[2], s.lv, to, o), x = s.m2 ? UP.second(m, o) : null, cp = l => num(cpIv(i, [l, ...s.iv])), fit = s.cp ? UP.lvOf(i, s.cp, s.iv)[1] : 1;
+  const big = (e, n, a) => `<div><b>${e} ${num(n)}</b><small>${E(a)}</small></div>`;
+  return `${fit ? '' : `<p class="mu sm">⚠️ ${E(t('upNo'))}</p>`}<p><b>${E(t('upFT', num(s.lv, 1), num(to, 1)))}</b><br><span class="mu sm">${cp(s.lv)} → ${cp(to)} ${E(t('cpW'))}</span></p><div class="upg">${big('✨', c[0] + (x ? x[0] : 0), t('dust'))}${big('🍬', c[1] + (x ? x[1] : 0), t('candy'))}${c[2] ? big('🍭', c[2], t('candyX')) : ''}</div>${x ? `<p class="mu sm">${E(t('upM', num(x[0]), num(x[1])))}</p>` : ''}${c[2] ? `<p class="mu sm">${E(t('upX'))}</p>` : ''}`; };
+P.up = k => { const i = k === undefined ? -1 : +k >> 1, m = MONS[i]; k = +k; const pick = `<input type="search" id="uq" value="${E(uq)}" placeholder="${E(t('search'))}" autocomplete="off"><div id="ul">${upL()}</div>`; if (!m || GOTEAM.isMega(i)) return `<h1>💰 ${E(t('upT'))}</h1><p class="mu sm">${E(t('upP'))}</p>${pick}${box().length ? `<div class="c"><h2>${E(t('box'))}</h2>${box().filter(x => !GOTEAM.isMega(x.i)).map(x => { const q = x.i * 2 + (x.sh ? 1 : 0), l = UP.line(q); return `<a class="rk" href="#up/${q}">${im(x.i)}<span class="nmx"><b>${E(nm(q))}</b>${l ? `<span class="sm">💰 ${E(l)}</span>` : ''}</span></a>`; }).join('')}</div>` : ''}`;
+  const s = UP.st(k), sl = (id, l, v) => `<label class="sl"><span>${E(l)}</span><input type="range" min="1" max="50" step="0.5" value="${v}" data-up="${id}"><b id="up${id}">${num(v, 1)}</b></label>`, ck = (id, l) => `<label class="ck"><input type="checkbox" data-upc="${id}" ${s[id] ? 'checked' : ''}> ${E(l)}</label>`, best = [['great', 1500], ['ultra', 2500]].map(([id, cp]) => `<button data-a="upTo:${k}:${GOSIM.maxLv(m, cp, ...s.iv, 50)}" data-upl="${cp}">${E(lname(D.L.find(x => x.id === id)))}</button>`).join('');
+  return `<h1>💰 ${E(t('upT'))}</h1>${pick}<div class="c"><div class="hdm">${im(i, 'b')}<span><h2><a href="#mon/${k}">${E(pn(i))}</a>${shd(k & 1)}</h2>${tys(m[3])}</span></div>${m[10].sh ? `<div class="bar"><a class="btn" href="#up/${k ^ 1}">${k & 1 ? E(t('normal')) : '🟣 ' + E(t('shadow'))}</a></div>` : ''}
+<div class="up2"><label><small>${E(t('upCp'))}</small><input type="text" inputmode="numeric" data-upt="cp" value="${s.cp}" placeholder="1234" autocomplete="off"></label><label><small>${E(t('ivs'))}</small><input type="text" data-upt="iv" value="${s.iv.join('/')}" placeholder="0/15/15" autocomplete="off"></label></div><p class="mu sm">${E(t('upCpP'))}</p>
+${sl('lv', t('upA'), s.lv)}${sl('to', t('upB'), Math.max(s.lv, s.to))}<div class="bar">${best}<button data-a="upTo:${k}:40">${E(t('upLv', 40))}</button><button data-a="upTo:${k}:50">${E(t('upLv', 50))}</button></div>
+${k & 1 ? '' : ck('lu', t('upLu')) + ck('pu', t('upPu'))}${m[10].c3 ? ck('m2', t('upM2')) : ''}<div id="upr">${upR(k)}</div></div>`; };
+const upL = () => pickH(uq, i => '#up/' + i * 2, 8, i => !GOTEAM.isMega(i));
+const upD = k => { const s = UP.st(k), to = Math.max(s.lv, s.to); $('#upr').innerHTML = upR(k); for (const [id, v] of [['lv', s.lv], ['to', to]]) { $('#up' + id).textContent = num(v, 1); const e = $(`[data-up="${id}"]`); if (e !== document.activeElement) e.value = v; } document.querySelectorAll('[data-upl]').forEach(b => { b.dataset.a = `upTo:${k}:${GOSIM.maxLv(MONS[k >> 1], +b.dataset.upl, ...s.iv, 50)}`; }); };
+A.upTo = (k, l) => { k = +k; l = +l; const s = UP.st(k); if (l <= s.lv) return toast(t('upOver')); UP.put(k, {to:l}); upD(k); };
+document.addEventListener('input', e => { const x = e.target, d = x.dataset, k = +R[1]; if (x.id === 'uq') { uq = x.value; $('#ul').innerHTML = upL(); fill(); return; }
+  if (d.up) { const v = +x.value, s = UP.st(k); UP.put(k, d.up === 'lv' ? {lv:v, cp:'', to:Math.max(v, s.to)} : {to:Math.max(v, s.lv)}); if (d.up === 'lv') $('[data-upt="cp"]').value = ''; upD(k); }
+  else if (d.upt === 'cp') { const c = parseInt(x.value.replace(/\D/g, '')) || 0, s = UP.st(k); if (c >= 10) UP.put(k, {cp:c, lv:UP.lvOf(k >> 1, c, s.iv)[0]}); else UP.put(k, {cp:''}); upD(k); }
+  else if (d.upt === 'iv') { const v = x.value.split(/[^\d]+/).filter(Boolean).map(Number); if (v.length === 3 && v.every(n => n < 16)) { const s = UP.st(k); UP.put(k, {iv:v, ...(s.cp ? {lv:UP.lvOf(k >> 1, s.cp, v)[0]} : {})}); upD(k); } } });
+document.addEventListener('change', e => { const x = e.target, id = x.dataset.upc; if (id) { UP.put(+R[1], {[id]:x.checked ? 1 : 0}); upD(+R[1]); } });
