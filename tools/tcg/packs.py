@@ -4,7 +4,7 @@
 # {<game>: {k: {code: [label, how special 0-5]}, p: [{i: id, s: set, n: name inside the set, p: picture, q: 'g' the game's rates | 'm' counted by others | 'e' estimate, o: [kinds], c: {code: card numbers}, r: 1 = promo}]}}
 #   kind = [weight, [slot, ...]], slot = [[code, %], ...]; card numbers "1-5,8", other sets "SVE:1-8"
 import json, os, re, sys, subprocess, collections, tarfile, time
-import promo, boosters
+import promo, boosters, extra
 CA = sys.argv[1] if len(sys.argv) > 1 else '/tmp/tcg-cache'; os.makedirs(CA, exist_ok=True); OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../public/tcg/')
 def raw(u):
     for t in range(4):
@@ -116,6 +116,7 @@ def real():
         used = {r for sl in S for r, _ in sl}; assert used == set(C), (k, used ^ set(C)); out.append({'i': k, 's': k, 'n': '', 'p': '', 'q': q, **({'g': g} if g else {}), 'o': [[100, S]], 'c': C})
     return {'k': RK, 'b': '', 'p': boosters.add(out, {s[0]: s for s in P['sets']})}
 if __name__ == '__main__':
-  o = {'date': time.strftime('%Y-%m-%d'), 'pocket': pocket(), 'real': real()}; open(OUT + 'packs.json', 'w', encoding='utf8').write(J(o))
+  was = json.load(open(OUT + 'packs.json', encoding='utf8'))['pocket'].get('x', {}) if os.path.exists(OUT + 'packs.json') else {}
+  o = {'date': time.strftime('%Y-%m-%d'), 'pocket': pocket(), 'real': real()}; o['pocket']['x'] = extra.find(json.load(open(OUT + 'pocket.json', encoding='utf8')), was); open(OUT + 'packs.json', 'w', encoding='utf8').write(J(o))
   print('packs:', {g: len(o[g]['p']) for g in ('real', 'pocket')}, '| promos:', {g: sum(1 for p in o[g]['p'] if p.get('r')) for g in ('real', 'pocket')}, os.path.getsize(OUT + 'packs.json') // 1024, 'KB')
   import holo; holo.main()

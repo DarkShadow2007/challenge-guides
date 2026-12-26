@@ -19,5 +19,7 @@ const GOALS = window.GOALS = (() => {
     return `<h2>🏅 ${t('gT')} <span class="mu sm">${L.reduce((a, g) => a + g.at, 0)}/${all}</span></h2><div class="c">${open.slice(0, 3).map(row).join('') || '🏆'}</div><details class="c"><summary>${t('gA')}</summary>${L.map(row).join('')}</details>${sets.length ? `<details class="c"><summary>${t('gSt')} ${sets.some(x => setMed(x[1], x[2])) ? sets.map(x => setMed(x[1], x[2])).filter(Boolean).slice(0, 6).join('') : ''}</summary><p class="sm mu">🥉 25 % · 🥈 50 % · 🥇 100 %</p>${sets.slice(0, 40).map(([i, a, b]) => `<a class="gol" href="#${G}/album/${encodeURIComponent(X().sets[i][0])}"><div><div class="o"><span>${esc(setN(X().sets[i]))}</span><b>${a}/${b}</b></div><div class="pb"><i style="width:${a / b * 100}%"></i></div></div><span class="gm">${setMed(a, b) || '<i></i>'}</span></a>`).join('')}</details>` : ''}`;
   }
   const won = (ids, s, S) => { if (!ids || !ids.length) return ''; const L = list(s, S).filter(g => ids.includes(g.id)); return `<div class="c gow"><b>🏅 ${t('gW')}</b>${L.map(g => `<div>${medal(g)} ${esc(g.name)}: ${num(g.steps[g.at - 1])}</div>`).join('')}</div>`; };
-  return {list, check, view, won, setMed};
+  // how many of the first 150 are among these names (mission for Mew)
+  const kanto = L => { const all = [...new Set(L)].map(n => n.replace(/ (?=[♀♂])/, '')); return KAN.filter(n => n !== 'Mew' && all.some(x => rx(n).test(x))).length; };
+  return {list, check, view, won, setMed, kanto};
 })();

@@ -61,17 +61,21 @@ def pack(i, y, C):
     if not C.get('R'): Z.pop('RH')  # sets whose rares are all holo
     return out + ([fill(has(A), 'RV')] if rv else []) + [fill(has(Z), 'R' if C.get('R') else 'RH')]
 F, ix, cards, sets, packs, rar = [], {}, [], [], [], []; stat = collections.Counter()
+def nos(L):  # Celebrations: Classic Collection has four different cards with the number 15 -> 15, 15B, 15C, 15D
+    seen = collections.Counter(); out = []
+    for n in L: seen[n] += 1; out.append(n + (chr(64 + seen[n]) if seen[n] > 1 else ''))
+    return out
 for s in main:
     i = s['id']; d = DX[i] or {'cards': []}; dc = {re.sub(r'^0+(?=.)', '', x['localId']): x for x in d['cards'] if x.get('image')}; path = next((x['image'].split('/en/')[1].rsplit('/', 1)[0] for x in dc.values()), '') if dc else (d.get('logo') or '').split('/en/')[-1].rsplit('/', 1)[0]
     cd = CODE.get(i) or s.get('ptcgoCode') or i.upper(); own = [(z, x) for z in S if IN.get(z['id'], z['id']) == i for x in CS[z['id']] if not re.fullmatch(r'\d+[ab]', x['number'])]; C = collections.defaultdict(list); y = s['releaseDate'].replace('/', '-')
     loc = {l: LN[(l, i)]['name'] for l in LA if LN.get((l, i)) and LN[(l, i)]['name'] not in (s['name'], d.get('name'))}; name = re.sub('^HS—', '', d.get('name') or s['name']); name = 'Base Set' if i == 'base1' else name; sets.append([cd, name, y, path, len(own), loc, 1, {'Base':'Base Set', 'Gym':'Base Set', 'Neo':'Neo', 'Other':'Base Set' if y < '2003' else 'Black & White', 'NP':'EX'}.get(s['series'], s['series']), ''.join(l for l in LA if any(q.get('image') for q in ((LN.get((l, i)) or {}).get('cards') or [])[:3]))])
-    for z, x in own:
+    for (z, x), nn in zip(own, nos([x['number'] for _, x in own])):
         cat = {'Pokémon':0, 'Trainer':1, 'Energy':2}[x['supertype']]; ty = ''.join(TY.get(t, '') for t in x.get('types') or []); hp = int(x['hp']) if str(x.get('hp', '')).isdigit() else 0; nm = x['name'].replace('\u2019', "'"); k = (nm, cat, ty, hp)
         if k not in ix: ix[k] = len(F); F.append([nm, cat, ty, hp])
         r = x.get('rarity') or 'None'; rar.append(r) if r not in rar else 0; no = x['number']; t = dc.get(re.sub(r'^0+(?=.)', '', no)); pic = (t['localId'] if t['localId'] != no else '') if t else '!' + x['images']['small'].replace('https://images.pokemontcg.io/', ''); stat['tcgdex' if t else 'pokemontcg'] += 1
-        cards.append([len(sets) - 1, no, ix[k], rar.index(r), pic]); C[code(z['id'], x)].append(no)
+        cards.append([len(sets) - 1, nn, ix[k], rar.index(r), pic]); C[code(z['id'], x)].append(nn)
     if i == 'cel25c': continue
-    if i == 'cel25': C['CC'] = [x['number'] for x in CS['cel25c']]
+    if i == 'cel25': C['CC'] = nos([x['number'] for x in CS['cel25c']])
     S0 = pack(i, y, C); used = {r for sl in S0 for r, _ in sl}
     if 'RV' in used: C['RV'] = [n for r in ('C', 'U', 'R', 'RH') for n in C.get(r, [])]
     if i == 'pgo':  # Pokémon GO: the holo Ditto is never in a pack as itself, it hides under a sticker on three reverse holos (counted by others: about 1 in 33 packs)
