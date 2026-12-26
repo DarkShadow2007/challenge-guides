@@ -20,7 +20,7 @@ const VERS = window.VERS = (() => {
   new MutationObserver(() => { IO.disconnect(); document.querySelectorAll('#m .bxc .k[data-f],#m .bxm:not(.no) .k[data-f]').forEach(k => IO.observe(k)); }).observe(document.querySelector('#m'), {childList: true});
   /* ---------- duplicates for a missing card: rarer cards are worth more and cost more ---------- */
   const VAL = [1, 2, 4, 10, 25, 50], COST = [4, 10, 25, 60, 150, 300], LV = {};
-  const lvOf = i => { const n = PACKS.all().p.length; if (!LV[G] || LV[G].n !== n) { const o = {}; PACKS.all().p.forEach(p => { const P = PACKS.pool(p); for (const c in P) if (!C.includes(c)) P[c].forEach(j => o[j] = Math.min(o[j] ?? 9, PACKS.lv(c))); }); LV[G] = {n, o}; } return LV[G].o[i] ?? (EXTRA.kind(i) ? G === 'real' ? 1 : Math.max(2, PACKS.lv(EXTRA.code(i))) : 1); };
+  const lvOf = i => { const n = PACKS.all().p.length; if (!LV[G] || LV[G].n !== n) { const o = {}; PACKS.all().p.forEach(p => { const P = PACKS.pool(p); for (const c in P) if (!C.includes(c)) P[c].forEach(j => o[j] = Math.min(o[j] ?? 9, PACKS.lv(c))); }); LV[G] = {n, o}; } return LV[G].o[i] ?? (EXTRA.kind(i) ? EXTRA.rank(i) : 1); };
   const cost = i => COST[lvOf(i)], vers = (s, k) => C.filter(c => (s.v || {})[k + '|' + c]), sp = (s, k) => { const n = s.c[k] || 0, V = vers(s, k), f = V.reduce((a, c) => a + s.v[k + '|' + c], 0); return Math.max(0, n - Math.max(1, V.length + (n > f ? 1 : 0))); };
   const spare = s => Object.keys(s.c).map(k => [k, idA(k), sp(s, k)]).filter(x => x[1] != null && x[2] > 0).map(([k, i, n]) => [k, n, VAL[lvOf(i)]]), worth = s => spare(s).reduce((a, x) => a + x[1] * x[2], 0);
   // cheapest duplicates first, then the ones that turned out not to be needed go back

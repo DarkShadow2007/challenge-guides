@@ -1,5 +1,5 @@
 /* Cards that are in no pack: event cards of the Wonder Pick (tcg-pick.js), missions and a shop with tickets (1 per opened pack). Everything is free here, also what costs real money in the game.
-   packs.json x: {key: 'w' Wonder Pick | 'm' mission | 'p' Premium Pass (real money) | 's' shop | 'c' campaign}; anything newer that is still unknown counts as an event ('e') and becomes a mission.
+   packs.json x: {key: 'w' Wonder Pick | 'm' mission | 'p' Premium Pass (real money) | 's' shop | 'g' bundle for real money | 'c' campaign}; anything newer that is still unknown counts as an event ('e') and becomes a mission.
    SV().t = tickets already spent */
 'use strict';
 const EXTRA = window.EXTRA = (() => {
@@ -22,34 +22,37 @@ const EXTRA = window.EXTRA = (() => {
   }
   const say = ([a, set, n, q]) => { const s = set && esc(setN(X().sets.find(x => x[0] === set))); return a === 'pk' ? t('exPk', n, s) : a === 'cd' ? t('exCd', n, s) : a === 'wn' ? t('exWn', n) : a === 'wp' ? t('exWp', n) : a === 'ka' ? t('exKa', n, s) : a === 'ty' ? t('exTy', n, en(q), s) : t('exHo', n, q.split('|').map(x => esc(nm(x))).join(', '), s); };
   const go = ([a, set]) => a === 'wn' ? `#${G}/play` : a === 'wp' ? `#${G}/pick` : `#${G}/packs/${encodeURIComponent(PACKS.all().p.find(p => p.s === set && !p.r).i)}`;
-  const price = i => { const f = fOf(i); return G === 'real' ? 3 : f[1] !== 0 ? 5 : / ex$/.test(f[0]) ? 20 : 10; };
-  const from = i => { const k = kind(i); return G === 'real' || k === 'e' ? '' : `<span class="mu sm">${t('exG')}: ${t({w: 'exGw', m: 'exGm', p: 'exGp', s: 'exGs', c: 'exGc'}[k])}</span>`; };
+  /* prices: normal shop cards are cheap and can be bought again and again (in the game too), what was given away or sold for real money is expensive and there is only one */
+  const SHOP = 'sgc', multi = i => kind(i) === 's', price = i => { const f = fOf(i), k = kind(i); return G === 'real' ? 3 : k === 'g' || / ex$/.test(f[0]) ? 250 : f[1] === 0 ? 100 : k === 'c' ? 40 : f[9] === 'Supporter' ? 15 : 10; };
+  // how rare a card counts when duplicates are traded for it (0-5)
+  const rank = i => { const f = fOf(i), k = kind(i); return G === 'real' ? 1 : Math.max(PACKS.lv(code(i)), 'gpmce'.includes(k) ? / ex$/.test(f[0]) ? 5 : f[1] === 0 ? 4 : 3 : 2); };
+  const from = i => { const k = kind(i); return G === 'real' || k === 'e' ? '' : `<span class="mu sm">${t('exG')}: ${t({w: 'exGw', m: 'exGm', p: 'exGp', s: 'exGs', g: 'exGg', c: 'exGc'}[k])}</span>`; };
   // the part with the bar and the button, for the lists and for the big card
   function deal(i, Z) {
-    const k = X().key[i], kd = kind(i), got = Z.s.c[k] > 0; if (kd === 'w') return `<a class="btn pri" href="#${G}/pick/${encodeURIComponent(k)}">🎴 ${t('wpT')}</a>`; if (got) return `<b class="ok">✓ ${t('exOk')}</b>`;
-    if ('sc'.includes(kd)) { const c = price(i); return `<button class="${Z.tk >= c ? 'pri' : ''}" data-a="exGet" data-k="${esc(k)}" ${Z.tk >= c ? '' : 'disabled'}>🎟️ ${c}</button>`; }
+    const k = X().key[i], kd = kind(i), got = Z.s.c[k] > 0; if (kd === 'w') return `<a class="btn pri" href="#${G}/pick/${encodeURIComponent(k)}">🎴 ${t('wpT')}</a>`; const ok = `<b class="ok">✓ ${t('exOk')}${Z.s.c[k] > 1 ? ' ×' + num(Z.s.c[k]) : ''}</b>`; if (got && !multi(i)) return ok;
+    if (SHOP.includes(kd)) { const c = price(i); return `${got ? `<p>${ok}</p>` : ''}<button class="${Z.tk >= c && !got ? 'pri' : ''}" data-a="exGet" data-k="${esc(k)}" ${Z.tk >= c ? '' : 'disabled'}>🎟️ ${num(c)}${got ? ' · ' + t('exMo') : ''}</button>${multi(i) ? '' : ` <span class="mu sm">${t('exOn')}</span>`}`; }
     const x = missions().find(x => x.i === i), n = x.m[2], v = Math.min(n, Z.at(x.m)); return `<p class="sm">${x.real ? '⭐ ' : ''}${say(x.m)}</p><div class="pb"><i style="width:${v / n * 100}%"></i></div><div class="o"><b>${num(v)}/${num(n)}</b>${v >= n ? `<button class="pri" data-a="exGet" data-k="${esc(k)}">🎁 ${t('exC')}</button>` : `<a class="btn" href="${go(x.m)}">${t('exGo')} ›</a>`}</div>`;
   }
   const ready = () => { const Z = state(); return missions().filter(x => !Z.s.c[X().key[x.i]] && Z.at(x.m) >= x.m[2]).length; };
-  const box = i => { if (!kind(i)) return ''; const Z = state(); return `<h2>🎁 ${t('exH')}</h2>${from(i)}<div class="exd">${deal(i, Z)}</div>${'sc'.includes(kind(i)) ? `<p class="mu sm">${t('exTk', num(Z.tk))} · ${t('exTp')}</p>` : ''}`; };
+  const box = i => { if (!kind(i)) return ''; const Z = state(); return `<h2>🎁 ${t('exH')}</h2>${from(i)}<div class="exd">${deal(i, Z)}</div>${SHOP.includes(kind(i)) ? `<p class="mu sm">${t('exTk', num(Z.tk))} · ${t('exTp')}</p>` : ''}`; };
   P.extra = tab => {
-    const Z = state(), T = [['w', '🎴', 'wpT'], ['mpe', '🎯', 'exM'], ['sc', '🎟️', 'exS']].filter(x => of(x[0]).length), cur = (T.find(x => x[0][0] === tab) || T.find(x => x[0] === 'mpe') || T[0])[0], L = of(cur), c = i => Z.s.c[X().key[i]] || 0, hd = `<p><a href="#${G}/packs">← ${t('bxAllP')}</a> <span style="float:right">${SFX.btn()}</span></p>`;
+    const Z = state(), T = [['w', '🎴', 'wpT'], ['mpe', '🎯', 'exM'], [SHOP, '🎟️', 'exS']].filter(x => of(x[0]).length), cur = (T.find(x => x[0][0] === tab) || T.find(x => x[0] === 'mpe') || T[0])[0], L = of(cur), c = i => Z.s.c[X().key[i]] || 0, hd = `<p><a href="#${G}/packs">← ${t('bxAllP')}</a> <span style="float:right">${SFX.btn()}</span></p>`;
     if (GOT) { const o = GOT; setTimeout(() => PACKS.show($('.bxn'), o), 0); return `${hd}<div class="bxs">${PACKS.big(o, 'exBack', t('exB'))}<p class="bxi" aria-live="polite"><b>${PACKS.cap(o)}</b></p><div class="bar" style="justify-content:center"><button class="pri" data-a="exBack">${t('exB')}</button></div>${PACKS.won()}</div>`; }
     const card = i => K(i, c(i) > 1 ? c(i) : null, {own: 1}), all = list(), n = all.filter(c).length;
     let s = `${hd}<h1>🎁 ${t('exT')}</h1><p class="mu sm">${t(G === 'real' ? 'exPr' : 'exP')}</p><div class="pb"><i style="width:${n / all.length * 100}%"></i></div><p class="sm mu">${n}/${all.length}</p>${T.length > 1 ? `<div class="bar">${T.map(([k, e, x]) => `<a class="btn ${k === cur ? 'on' : ''}" ${k === cur ? 'aria-current="page"' : ''} href="#${G}/extra/${k[0]}">${e} ${t(x)}</a>`).join('')}</div>` : ''}`;
     if (cur === 'w') return `${s}<p class="sm">${t('exWt')}</p>${pairs().sort((a, b) => a.every(c) - b.every(c)).map(L => `<div class="c exw">${L.map(i => `<span class="bxm ${c(i) ? '' : 'no'}">${card(i)}</span>`).join('')}<a class="btn ${L.every(c) ? '' : 'pri'}" href="#${G}/pick/${encodeURIComponent(X().key[L[0]])}">🎴 ${t('exPl')}</a></div>`).join('')}`;
-    const R1 = i => { if (c(i)) return 2; if (cur === 'sc') return Z.tk >= price(i) ? 0 : 1; const x = MS.find(x => x.i === i); return Z.at(x.m) >= x.m[2] ? 0 : x.real ? .5 : 1; }, MS = missions();
-    s += cur === 'sc' ? `<p><b>🎟️ ${t('exTk', num(Z.tk))}</b> <span class="mu sm">${t('exTp')}</span></p>` : `<p class="sm">${t('exMt')}</p>`;
-    return s + (cur === 'sc' ? L : MS.map(x => x.i)).map((i, z) => [i, R1(i), z]).sort((a, b) => a[1] - b[1] || a[2] - b[2]).map(([i]) => `<div class="c exm"><span class="bxm ${c(i) ? '' : 'no'}">${card(i)}</span><div><b>${esc(nm(fOf(i)[0]))}</b> <span class="mu sm">${esc(X().key[i])}</span><br>${from(i)}<div class="exd">${deal(i, Z)}</div></div></div>`).join('');
+    const R1 = i => { if (c(i)) return 2; if (cur === SHOP) return Z.tk >= price(i) ? 0 : 1; const x = MS.find(x => x.i === i); return Z.at(x.m) >= x.m[2] ? 0 : x.real ? .5 : 1; }, MS = missions();
+    s += cur === SHOP ? `<p><b>🎟️ ${t('exTk', num(Z.tk))}</b> <span class="mu sm">${t('exTp')}</span></p>` : `<p class="sm">${t('exMt')}</p>`;
+    return s + (cur === SHOP ? L : MS.map(x => x.i)).map((i, z) => [i, R1(i), z]).sort((a, b) => a[1] - b[1] || a[2] - b[2]).map(([i]) => `<div class="c exm"><span class="bxm ${c(i) ? '' : 'no'}">${card(i)}</span><div><b>${esc(nm(fOf(i)[0]))}</b> <span class="mu sm">${esc(X().key[i])}</span><br>${from(i)}<div class="exd">${deal(i, Z)}</div></div></div>`).join('');
   };
   P.extra.get = PACKS.need;
   Object.assign(A, {
     exGet(e) {
-      const i = idA(e.dataset.k), k = X().key[i], Z = state(), kd = kind(i); if (Z.s.c[k]) return; const shop = 'sc'.includes(kd), c = shop ? price(i) : 0; if (shop ? Z.tk < c : !missions().some(x => x.i === i && Z.at(x.m) >= x.m[2])) return;
+      const i = idA(e.dataset.k), k = X().key[i], Z = state(), kd = kind(i); if (Z.s.c[k] && !multi(i)) return; const shop = SHOP.includes(kd), c = shop ? price(i) : 0; if (shop ? Z.tk < c : !missions().some(x => x.i === i && Z.at(x.m) >= x.m[2])) return;
       const o = {i, c: code(i)}; if (!PACKS.take({i: 'x', s: setOf(i)[0]}, [o], 'x', 0)) return; if (c) { const s = PACKS.SV(); s.t = (s.t || 0) + c; LS.s('packs-' + G, s); }
       GOT = o; const to = `#${G}/extra/${shop ? 's' : 'm'}`; if (location.hash === to) { draw(); scrollTo(0, 0); } else location.hash = to;
     },
     exBack() { GOT = null; draw(); scrollTo(0, 0); }
   });
-  return {list, kind, pairs, box, ready, missions, state, code};
+  return {list, kind, pairs, box, ready, missions, state, code, rank};
 })();
