@@ -116,8 +116,8 @@ window.WORLD = function (X) {
     if (!q) return true;
     if (low(n).includes(q) || low(X.LL(n)).includes(q)) return true;
     const a = W.A.get(n);
-    if (a && a.tr.some(t => low(t.n + ' ' + t.c + ' ' + X.LC(t.c) + ' ' + (X.LTN ? X.LTN(t.n, t.c) : '')).includes(q) || t.v.some(v => v[1].some(p => low(p[1]).includes(q) || low(X.LP(p[1])).includes(q))))) return true;
-    return wildFor(n).some(e => { const m = X.BYK.get(e[0]); return m && (low(m.n).includes(q) || low(X.LP(m.n)).includes(q)); });
+    if (a && a.tr.some(t => low(t.n + ' ' + t.c + ' ' + X.LC(t.c) + ' ' + (X.LTN ? X.LTN(t.n, t.c) : '')).includes(q) || t.v.some(v => v[1].some(p => low(p[1]).includes(q) || low(X.LP(p[1])).includes(q) || NAMES.hit(p[1], q))))) return true;
+    return wildFor(n).some(e => { const m = X.BYK.get(e[0]); return m && (low(m.n).includes(q) || low(X.LP(m.n)).includes(q) || NAMES.hit(m.n, q)); });
   }
   function wildFor(n) { const L = W.WILD.get(base(n)) || []; if (!n.includes(':')) return L; const f = L.filter(e => e[1] === n || e[1].startsWith(n)); return f.length ? f : L; }
   function areaItems(n) { const re = placeRe(n); return W.I.filter(x => re.test(x.w)); }
@@ -166,7 +166,7 @@ window.WORLD = function (X) {
     if (TBS && !isBoss(t, S)) return false;
     if (TNB && beaten(t, S)) return false;
     if (TNOW) { const s = capSt(t.cap) ?? W.ST.get(a.n); if (s == null || s !== Math.min(X.getST(), POST) || SIDE.has(a.ph)) return false; }
-    return !q || tText(a, t).includes(q);
+    return !q || tText(a, t).includes(q) || t.v.some(v => v[1].some(p => NAMES.hit(p[1], q)));
   }
   function tAreas() {
     if (W.TA) return W.TA; const seen = new Set(), L = [];

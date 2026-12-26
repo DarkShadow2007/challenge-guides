@@ -403,7 +403,7 @@ const winHits = () => (WNV === 2 ? (MAJ && MAJ.T || []).filter(t => MJE === '' |
 const winRow = (t, i) => `<li><b>${t.pl === 1 ? '🥇' : t.pl === 2 ? '🥈' : t.pl < 5 ? '🥉' : '🏅'} ${t.pl}/${t.n} · ${E(t.tour)}</b> <small class="mu">${E([t.by, t.rec, dayL(t.date), t.reg].filter(Boolean).join(' · '))}</small>${t.rt != null ? ` <small class="rtl">${t.rt >= 55 ? '👍' : t.rt >= 45 ? '⚖️' : '⚠️'} ${E(tr('chMjRt', t.rt + '%'))}</small>` : ''} <button data-c="wnfav:${i}" class="sm fav" aria-pressed="${favIx(t) >= 0}" aria-label="${E(tr('chWnSt'))}">${favIx(t) >= 0 ? '⭐' : '☆'}</button><div class="pkr sm2">${t.mons.map(m => `<span class="pk br${WNF.some(k => m.k === k || baseOf(BYK.get(m.k)).k === k) ? ' hl' : ''}">${spr(m.k, 0, 'ps', '')}<small>${E(LP(BYK.get(m.k).n))}</small></span>`).join('')}</div><div class="bar"><button data-c="wnuse:${i}" class="sm">📥 ${E(tr('chUseTeam'))}</button><button data-c="wnvs:${i}" class="sm">⚔️ ${E(tr('chFight'))}</button>${btH(t, i)}</li>`;
 function winRes() {
   const v = snorm(WNQ), hit = winHits(); if (!v || WNF.length >= 3) return '';
-  const R = MONS.filter(m => !WNF.includes(m.k) && (norm(m.n).includes(v) || snorm(LP(m.n)).includes(v))).map(m => [m, hit.filter(t => winHas(t, m.k)).length]).filter(x => x[1]).sort((a, b) => b[1] - a[1]).slice(0, 8);
+  const R = MONS.filter(m => !WNF.includes(m.k) && (norm(m.n).includes(v) || snorm(LP(m.n)).includes(v) || NAMES.hit(m.n, v))).map(m => [m, hit.filter(t => winHas(t, m.k)).length]).filter(x => x[1]).sort((a, b) => b[1] - a[1]).slice(0, 8);
   return R.map(([m, c]) => `<button data-c="wnf:${m.k}" class="rr">${spr(m.k, 0, 'ps', '')}<span>${E(LP(m.n))}</span> ${tb(m.t)} <small class="mu">${c}</small></button>`).join('') || `<p class="mu sm">${E(tr('chNone'))}</p>`;
 }
 /* the event picker and which Pokémon got far, per set of rules, next to how common they are today */
@@ -731,7 +731,7 @@ function editH(i) {
 function addResults(q) {
   const v = snorm(q), el = $('#caddr'); if (!el) return;
   if (!v) { el.innerHTML = ''; return; }
-  const R = MONS.filter(m => !battleForm(m) && (norm(m.n).includes(v) || snorm(LP(m.n)).includes(v))).slice(0, 10);
+  const R = MONS.filter(m => !battleForm(m) && (norm(m.n).includes(v) || snorm(LP(m.n)).includes(v) || NAMES.hit(m.n, v))).slice(0, 10);
   el.innerHTML = R.map(m => `<button data-c="add:${m.k}" class="rr">${spr(m.k, 0, 'ps', '')}<span>${E(LP(m.n))}</span> ${tb(m.t)}</button>`).join('') || `<p class="mu sm">${E(tr('chNone'))}</p>`;
 }
 
@@ -778,7 +778,7 @@ function hisAt(g, i) { const k = g.dataset.hk, f = g.dataset.hf, q = hisGeo(k, f
 for (const ev of ['pointermove', 'pointerdown']) addEventListener(ev, e => { const g = e.target.closest && e.target.closest('.hsg'); if (!g) return; const r = g.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 340, q = hisGeo(g.dataset.hk, g.dataset.hf, 340, 128, 30, 18, 18); let b = 0; q.X.forEach((a, i) => { if (Math.abs(a - x) < Math.abs(q.X[b] - x)) b = i; }); hisAt(g, b); });
 addEventListener('keydown', e => { const g = e.target.closest && e.target.closest('.hsg'); if (!g || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return; e.preventDefault(); const n = HIS[g.dataset.hf].p.length - 1; hisAt(g, +(g.dataset.hi ?? n) + (e.key === 'ArrowLeft' ? -1 : 1)); });
 function dexH() {
-  const v = snorm(DQ), L = MONS.filter(m => (!v || norm(m.n).includes(v) || snorm(LP(m.n)).includes(v)) && (DT < 0 || m.t.includes(DT)));
+  const v = snorm(DQ), L = MONS.filter(m => (!v || norm(m.n).includes(v) || snorm(LP(m.n)).includes(v) || NAMES.hit(m.n, v)) && (DT < 0 || m.t.includes(DT)));
   if (DS === 'u') L.sort((a, b) => Math.min(useRank(a.k, 'd'), useRank(a.k, 's') + .5) - Math.min(useRank(b.k, 'd'), useRank(b.k, 's') + .5));
   if (DS === 'w') L.sort((a, b) => (wrOf(b.k, 'd') || [0])[0] - (wrOf(a.k, 'd') || [0])[0] || useRank(a.k, 'd') - useRank(b.k, 'd'));
   let RS = null, RP = ''; if (DS === 'r') { if (!HIS) setTimeout(hisLoad, 0); RS = new Map(); rising().forEach((x, i) => RS.set(x[0], [...x, i])); if (HIS && HIS[FMT]) { const [j, n] = hisBack(FMT), P = HIS[FMT].p; RP = tr('chRsP', dayL(P[n][0]) + ' – ' + dayL(P[n][1]), dayL(P[j][0]) + ' – ' + dayL(P[j][1])).replace('..', '.'); } for (let i = L.length; i--;) if (!RS.has(L[i].k)) L.splice(i, 1); L.sort((a, b) => RS.get(a.k)[4] - RS.get(b.k)[4]); }
@@ -824,7 +824,7 @@ const chgL = (u, f) => { const c = USE[f].ch; if (!c || u[3] === undefined) retu
 let CC = null, CCQ = '';
 const ccSet = k => { const t = TEAM.find(x => x.k === k), s = t || (setOf(k, FMT) && fromSet(k, setOf(k, FMT))); return s ? simSet(s) : null; }, ccOk = k => !!BYK.get(k) && !!SETS[k];
 const ccTop = () => [...BYK.keys()].filter(k => ccOk(k) && useOf(k, FMT)).sort((a, b) => useOf(b, FMT)[1] - useOf(a, FMT)[1]);
-const ccSug = k0 => { const q = CCQ.trim().toLowerCase(), L = q ? [...BYK.values()].filter(m => ccOk(m.k) && (LP(m.n).toLowerCase().includes(q) || m.n.toLowerCase().includes(q))).map(m => m.k) : [...TEAM.map(t => t.k), ...ccTop()]; return [...new Set(L)].filter(k => k !== k0).slice(0, 6).map(k => `<button data-c="ccp:${k}" class="sm">${spr(k, 0, 'ps', '')}${E(LP(BYK.get(k).n))}</button>`).join('') || `<span class="mu sm">${E(tr('noMatch'))}</span>`; };
+const ccSug = k0 => { const q = CCQ.trim().toLowerCase(), L = q ? [...BYK.values()].filter(m => ccOk(m.k) && (LP(m.n).toLowerCase().includes(q) || m.n.toLowerCase().includes(q) || NAMES.hit(m.n, q))).map(m => m.k) : [...TEAM.map(t => t.k), ...ccTop()]; return [...new Set(L)].filter(k => k !== k0).slice(0, 6).map(k => `<button data-c="ccp:${k}" class="sm">${spr(k, 0, 'ps', '')}${E(LP(BYK.get(k).n))}</button>`).join('') || `<span class="mu sm">${E(tr('noMatch'))}</span>`; };
 function ccH(k0) {
   k0 = teamK(k0); if (!ccOk(k0) || !SIMX || !SIMX.duelVs) return '';
   if (!CC || CC.a !== k0) return `<h3>⚖️ ${E(tr('cmpH'))}</h3><input id="ccq" type="search" value="${E(CCQ)}" placeholder="${E(tr('cmpPh'))}" aria-label="${E(tr('cmpPh'))}" autocomplete="off"><div class="bar" id="ccl">${ccSug(k0)}</div>`;
@@ -907,7 +907,7 @@ function speedH() {
 function calcResults(q) {
   const v = snorm(q), el = $('#cddr'); if (!el) return;
   if (!v) { el.innerHTML = ''; return; }
-  el.innerHTML = MONS.filter(m => norm(m.n).includes(v) || snorm(LP(m.n)).includes(v)).slice(0, 8).map(m => `<button data-c="cd:${m.k}" class="rr">${spr(m.k, 0, 'ps', '')}<span>${E(LP(m.n))}</span> ${tb(m.t)}</button>`).join('');
+  el.innerHTML = MONS.filter(m => norm(m.n).includes(v) || snorm(LP(m.n)).includes(v) || NAMES.hit(m.n, v)).slice(0, 8).map(m => `<button data-c="cd:${m.k}" class="rr">${spr(m.k, 0, 'ps', '')}<span>${E(LP(m.n))}</span> ${tb(m.t)}</button>`).join('');
 }
 
 /* ---------- news ---------- */

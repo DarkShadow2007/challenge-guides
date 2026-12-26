@@ -40,7 +40,7 @@ if(b)for(const k in b)a[k]=Object.assign(a[k]||{},b[k]);NMS=a}
 /* typo-tolerant name search: restricted edit distance, so "macigkarp" still finds Magikarp */
 function osa(a,b,mx){const n=a.length,m=b.length;if(Math.abs(n-m)>mx)return mx+1;let p2=null,p=Array.from({length:m+1},(_,j)=>j);for(let i=1;i<=n;i++){const c=[i];let lo=i;for(let j=1;j<=m;j++){let v=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));if(p2&&i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1])v=Math.min(v,p2[j-2]+1);c.push(v);if(v<lo)lo=v}if(lo>mx)return mx+1;p2=p;p=c}return p[m]}
 function fuzzy(q,max){q=q.toLowerCase().replace(/[^a-z0-9à-ÿ ]/g,'');if(q.length<4)return[];const mx=q.length>=7?2:1,R=[];for(const m of MONS){if(m.tag)continue;let best=9;for(const s of [m.n,LP(m.n)]){const l=s.toLowerCase();for(const w of [l].concat(l.split(/[\s-]+/)))best=Math.min(best,osa(q,w,mx))}if(best<=mx)R.push([best,m])}return R.sort((a,b)=>a[0]-b[0]||a[1].d-b[1].d).slice(0,max||6).map(x=>x[1])}
-const mq=(m,v)=>KF(m.n).includes(v)||KF(LP(m.n)).includes(v),mp=(m,v)=>KF(m.n).startsWith(v)||KF(LP(m.n)).startsWith(v);
+const mq=(m,v)=>KF(m.n).includes(v)||KF(LP(m.n)).includes(v)||NAMES.hit(m.n,v),mp=(m,v)=>KF(m.n).startsWith(v)||KF(LP(m.n)).startsWith(v);
 const tHas=k=>!!(I18.en&&k in I18.en);
 const arrP=f=>new Proxy([],{get:(o,p)=>{const a=f(),v=a[p];return typeof v==='function'?v.bind(a):v}});
 const STG=arrP(()=>G.stages?G.stages.map(([k,a])=>tr(k,a==null?'':LTN(String(a)))):Array.from({length:POST+1},(x,i)=>i==0?tr('stg0'):i==1?tr('stg1'):i==POST?tr('stg9'):tr('stgN',i)));

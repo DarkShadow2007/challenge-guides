@@ -88,7 +88,7 @@ if ('serviceWorker' in navigator && !navigator.webdriver && /^https?:$/.test(loc
   async function go() {
     if (F.on) return; F.on = 1; F.bad = 0; const o = O(); if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
     try {
-      for (const f of o.files()) await fetch(f).then(r => r.blob()).catch(() => { F.bad++; });
+      for (const f of [...o.files(), ...(window.NAMES ? [NAMES.url] : [])]) await fetch(f).then(r => r.blob()).catch(() => { F.bad++; });
       const L = await list(), H = await has(), P = await caches.open(pack()), S = await caches.open('pics-1'), Q = L.filter(u => !H.has(u)); F.all = L.length; F.n = L.length - Q.length; let i = 0;
       const show = () => { const x = `${bar()}<div class="tb"><button type="button" class="sm" data-ofs="1">${o.tr('offStop')}</button></div>`; if (document.querySelector('[data-ofs]')) { document.querySelectorAll('.offp').forEach(e => { e.outerHTML = bar().split('<p')[0]; }); document.querySelectorAll('.offp+p').forEach(e => { e.textContent = o.tr('offRun', o.num(F.n), o.num(F.all)); }); F.html = x; } else paint(x); };
       show(); let last = 0; const one = async () => { while (F.on === 1 && F.bad < 6 && i < Q.length) { const u = Q[i++]; try { const get = x => fetch(x, {credentials:'omit'}).then(r => r.ok ? r : Promise.reject()), v = o.alt && o.alt(u); for (let k = 0; ; k++) try { await P.put(u, await get(u).catch(e => v ? get(v) : Promise.reject(e))); break; } catch (e) { if (k > 1 || F.on !== 1) throw e; await new Promise(r => setTimeout(r, 500 + 900 * k)); } await S.delete(u); F.n++; } catch (e) { F.bad++; } if (Date.now() - last > 200) { last = Date.now(); show(); } } };

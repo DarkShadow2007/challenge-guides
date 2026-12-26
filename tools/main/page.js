@@ -8,7 +8,7 @@ R('<script src="game-bb2.js"></script>', '<script src="../packs.js"></script><sc
 h = h.replace(/<script src="(i18n[^"]*|sim|world|engine\/[^"]*)(\.js)?"><\/script>/g, (m, f) => `<script src="../../bb2/${f.replace(/\.js$/, '')}.js"></script>`);
 R('<script src="../lang.js" data-p="base,start" data-k="b2:lang"></script>', '');
 R('<script src="../../bb2/world.js"></script>', '<script src="../i18n-main.js"></script><script src="../../lang.js" data-p="base,start,main" data-k="mg:lang"></script><script src="../../bb2/world.js"></script>');
-R('<script src="../icons.js"></script><script src="../cries.js"></script>', '<script src="../../icons.js"></script><script src="../../cries.js"></script>');
+R('<script src="../icons.js"></script><script src="../names.js"></script><script src="../cries.js"></script>', '<script src="../../icons.js"></script><script src="../../names.js"></script><script src="../../cries.js"></script>');
 R('data-gi="bb2"', 'data-gi="mg"');
 h = h.replace(/<title>[^<]*<\/title>/, '<title>Pokémon main games · Challenge Guides</title>');
 h = h.replace(/(<meta name="claude:search" content=")[^"]*/, '$1Free guide for the Pokémon main games: which Pokémon to catch, sets, every big battle, team builder and battle simulator with hints.');

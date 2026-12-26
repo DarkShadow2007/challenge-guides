@@ -73,7 +73,7 @@ function odds(L) {
 const P = {};
 P.decks = () => {
   const m = X().m, s = B.sort || 'use', q = (B.dq || '').toLowerCase(); let L = m.d.map((x, i) => [x, i]);
-  if (q) L = L.filter(([x]) => dn(x).toLowerCase().includes(q) || x[1].toLowerCase().includes(q) || x[9].some(([k]) => { const n = fOf(idx(k))[0]; return n.toLowerCase().includes(q) || nm(n).toLowerCase().includes(q); }));
+  if (q) L = L.filter(([x]) => dn(x).toLowerCase().includes(q) || x[1].toLowerCase().includes(q) || x[9].some(([k]) => { const n = fOf(idx(k))[0]; return n.toLowerCase().includes(q) || nm(n).toLowerCase().includes(q) || NAMES.hit(n, q); }));
   if (s === 'win') L.sort((a, b) => adj(b[0]) - adj(a[0])); if (s === 'rise') L.sort((a, b) => (trend(b[0])?.[1] || 0) - (trend(a[0])?.[1] || 0)); if (s === 'own') L.sort((a, b) => { const x = lack(a[0][8]), y = lack(b[0][8]); return (x.z - x.a) - (y.z - y.a); });
   const mx = m.d[0][3];
   return `<h1>${t('winT')}</h1><p class="mu sm">${t('winP', m.n.toLocaleString(LANG), m.tours, day(m.from), day(m.to))}</p><input type="search" id="dq" value="${esc(B.dq || '')}" placeholder="${esc(t('deckQ'))}" aria-label="${esc(t('deckQ'))}"><div class="bar">${[['use', t('sUse')], ['win', t('sWin')], ['rise', '📈 ' + t('sRise')], ...(hasCol() ? [['own', t('sOwn')]] : [])].map(([k, n]) => `<button data-a="sort" data-v="${k}" class="${s === k ? 'on' : ''}">${n}</button>`).join('')}</div>${s === 'rise' ? `<p class="mu sm">${t(m.d.some(trend) ? 'riseP' : 'riseNo')}</p>` : ''}<div id="dls">${dls(L, m, mx)}</div>${s === 'win' ? `<p class="mu sm">${t('winNote')}</p>` : s === 'own' ? `<a class="btn pri" href="#${G}/col">🏅 ${t('boT')}</a>` : ''}`;
@@ -108,9 +108,9 @@ const TY = 'GRWLPFDMNC';
 function find() {
   const d = X(), q = (F.q || '').trim().toLowerCase(), out = []; const w = q.split(/\s+/).filter(Boolean);
   const ok = f => { if (F.t && !(f[1] === 0 && f[2].includes(F.t))) return false; if (F.k != null && F.k !== '' && f[1] !== +F.k) return false; if (G === 'real' && F.std !== false && !f[10]) return false; if (F.hp && f[3] < +F.hp) return false;
-    if (w.length) { const h = f.h || (f.h = (f[0] + ' ' + f[9] + ' ' + f[11].map(a => a.join(' ')).join(' ') + ' ' + f[12].map(a => a[0] + ' ' + a[3]).join(' ') + ' ' + f[13]).toLowerCase()), l = nm(f[0]).toLowerCase(); if (!w.every(x => h.includes(x) || l.includes(x))) return false; } return true; };
+    if (w.length) { const h = f.h || (f.h = (f[0] + ' ' + f[9] + ' ' + f[11].map(a => a.join(' ')).join(' ') + ' ' + f[12].map(a => a[0] + ' ' + a[3]).join(' ') + ' ' + f[13]).toLowerCase()), l = nm(f[0]).toLowerCase(); if (!w.every(x => h.includes(x) || l.includes(x)) && !(f[1] === 0 && NAMES.hit(f[0], q))) return false; } return true; };
   if (F.s || F.r) d.c.forEach((c, i) => { if (i < d.nc && (!F.s || d.sets[c[0]][0] === F.s) && (!F.r || d.r[c[3]] === F.r) && ok(d.f[c[2]])) out.push(i); }); else d.f.forEach((f, i) => { if (i < d.nf && ok(f) && d.best[i] >= 0) out.push(d.best[i]); });
-  const o = F.o || (F.s ? 'nr' : 'pop'), fi = i => d.c[i][2], hit = i => w.length && (d.f[fi(i)][0].toLowerCase().includes(q) || nm(d.f[fi(i)][0]).toLowerCase().includes(q)) ? 0 : 1;
+  const o = F.o || (F.s ? 'nr' : 'pop'), fi = i => d.c[i][2], hit = i => w.length && (d.f[fi(i)][0].toLowerCase().includes(q) || nm(d.f[fi(i)][0]).toLowerCase().includes(q) || NAMES.hit(d.f[fi(i)][0], q)) ? 0 : 1;
   const S = {pop: (a, b) => hit(a) - hit(b) || d.pop[fi(b)] - d.pop[fi(a)] || b - a, new: (a, b) => b - a, nr: (a, b) => a - b, hp: (a, b) => d.f[fi(b)][3] - d.f[fi(a)][3] || b - a, az: (a, b) => nm(d.f[fi(a)][0]).localeCompare(nm(d.f[fi(b)][0]), LANG)}; return out.sort(S[o] || S.pop);
 }
 const opt = (v, n, c) => `<option value="${esc(v)}" ${String(c ?? '') === String(v) ? 'selected' : ''}>${esc(n)}</option>`, setOpts = c => X().sets.slice(0, X().ns).sort((a, b) => a[2] < b[2] ? 1 : -1).map(s => opt(s[0], setN(s) + ' (' + s[0] + ')', c)).join('');
