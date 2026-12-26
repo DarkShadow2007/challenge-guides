@@ -27,7 +27,7 @@ h2{font-size:.82rem;font-weight:600;color:var(--mu);margin:9px 0 4px}
 .co{display:flex;align-items:center;gap:10px;padding:8px 14px;border-radius:16px;text-decoration:none;color:#fff;margin:0 0 8px;background:linear-gradient(140deg,color-mix(in srgb,var(--c) 88%,#000),color-mix(in srgb,var(--c) 34%,#0d0f16))}.co img.ic{width:48px;height:48px;image-rendering:pixelated}.co span{flex:1}.co small{display:block;opacity:.9;font-size:.8rem}.co i{font-style:normal;flex:none;width:40px;height:40px;border-radius:50%;background:#fff;color:#14161c;display:grid;place-items:center;padding-left:2px}
 .new{color:var(--mu);font-size:.86rem;margin:14px 0 0}
 footer{max-width:760px;margin:0 auto;padding:4px 16px calc(20px + env(safe-area-inset-bottom,0px));color:var(--mu);font-size:.74rem}footer a{color:inherit}
-</style>
+:lang(ko){word-break:keep-all;overflow-wrap:anywhere}</style>
 </head>
 <body>
 <main>
@@ -35,15 +35,15 @@ footer{max-width:760px;margin:0 auto;padding:4px 16px calc(20px + env(safe-area-
 <p class="sub" id="sub"></p><div class="fl" id="ft" role="group"></div><div id="co"></div><div id="ls"></div><p class="new" id="nw"></p>
 </main>
 <footer>© Nintendo, Creatures, GAME FREAK · <a href="https://github.com/PokeAPI/pokeapi" target="_blank" rel="noopener">PokéAPI</a> · <a href="https://github.com/smogon/sprites" target="_blank" rel="noopener">Pokémon Showdown</a> · <a href="https://github.com/kwsch/PKHeX" target="_blank" rel="noopener">PKHeX</a> · <a href="https://github.com/domtronn/nuzlocke.data" target="_blank" rel="noopener">nuzlocke.data</a> · <a href="https://pokemondb.net" target="_blank" rel="noopener">Pokémon Database</a> · <a href="https://www.serebii.net" target="_blank" rel="noopener">Serebii</a></footer>
-<script>window.I18N = {};</script><script src="list.js"></script><script src="i18n-main.js"></script>
+<script>window.I18N = {};</script><script src="list.js"></script><script src="i18n-main.js"></script><script src="../lang.js" data-p="main" data-k="mg:lang,b2:lang,ch:lang,tcg:lang" data-nav></script>
 <script>
 'use strict';
 /* The page "Main games": one tile per game (list.js, written by tools/main/list.js), the games themselves open in play/?g=red */
 const $ = s => document.querySelector(s), get = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }, put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
-const LANGS = {en: ['🇬🇧', 'English'], de: ['🇩🇪', 'Deutsch'], fr: ['🇫🇷', 'Français'], es: ['🇪🇸', 'Español'], it: ['🇮🇹', 'Italiano'], pt: ['🇧🇷', 'Português (Brasil)'], 'pt-PT': ['🇵🇹', 'Português (Portugal)'], fil: ['🇵🇭', 'Filipino'], ja: ['🇯🇵', '日本語']};
-let L = get('mg:lang') || get('b2:lang') || get('ch:lang') || get('tcg:lang') || navigator.language || 'en'; if (!LANGS[L]) L = LANGS[L.split('-')[0]] ? L.split('-')[0] : 'en'; put('mg:lang', L);
-const t = (k, a) => ((I18N[L] || {})[k] || I18N.en[k] || k).replace('{0}', a), REG = ['', 'Kanto', 'Johto', 'Hoenn', 'Sinnoh', {en: 'Unova', de: 'Einall', fr: 'Unys', es: 'Teselia', it: 'Unima', ja: 'イッシュ'}, 'Kalos', 'Alola', 'Galar', 'Paldea'], reg = g => typeof REG[g] === 'string' ? REG[g] : REG[g][L] || REG[g].en;
+const LANGS = {en: ['🇬🇧', 'English'], de: ['🇩🇪', 'Deutsch'], fr: ['🇫🇷', 'Français'], es: ['🇪🇸', 'Español'], it: ['🇮🇹', 'Italiano'], pt: ['🇧🇷', 'Português (Brasil)'], 'pt-PT': ['🇵🇹', 'Português (Portugal)'], fil: ['🇵🇭', 'Filipino'], ja: ['🇯🇵', '日本語'], ...LX.X};
+let L = get('mg:lang') || get('b2:lang') || get('ch:lang') || get('tcg:lang') || LX.nav || navigator.language || 'en'; if (!LANGS[L]) L = LANGS[L.split('-')[0]] ? L.split('-')[0] : 'en'; put('mg:lang', L);
+const t = (k, a) => ((I18N[L] || {})[k] || I18N.en[k] || k).replace('{0}', a), REG = ['', 'Kanto', 'Johto', 'Hoenn', 'Sinnoh', {en: 'Unova', de: 'Einall', fr: 'Unys', es: 'Teselia', it: 'Unima', ja: 'イッシュ'}, 'Kalos', 'Alola', 'Galar', 'Paldea'], REGX = {ko: ' 관동 성도 호연 신오 하나 칼로스 알로라 가라르 팔데아', zh: ' 关都 城都 丰缘 神奥 合众 卡洛斯 阿罗拉 伽勒尔 帕底亚', 'zh-TW': ' 關都 城都 豐緣 神奧 合眾 卡洛斯 阿羅拉 伽勒爾 帕底亞'}, reg = g => REGX[L] ? REGX[L].split(' ')[g] : typeof REG[g] === 'string' ? REG[g] : REG[g][L] || REG[g].en;
 const pic = x => `<img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${x.ic}.png" alt="" width="52" height="52" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`;
 let F = get('mg:gen') || 0;
 const tile = x => x.u ? `<a class="t" style="--c:#${x.c}" href="${x.u}">${pic(x)}<b>${esc(mgName(x.id, L))}</b></a>` : `<div class="t no">${pic(x)}<b>${esc(mgName(x.id, L))}</b><small>${esc(t('mlSoon'))}</small></div>`;
@@ -56,9 +56,9 @@ function draw() {
   $('#ls').innerHTML = gens.filter(g => !F || g === F).map(g => `<h2>${esc(t('mlG', g))} · ${esc(reg(g))}</h2><div class="g">${MGL.filter(x => x.g === g).map(tile).join('')}</div>`).join('');
 }
 $('#lang').innerHTML = Object.entries(LANGS).map(([k, x]) => `<option value="${k}">${x[0]} ${x[1]}</option>`).join('');
-$('#lang').onchange = e => { L = e.target.value; put('mg:lang', L); draw(); };
+$('#lang').onchange = async e => { L = e.target.value; put('mg:lang', L); await LX.load(L); draw(); };
 $('#ft').onclick = e => { const b = e.target.closest('[data-f]'); if (b) { F = +b.dataset.f; put('mg:gen', F); draw(); } };
-addEventListener('pageshow', e => { if (e.persisted) { L = get('mg:lang') || L; draw(); } }); draw();
+addEventListener('pageshow', e => { if (e.persisted) { L = get('mg:lang') || L; LX.load(L).then(draw); } }); draw();
 if ('serviceWorker' in navigator && !navigator.webdriver) navigator.serviceWorker.register('../sw.js').catch(() => {});
 </script>
 </body>

@@ -27,7 +27,7 @@ header{display:flex;align-items:center;gap:6px}h1{flex:1;font-size:1.5rem;line-h
 .mg{background:linear-gradient(140deg,#b1303d,#2b1218)}.pg{background:linear-gradient(140deg,#0f7f8c,#0c2434)}.so{background:none;border:2px dashed var(--bd);color:var(--mu)}
 .r{display:flex;align-items:center;gap:12px;padding:11px 4px;border-top:1px solid var(--bd);text-decoration:none;color:inherit;min-height:50px}.r em{font-style:normal;font-size:1.3rem}.r small{color:var(--mu);display:block}
 footer{max-width:760px;margin:0 auto;padding:4px 16px calc(20px + env(safe-area-inset-bottom,0px));color:var(--mu);font-size:.74rem}footer a{color:inherit;text-decoration:underline}
-</style>
+:lang(ko){word-break:keep-all;overflow-wrap:anywhere}</style>
 </head>
 <body>
 <main>
@@ -38,7 +38,7 @@ footer{max-width:760px;margin:0 auto;padding:4px 16px calc(20px + env(safe-area-
 <noscript><p><a href="bb2/">Boundless Black 2</a> · <a href="champions/">Pokémon Champions</a> · <a href="tcg/#real/start">Pokémon Cards</a> · <a href="tcg/#pocket/start">TCG Pocket</a> · <a href="main/">Main games</a> · <a href="go/">Pokémon GO</a></p></noscript>
 </main>
 <footer id="foot"></footer>
-<script src="icons.js"></script><script src="main/list.js"></script>
+<script src="icons.js"></script><script src="main/list.js"></script><script src="lang.js"></script><script src="lang/home-ko.js"></script><script src="lang/home-zh.js"></script><script src="lang/home-zh-TW.js"></script>
 <script>
 'use strict';
 /* Home menu. The main games have their own page (main/), their list is main/list.js. A new game is one line in GAMES (c: group for the filter, k: css class, s: small line below the name) and one per page in PAGES. Its team shows up on the "Continue" bar by itself once its guide calls teamKeep() (icons.js). */
@@ -53,12 +53,13 @@ const T = {
   'fil': {goS: 'GO Battle League at raid', gBest: 'Pinakamahusay na Pokémon', gIv: 'IV check', gRaid: 'Mga raid boss', gRock: 'Team GO Rocket', pin: 'I-pin ang {0} sa itaas', unp: 'Alisin ang pin ng {0}', lit: 'Maliwanag na itsura', drk: 'Madilim na itsura', sub: 'Ano ang gusto mong laruin?', cont: 'Ituloy', all: 'Lahat', hack: 'ROM hack', main: 'Pangunahing laro', comp: 'Laban at card', cards: 'Pokémon Cards', real: 'Totoong card', pock: 'App ng card', nextM: 'Iba pang pangunahing laro', nextH: 'Iba pang ROM hack', soon: 'malapit na', find: 'Maghanap ng guide o page', none: 'Walang nahanap.', lang: 'Wika', team: 'Team builder', boss: 'Mga boss at trainer', dex: 'Pokédex', sim: 'Practice battle', map: 'Mundo at mga lugar', calc: 'Damage calc', decks: 'Mga nananalong deck', build: 'Deck builder', puz: 'Mga puzzle', mine: 'Mga card ko', ev: 'Mga tournament', btl: 'Laban: {0}', foot: 'Hindi opisyal na fan project. Galing sa Pokémon Showdown / PokéAPI ang mga larawan ng Pokémon; galing sa PokéAPI ang mga cry. Galing sa libreng card database ang mga larawan ng card guide. Ipinapakita sa home menu ang mga opisyal na icon ng app. Pokémon © Nintendo, Creatures at Game Freak.', me: '{0} · {1}/8 badge'},
   'ja': {goS: 'GOバトルリーグ・レイド', gBest: 'おすすめポケモン', gIv: '個体値チェック', gRaid: 'レイドボス', gRock: 'GOロケット団', pin: '{0}を上に固定', unp: '{0}の固定を外す', lit: '明るい表示', drk: '暗い表示', sub: '何をプレイする？', cont: '続きから', all: 'すべて', hack: 'ROMハック', main: '本編', comp: '対戦・カード', cards: 'ポケモンカード', real: '紙のカード', pock: 'カードアプリ', nextM: 'ほかの本編', nextH: 'ほかのROMハック', soon: '準備中', find: 'ガイドやページを検索', none: '見つかりません。', lang: '言語', team: 'チーム作成', boss: 'ボスとトレーナー', dex: 'ずかん', sim: '練習対戦', map: 'マップと場所', calc: 'ダメージ計算', decks: '勝っているデッキ', build: 'デッキ作成', puz: '詰め問題', mine: 'マイカード', ev: '大会', btl: '対戦：{0}', foot: '非公式のファンプロジェクトです。ポケモンの画像はPokémon Showdown / PokéAPIのものです。鳴き声はPokéAPIのものです。カードガイドの画像は無料のカードデータベースから読み込みます。ホームメニューには公式アプリのアイコンを表示します。 Pokémon © Nintendo, Creatures, Game Freak.', me: '{0} · バッジ{1}/8'}
 };
-const LANGS = {en: ['🇬🇧', 'English'], de: ['🇩🇪', 'Deutsch'], fr: ['🇫🇷', 'Français'], es: ['🇪🇸', 'Español'], it: ['🇮🇹', 'Italiano'], pt: ['🇧🇷', 'Português (Brasil)'], 'pt-PT': ['🇵🇹', 'Português (Portugal)'], fil: ['🇵🇭', 'Filipino'], ja: ['🇯🇵', '日本語']};
+for (const l of LX.keys) T[l] = I18N[l];   // Korean and Chinese: lang/home-*.js
+const LANGS = {en: ['🇬🇧', 'English'], de: ['🇩🇪', 'Deutsch'], fr: ['🇫🇷', 'Français'], es: ['🇪🇸', 'Español'], it: ['🇮🇹', 'Italiano'], pt: ['🇧🇷', 'Português (Brasil)'], 'pt-PT': ['🇵🇹', 'Português (Portugal)'], fil: ['🇵🇭', 'Filipino'], ja: ['🇯🇵', '日本語'], ...LX.X};
 const $ = s => document.querySelector(s), get = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }, put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 // the language of the guide opened last counts here, and a choice made here counts in all of them
 const LK = {bb2: 'b2:lang', ch: 'ch:lang', real: 'tcg:lang', pocket: 'tcg:lang', main: 'mg:lang', go: 'go:lang'}, seen = get('home:last'), isM = id => /^mg-/.test(id) && MGL.find(x => 'mg-' + x.id === id && x.u);
-let L = seen && get(LK[isM(seen.g) ? 'main' : seen.g]) || get('b2:lang') || get('ch:lang') || get('tcg:lang') || navigator.language || 'en'; if (!T[L]) L = T[L.split('-')[0]] ? L.split('-')[0] : 'en';
+let L = seen && get(LK[isM(seen.g) ? 'main' : seen.g]) || get('b2:lang') || get('ch:lang') || get('tcg:lang') || LX.nav || navigator.language || 'en'; if (!T[L]) L = T[L.split('-')[0]] ? L.split('-')[0] : 'en';
 const t = (k, ...a) => (T[L][k] ?? T.en[k] ?? k).replace(/\{(\d)\}/g, (m, i) => a[i] ?? '');
 const save = get('b2:mine');
 const GAMES = [

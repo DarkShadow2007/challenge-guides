@@ -11,7 +11,7 @@ const NMC=new Map(),norm=s=>{let r=NMC.get(s);if(r===undefined){r=String(s).toLo
 let LANG=LS.g('lang','en'),BUILT=0,STARTER=LS.g('starter',null);const I18=window.I18N||{en:{}};if(!I18[LANG])LANG='en';
 const LOC=()=>LANG==='en'?'en-US':LANG==='pt'?'pt-BR':LANG==='ja'?'ja-JP':LANG;
 const KANA=s=>s.replace(/[\u30a1-\u30f6]/g,c=>String.fromCharCode(c.charCodeAt(0)-96)),KF=s=>KANA(String(s==null?'':s).normalize('NFKC').toLowerCase());
-const tr=(k,...a)=>{let s=(I18[LANG]&&I18[LANG][k])??(LANG==='pt-PT'&&I18.pt?I18.pt[k]:undefined)??(I18.en&&I18.en[k])??k;if(typeof s==='string'&&s.includes('{ver}'))s=s.replace('{ver}',G.version);return a.length?String(s).replace(/\{(\d)\}/g,(m,i)=>a[i]??''):s};
+const tr=(k,...a)=>{let s=(I18[LANG]&&I18[LANG][k])??(LANG==='pt-PT'&&I18.pt?I18.pt[k]:undefined)??(I18.en&&I18.en[k])??k;if(typeof s==='string'&&s.includes('{ver}'))s=s.replace('{ver}',G.version);if(a.length){s=String(s).replace(/\{(\d)\}/g,(m,i)=>a[i]??'');if(LANG==='ko')s=LX.ko(s)}return s};
 let NMS={};const nm=(k,x)=>{const T=NMS[k];return (T&&T[x])||x};
 const LP=n=>nm('p',n),LM=n=>(NMS.m&&NMS.m[n])||(G.moveNames&&G.moveNames[n])||n,LA=n=>nm('a',n),LN=n=>nm('n',n),LC=n=>{const T=NMS.cl;if(!n||!T)return n;if(T[n])return T[n];if(!n.includes(' / '))return n;/* several classes in one ("Hiker / Worker ..."): each one */const m=/ \.\.\.$/.test(n);return n.replace(/ \.\.\.$/,'').split(' / ').map(x=>T[x]||x).join(' / ')+(m?' ...':'')},LAd=(n,d)=>(NMS.ad&&NMS.ad[n])||d,LT=i=>nm('t',TY[i]);
 const LI=n=>{if(!n)return n;const x=nm('i',n);if(x!==n)return x;const g=/^(.+) G$/.exec(n);return g&&nm('i',g[1])!==g[1]?nm('i',g[1])+' G':n};

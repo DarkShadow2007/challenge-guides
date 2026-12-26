@@ -108,4 +108,13 @@ for l in ('de', 'fr', 'es'):  # one spelling: Mega-Altaria-ex (es: Mega-Altaria 
     for n, v in NM[l].items():
         if n.endswith(' ex'): NM[l][n] = re.sub(r'^(M[eé]ga) ', r'\1-', v if l == 'es' else re.sub(r' ex$', '-ex', v)) if n.startswith('Mega ') else v if l == 'es' else re.sub(r' ex$', '-ex', v)
 for l, o in NM.items(): o = {k: v for k, v in o.items() if k in used}; open(f'{OUT}names-{l}.json', 'w', encoding='utf8').write(J(o)); print(l, len(o), 'of', len(used), 'names')
+# Korean and Chinese: tools/lang/names.js made these files; here only cards that are new since then get a name (Pocket's own, or the Pokémon's)
+_db = npm('pokemon-tcg-pocket-database'); _rd = lambda n: json.load(_db.extractfile('package/dist/' + n)); _en = {(x['set'], x['number']): x['name'] for x in _rd('cards.no-image.min.json')}
+for l, f in (('ko', 'ko'), ('zh-TW', 'zh'), ('zh', None)):
+    o = json.load(open(f'{OUT}names-{l}.json', encoding='utf8')); own = {_en.get((x['set'], x['number'])): x['name'] for x in _rd(f'cards.{f}.no-image.min.json')} if f else {}; pk = json.load(open(f'{OUT}../bb2/names-{l}.json', encoding='utf8'))['p']; k0 = len(o)
+    for n in sorted(used - set(o)):
+        m = re.match(r'^(.+?)( ex)?$', n); v = pk.get(m[1]); v = v + (' ex' if l == 'ko' else 'ex') * bool(m[2]) if v else own.get(n)
+        if v and v != n: o[n] = v
+    if len(o) > k0: open(f'{OUT}names-{l}.json', 'w', encoding='utf8').write(J(o))
+    print(l, len(o) - k0, 'new names')
 subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'packs.py'), CA], check=True)  # booster packs and their rates

@@ -1,0 +1,10 @@
+# what OpenCC gets wrong or what the Taiwanese games and cards call differently: found|right
+擴充套件包|擴充包
+卡組|牌組
+程式碼|代碼
+“|「
+”|」
+臺|台
+巖|岩
+溼|濕
+連線交換|連接交換

@@ -44,7 +44,7 @@ function picSet(v){LS.s('pst',v);picCls();WP.ok.clear();WP.bad.clear();document.
 window.bigBack=k=>webOn(k)?picSrc()==='2'?!!(WP.d.p[k][1]&128):moveOn()&&!!(WP.d.p[k][1]&4):false;
 window.bigPic=(k,sh,bk)=>{const m=BYK.get(k),w=webOn(k),s=w&&moveOn()&&picSrc()==='3'&&WP.d.p[k][1]&2?webURLs(k,sh)[0]:'';return `${s&&!s.endsWith('.gif')?`<img class="bmw" src="${s}" alt="" onerror="this.remove()">`:''}<img class="bgi${w?'':' px'}" data-spr="${E(k)}" data-mv="1"${sh?' data-sh="1"':''}${bk?' data-bk="1"':''} alt="${E((m?LP(m.n):'')+(sh?' · '+tr('shS'):''))}">`};
 /* "Use without internet" (icons.js): every still picture of this game: Pokémon, items, TM discs, trainers */
-window.offSet={g:G.id,mb:G.offline.mb,tr:(k,...a)=>E(tr(k,...a)),num:n=>n.toLocaleString(LOC()),files:()=>['../','data','world','fx','save','pics'].map(k=>G.files[k]||k).concat(G.offline.files,LANG==='en'?[]:G.files.names+LANG+'.json'),
+window.offSet={g:G.id,mb:G.offline.mb,tr:(k,...a)=>E(tr(k,...a)),num:n=>n.toLocaleString(LOC()),files:()=>['../','data','world','fx','save','pics'].map(k=>G.files[k]||k).concat(G.offline.files,LANG==='en'?[]:G.files.names+LANG+'.json',LX.files(LANG)),
 alt:u=>G.trPicsAlt&&u.startsWith(G.trPics)?u.replace(G.trPics,G.trPicsAlt):'',pics:async()=>{if(!WP.d)throw 0;const T=new Set([...((await fetch(G.files.world).then(r=>r.text())).match(/"[0-9a-f]{16}"/g)||[]).map(x=>x.slice(1,-1)),...BOSS.map(b=>b.p).filter(Boolean)]);
 const K=Object.keys(WP.d.p),X=K.filter(k=>WP.d.p[k][1]&128);
 return[...K.map(k=>webURLs(k,0,0,0,false)[0]),...X.map(k=>webURLs(k,0,0,0,true)[0]),...X.map(k=>webURLs(k,0,1,0,true)[0]),...[...WP.d.i,...Object.values(WTM).map(n=>'tr'+n)].map(n=>webItemURL('w:'+n)),...[...T].map(h=>G.trPics+h+'.png')]}};

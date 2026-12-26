@@ -89,3 +89,5 @@ img.tw2,.pic.sp img.tw2,img.mini.tw2{image-rendering:pixelated}img.sof,.pic.sp i
 .lkpic{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:14px 4px 12px;color:var(--mu)}.lkpic .tb{margin:0}
 /* a game without practice battles (GAME.no.sim: the two Legends games) */
 .nosim :is([data-t="s"],[data-nx=practice],[data-nx=opt],[data-mybattle],[data-wbat],[data-ttbat],[data-dg],[data-ldt]){display:none!important}.nosim .lkg .lks:last-child{grid-column:1/-1}.nsn{margin:-2px 4px 12px}@media(max-width:760px){.nosim .nav{grid-template-columns:repeat(3,minmax(0,1fr))}}
+/* Korean breaks lines between words, not inside them */
+:lang(ko){word-break:keep-all;overflow-wrap:anywhere}

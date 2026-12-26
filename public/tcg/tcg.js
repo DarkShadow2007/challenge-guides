@@ -2,9 +2,9 @@
 'use strict';
 const $ = s => document.querySelector(s), esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const LS = {g(k, d) { try { const v = localStorage.getItem('tcg:' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, s(k, v) { try { localStorage.setItem('tcg:' + k, JSON.stringify(v)); return true; } catch (e) { toast(t('full')); return false; } }};
-const LANGS = ['en', 'de', 'fr', 'es', 'it', 'pt', 'pt-PT', 'fil', 'ja'], LN = {en:'🇬🇧 English', de:'🇩🇪 Deutsch', fr:'🇫🇷 Français', es:'🇪🇸 Español', it:'🇮🇹 Italiano', pt:'🇧🇷 Português (BR)', 'pt-PT':'🇵🇹 Português (PT)', fil:'🇵🇭 Filipino', ja:'🇯🇵 日本語'};
-let LANG = LS.g('lang', null); if (!LANG) { try { LANG = JSON.parse(localStorage.getItem('b2:lang') || 'null'); } catch (e) {} } if (!LANGS.includes(LANG)) { const n = navigator.language || 'en'; LANG = LANGS.includes(n) ? n : LANGS.find(l => l === n.split('-')[0]) || 'en'; }
-const t = (k, ...a) => { const r = T[k]; let s = r ? r[LANGS.indexOf(LANG)] || r[0] : k; a.forEach((x, i) => { s = s.split('{' + i + '}').join(x); }); return s; };
+const LANGS = ['en', 'de', 'fr', 'es', 'it', 'pt', 'pt-PT', 'fil', 'ja', ...LX.keys], LN = {en:'🇬🇧 English', de:'🇩🇪 Deutsch', fr:'🇫🇷 Français', es:'🇪🇸 Español', it:'🇮🇹 Italiano', pt:'🇧🇷 Português (BR)', 'pt-PT':'🇵🇹 Português (PT)', fil:'🇵🇭 Filipino', ja:'🇯🇵 日本語', ...LX.names};
+let LANG = LS.g('lang', null); if (!LANG) { try { LANG = JSON.parse(localStorage.getItem('b2:lang') || 'null'); } catch (e) {} } if (!LANGS.includes(LANG)) { const n = LX.nav || navigator.language || 'en'; LANG = LANGS.includes(n) ? n : LANGS.find(l => l === n.split('-')[0]) || 'en'; }
+const t = (k, ...a) => { const r = T[k]; let s = ((window.I18N || {})[LANG] || {})[k] || (r ? r[LANGS.indexOf(LANG)] || r[0] : k); a.forEach((x, i) => { s = s.split('{' + i + '}').join(x); }); return LANG === 'ko' ? LX.ko(s) : s; };
 const RULE = {real: {size: 60, max: 4, hand: 7}, pocket: {size: 20, max: 2, hand: 5}}, GI = {G:'🌿', R:'🔥', W:'💧', L:'⚡', P:'👁', F:'✊', D:'🌙', M:'⚙', N:'🐉', C:'✳', Y:'🧚'};
 const D = {}, NM = {}; let G = 'real', R = [], F = {}, B = {};  // G: game, R: route, F: card filters, B: what the page needs to keep between draws
 /* ---------- data ---------- */
@@ -180,7 +180,7 @@ function parse(s) {
   return {c, bad};
 }
 /* ---------- news ---------- */
-P.news = () => `<h1>${t('news')}</h1>${NEWS.map(([d, k]) => `<div class="c"><p class="mu sm">${day(d)}</p><h2>${t(k + 't')}</h2><p>${t(k + 'p')}</p></div>`).join('')}<div class="c"><h2>${t('src')}</h2><p class="sm">${t('srcP')}</p><p class="mu sm">${t('upd', day(X().date), day(X().m.date))}</p></div>`;
+P.news = () => `<h1>${t('news')}</h1>${NEWS.filter(x => LX.has(LANG, x[1] + 't')).map(([d, k]) => `<div class="c"><p class="mu sm">${day(d)}</p><h2>${t(k + 't')}</h2><p>${t(k + 'p')}</p></div>`).join('')}<div class="c"><h2>${t('src')}</h2><p class="sm">${t('srcP')}</p><p class="mu sm">${t('upd', day(X().date), day(X().m.date))}</p></div>`;
 /* ---------- drawing and events ---------- */
 const TABS = [['start', '⭐', 'sTab'], ['play', '⚔️', 'sPlT'], ['decks', '📊', 'sDkT'], ['col', '📒', 'col2']]; let shown = '', tt;
 function toast(s) { const e = $('#toast'); e.textContent = s; e.hidden = false; clearTimeout(tt); tt = setTimeout(() => { e.hidden = true; }, 2600); }
@@ -216,5 +216,5 @@ const pageH = () => location.hash.split('!')[0] || '#' + G + '/start', A = {
 };
 document.addEventListener('click', e => { if (e.target.id === 'dlg') return A.close(); const a = e.target.closest('[data-a]'); if (a && A[a.dataset.a]) { e.preventDefault(); A[a.dataset.a](a); } });
 let it; document.addEventListener('input', e => { const x = e.target, go = f => { clearTimeout(it); it = setTimeout(f, 180); }; if (x.id === 'q') go(() => { F.q = x.value; B.n = 0; $('#res').innerHTML = results(); }); else if (x.id === 'aq') go(() => { B.aq = x.value; const r = $('#ares'); if (r) r.innerHTML = ares(); }); else if (x.id === 'dn') { const d = A.cur(); if (d) { d.n = x.value || t('newD'); save(); } } else if (x.id === 'dq') go(() => { B.dq = x.value; const s = document.createElement('div'); s.innerHTML = P.decks(); const r = $('#dls'); if (r) r.innerHTML = s.querySelector('#dls').innerHTML; }); });
-document.addEventListener('change', e => { const x = e.target; if (x.id === 'lang') { LANG = x.value; LS.s('lang', LANG); route(); } else if (x.id === 'cs') { B.cs = x.value; B.cn = 0; draw(); } else if (x.dataset.f) { F[x.dataset.f] = x.value; B.n = 0; draw(); } });
+document.addEventListener('change', e => { const x = e.target; if (x.id === 'lang') { LANG = x.value; LS.s('lang', LANG); LX.load(LANG).then(route); } else if (x.id === 'cs') { B.cs = x.value; B.cn = 0; draw(); } else if (x.dataset.f) { F[x.dataset.f] = x.value; B.n = 0; draw(); } });
 $('#dlg').addEventListener('cancel', e => { e.preventDefault(); A.close(); }); addEventListener('hashchange', route); addEventListener('DOMContentLoaded', route);  // the other files add their pages first

@@ -6,17 +6,17 @@ const G = window.GAME, $ = s => document.querySelector(s), $$ = s => [...documen
 const E = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[c]));
 const LS = {g(k, d) { try { const v = localStorage.getItem(G.storage + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, s(k, v) { try { localStorage.setItem(G.storage + k, JSON.stringify(v)); } catch (e) {} }};
 /* for search boxes: like norm, but keeps Japanese letters (hiragana finds katakana) */
-const snorm = s => String(s).normalize('NFKC').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').normalize('NFC').replace(/[\u3041-\u3096]/g, c => String.fromCharCode(c.charCodeAt(0) + 96)).replace(/[^a-z0-9\u30a1-\u30fa\u30fc\u4e00-\u9fff]/g, '');
+const snorm = s => String(s).normalize('NFKC').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').normalize('NFC').replace(/[\u3041-\u3096]/g, c => String.fromCharCode(c.charCodeAt(0) + 96)).replace(/[^a-z0-9\u30a1-\u30fa\u30fc\u4e00-\u9fff\uac00-\ud7a3]/g, '');
 const NMC = new Map(), norm = s => { let r = NMC.get(s); if (r === undefined) { r = String(s).toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, ''); if (NMC.size > 20000) NMC.clear(); NMC.set(s, r); } return r; };
 /* the home menu can open a page directly (#go=calc) and remembers where you were last */
 const GO = (m => { if (!m) return ''; try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} return m[1]; })(/^#go=(start|team|dex|battle|calc|news)$/.exec(location.hash));
 /* a reload stays where you were, a fresh visit begins on the start page */
 const KEEP = (() => { try { return performance.getEntriesByType('navigation')[0].type !== 'navigate'; } catch (e) { return false; } })();
-const LANGS = ['en', 'de', 'fr', 'es', 'it', 'pt', 'pt-PT', 'fil', 'ja'];
-const navL = () => { const n = (navigator.language || 'en'); return LANGS.includes(n) ? n : LANGS.find(l => l === n.slice(0, 2)) || 'en'; };
+const LANGS = ['en', 'de', 'fr', 'es', 'it', 'pt', 'pt-PT', 'fil', 'ja', ...LX.keys];
+const navL = () => { if (LX.nav) return LX.nav; const n = (navigator.language || 'en'); return LANGS.includes(n) ? n : LANGS.find(l => l === n.slice(0, 2)) || 'en'; };
 let LANG = LS.g('lang', null) || navL(); if (!LANGS.includes(LANG)) LANG = 'en';
 const I18 = window.I18N || {en:{}};
-const tr = (k, ...a) => { let s = (I18[LANG] && I18[LANG][k]) ?? (LANG === 'pt-PT' && I18.pt ? I18.pt[k] : undefined) ?? (I18.en && I18.en[k]) ?? k; return a.length ? String(s).replace(/\{(\d)\}/g, (m, i) => a[i] ?? '') : s; };
+const tr = (k, ...a) => { let s = (I18[LANG] && I18[LANG][k]) ?? (LANG === 'pt-PT' && I18.pt ? I18.pt[k] : undefined) ?? (I18.en && I18.en[k]) ?? k; if (a.length) { s = String(s).replace(/\{(\d)\}/g, (m, i) => a[i] ?? ''); if (LANG === 'ko') s = LX.ko(s); } return s; };
 let NMS = {};
 /* the name files spell some moves and abilities the old way (SolarBeam, Lightningrod, Hi Jump Kick): compare without spaces and case */
 const nk = x => String(x).toLowerCase().replace(/[^a-z0-9]/g, '').replace(/^highjumpkick$/, 'hijumpkick');
@@ -50,7 +50,7 @@ const pid = k => { const m = BYK.get(k); return m && m.pid; };
    If one can't be loaded, the next one in the list is tried: game picture, then the old small sprite */
 let PICS = null;
 /* "Use without internet" (../icons.js) */
-window.offSet = {g:'ch', mb:G.offline.mb, tr:(k, ...a) => E(tr(k, ...a)), num:n => n.toLocaleString(LOC()), files:() => ['../', G.files.data, G.files.fx, G.files.sets, 'pics.json', ...G.offline.files, ...(LANG === 'en' ? [] : [G.files.names + LANG + '.json'])], pics:async () => { if (!PICS) throw 0; return [...Object.keys(PICS.p).map(gpic), ...Object.keys(PICS.t).flatMap(k => [g2d(k)[0], g2d(k, 0, 1)[0]])]; }};
+window.offSet = {g:'ch', mb:G.offline.mb, tr:(k, ...a) => E(tr(k, ...a)), num:n => n.toLocaleString(LOC()), files:() => ['../', G.files.data, G.files.fx, G.files.sets, 'pics.json', ...G.offline.files, ...(LANG === 'en' ? [] : [G.files.names + LANG + '.json']), ...LX.files(LANG)], pics:async () => { if (!PICS) throw 0; return [...Object.keys(PICS.p).map(gpic), ...Object.keys(PICS.t).flatMap(k => [g2d(k)[0], g2d(k, 0, 1)[0]])]; }};
 /* 2D instead of 3D (the switch is in ../icons.js). Who has no 2D sprite, mostly the newest Megas, keeps the game's picture */
 const g2d = (k, sh, bk, mv) => { const t = PICS && PICS.t && PICS.t[k]; return t ? pic2D(PICS.v, t[0] || PICS.p[k], t[1], t[1] ? pid(k) : 0, sh, bk, mv) : []; }, g2 = (...a) => LS.g('pst', '3') === '2' ? g2d(...a) : [];
 window.twoD = {on:() => !!(PICS && PICS.t), get:() => LS.g('pst', '3') === '2' ? '2' : '3', set:v => { LS.s('pst', v); document.querySelectorAll('img[data-pq]').forEach(i => { i.outerHTML = spr(i.dataset.pq, 0, i.dataset.pc, i.alt); }); bigR(); homeP(); if (TAB === 'start') $('#p-start').innerHTML = startH(); if (SIMX && SIMX.redraw) SIMX.redraw(); }};
@@ -914,7 +914,7 @@ function calcResults(q) {
 /* the weekly data refresh writes no news text: when the data is newer than the newest entry, one entry is made from the data itself */
 const newsI = (d, ic, t, p) => `<div class="nw"><p class="mu sm">${E(new Date(d).toLocaleDateString(LOC(), {day:'numeric', month:'long', year:'numeric'}))}</p><p><b>${ic} ${E(t)}</b></p><p>${E(p)}</p></div>`;
 const wkNews = () => { const x = srcOf('d'), c = USE.d.ch, s = srcOf('s'), nm = L => L.slice(0, 3).filter(r => BYK.has(r[0])).map(r => LP(BYK.get(r[0]).n)).join(', '); return x.src === 'lim' && USRC.date > G.news[0][0] ? newsI(USRC.date, '🔄', tr('chNwWT'), tr('chNwWP', nf(x.teams), x.reg, dayL(x.from), dayL(x.to)).replace(/\.\.$/, '.') + (c && c.up.length ? ' ' + tr('chNwWU', c.reg, nm(c.up), nm(c.dn)) : '') + (USE.s.ch ? ' ' + tr('chNwWS', s.reg) : '')) : ''; };
-const newsH = () => `<section class="c"><div class="bar"><button data-c="tour" class="sm">🧭 ${E(tr('chTourGo'))}</button></div><h2>${E(tr('chNewsT'))}</h2>${wkNews()}${G.news.map(([d, L]) => L.map(([ic, k]) => `<div class="nw"><p class="mu sm">${E(new Date(d).toLocaleDateString(LOC(), {day:'numeric', month:'long', year:'numeric'}))}</p><p><b>${ic} ${E(tr(k + 'T'))}</b></p><p>${E(tr(k + 'P'))}</p></div>`).join('')).join('')}
+const newsH = () => `<section class="c"><div class="bar"><button data-c="tour" class="sm">🧭 ${E(tr('chTourGo'))}</button></div><h2>${E(tr('chNewsT'))}</h2>${wkNews()}${G.news.map(([d, L]) => L.filter(x => LX.has(LANG, x[1] + 'T')).map(([ic, k]) => `<div class="nw"><p class="mu sm">${E(new Date(d).toLocaleDateString(LOC(), {day:'numeric', month:'long', year:'numeric'}))}</p><p><b>${ic} ${E(tr(k + 'T'))}</b></p><p>${E(tr(k + 'P'))}</p></div>`).join('')).join('')}
 <p class="mu sm">${E(tr('chSrc', G.version))}</p>${USE.d.n ? `<p class="mu sm">${E(tr('chUseSrc2', nf(srcOf('d').teams || 0), srcOf('d').tours || 0, srcOf('d').reg || '', nf(USE.s.n), srcOf('s').reg || '', USRC.date || ''))}</p>` : ''}</section>`;
 
 /* ---------- page ---------- */
@@ -1750,7 +1750,7 @@ document.addEventListener('input', e => {
 document.addEventListener('change', e => {
   if (e.target.id === 'cmje') { MJE = e.target.value; WNN = 8; winDraw(); return; }
   const t = e.target;
-  if (t.id === 'lang') { LANG = t.value; LS.s('lang', LANG); loadNames().then(() => { DEX = DEX; MONS.forEach(m => m.L = null); show(); }); return; }
+  if (t.id === 'lang') { LANG = t.value; LS.s('lang', LANG); LX.load(LANG).then(loadNames).then(() => { DEX = DEX; MONS.forEach(m => m.L = null); show(); }); return; }
   if ((JOB || (MT && MT.run)) && (t.id === 'cop' || t.dataset.e)) return;
   if (t.id === 'mtl') { MTLD = t.checked ? 1 : 0; LS.s('mtl', MTLD); return; }
   if (t.id === 'wit' || t.id === 'wnat') { const a = Math.min(CALC.a, TEAM.length - 1); if (WI.a !== a) WI = {a, it:null, nat:null}; if (t.id === 'wit') WI.it = t.value === TEAM[a].it ? null : t.value; else WI.nat = t.value === TEAM[a].nat ? null : t.value; rerender(); return; }
@@ -1764,7 +1764,7 @@ document.addEventListener('change', e => {
   }
 });
 async function boot() {
-  $('#lang').innerHTML = LANGS.map(l => `<option value="${l}">${{en:'🇬🇧 English', de:'🇩🇪 Deutsch', fr:'🇫🇷 Français', es:'🇪🇸 Español', it:'🇮🇹 Italiano', pt:'🇧🇷 Português (Brasil)', 'pt-PT':'🇵🇹 Português (Portugal)', fil:'🇵🇭 Filipino', ja:'🇯🇵 日本語'}[l]}</option>`).join('');
+  $('#lang').innerHTML = LANGS.map(l => `<option value="${l}">${{en:'🇬🇧 English', de:'🇩🇪 Deutsch', fr:'🇫🇷 Français', es:'🇪🇸 Español', it:'🇮🇹 Italiano', pt:'🇧🇷 Português (Brasil)', 'pt-PT':'🇵🇹 Português (Portugal)', fil:'🇵🇭 Filipino', ja:'🇯🇵 日本語', ...LX.names}[l]}</option>`).join('');
   const [d, s] = await Promise.all([fetch(G.files.data).then(r => r.json()), fetch(G.files.sets).then(r => r.json()), fetch('people.json').then(r => r.ok ? r.json() : null).then(j => { PPL = j; }).catch(() => {}), fetch('pics.json').then(r => r.ok ? r.json() : null).then(j => { PICS = j; }).catch(() => {}), loadNames()]);
   TY = d.types; TC = d.colours; TY.forEach((x, i) => TI[x] = i); MS = d.megastones; ITEMS = d.items;
   EF = TY.map(a => TY.map(x => CHART[a][0].includes(x) ? 2 : CHART[a][1].includes(x) ? .5 : CHART[a][2].includes(x) ? 0 : 1));

@@ -2,10 +2,10 @@
 'use strict';
 const $ = s => document.querySelector(s), E = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;'}[c]));
 const LS = {g(k, d) { try { const v = localStorage.getItem('go:' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, s(k, v) { try { if (v === null) localStorage.removeItem('go:' + k); else localStorage.setItem('go:' + k, JSON.stringify(v)); return true; } catch (e) { return false; } }};
-const LANGS = ['en', 'de', 'fr', 'es', 'it', 'pt', 'pt-PT', 'fil', 'ja'], LN = {en:'🇬🇧 English', de:'🇩🇪 Deutsch', fr:'🇫🇷 Français', es:'🇪🇸 Español', it:'🇮🇹 Italiano', pt:'🇧🇷 Português (BR)', 'pt-PT':'🇵🇹 Português (PT)', fil:'🇵🇭 Filipino', ja:'🇯🇵 日本語'};
-let LANG = LS.g('lang', null); if (!LANG) { try { LANG = JSON.parse(localStorage.getItem('b2:lang') || 'null'); } catch (e) {} } if (!LANGS.includes(LANG)) { const n = navigator.language || 'en'; LANG = LANGS.includes(n) ? n : LANGS.find(l => l === n.split('-')[0]) || 'en'; }
+const LANGS = ['en', 'de', 'fr', 'es', 'it', 'pt', 'pt-PT', 'fil', 'ja', ...LX.keys], LN = {en:'🇬🇧 English', de:'🇩🇪 Deutsch', fr:'🇫🇷 Français', es:'🇪🇸 Español', it:'🇮🇹 Italiano', pt:'🇧🇷 Português (BR)', 'pt-PT':'🇵🇹 Português (PT)', fil:'🇵🇭 Filipino', ja:'🇯🇵 日本語', ...LX.names};
+let LANG = LS.g('lang', null); if (!LANG) { try { LANG = JSON.parse(localStorage.getItem('b2:lang') || 'null'); } catch (e) {} } if (!LANGS.includes(LANG)) { const n = LX.nav || navigator.language || 'en'; LANG = LANGS.includes(n) ? n : LANGS.find(l => l === n.split('-')[0]) || 'en'; }
 const LOC = () => LANG === 'pt' ? 'pt-BR' : LANG, num = (n, d = 0) => n.toLocaleString(LOC(), {maximumFractionDigits:d}), pct = x => num(Math.round(x * 100)) + (LANG === 'fr' || LANG === 'de' || LANG === 'es' ? '\u00a0%' : '%');
-const t = (k, ...a) => { let s = (window.I18N[LANG] || {})[k] ?? window.I18N.en[k] ?? k; a.forEach((x, i) => { s = s.split('{' + i + '}').join(x); }); return s; };
+const t = (k, ...a) => { let s = (window.I18N[LANG] || {})[k] ?? window.I18N.en[k] ?? k; a.forEach((x, i) => { s = s.split('{' + i + '}').join(x); }); return LANG === 'ko' ? LX.ko(s) : s; };
 /* what the shared picture part (../bb2/engine/webpics.js) needs from a guide */
 const G = {id:'go', files:{pics:'pics.json'}, offline:{mb:0, files:[]}}, SPR = {on:false}, BOSS = [], SIMX = null, tab = '', BYK = new Map(), moveOn = () => !matchMedia('(prefers-reduced-motion: reduce)').matches;
 const webOn = k => webHas(k), stR = () => {}, stKeep = () => {}, rmR = () => {}, sprSet = () => {}, LP = n => n, tr = t, pic = m => tok(m), sprRefresh = () => { fill(true); bigR(); };
@@ -53,7 +53,7 @@ async function draw() {
   document.documentElement.lang = LANG; document.title = 'Pokémon GO · Challenge Guides';
   try { await Promise.all([nLang(LANG), league(lg().id)]); } catch (e) { if (!LG[lg().id]) { $('#m').innerHTML = `<p>${E(t('offline'))}</p>`; return; } }
   if (key !== location.hash) return;
-  $('#hd').innerHTML = `<a class="hm" href="../" aria-label="Challenge Guides">🏠</a><b class="ttl"><i data-gi="go"></i>Pokémon GO</b><label class="lg"><span aria-hidden="true">🌐</span><select data-lang aria-label="Language">${LANGS.map(l => `<option value="${l}"${l === LANG ? ' selected' : ''}>${LN[l]}</option>`).join('')}</select></label>`;
+  $('#hd').innerHTML = `<a class="hm" href="../" aria-label="Challenge Guides">🏠</a><b class="ttl"><i data-gi="go"></i>Pokémon GO</b><label class="lg"><span aria-hidden="true">${LN[LANG].split(" ")[0]}</span><select data-lang aria-label="Language">${LANGS.map(l => `<option value="${l}"${l === LANG ? ' selected' : ''}>${LN[l]}</option>`).join('')}</select></label>`;
   $('#hd [data-gi]').innerHTML = gicon('go'); const tb = OF[R[0]] || 'start';
   $('#nv').innerHTML = TABS.map(([p, e, k]) => `<a href="#${p}" class="${tb === p ? 'on' : ''}"${tb === p ? ' aria-current="page"' : ''}><b aria-hidden="true">${e}</b>${E(t(k))}</a>`).join('');
   const sub = SUB[tb] && SUB[tb].some(x => x[0] === R[0]) ? `<div class="lkn">${SUB[tb].map(([p, e, k]) => `<a href="#${p}" class="${p === R[0] ? 'on' : ''}"${p === R[0] ? ' aria-current="page"' : ''}>${e} ${E(t(k))}</a>`).join('')}</div>` : '';
@@ -77,8 +77,8 @@ P.start = () => {
   return `<h1 class="lkh">${E(t('lkQ'))}</h1>${lgSel()}${b && b.S ? `<a class="lkc" href="#play/go"><span><small>${E(t('lkCont'))}</small><b>⚔️ ${E(b.my.map(x => pn(x.i)).join(', '))}</b></span><i aria-hidden="true">▶</i></a>` : ''}<div class="lkg">${big('play', '⚔️', 'lkBat', t('lkBatP2'))}${big('team', '🧩', 'lkTeam', t('teamP'), 'two')}</div>${teamRow(T.map(x => ({...tokOf(x.i), u:urls(x.i)})), t('lkMy'), T.map(x => pn(x.i)).join(', '), 'data-go="my"', 3)}<div class="lkg">${sm('raid', '👹', 'raids', rb[0] ? nm(rb[0]) : '')}${sm('rocket', '🚀', 'rocket')}${sm('rank', '📊', 'best', nm(top[0]))}${sm('iv', '🔎', 'iv')}</div><div class="lkt"><h2>${E(t('lkToday'))}</h2>${today.join('')}</div>${offBox()}<div class="lkpic"><span>${E(t('picL'))}</span>${picBtn()}</div>`;
 };
 P.start.after = () => { if (!RAID.fresh) RAID.load().then(ok => { if (ok && R[0] === 'start') re(); }); };
-const NEWS = [['2026-12-26', 'gw6'], ['2026-12-26', 'gw5'], ['2026-12-26', 'gw4'], ['2026-12-25', 'gw3'], ['2026-12-25', 'gw2'], ['2026-12-25', 'gw1']];
-P.news = () => `<h1>${E(t('lkNews'))}</h1>${NEWS.map(([d, k]) => `<div class="c"><h2>${E(t(k + 'T'))}</h2><p class="mu sm">${new Date(d).toLocaleDateString(LOC())}</p><p>${E(t(k + 'P'))}</p></div>`).join('')}`;
+const NEWS = [['2026-12-26', 'nw118'], ['2026-12-26', 'gw6'], ['2026-12-26', 'gw5'], ['2026-12-26', 'gw4'], ['2026-12-25', 'gw3'], ['2026-12-25', 'gw2'], ['2026-12-25', 'gw1']];
+P.news = () => `<h1>${E(t('lkNews'))}</h1>${NEWS.filter(x => LX.has(LANG, x[1] + 'T')).map(([d, k]) => `<div class="c"><h2>${E(t(k + 'T'))}</h2><p class="mu sm">${new Date(d).toLocaleDateString(LOC())}</p><p>${E(t(k + 'P'))}</p></div>`).join('')}`;
 /* ---------- best Pokémon of a league ---------- */
 let q = '', qt = -1, qn = 40;
 const hitQ = i => { const s = q.trim().toLowerCase(); return !s || pn(i).toLowerCase().includes(s) || MONS[i][1].toLowerCase().includes(s); };
@@ -128,11 +128,11 @@ A.ivBox = i => { const B = box().filter(x => !(x.i === +i && !x.sh)); B.push({i:
 /* ---------- events ---------- */
 addEventListener('hashchange', () => { if (window.BATTLE && BATTLE.open && location.hash !== '#play/go') BATTLE.hide(); draw(); });
 document.addEventListener('click', e => { const g = e.target.closest('[data-go]'); if (g) { location.hash = '#' + g.dataset.go; return; } const b = e.target.closest('[data-a]'); if (!b || b.disabled) return; const [f, ...a] = b.dataset.a.split(':'); if (A[f]) A[f](...a, b); });
-document.addEventListener('change', e => { const x = e.target; if (x.matches('[data-lang]')) { LANG = x.value; LS.s('lang', LANG); re(); } else if (x.matches('[data-lg]')) { LS.s('lg', x.value); re(); } else if (x.id === 'qt') { qt = +x.value; qn = 40; $('#rl').innerHTML = listH(); fill(); } });
+document.addEventListener('change', e => { const x = e.target; if (x.matches('[data-lang]')) { LANG = x.value; LS.s('lang', LANG); LX.load(LANG).then(re); } else if (x.matches('[data-lg]')) { LS.s('lg', x.value); re(); } else if (x.id === 'qt') { qt = +x.value; qn = 40; $('#rl').innerHTML = listH(); fill(); } });
 document.addEventListener('input', e => { const x = e.target; if (x.id === 'q') { q = x.value; qn = 40; $('#rl').innerHTML = listH(); fill(); } else if (x.id === 'iq') { iq = x.value; $('#il').innerHTML = pickH(iq, i => '#iv/' + i * 2); fill(); } else if (x.dataset.iv) { iv3[+x.dataset.iv] = +x.value; $('#ivn' + x.dataset.iv).textContent = x.value; $('#ivt').innerHTML = ivT(+R[1] >> 1); } });
 addEventListener('DOMContentLoaded', async () => {
   try { [D] = await Promise.all([get('data.json'), webBoot()]); } catch (e) { $('#m').innerHTML = `<p>${E(t('offline'))}</p>`; return; }
   GOSIM.init(D); MONS = D.mons; MV = D.mv; MONS.forEach((m, i) => BYK.set(m[0], {n:m[1], i}));
-  window.offSet = {g:'go', get mb() { return picSrc() === '2' ? 5.5 : 15; }, tr:(k, ...a) => E(t(k, ...a)), num:n => num(n, 1), files:() => ['../', './', 'data.json', 'pics.json', ...D.L.map(l => `l/${l.id}.json`), ...(LANG === 'en' ? [] : [`names-${LANG}.json`])], pics:async () => { if (!WP.d) throw 0; const K = Object.keys(WP.d.p); return K.map(k => webURLs(k, 0, 0, 0, picSrc() === '2')[0]); }};
+  window.offSet = {g:'go', get mb() { return picSrc() === '2' ? 5.5 : 15; }, tr:(k, ...a) => E(t(k, ...a)), num:n => num(n, 1), files:() => ['../', './', 'data.json', 'pics.json', ...D.L.map(l => `l/${l.id}.json`), ...(LANG === 'en' ? [] : [`names-${LANG}.json`]), ...LX.files(LANG)], pics:async () => { if (!WP.d) throw 0; const K = Object.keys(WP.d.p); return K.map(k => webURLs(k, 0, 0, 0, picSrc() === '2')[0]); }};
   keep(); draw();
 });

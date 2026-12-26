@@ -1,0 +1,38 @@
+goS|GO배틀리그·레이드|GO对战联盟与团体战
+gBest|추천 포켓몬|最强宝可梦
+gIv|개체값 확인|个体值查询
+gRaid|레이드 보스|团体战头目
+gRock|GO로켓단|GO火箭队
+pin|{0} 맨 위에 고정|把{0}固定在最上面
+unp|{0} 고정 해제|取消固定{0}
+lit|밝은 화면|浅色外观
+drk|어두운 화면|深色外观
+sub|무엇을 플레이할까요?|想玩什么？
+cont|이어서 하기|继续
+all|전체|全部
+hack|개조 롬|改版ROM
+main|본편 게임|正作游戏
+comp|배틀·카드|对战与卡牌
+cards|포켓몬 카드|宝可梦卡牌
+real|실물 카드|实体卡牌
+pock|카드 앱|卡牌App
+nextM|더 많은 본편 게임|更多正作游戏
+nextH|더 많은 개조 롬|更多改版ROM
+soon|준비 중|即将推出
+find|가이드나 페이지 검색|搜索攻略或页面
+none|검색 결과가 없어요.|没有找到结果。
+lang|언어|语言
+team|팀 만들기|组队
+boss|보스·트레이너|头目与训练家
+dex|포켓몬 도감|宝可梦图鉴
+sim|연습 배틀|练习对战
+map|세계·장소|世界与地点
+calc|데미지 계산|伤害计算
+decks|우승 덱|获胜卡组
+build|덱 만들기|组卡组
+puz|퍼즐|残局谜题
+mine|내 카드|我的卡牌
+ev|대회|比赛
+btl|배틀: {0}|对战：{0}
+foot|비공식 팬 프로젝트입니다. 포켓몬 이미지는 Pokémon Showdown / PokéAPI, 울음소리는 PokéAPI에서 가져옵니다. 카드 가이드의 카드 이미지는 무료 카드 데이터베이스에서 불러옵니다. 홈 메뉴에는 공식 앱 아이콘이 표시됩니다. Pokémon © Nintendo, Creatures, Game Freak.|非官方粉丝项目。宝可梦图片来自Pokémon Showdown / PokéAPI，叫声来自PokéAPI。卡牌攻略的卡图来自免费的卡牌数据库。主菜单显示的是官方App图标。Pokémon © Nintendo、Creatures、Game Freak。
+me|{0} · 배지 {1}/8|{0} · 徽章 {1}/8

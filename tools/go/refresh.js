@@ -12,7 +12,7 @@ const clone = (url, d, ...a) => { if (!fs.existsSync(d)) git('clone', '-q', '--d
   const PV = path.join(DIR, 'pvpoke'), GM = path.join(DIR, 'gm'), TX = path.join(DIR, 'txt');
   clone('https://github.com/pvpoke/pvpoke', PV, '--sparse'); git('-C', PV, 'sparse-checkout', 'set', 'src/js', 'src/data');
   await get('PokeMiners/game_masters/master/latest/latest.json', GM + '/latest/latest.json');
-  for (const l of ['english', 'german', 'french', 'spanish', 'italian', 'brazilianportuguese', 'japanese']) await get(`PokeMiners/pogo_assets/master/Texts/Latest%20APK/JSON/i18n_${l}.json`, `${TX}/${l}.json`);
+  for (const l of ['english', 'german', 'french', 'spanish', 'italian', 'brazilianportuguese', 'japanese', 'korean', 'chinesetraditional']) await get(`PokeMiners/pogo_assets/master/Texts/Latest%20APK/JSON/i18n_${l}.json`, `${TX}/${l}.json`);
   node('tools/go/convert.js', PV, GM, TX); const now = J(OUT + 'data.json'), P = J(OUT + 'pics.json');
   if (now.mons.some(m => !P.p[m[0]])) { const SP = path.join(DIR, 'sprites'); if (!fs.existsSync(SP)) { git('init', '-q', SP); git('-C', SP, 'remote', 'add', 'origin', 'https://github.com/smogon/sprites'); } git('-C', SP, 'fetch', '-q', '--depth', '1', '--filter=blob:none', 'origin', P.v); git('-C', SP, 'update-ref', 'HEAD', 'FETCH_HEAD'); node('tools/pics.js', 'public/go', SP); }
   node('tools/go/live.js');

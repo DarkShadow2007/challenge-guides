@@ -1,0 +1,716 @@
+# Korean and Chinese names that PokéAPI and PKHeX don't have: English|한국어|简体中文|繁體中文 (last one empty = converted from Simplified). Empty = stays English.
+# People and trainer classes were compared with the names the games, the card games and the PokéRogue community translation use.
+[tn]
+Alder|노간주|阿戴克
+Cheren|체렌|黑连
+Roxie|보미카|霍米加
+Burgh|아티|亚堤
+Colress|아크로마|阿克罗玛
+Elesa|카밀레|小菊儿
+Valerie|마슈|玛绣
+Clemont|시트론|希特隆
+Clay|야콘|菊老大
+Skyla|풍란|风露
+Korrina|코르니|可尔妮
+Cynthia|난천|竹兰
+Misty|이슬|小霞
+Zinzolin|비오|维奥
+Diantha|카르네|卡露妮
+Drayden|사간|夏卡
+Leon|단델|丹帝
+Marlon|시즈|西子伊
+Nessa|야청|露璃娜
+Ghetsis|게치스|魁奇思
+Shauntal|망초|婉龙
+Marshal|연무|连武
+Grimsley|블래리|越橘
+Caitlin|카틀레야|嘉德丽雅
+Iris|아이리스|艾莉丝|艾莉絲
+Bianca|벨|白露
+Jasmine|규리|阿蜜
+Chuck|사도|阿四
+Morty|유빈|松叶
+Hilda|투희|斗子|鬥子
+Hilbert|투지|斗也|鬥也
+Falkner|비상|阿速
+Bugsy|호일|阿笔
+Whitney|꼭두|小茜
+Hugh|휴이|阿修
+Pryce|류옹|柳伯
+Clair|이향|小椿
+Will|일목|一树
+Koga|독수|阿桔
+Bruno|시바|希巴
+Karen|카렌|梨花
+Lance|목호|阿渡
+Red|레드|赤红
+Brycen|담죽|哈奇库
+Lenora|알로에|芦荟
+Iono|모야모|奇树
+Brock|웅|小刚
+Lt. Surge|마티스|马志士
+Surge|마티스|马志士
+Erika|민화|莉佳
+Janine|도희|阿杏
+Sabrina|초련|娜姿
+Blaine|강연|夏伯
+Giovanni|비주기|坂木
+Blue|그린|青绿
+Leaf|리프|叶子
+Oak|오박사|大木博士
+Ethan|심향|阿响
+Lyra|금선|琴音
+Kris|크리스|克丽丝
+Silver|실버|小银
+Elm|공박사|空木博士
+Roxanne|원규|杜娟
+Brawly|철구|藤树
+Wattson|암페어|铁旋
+Flannery|민지|亚莎
+Norman|종길|千里
+Winona|은송|娜琪
+Tate|풍|小枫
+Liza|란|小南
+Juan|아단|亚当
+Wallace|윤진|米可利
+Steven|성호|大吾
+Brendan|휘웅|小悠
+May|봄이|小遥
+Archie|아강|水梧桐
+Maxie|마적|赤焰松
+Wally|민진|满充
+Roark|강석|瓢太
+Gardenia|유채|菜种
+Maylene|자두|阿李
+Wake|맥실러|吉宪
+Crasher Wake|맥실러|吉宪
+Fantina|멜리사|梅丽莎
+Byron|동관|东瓜
+Candice|무청|小菘
+Volkner|전진|电次
+Lucas|광휘|明辉
+Dawn|빛나|小光
+Barry|용식|阿驯
+Cyrus|태홍|赤日
+Rowan|마박사|山梨博士
+Volo|월로|望罗
+Cilan|덴트|天桐
+Chili|팟|伯特
+Cress|콘|寇恩
+Juniper|주박사|红豆杉博士
+Ingo|상행|北尚
+Emmet|하행|南厦
+Nate|공명|共平
+Rosa|명희|鸣依
+Viola|비올라|紫罗兰
+Grant|자크로|查克洛
+Ramos|후쿠지|福爷
+Olympia|고지카|葛吉花
+Wulfric|우르프|得抚
+Calem|칼름|卡鲁穆
+Serena|세레나|莎莉娜
+Shauna|사나|莎娜
+Trevor|트로바|多罗巴
+Tierno|티에르노|
+Sycamore|플라타느박사|布拉塔诺博士
+Lysandre|플라드리|弗拉达利
+Xerosic|크세로시키|库瑟洛斯奇
+Ilima|일리마|伊利马
+Lana|수련|水莲
+Kiawe|키아웨|卡奇
+Mallow|마오|玛奥
+Sophocles|마마네|马玛内|馬瑪內
+Acerola|아세로라|阿塞萝拉
+Mina|말리화|
+Hala|할라|哈拉
+Olivia|라이치|丽姿
+Kukui|쿠쿠이박사|库库伊博士
+Gladion|글라디오|格拉吉欧
+Hau|하우|哈乌
+Lillie|릴리에|莉莉艾
+Guzma|구즈마|古兹马
+Plumeria|플루메리|布尔美丽
+Hop|호브|赫普
+Bede|비트|彼特
+Marnie|마리|玛俐
+Victor|승재|小胜
+Gloria|우리|小优
+Sonia|소니아|索妮亚
+Rose|로즈|洛兹
+Nemona|네모|妮莫
+Arven|페퍼|派帕
+Penny|모란|牡丹
+Juliana|푸름|小青
+Sada|올림박사|奥琳博士
+Turo|투로박사|弗图博士
+Lusamine|루자미네|露莎米奈
+Lorelei|칸나|科拿
+Agatha|국화|菊子
+Jessie|로사|武藏
+James|로이|小次郎
+Eusine||水京
+Executive|간부|干部|幹部
+Sidney|혁진|花月
+Phoebe|회연|芙蓉
+Glacia|미혜|波妮
+Drake|권수|源治
+Courtney|구열|火雁
+Tabitha|호걸|火村
+Matt|해조|阿潮
+Shelly|이연|阿泉
+Mars|마스|伙星|夥星
+Jupiter|주피터|碎星
+Saturn|새턴|镇星
+Aaron|충호|阿柳
+Bertha|들국화|菊野
+Flint|대엽|大叶|大葉
+Lucian|오엽|悟松
+Proton|랜스|兰斯
+Petrel|람다|拉姆达
+Ariana|아테나|雅典娜
+Archer|아폴로|阿波罗
+Morimoto|모리모토|森本
+Aliana|아케비|阿可碧
+Celosia|코레아|克蕾儿
+Bryony|바라|芭菈
+Mable|모미지|茉蜜姬
+Malva|파키라|帕琦拉
+Siebold|즈미|志米
+Wikstrom|간피|雁铠
+Drasna|드라세나|朵拉塞娜
+Nanu||默丹
+Hapu|하푸|哈普乌
+Kahili|카일리|卡希丽
+Molayne|멀레인|马睿因
+Faba|자우보|扎奥博
+Milo|아킬|亚洛
+Kabu|순무|卡芜|卡蕪
+Bea|채두|彩豆
+Allister|어니언|欧尼奥
+Opal|포플러|波普菈
+Gordie|마쿠와|玛瓜
+Melony|멜론|美蓉
+Piers|두송|聂梓
+Raihan|금랑|奇巴纳
+Oleana|올리브|奥莉薇
+Klara|클라라|克拉拉
+Avery|세이버리|赛宝利
+Mustard|마스터드|马士德
+Peony|피오니|皮欧尼
+Kieran|카지|乌栗
+Carmine|시유|丹瑜
+Katy|단풍|阿枫
+Brassius|콜사|寇沙
+Kofu|곤포|海岱
+Larry|청목|青木
+Ryme|라임|莱姆
+Tulip|리파|莉普
+Grusha|그루샤|古鲁夏
+Rika|칠리|辛俐
+Poppy|뽀삐|波琵
+Hassel|팔자크|八朔
+Geeta|테사|也慈
+Clavell|클라벨|克拉韦尔
+Giacomo|피나|皮拿
+Mela|멜로코|梅洛可
+Atticus|추명|秋明
+Ortega|오르티가|奥尔迪加
+Eri|비파|枇琶
+[cl]
+Leader|체육관 관장|道馆馆主
+Elite Four|사천왕|四天王
+Champion|챔피언|冠军
+Team Plasma|플라스마단|等离子队
+Pokémon Trainer|포켓몬 트레이너|宝可梦训练家
+Super Nerd|이과계 남자|理科男
+Rival|라이벌|劲敌
+Ace Trainer|엘리트 트레이너|精英训练家
+Aether Employee|에테르재단 직원|以太基金会职员
+Aether President|에테르재단 대표|以太基金会理事长
+Aqua Leader|아쿠아단 보스|海洋队老大
+Magma Leader|마그마단 보스|熔岩队老大
+Artist|예술가|艺术家
+Backers|팬클럽|啦啦队
+Backpacker|백팩커|背包客
+Roughneck|빡빡이|光头男
+Hiker|등산가|登山男
+Waiter|웨이터|服务生
+Waitress|웨이트리스|女服务生
+Baker|제빵사|面包师
+Harlequin|어릿광대|滑稽演员
+Maid|메이드|女仆
+Battle Girl|배틀걸|对战少女
+Beauty|아가씨|大姐姐
+Biker|폭주족|飙车族
+Motorcyclist|라이더|摩托车手
+Bird Keeper|새 조련사|养鸟人
+Black Belt|태권왕|空手道王
+Boarder|스노보더|单板滑雪手
+Boss Trainer|보스 트레이너|头目训练家
+Bug Catcher|곤충채집소년|捕虫少年
+Camper|캠프보이|露营少年
+Picnicker|피크닉걸|野餐女孩
+Captain|캡틴|队长
+Chairman|위원장|委员长
+Clerk ♀|여사원|职场OL
+Clerk ♂|비즈니스맨|商务人士
+Crasher|체육관 관장|道馆馆主
+Cyclist|사이클링|自行车手
+Dancer|댄서|舞者
+Depot Agent|역무원|铁路员工
+Doctor|의사|医生
+Nurse|간호사|护士
+Double Team|더블팀|双打搭档
+Elder|장로|长老
+Executive|간부|干部|幹部
+Firebreather|불놀이꾼|吹火人
+Fisherman|낚시꾼|垂钓者
+Galactic Boss|갤럭시단 보스|银河队老大
+Gentleman|신사|绅士
+Socialite|마담|女士
+Lady|아기씨|千金小姐
+Guitarist|기타리스트|吉他手
+Musician|뮤지션|音乐家
+Hooligans|폭주족 & 빡빡이|坏组合
+Hoopster|농구선수|篮球选手
+Infielder|야구선수|棒球选手
+Linebacker|미식축구선수|美式橄榄球选手
+Striker|축구선수|足球选手
+Smasher|테니스선수|网球选手
+Janitor|청소부|清洁员
+Kahuna|섬의 왕|岛屿之王
+Kimono Girl|무희|舞伎
+Kimono Girls|무희|舞伎
+Lass|짧은 치마|迷你裙
+Youngster|반바지 꼬마|短裤小子
+Lt.|체육관 관장|道馆馆主
+Medium|무당|祈祷师
+Psychic|초능력자|超能力者
+Mystery Man|수수께끼의 남자|神秘男子
+Nursery Aide|보육사|幼儿园老师
+Parasol Lady|파라솔 아가씨|阳伞姐姐
+Pilot|파일럿|飞行员
+Poké Maniac|포켓몬 마니아|宝可梦狂
+Pokéfan|애호가클럽|发烧友俱乐部
+Pokémon Breeder|포켓몬 브리더|宝可梦培育家
+Pokémon Ranger|포켓몬 레인저|宝可梦巡护员
+Policeman|경찰관|警察
+Preschooler|보육원아|幼儿园小朋友
+School Kid|학원끝난 아이|补习班学生
+Professor|박사|博士
+Scientist|연구원|研究员
+Rich Boy|도련님|富家少爷
+Sage|스님|僧人
+Sailor|선원|水手
+Skier|스키선수|滑雪者
+Subway Boss|서브웨이마스터|对战地铁老大
+Swimmer ♀|비키니 아가씨|比基尼大姐姐
+Swimmer ♂|수영팬티 소년|泳裤小伙子
+Swimmer♀|비키니 아가씨|比基尼大姐姐
+Swimmer♂|수영팬티 소년|泳裤小伙子
+Team Flare|플레어단|闪焰队
+Team Flare Admin|플레어단 간부|闪焰队干部|閃焰隊幹部
+Team Flare Boss|플레어단 보스|闪焰队老大
+Team Galactic|갤럭시단|银河队
+Team Rocket|로켓단|火箭队
+Team Rocket Boss|로켓단 보스|火箭队老大
+Team Skull|스컬단|骷髅队
+Team Skull Admin|스컬단 간부|骷髅队干部|骷髏隊幹部
+Team Skull Boss|스컬단 보스|骷髅队老大
+Trainer|트레이너|训练家
+Twins|쌍둥이|双胞胎
+Veteran|베테랑 트레이너|资深训练家
+Worker|작업원|工人
+Young Couple|러브러브커플|热恋情侣
+Mother Beast|마더비스트|母亲异兽
+Team Magma|마그마단|熔岩队
+Team Aqua|아쿠아단|海洋队
+Team Magma Admin|마그마단 간부|熔岩队干部|熔岩隊幹部
+Team Aqua Admin|아쿠아단 간부|海洋队干部|海洋隊幹部
+Team Rocket Admin|로켓단 간부|火箭队干部|火箭隊幹部
+Team Galactic Commander|갤럭시단 간부|银河队干部|銀河隊幹部
+Game Freak|게임프리크|Game Freak|Game Freak
+Pokémon Professor|포켓몬 박사|宝可梦博士
+Trial Captain|캡틴|队长
+Totem Pokémon|주인 포켓몬|霸主宝可梦
+Island Kahuna|섬의 왕|岛屿之王
+Aether Foundation|에테르재단|以太基金会
+Ultra Recon Squad|울트라조사대|究极调查队
+Wild Pokémon|야생 포켓몬|野生宝可梦
+Team Rainbow Rocket|레인보우로켓단|彩虹火箭队
+Champion Cup|챔피언컵|冠军杯
+Macro Cosmos|매크로코스모스|马洛科蒙
+Titan|주인|宝主
+Team Star Boss|스타단 보스|天星队老大
+Top Champion|톱 챔피언|顶尖冠军
+AI Professor|AI 박사|AI博士
+BB League Elite Four|블루베리그 사천왕|蓝莓联盟四天王
+BB League Champion|블루베리그 챔피언|蓝莓联盟冠军
+Academy Director|교장|校长
+Noble Pokémon|왕과 여왕|王与女王
+Warden|캡틴|队长
+Galaxy Team|은하단|银河队
+Pearl Clan|진주단|珍珠队
+Diamond Clan|금강단|金刚队
+Ginkgo Guild|은행상회|银杏商会
+Pokémon Wielder|포켓몬 조련사|宝可梦使者
+Legendary Pokémon|전설의 포켓몬|传说的宝可梦
+Promotion Match|승급전|升级赛
+Rogue Mega Evolution|폭주 메가진화|失控超级进化
+[me]
+Grass|풀숲|草丛
+Dark grass|짙은 풀숲|深草丛
+Surfing|파도타기|冲浪
+Fishing|낚시|垂钓
+Hidden Grotto|은혈|隐藏洞穴
+Rustling grass|흔들리는 풀숲|摇晃的草丛
+dust clouds|흙먼지|尘土
+Dust clouds|흙먼지|尘土
+shadows|그림자|影子
+Shadows|다리 위의 그림자|桥上的影子
+rippling water|물거품|水面泡沫
+Rippling water|물거품|水面泡沫
+Legendary encounter|전설의 포켓몬 조우|遇见传说的宝可梦
+Starter choice|첫 포켓몬 선택|选择最初的宝可梦
+Wild|야생|野生
+Overworld|필드|地图上可见
+Gift|선물로 받기|赠送
+Egg gift|알로 받기|赠送的蛋
+In-game trade|게임 속 교환|游戏内交换
+Fixed encounter|고정 조우|固定遇见
+Roaming|배회|游走
+Old Rod|낡은 낚싯대|破旧钓竿
+Good Rod|좋은 낚싯대|好钓竿
+Super Rod|대단한 낚싯대|厉害钓竿
+Fishing in rippling water|물거품에서 낚시|在水面泡沫处垂钓
+Fishing on special tiles|특정 위치에서 낚시|在特定位置垂钓
+Bubbling spots|물거품이 이는 곳|冒泡处
+Headbutt|나무에 박치기|对树使用头锤
+Rock Smash|바위깨기|碎岩
+Honey tree|달콤한꿀을 바른 나무|涂甜甜蜜的树
+Poké Flute|포켓몬피리|宝可梦之笛
+Squirt Bottle|꼬부기물뿌리개|杰尼龟喷壶
+Wailmer Pail|고래왕자물뿌리개|吼吼鲸喷壶
+Devon Scope|데봉스코프|得文侦测镜
+Diving|다이빙|潜水
+Horde|떼 배틀|群聚对战
+Flowers|꽃밭|花田
+Rough terrain|거친 땅|崎岖地面
+Ambush|기습|突然袭击
+Rustling bushes|흔들리는 수풀|摇晃的灌木
+Trash cans|쓰레기통|垃圾桶
+Island Scan|섬 스캔|岛屿搜索
+SOS call|동료 부르기|呼唤同伴
+Berry tree|나무열매 나무|树果树
+Max Raid Battle|맥스 레이드배틀|极巨团体战
+Grand Underground|지하대동굴|地下大洞窟
+Hyperspace|이차원|异次元
+morning|아침|早上
+day|낮|白天
+night|밤|晚上
+evening|저녁|傍晚
+swarm|대량발생|大量出现
+Mass outbreak|대량발생|大量出现
+Poké Radar|포켓트레|宝可追踪
+Shaking tree|흔들리는 나무|摇晃的树
+Shaking ore deposit|흔들리는 광상|摇晃的矿床
+Space-time distortion|시공의 뒤틀림|时空扭曲
+Alpha|우두머리|头目
+Form change|폼체인지|形态变化
+Side mission|사이드미션|支线任务
+Fossil|화석|化石
+[ev]
+High friendship|친밀도가 높을 때|亲密度高
+tradeOr|통신교환 또는 {0}|连接交换或{0}
+holding|{0} 지니기|携带{0}
+lvHolding|{0} 지니고 레벨업|携带{0}升级
+lvKnowing|{0} 배운 상태로 레벨업|学会{0}后升级
+knowing|{0} 배움|已学会{0}
+knowing a Fairy-type move|페어리타입 기술을 배움|已学会妖精属性招式
+night|밤|晚上
+day|낮|白天
+evening|저녁|傍晚
+female|암컷|雌性
+male|수컷|雄性
+by personality|성격값에 따라|由性格值决定
+in rain|비가 올 때|下雨时
+tradeFor|{0} 상대로 교환|与{0}交换
+lvAt|{0}에서 레벨업|在{0}升级
+Trade|통신교환|连接交换
+Attack higher than Defense|공격이 방어보다 높을 때|攻击高于防御
+Defense higher than Attack|방어가 공격보다 높을 때|防御高于攻击
+Attack equal to Defense|공격과 방어가 같을 때|攻击与防御相同
+Level up with Remoraid in the party|총어를 데리고 레벨업|队伍中有铁炮鱼时升级
+High Beauty|아름다움이 높을 때|美丽度高
+with a Dark type in the party|지닌 포켓몬 중 악타입이 있을 때|队伍中有恶属性宝可梦时
+holding the console upside down|본체를 거꾸로 들고|将主机倒过来拿着
+full moon|보름달이 뜬 밤|满月之夜
+Darkness Scroll|악의 족자|恶之挂轴
+Scroll of Waters|물의 족자|水之挂轴
+Near a special magnetic field|특수한 자기장 근처|特殊磁场附近
+Lose 294 HP from recoil|반동으로 HP 294 잃기|因反作用力损失294 HP
+3 critical hits in one battle|한 배틀에서 급소 3번 맞히기|一场对战中击中要害3次
+Rage Fist 20 times|분노의주먹 20번 사용|使用愤怒之拳20次
+Psyshield Bash 20 times|배리어러시 20번 사용|使用屏障猛攻20次
+Barb Barrage 20 times|독침천발 20번 사용|使用毒千针20次
+Psyshield Bash 20 times in agile style|배리어러시를 속공으로 20번 사용|以迅疾使用屏障猛攻20次
+Barb Barrage 20 times in strong style|독침천발을 강공으로 20번 사용|以刚猛使用毒千针20次
+Level up after 1,000 steps in Let's Go|밖에 꺼내 1,000보 걸은 뒤 레벨업|放出来一起走1,000步后升级
+Defeat 3 Bisharp holding a Leader’s Crest|대장의징표를 지닌 절각참 3마리 쓰러뜨리기|打倒3只携带头领凭证的劈斩司令
+999 Gimmighoul Coins|모으령의코인 999개|999枚索财灵的硬币
+Walk under the stone bridge in Dusty Bowl after losing 49 HP|HP를 49 이상 잃은 뒤 모래먼지구덩이의 돌다리 아래 지나기|损失49 HP以上后，从沙尘洼地的石桥下走过
+Walk under the bridge between Wild Zones 11 and 17 after losing 49 HP|HP를 49 이상 잃은 뒤 와일드존 11과 17 사이의 다리 아래 지나기|损失49 HP以上后，从野生特区11和17之间的桥下走过
+# parts of places (also after "Place: " and in brackets)
+[l]
+inner|안쪽|内侧
+outer|바깥쪽|外侧
+grounds|부지|院内
+ruined lab|폐허가 된 연구소|废弃研究所
+cave|동굴|洞窟
+crater forest|분화구 숲|火山口森林
+entrance|입구|入口
+inner forest|숲속|森林深处
+outer forest|숲 바깥쪽|森林外侧
+the fighters' marsh|격투가의 습지|格斗家的湿地
+deepest rooms|가장 깊은 방|最深处
+depths|깊은 곳|深处
+from Relic Passage|고대샛길에서|从古代秘道进入|從古代的秘道進入
+from the Desert Resort|리조트데저트에서|从荒野名胜区进入
+inside|안|内部
+outside|밖|外面
+Golurk's cave, with water|골루그 동굴(물 있음)|泥偶巨人的洞窟（有水）
+cave, with water|동굴(물 있음)|洞窟（有水）
+dragons' cave|드래곤 동굴|龙的洞窟
+fighters' slope|격투가의 비탈|格斗家的坡道
+first cave|첫 번째 동굴|第一个洞窟
+last cave|마지막 동굴|最后的洞窟
+flower meadow|꽃밭|花田
+outside, with water|밖(물 있음)|外面（有水）
+Johto|성도|城都
+Blackthorn side|검은먹시티 쪽|烟墨市一侧
+World Tournament lobby|월드토너먼트 로비|世界大赛大厅
+Pokémon World Tournament|포켓몬 월드 토너먼트|宝可梦世界锦标赛
+Goldenrod Radio Tower|금빛시티 라디오타워|满金市广播塔
+Move Reminder|기술 떠올리기|回忆招式
+Game Corner|게임코너|游戏城
+top|꼭대기|顶部
+gate|게이트|关口
+house|민가|民宅
+small room|작은 방|小房间
+at the waterfall|폭포 근처|瀑布处
+Mach Bike area|마하자전거 구역|音速自行车区域
+Acro Bike area|더트자전거 구역|越野自行车区域
+SW|남서쪽|西南
+SE|남동쪽|东南
+East|동쪽|东
+West|서쪽|西
+new area|새 구역|新区域
+Lake|호수|湖
+Lakeside|호숫가|湖畔
+Gym|체육관|道馆
+Poké Mart|프렌들리숍|友好商店
+Pokémon Center|포켓몬센터|宝可梦中心
+Department Store|백화점|百货公司
+Prize Corner|경품교환소|奖品交换所
+Hidden Grotto|은혈|隐藏洞穴
+Roaming Johto|성도지방 배회|在城都地区游走
+Roaming Kanto|관동지방 배회|在关都地区游走
+Roaming Hoenn|호연지방 배회|在丰缘地区游走
+Roaming Sinnoh|신오지방 배회|在神奥地区游走
+Roaming Unova|하나지방 배회|在合众地区游走
+Roaming Kalos|칼로스지방 배회|在卡洛斯地区游走
+Main Access|정문 입구|正门入口
+Canal Access|수로 쪽 입구|水路侧入口
+Elsewhere|그 외|其他
+Shopping Mall|쇼핑몰|购物中心
+Pokémon League rematch|포켓몬리그 재전|宝可梦联盟再战
+Team Rocket HQ|로켓단 아지트|火箭队基地
+Galactic HQ|갤럭시단 아지트|银河队基地
+underwater|물속|水中
+Power Plant|무인발전소|无人发电厂
+Ferris Wheel|관람차|摩天轮
+Battle Subway|배틀서브웨이|对战地铁
+Castelia Park|구름시티 공원|飞云市公园
+Mt. Silver Chamber A|은빛산 방 A|白银山 房间A
+Mt. Silver Chamber B|은빛산 방 B|白银山 房间B
+Mt. Silver Foothills|은빛산 기슭|白银山山麓
+Mt. Silver Slopes|은빛산 중턱|白银山山坡
+Mt. Silver Summit|은빛산 정상|白银山山顶
+Moomoo Farm|튼튼목장|哞哞牧场
+Olivine Lighthouse|담청시티 등대|浅葱市灯塔|淺黃市燈塔
+Big Stadium|빅스타디움|大型体育场
+deepest chamber|가장 깊은 방|最深处的房间
+lower floor|아래층|下层
+lowest floor|맨 아래층|最底层
+roof|옥상|屋顶
+Hoenn Battle Frontier|호연 배틀프런티어|丰缘对战开拓区
+Mossdeep Space Center|이끼시티 우주센터|绿岭市宇宙中心
+Lost Tower|로스트타워|迷失塔
+Johto Safari Zone|성도 사파리존|城都狩猎地带
+[i]
+Health Wing|체력날개|体力之羽
+Muscle Wing|근력날개|肌力之羽
+Resist Wing|저항력날개|抵抗之羽
+Genius Wing|지력날개|智力之羽
+Clever Wing|정신력날개|精神之羽
+Swift Wing|순발력날개|瞬发之羽
+Old Sea Map|낡은해도|古航海图
+Town Map + HM02|타운맵 + 비전머신02|城镇地图 + 秘传学习器02
+Clear Bell + Silver Wing|투명방울 + 은빛날개|透明铃铛 + 银色之羽
+Master Ball ×999|마스터볼 ×999|大师球 ×999
+Mints ×999|민트 ×999|薄荷 ×999
+Bottle Caps ×999|은왕관 ×999|银色王冠 ×999
+Ability Capsules ×999|특성캡슐 ×999|特性胶囊 ×999
+EV Items ×999|노력치 도구 ×999|努力值道具 ×999
+Inf. Rare Candy|이상한사탕 무한|神奇糖果 无限
+Max BP|최대 BP|最大BP
+Shards ×999|조각 ×999|碎片 ×999
+[card]
+Boss's Orders|보스의 지령|老大的指令
+Professor's Research|박사의 연구|博士的研究
+Judge|저지맨|裁判
+Switch|포켓몬 교체|宝可梦交替
+Crushing Hammer|크러시해머|粉碎之锤
+Energy Retrieval|에너지 회수|能量回收
+Pokégear 3.0|포켓기어 3.0|宝可装置3.0
+Basic Grass Energy|기본 풀 에너지|基本草能量
+Basic Fire Energy|기본 불꽃 에너지|基本火能量
+Basic Water Energy|기본 물 에너지|基本水能量
+Basic Lightning Energy|기본 번개 에너지|基本雷能量
+Basic Psychic Energy|기본 초 에너지|基本超能量
+Basic Fighting Energy|기본 격투 에너지|基本斗能量|基本鬥能量
+Basic Darkness Energy|기본 악 에너지|基本恶能量
+Basic Metal Energy|기본 강철 에너지|基本钢能量
+[form]
+# Pokémon forms: name|species|한국어|简体中文|繁體中文
+Cosplay Pikachu|Pikachu|옷갈아입기|换装
+Pikachu Rock Star|Pikachu|하드록|硬摇滚
+Pikachu Belle|Pikachu|마담|贵妇
+Pikachu Pop Star|Pikachu|아이돌|偶像
+Pikachu Ph.D.|Pikachu|닥터|博士
+Pikachu Libre|Pikachu|마스크드|面罩摔角手
+Original Cap Pikachu|Pikachu|오리지널캡|初始帽子
+Hoenn Cap Pikachu|Pikachu|호연캡|丰缘帽子
+Sinnoh Cap Pikachu|Pikachu|신오캡|神奥帽子
+Unova Cap Pikachu|Pikachu|하나캡|合众帽子
+Kalos Cap Pikachu|Pikachu|칼로스캡|卡洛斯帽子
+Alola Cap Pikachu|Pikachu|알로라캡|阿罗拉帽子
+Partner Cap Pikachu|Pikachu|너로정했다캡|就决定是你了帽子
+World Cap Pikachu|Pikachu|월드캡|世界帽子
+Paldean Tauros (Combat Breed)|Tauros|팔데아의 모습・컴뱃종|帕底亚的样子・斗战种|帕底亞的樣子・鬥戰種
+Paldean Tauros (Blaze Breed)|Tauros|팔데아의 모습・블레이즈종|帕底亚的样子・火炽种|帕底亞的樣子・火熾種
+Paldean Tauros (Aqua Breed)|Tauros|팔데아의 모습・워터종|帕底亚的样子・水澜种|帕底亞的樣子・水瀾種
+Sunny Castform|Castform|태양의 모습|太阳的样子
+Rainy Castform|Castform|빗방울의 모습|雨水的样子
+Snowy Castform|Castform|설운의 모습|雪云的样子
+Attack Deoxys|Deoxys|어택폼|攻击形态
+Defense Deoxys|Deoxys|디펜스폼|防御形态
+Speed Deoxys|Deoxys|스피드폼|速度形态
+Sandy Wormadam|Wormadam|모래땅도롱|砂土蓑衣
+Trash Wormadam|Wormadam|슈레도롱|垃圾蓑衣
+Heat Rotom|Rotom|히트|加热|加熱
+Wash Rotom|Rotom|워시|清洗
+Frost Rotom|Rotom|프로스트|结冰
+Fan Rotom|Rotom|스핀|旋转
+Mow Rotom|Rotom|커트|切割
+Origin Dialga|Dialga|오리진폼|起源形态
+Origin Palkia|Palkia|오리진폼|起源形态
+Origin Giratina|Giratina|오리진폼|起源形态
+Sky Shaymin|Shaymin|스카이폼|天空形态
+Fairy Arceus|Arceus|페어리|妖精
+Blue-Striped Basculin|Basculin|청색근의 모습|蓝条纹的样子
+White-Striped Basculin|Basculin|백색근의 모습|白条纹的样子
+Zen Darmanitan|Darmanitan|달마모드|达摩模式
+Standard Galarian Darmanitan|Darmanitan|가라르의 모습|伽勒尔的样子
+Zen Galarian Darmanitan|Darmanitan|가라르의 모습・달마모드|伽勒尔的样子・达摩模式
+Therian Tornadus|Tornadus|영물폼|灵兽形态
+Therian Thundurus|Thundurus|영물폼|灵兽形态
+Therian Landorus|Landorus|영물폼|灵兽形态
+Therian Enamorus|Enamorus|영물폼|灵兽形态
+Pirouette Meloetta|Meloetta|스텝폼|舞步形态
+Battle Bond Greninja|Greninja|유대변화|牵绊变身
+Eternal Floette|Floette|영원의 꽃|永恒之花
+Female Meowstic|Meowstic|암컷의 모습|雌性的样子
+Blade Aegislash|Aegislash|블레이드폼|刀剑形态
+10% Zygarde (Power Construct)|Zygarde|10%폼・스웜체인지|10%形态・群聚变形
+50% Zygarde|Zygarde|50%폼|50%形态
+10% Zygarde|Zygarde|10%폼|10%形态
+Complete Zygarde|Zygarde|퍼펙트폼|完全体形态
+Pom-pom Oricorio|Oricorio|파칙파칙스타일|啪滋啪滋风格
+Pa’u Oricorio|Oricorio|훌라훌라스타일|呼拉呼拉风格
+Sensu Oricorio|Oricorio|하늘하늘스타일|轻盈轻盈风格
+Own Tempo Rockruff|Rockruff|마이페이스|我行我素
+Midnight Lycanroc|Lycanroc|한밤중의 모습|黑夜的样子
+Dusk Lycanroc|Lycanroc|황혼의 모습|黄昏的样子
+School Wishiwashi|Wishiwashi|군집의 모습|鱼群的样子
+Busted Mimikyu|Mimikyu|들킨 모습|现形的样子
+Dusk Necrozma|Necrozma|황혼의 갈기|黄昏之鬃
+Dawn Necrozma|Necrozma|새벽의 날개|拂晓之翼
+Gulping Cramorant|Cramorant|그대로 삼킨 모습|一口吞的样子
+Gorging Cramorant|Cramorant|통째로 삼킨 모습|大口吞的样子
+Low Key Toxtricity|Toxtricity|로우한 모습|低调的样子
+Gigantamax Amped Toxtricity|Toxtricity|하이한 모습・거다이맥스|高调的样子・超极巨化
+Noice Eiscue|Eiscue|나이스페이스|解冻头
+Female Indeedee|Indeedee|암컷의 모습|雌性的样子
+Hangry Morpeko|Morpeko|배고픈 모양|空腹花纹
+Crowned Zacian|Zacian|검왕|剑之王
+Crowned Zamazenta|Zamazenta|방패왕|盾之王
+Rapid Strike Urshifu|Urshifu|연격의 태세|连击流
+Gigantamax Single Strike Urshifu|Urshifu|일격의 태세・거다이맥스|一击流・超极巨化
+Gigantamax Rapid Strike Urshifu|Urshifu|연격의 태세・거다이맥스|连击流・超极巨化
+Ice Calyrex|Calyrex|백마 탄 모습|骑白马的样子
+Shadow Calyrex|Calyrex|흑마 탄 모습|骑黑马的样子
+Bloodmoon Ursaluna|Ursaluna|붉은 달|赫月
+Female Basculegion|Basculegion|암컷의 모습|雌性的样子
+Female Oinkologne|Oinkologne|암컷의 모습|雌性的样子
+Blue Plumage Squawkabilly|Squawkabilly|블루페더|蓝羽毛
+Yellow Plumage Squawkabilly|Squawkabilly|옐로페더|黄羽毛
+White Plumage Squawkabilly|Squawkabilly|화이트페더|白羽毛
+Hero Form Palafin|Palafin|마이티폼|全能形态
+Droopy Form Tatsugiri|Tatsugiri|늘어진 모습|下垂姿势
+Stretchy Form Tatsugiri|Tatsugiri|뻗은 모습|平挺姿势
+Wellspring Mask Ogerpon|Ogerpon|우물의 가면|水井面具
+Hearthflame Mask Ogerpon|Ogerpon|화덕의 가면|火灶面具
+Cornerstone Mask Ogerpon|Ogerpon|주춧돌의 가면|础石面具
+Terastal Form Terapagos|Terapagos|테라스탈폼|太晶形态
+Stellar Form Terapagos|Terapagos|스텔라폼|星晶形态
+Small Gourgeist|Gourgeist|작은 사이즈|小尺寸
+Large Gourgeist|Gourgeist|큰 사이즈|大尺寸
+Super Size Gourgeist|Gourgeist|특대 사이즈|特大尺寸
+# whole names
+[p]
+White Kyurem|화이트큐레무|焰白酋雷姆
+Black Kyurem|블랙큐레무|暗黑酋雷姆
+Ash’s Greninja|지우개굴닌자|小智版甲贺忍蛙
+Hoopa Unbound|굴레를 벗어난 후파|解放胡帕
+Ultra Necrozma|울트라네크로즈마|究极奈克洛兹玛
+Heat Rotom|히트로토무|加热洛托姆
+Wash Rotom|워시로토무|清洗洛托姆
+Frost Rotom|프로스트로토무|结冰洛托姆
+Fan Rotom|스핀로토무|旋转洛托姆
+Mow Rotom|커트로토무|切割洛托姆
+# abilities of the hack and texts the games don't have
+[ad]
+Eelevate|떠 있어서 땅타입 기술을 받지 않는다. 상대를 쓰러뜨리면 가장 높은 능력이 올라간다.|浮在空中，不会受到地面属性招式的攻击。打倒对手后，最高的能力会提高。
+Fire Mane|불꽃타입 기술을 쓸 때 공격과 특수공격이 올라간다.|使用火属性招式时，攻击和特攻会提高。
+Aura Guard|접촉 기술로 받는 데미지가 절반이 된다.|受到接触类招式的伤害减半。
+Canopy|날씨의 영향을 없애고 그래스필드를 펼친다.|消除天气的影响，并布下青草场地。
+Deadeye|급소에 맞히기 쉬워지고 급소 데미지도 올라간다.|更容易击中要害，要害伤害也会提高。
+Boiler|물타입과 불꽃타입 공격을 받으면 스피드가 크게 올라간다.|受到水属性或火属性攻击时，速度会大幅提高。
+Quicksand|모래바람을 일으키고 땅에 있는 상대를 도망칠 수 없게 한다.|刮起沙暴，并让地面上的对手无法逃走。
+Stun Shock|소리 기술의 위력이 올라간다. 자신의 접촉 기술로 상대를 독 상태로 만들 때가 있다.|声音类招式的威力提高。自己的接触类招式有时会让对手中毒。
+One Blow|접촉 기술의 위력이 올라가고 상대의 방어를 뚫는다.|接触类招式的威力提高，并能突破对手的守住。
+Rapid Flow|접촉 기술이 상대의 방어를 뚫는다. 비가 올 때 스피드가 올라간다.|接触类招式能突破对手的守住。下雨时速度会提高。
+Soul Engine|포켓몬이 쓰러지면 특수공격이 올라간다. 자신의 기술로 능력이 떨어지지 않는다.|有宝可梦倒下时特攻会提高。自己的招式不会降低自己的能力。
+Underdog|자신보다 종족값이 높은 상대에게 쓰는 기술의 위력이 올라간다.|对种族值比自己高的对手，招式威力会提高。
+Molten Core|불꽃타입과 땅타입 기술을 받으면 자신의 불꽃타입 기술이 강해진다.|受到火属性或地面属性招式时，自己的火属性招式会变强。
+Thunder Fist|전기타입 기술을 흡수한다. 펀치 기술의 위력이 올라간다.|吸收电属性招式。拳类招式的威力提高。
+Storm Commander|물타입 기술을 끌어모은다. 비가 올 때 물타입과 드래곤타입 기술이 강해진다.|吸引水属性招式。下雨时水属性和龙属性招式会变强。
+Nihil Core|자신의 드래곤타입 기술이 상대의 능력 상승을 무시하고 페어리타입에게도 맞는다.|自己的龙属性招式无视对手的能力提高，并能击中妖精属性。
+Endless Nightmare|매 턴 상대 전원을 괴롭히고 잠든 상대에게는 더 큰 데미지를 준다.|每回合折磨所有对手，对睡着的对手造成更大的伤害。
+Commander|같은 편에 어써러셔가 있으면 입속에 들어가 지시를 내리고 어써러셔의 모든 능력이 크게 올라간다.|场上有我方的吃吼霸时，会进入其口中发号施令，并大幅提高吃吼霸的全部能力。
+Piercing Drill|접촉 기술이 상대의 방어를 뚫지만 데미지는 원래의 1/4이 된다.|接触类招式能突破对手的守住，但伤害只有原来的1/4。
+Dragonize|노말타입 기술이 드래곤타입이 되고 위력이 1.2배가 된다.|一般属性招式会变为龙属性，威力变为1.2倍。
+Mega Sol|날씨에 관계없이 맑을 때와 같은 효과로 기술을 쓴다.|无论天气如何，都能以晴朗时的效果使用招式。
+Spicy Spray|기술로 데미지를 받으면 상대를 화상 상태로 만든다.|受到招式伤害时，会让对手陷入灼伤状态。
+Special Order|배틀에 나오면 특수공격이 1랭크 올라간다.|出场时特攻提高1级。

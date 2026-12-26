@@ -14,7 +14,7 @@ let DICT = null, DL = '';
 function dict() {
   if (DICT && DL === K.LANG) return DICT; DL = K.LANG; const ex = new Map(), top = [], kana = [], use = new Map(); for (const f of ['d', 's']) K.USE[f].top.forEach((x, i) => { if (!use.has(x[0])) use.set(x[0], i); });
   const w = s => flat(s).replace(/[^a-z0-9]/g, '');
-  for (const m of K.MONS) { if (m.tag) continue; for (const n of new Set([m.n, LP(m.n)])) { const k = w(n); if (k.length > 2) { if (!ex.has(k) || (use.has(m.k) && !use.has(ex.get(k)))) ex.set(k, m.k); } if (/[\u3040-\u30ff]/.test(n)) kana.push([n, m.k]); } }
+  for (const m of K.MONS) { if (m.tag) continue; for (const n of new Set([m.n, LP(m.n)])) { const k = w(n); if (k.length > 2) { if (!ex.has(k) || (use.has(m.k) && !use.has(ex.get(k)))) ex.set(k, m.k); } if (/[\u3040-\u30ff\u4e00-\u9fff\uac00-\ud7a3]/.test(n)) kana.push([n, m.k]); } }
   /* a form or a Mega stands for its Pokémon too ("Raichu", "Rotom") */
   for (const m of K.MONS) { if (m.tag) continue; const r = Math.min(use.has(m.k) ? use.get(m.k) : 999, ...K.MONS.filter(x => x.tag && x.d === m.d && use.has(x.k)).map(x => use.get(x.k))); if (r < 90) for (const n of new Set([m.n, LP(m.n)])) { const k = w(n); if (k.length > 5) top.push([k, m.k]); } }
   return DICT = {ex, top, kana, w};
@@ -22,7 +22,7 @@ function dict() {
 /* where which Pokémon is named. Captions split and misspell names ("incin roar", "rillaboom's"): up to three words are read together, one wrong letter is
    allowed in long names of popular Pokémon, and so are their usual short forms ("rilla", "incin") */
 function find(txt) {
-  const D = dict(), T = flat(txt.replace(/\b\d{1,2}(:\d\d){1,2}\b/g, ' ')).replace(/[’']s\b/g, '').split(/[^a-z0-9\u3040-\u30ff\u4e00-\u9fff]+/).filter(Boolean), out = [];
+  const D = dict(), T = flat(txt.replace(/\b\d{1,2}(:\d\d){1,2}\b/g, ' ')).replace(/[’']s\b/g, '').split(/[^a-z0-9\u3040-\u30ff\u4e00-\u9fff\uac00-\ud7a3]+/).filter(Boolean), out = [];
   const hit = s => { if (s.length < 3) return null; let k = D.ex.get(s) || (s.endsWith('s') && D.ex.get(s.slice(0, -1))); if (k || !/[a-z]/.test(s)) return k; if (s.length > 7) { const f = D.top.find(([n]) => n.length > 7 && lev1(n, s)); if (f) return f[1]; } return null; };
   const short = s => { if (s.length < 5) return null; const f = new Set(D.top.filter(([n]) => n.startsWith(s) && n.length > s.length + 1).map(x => x[1])); return f.size === 1 ? [...f][0] : null; };
   for (let i = 0; i < T.length;) {
