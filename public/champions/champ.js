@@ -793,6 +793,26 @@ function pairH() {
   return `<details class="c prs"${old && old.open ? ' open' : ''}><summary><b>🤝 ${E(tr('chPrT'))}</b></summary><p class="mu sm">${E(tr('chPrP', USE.d.wr.avg + '%'))}</p><div class="dexl">${L.map(([a, b, r, g, n]) => `<button data-c="wngo:${a}+${b}" class="rr">${spr(a, 0, 'ps', '')}${spr(b, 0, 'ps', '')}<span>${E(LP(BYK.get(a).n))} + ${E(LP(BYK.get(b).n))}<br><small class="mu">${E(tr('chWdN', nf(n)))}</small> <small class="wrs ${wrC([0, g])}">🏅 ${r}%</small></span></button>`).join('')}</div></details>`;
 }
 const chgL = (u, f) => { const c = USE[f].ch; if (!c || u[3] === undefined) return ''; const d = Math.round((u[1] - (u[3] || 0)) * 10) / 10; return u[3] === null ? ` · 🆕` : ` · ${c.reg}: ${u[3]}%${Math.abs(d) >= .1 ? ` <b class="${d > 0 ? 'cup' : 'cdn'}">${d > 0 ? '▲' : '▼'} ${Math.abs(d).toFixed(1)}</b>` : ''}`; };
+/* compare: two Pokémon side by side, one-on-one and against the most used ones. CC: the other one per card */
+let CC = null, CCQ = '';
+const ccSet = k => { const t = TEAM.find(x => x.k === k), s = t || (setOf(k, FMT) && fromSet(k, setOf(k, FMT))); return s ? simSet(s) : null; }, ccOk = k => !!BYK.get(k) && !!SETS[k];
+const ccTop = () => [...BYK.keys()].filter(k => ccOk(k) && useOf(k, FMT)).sort((a, b) => useOf(b, FMT)[1] - useOf(a, FMT)[1]);
+const ccSug = k0 => { const q = CCQ.trim().toLowerCase(), L = q ? [...BYK.values()].filter(m => ccOk(m.k) && (LP(m.n).toLowerCase().includes(q) || m.n.toLowerCase().includes(q))).map(m => m.k) : [...TEAM.map(t => t.k), ...ccTop()]; return [...new Set(L)].filter(k => k !== k0).slice(0, 6).map(k => `<button data-c="ccp:${k}" class="sm">${spr(k, 0, 'ps', '')}${E(LP(BYK.get(k).n))}</button>`).join('') || `<span class="mu sm">${E(tr('noMatch'))}</span>`; };
+function ccH(k0) {
+  k0 = teamK(k0); if (!ccOk(k0) || !SIMX || !SIMX.duelVs) return '';
+  if (!CC || CC.a !== k0) return `<h3>⚖️ ${E(tr('cmpH'))}</h3><input id="ccq" type="search" value="${E(CCQ)}" placeholder="${E(tr('cmpPh'))}" aria-label="${E(tr('cmpPh'))}" autocomplete="off"><div class="bar" id="ccl">${ccSug(k0)}</div>`;
+  const A = BYK.get(k0), D = BYK.get(CC.b), cell = (v, o) => `<td class="${v > o ? 'cw' : v < o ? 'cl' : ''}">${v}</td>`, fast = A.s[5] === D.s[5] ? tr('cmpTie', A.s[5]) : tr('cmpFast', LP(A.s[5] > D.s[5] ? A.n : D.n), Math.max(A.s[5], D.s[5]), Math.min(A.s[5], D.s[5])), r = CC.r, w = r && (r.a > r.b ? A : r.b > r.a ? D : null), wn = r ? Math.max(r.a, r.b) : 0;
+  return `<div class="cmp"><div class="cmph"><b>⚖️ ${E(tr('cmpH'))}</b><button data-c="ccx" aria-label="${E(tr('cmpClose'))}">✕</button></div><table class="cmpt"><thead><tr><th></th>${[A, D].map(m => `<th>${spr(m.k, 0, 'ps', '')}<div>${E(LP(m.n))}</div></th>`).join('')}</tr></thead><tbody>${A.s.map((v, i) => `<tr><th>${E(LS6(i))}</th>${cell(v, D.s[i])}${cell(D.s[i], v)}</tr>`).join('')}</tbody></table><p class="sm">⚡ ${E(fast)}</p>
+${CC.R ? `<div class="cmpd">${SIMX.duelVsH(A, D, CC.R, tr('cvTop'), m => spr(m.k, 0, 'ps', ''))}</div>` : `<p class="mu sm" role="status">⏳ ${E(tr('cmpDuelRun'))}</p>`}${r ? `<div class="cmpd"><p class="sm"><b>⚔️ ${E(tr('cmpDuelH'))}</b><br>${w ? E(tr(wn >= r.n * .8 ? 'cmpDuelBig' : 'cmpDuelWin', LP(w.n), wn, r.n, Math.round((w === A ? r.hpA : r.hpB) / Math.max(1, wn) * 100))) : E(tr('cmpDuelEven'))}</p></div>` : ''}</div>`;
+}
+const ccDraw = () => { const e = document.getElementById('ccmp'); if (e && DEX) e.innerHTML = ccH(DEX); };
+async function ccRun(b) {
+  const a = teamK(DEX), me = CC = {a, b, r:null, R:null}, off = () => CC !== me; ccDraw(); const va = ccSet(a), vb = ccSet(b); if (!va || !vb) return;
+  while (SIMX._test.B || SIMX.busy || JOB) { await sleep(60); if (off()) return; }
+  const F = ccTop().filter(k => k !== a && k !== b).slice(0, 8).map(ccSet).filter(Boolean); me.r = await SIMX.duel(va, vb, G.level, 40); if (off()) return; const R = await SIMX.duelVs(va, vb, F, G.level, 0, off); if (off() || !R) return; me.R = R; ccDraw();
+}
+document.addEventListener('input', e => { if (e.target.id === 'ccq') { CCQ = e.target.value; const l = document.getElementById('ccl'); if (l) l.innerHTML = ccSug(teamK(DEX)); } });
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-c^="ccp:"],[data-c="ccx"]'); if (!b) return; if (b.dataset.c === 'ccx') { CC = null; ccDraw(); } else { CCQ = ''; ccRun(b.dataset.c.slice(4)); } });
 function dexCard(m) {
   const b = baseOf(m), bf = battleForm(m), S = SETS[teamK(m.k)] || {}, mx = 200;
   const bars = m.s.map((v, i) => `<div class="sb${LS6(4) === STN[4] ? '' : ' w'}"><span>${E(LS6(i))}</span><b>${v}</b><i style="width:${Math.min(100, v / mx * 100)}%"></i></div>`).join('');
@@ -802,7 +822,7 @@ function dexCard(m) {
 ${['d', 's'].map(f => { const u = useOf(m.k, f); return u ? `<p class="sm">📈 ${E(u[2] == null ? tr(f === 'd' ? 'chUseDn' : 'chUseSn', u[1] + '%', srcOf(f).reg) : tr(f === 'd' ? 'chUseD' : 'chUseS', u[1] + '%', u[2] + '%') + (srcOf(f).reg ? ' (' + srcOf(f).reg + ')' : ''))}${chgL(u, f)}</p>${wrL(m.k, f)}${pplL(m.k, f)}` : ''; }).join('')}${srcOf('d').src === 'lim' && useOf(m.k, 'd') ? `<div class="bar"><button data-c="wngo:${m.k}" class="sm">🏅 ${E(tr('chWnGo'))}</button></div>${wdH(m.k)}` : ''}${hisH(m.k)}
 ${bf ? `<p class="sm">ℹ️ ${E(tr('chBtlForm', LP(BYK.get(teamK(m.k)).n)))}</p>` : ''}${ctrLine(dexCtr(m.k))}<h3>${E(tr('chAbilities'))}</h3><ul class="abl">${abl}</ul>
 <h3>${E(tr('chSetsD'))}</h3>${setL('d')}<h3>${E(tr('chSetsS'))}</h3>${setL('s')}
-<details><summary>${E(tr('chMovesL', learn(m).length))}</summary><p class="sm">${learn(m).map(x => `<span class="mvc"><span class="cdot" style="background:${TC[x.t]}"></span>${E(LM(x.n))}</span>`).join(' ')}</p></details></div>`;
+<div id="ccmp">${ccH(m.k)}</div><details><summary>${E(tr('chMovesL', learn(m).length))}</summary><p class="sm">${learn(m).map(x => `<span class="mvc"><span class="cdot" style="background:${TC[x.t]}"></span>${E(LM(x.n))}</span>`).join(' ')}</p></details></div>`;
 }
 
 /* ---------- damage calc tab ---------- */

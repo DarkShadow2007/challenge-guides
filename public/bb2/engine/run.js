@@ -1,7 +1,7 @@
 /* My progress without a save file: big battles beaten (moves the game on), what was caught where, what fainted, and the Nuzlocke rules (one Pokémon per area, no duplicates).
-   RNS: nz rules on, dup duplicates don't count, gift gifts are extra, cap level limit, c catches [{k Pokémon, p area, d 1 = fainted}], m areas used up without a catch. Pokémon that are alive are in BOX too,
+   RNS: nz rules on, dup duplicates don't count, gift gifts are extra, cap level limit, c catches [{k Pokémon, p area, d 1 = fainted, by how: {t b boss / w wild / o other trainer, b [class, name] of the boss, k its Pokémon, p area, s stage}}], m areas used up without a catch. Pokémon that are alive are in BOX too,
    so the team builder, the hints for the next boss and the Pokédex know them. */
-const RNS=Object.assign({nz:0,dup:1,gift:1,cap:1,c:[],m:{}},LS.g('run',null)||{});let RNP='',RNQ='',RNU=null,RNC=null,RNW=null,RNCL=0;
+const RNS=Object.assign({nz:0,dup:1,gift:1,cap:1,c:[],m:{}},LS.g('run',null)||{});let RNK=null,RNP='',RNQ='',RNU=null,RNC=null,RNW=null,RNCL=0;
 const runSave=()=>LS.s('run',RNS),/* Legends: Arceus has five huge areas, so its named spots count */ rnSpot=G.grp==='pla',rnBase=n=>rnSpot?String(n).trim():String(n).split(':')[0].trim(),rnGift=me=>/gift|starter|trade|egg|fossil|prize|purchase/i.test(me);
 /* every area with wild Pokémon in story order: st = from which stage, L = its encounters [Pokémon, place, method, odds, lv, lv, post, stage] */
 function rnAreas(){const W=WORLDX&&WORLDX.data;if(!W||!W.WILD)return [];if(RNW&&RNW.W===W)return RNW.L;const L=[],seen=new Set();let s=0;
@@ -22,8 +22,8 @@ function rnChg(){runSave();boxSave();boxR();rnR();if(tab==='w'&&WORLDX&&WORLDX.a
 function rnCatch(k,p,g){RNS.c.push(Object.assign({k,p},g?{g:1}:{}));delete RNS.m[p];BOX.add(k);RNP='';RNQ='';rnChg()}
 function rnEvo(i,k,to){if(i>=0)RNS.c[i].k=to;rnOut(k);if(i<0)BOX.delete(k);BOX.add(to);TM.forEach(x=>{if(x.k===k)x.k=to});slots();rnChg()}
 /* beaten: setBeat (ui.js) also moves the game on when it was the boss of this stage */
-function rnBeat(){const bi=nextBoss();if(bi<0)return;RNU={bi,st:ST};setBeat(bi,1);rnR()}
-function rnUndo(){if(!RNU)return;const u=RNU;RNU=null;setBeat(u.bi,0);if(ST!==u.st)setStage(u.st);rnR()}
+function rnBeat(){const bi=nextBoss();if(bi<0)return;RNU={bi,st:ST};RNK=null;setBeat(bi,1);rnR()}
+function rnUndo(){if(!RNU)return;const u=RNU;RNU=null;RNK=null;setBeat(u.bi,0);if(ST!==u.st)setStage(u.st);rnR()}
 /* the best catch for the next big battle: Pokémon you can have now that answer it better than anyone in your box; with the rules on only from areas still open */
 const rnRoots=k=>{const o=[k];let p=EDG.get(k);for(let i=0;i<4&&p;i++){o.push(p[0]);p=EDG.get(p[0])}return o};
 const rnFirst=new Set(((G.starters||{}).lines||[]).flat());
@@ -47,11 +47,11 @@ function rnR(){const el=$('#run');if(!el||!BOSS.length)return;const bi=nextBoss(
 const row=x=>{const m=BYK.get(x.k),ev=rnEvos(x.k);return `<div class="rnr">${mini(x.k,mySh(x.k))}<div><b>${E(LP(m.n))}</b> ${tb(m.t)}${x.p?`<br><span class="mu sm">📍 ${E(LL(x.p))}</span>`:''}${ev.length?`<div class="tb">${ev.slice(0,4).map(([c])=>`<button type="button" class="sm" data-rn="ev|${x.i}|${E(x.k)}|${E(c)}">🔼 ${E(LP(BYK.get(c).n))}</button>`).join('')}</div>`:''}</div>${RNS.nz?`<button type="button" data-rn="dead|${x.i}|${E(x.k)}" aria-label="${E(tr('rnDead'))}" title="${E(tr('rnDead'))}">💀</button>`:''}<button type="button" data-rn="del|${x.i}|${E(x.k)}" aria-label="${E(tr('rm',LP(m.n)))}">✕</button></div>`};
 el.innerHTML=`${rsH()}<div class="c"><h3>📍 ${E(STG[ST]+(ST<POST?' · '+tr('capOpt',CAPS[ST]).replace(/^[\s·・]+/,''):''))}</h3>${b?`<div class="rnr"><span aria-hidden="true" class="rnb">👑</span><div><span class="mu sm">${E(tr('nxL'))}</span><br><b>${E(BT(b))}</b></div><button type="button" class="on" data-rn="beat">✅ ${E(tr('bkBeat'))}</button></div>`:`<p>🏆 ${E(tr('nxAll'))}</p>`}${RNU&&ST!==RNU.st&&rnLim()?`<p class="ok sm">⛔ ${E(tr('rnCapN',rnLim()))}</p>`:''}${RNU?`<button type="button" class="sm" data-rn="undo">↩ ${E(tr('rnUndo'))}</button>`:''}
 <label class="chk rnn"><input type="checkbox" data-rno="nz"${RNS.nz?' checked':''}> <b>${E(tr('rnNz'))}</b></label><p class="mu sm">${E(tr('rnNzP'))}</p>${RNS.nz?`<label class="chk"><input type="checkbox" data-rno="dup"${RNS.dup?' checked':''}> ${E(tr('rnDup'))}</label><label class="chk"><input type="checkbox" data-rno="gift"${RNS.gift?' checked':''}> ${E(tr('rnGift'))}</label><label class="chk"><input type="checkbox" data-rno="cap"${RNS.cap?' checked':''}> ${E(tr('rnCap'))}</label>`:''}</div>
+${rnKH()}
 ${rnPreH(bi)}
 <div class="c"><h3>➕ ${E(tr('rnAdd'))}</h3>${rnAddH()}</div>${b&&SIMX&&SIMX.scores&&!(G.no&&G.no.sim)?'<div class="c" id="rnnx"></div>':''}
 <div class="c"><h3>📦 ${E(tr('rnMy'))} <span class="mu">${AL.length||''}</span></h3>${lvE.length>1?`<div class="tb"><button type="button" data-rn="evall">🔼 ${E(tr('rnEvoAll',lvE.length))}</button></div>`:''}${AL.length?AL.map(row).reverse().join(''):`<p class="mu sm">${E(tr('rnNone'))}</p>`}
-${D.length?`<details class="ex"><summary>💀 ${E(tr('rnDead'))} (${D.length})</summary>${D.map(([c,i])=>{const m=BYK.get(c.k);return m?`<div class="rnr">${mini(c.k)}<div><b>${E(LP(m.n))}</b><br><span class="mu sm">📍 ${E(LL(c.p))}</span></div><button type="button" data-rn="back|${i}" aria-label="${E(tr('rnUndo'))}">↩</button></div>`:''}).join('')}</details>`:''}
-${RNS.c.length||Object.keys(RNS.m).length?`<div class="tb"><button type="button" class="sm" data-rn="new">🔄 ${E(tr(Date.now()-RNCL<4000?'rnNew2':'rnNew'))}</button></div>`:''}</div>${BOX.size||RNS.c.length?`<div class="c" id="rnpc">${rnPicIn()}</div>`:''}`;
+${RNS.c.length||Object.keys(RNS.m).length?`<div class="tb"><button type="button" class="sm" data-rn="new">🔄 ${E(tr(Date.now()-RNCL<4000?'rnNew2':'rnNew'))}</button></div>`:''}</div>${rnGvH(D)}${BOX.size||RNS.c.length?`<div class="c" id="rnpc">${rnPicIn()}</div>`:''}`;
 if(foc){const i=$('#rnq');if(i){i.focus();i.setSelectionRange(RNQ.length,RNQ.length)}}clearTimeout(rnR.t);rnR.t=setTimeout(()=>{if(tab==='b'&&BSUB==='box')rnNext()},150)}
 /* for the World page: the state of an area in the list, and the button inside it */
 const rnWorld=p=>RNS.c.length||RNS.nz?rnSt(rnBase(p)):'',rnWorldB=p=>`<div class="tb"><button type="button" data-rn="at|${E(rnBase(p))}">➕ ${E(tr('rnHereB'))}</button></div>`;
@@ -59,9 +59,9 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 if(q==='beat')rnBeat();else if(q==='undo')rnUndo();else if(q==='at'){RNP=a;if(!rnAreas().some(x=>x.n===a)){RNP='';RNQ=LL(a)}if(tab!=='b'||BSUB!=='box'){tab='b';show();bsub('box')}rnR();const p=$('#run .rnp');if(p)p.scrollIntoView({block:'center'})}
 else if(q==='x'){RNP='';rnR()}else if(q==='all'){RNP=null;rnR()}else if(q==='c')rnCatch(a,c,d);else if(q==='miss'){RNS.m[a]=1;RNP='';rnChg()}else if(q==='open'){delete RNS.m[a];rnChg()}
 else if(q==='ev')rnEvo(+a,c,d);else if(q==='evall'){rnAlive().forEach(x=>{const v=rnEvos(x.k).filter(z=>z[1]);if(v.length===1)rnEvo(x.i,x.k,v[0][0])})}
-else if(q==='dead'){const i=+a;if(i>=0)RNS.c[i].d=1;else RNS.c.push({k:c,p:'',d:1,g:1});if(i<0)BOX.delete(c);else rnOut(c);const j=TM.findIndex(x=>x.k===c);if(j>=0&&!BOX.has(c)){TM.splice(j,1);slots()}rnChg()}
-else if(q==='back'){const x=RNS.c[+a];if(x){delete x.d;BOX.add(x.k)}rnChg()}else if(q==='del'){const i=+a;if(i>=0)RNS.c.splice(i,1);if(i<0)BOX.delete(c);else rnOut(c);rnChg()}
-else if(q==='new'){if(Date.now()-RNCL<4000){RNS.c.forEach(x=>BOX.delete(x.k));RNS.c=[];RNS.m={};RNU=null;RNCL=0;rnChg()}else{RNCL=Date.now();rnR()}}});
+else if(q==='dead'){const i=+a,z=i>=0?RNS.c[i]:{k:c,p:'',g:1};z.d=1;z.by={s:ST};if(i<0)RNS.c.push(z);RNK={i:RNS.c.indexOf(z),q:1,bi:d===''||d==null?nextBoss():+d,u:d!=null&&d!==''?1:0};if(RNK.u&&RNU)RNU.n=1;if(i<0)BOX.delete(c);else rnOut(c);const j=TM.findIndex(x=>x.k===c);if(j>=0&&!BOX.has(c)){TM.splice(j,1);slots()}rnChg()}
+else if(q==='back'){const x=RNS.c[+a];if(x){delete x.d;delete x.by;RNK=null;BOX.add(x.k)}rnChg()}else if(q==='del'){const i=+a;RNK=null;if(i>=0)RNS.c.splice(i,1);if(i<0)BOX.delete(c);else rnOut(c);rnChg()}
+else if(q==='new'){if(Date.now()-RNCL<4000){RNS.c.forEach(x=>BOX.delete(x.k));RNS.c=[];RNS.m={};RNU=null;RNK=null;RNCL=0;rnChg()}else{RNCL=Date.now();rnR()}}});
 document.addEventListener('change',e=>{const k=e.target.dataset&&e.target.dataset.rno;if(!k)return;RNS[k]=e.target.checked?1:0;rnChg()});
 document.addEventListener('input',e=>{if(e.target.id==='rnq'){RNQ=e.target.value;clearTimeout(rnR.q);rnR.q=setTimeout(rnR,250)}});
 /* ---------- Nuzlocke: before the fight ----------
@@ -76,13 +76,13 @@ const q=await SIMX.quick(boxPool(bi,!!MINE),bi,vi,capFor(bi));return q&&q.sets.l
 const rnLead=(bi,n,ld)=>{const k=Math.min(n,{d:2,t:3,r:3}[fmtOf(BOSS[bi].tag)]||1);return k>1||fmtOf(BOSS[bi].tag)?[ld,...Array.from({length:n},(x,i)=>i).filter(i=>i!==ld)].slice(0,k):ld};
 const rnDgK=()=>[nextBoss(),BV[nextBoss()]||0,ST,[...BOX].sort().join(),LASTT&&LASTT.all?LASTT.all.map(v=>v.m.k+'/'+v.mv.map(x=>x.n).join('.')+'/'+(v.i||'')).join():''].join('|');
 async function rnDanger(){const bi=nextBoss(),vi=BV[bi]||0;const key=rnDgK();if(bi<0||RND&&RND.run&&RND.key===key)return;const D=RND={key,bi,run:1},off=()=>RND!==D;rnDgR();
-try{const T=await rnTeam(bi,vi);if(off())return;if(!T){D.run=0;rnDgR();return}D.S=T.S;D.mine=T.mine;D.ld=T.ld;D.r=await SIMX.faints(bi,vi,T.S,rnLead(bi,T.S.length,T.ld),60,5200,off);if(off()||!D.r)return;rnDgR();
+try{const T=await rnTeam(bi,vi);if(off())return;if(!T){D.run=0;rnDgR();return}D.S=T.S;D.mine=T.mine;D.ld=T.ld;D.r=await SIMX.faints(bi,vi,T.S,rnLead(bi,T.S.length,T.ld),60,5200,off,1);if(off()||!D.r)return;rnDgR();
 /* one swap (for the two that faint most, or the one that does least) that keeps more of them alive without winning less often: tried with the same dice, the best three confirmed with new ones */
 const used=new Set(T.S.map(v=>v.m.d)),P=boxPool(bi,!!MINE).filter(v=>!used.has(v.m.d)),W=D.r.L.map((x,i)=>[x.f,i]).sort((a,b)=>b[0]-a[0]).slice(0,2).filter(x=>x[0]>=15).map(x=>x[1]);
 if(P.length&&W.length&&D.r.dead>=1&&SIMX.scores){const sc=async L=>(await SIMX.scores(L,bi,vi,capFor(bi))).S.map((r,i)=>[r.reduce((a,x)=>a+Math.max(-80,Math.min(160,x)),0),i]).sort((a,b)=>b[0]-a[0]),lo=(await sc(T.S)).pop()[1];/* and the one that does least */if(!W.includes(lo))W.push(lo);const c=(await sc(P)).slice(0,4).map(x=>P[x[1]]);const C=[],win=r=>r.w/r.n;
-for(const j of W)for(const v of c){const S=T.S.slice();S[j]=v;const r=await SIMX.faints(bi,vi,S,rnLead(bi,S.length,T.ld),30,5200,off);if(!r)return;C.push({r,S,j,v})}
-C.sort((a,b)=>a.r.dead-3*win(a.r)-b.r.dead+3*win(b.r));const a=await SIMX.faints(bi,vi,T.S,rnLead(bi,T.S.length,T.ld),60,99000,off);let best=null;if(!a)return;
-for(const x of C.slice(0,3)){const b=await SIMX.faints(bi,vi,x.S,rnLead(bi,x.S.length,T.ld),60,99000,off);if(!b)return;const wn=b.w-a.w>=9?1:0;if(!wn&&!(a.dead-b.dead>=.4&&b.w>=a.w-1))continue;const s=a.dead-b.dead+3*(win(b)-win(a));if(!best||s>best.s)best={s,S:x.S,out:T.S[x.j].m,in:x.v.m,a:a.dead,b:b.dead,wa:win(a),wb:win(b),win:wn}}
+for(const j of W)for(const v of c){const S=T.S.slice();S[j]=v;const r=await SIMX.faints(bi,vi,S,rnLead(bi,S.length,T.ld),30,5200,off,1);if(!r)return;C.push({r,S,j,v})}
+C.sort((a,b)=>a.r.dead-3*win(a.r)-b.r.dead+3*win(b.r));const a=await SIMX.faints(bi,vi,T.S,rnLead(bi,T.S.length,T.ld),60,99000,off,1);let best=null;if(!a)return;
+for(const x of C.slice(0,3)){const b=await SIMX.faints(bi,vi,x.S,rnLead(bi,x.S.length,T.ld),60,99000,off,1);if(!b)return;const wn=b.w-a.w>=9?1:0;if(!wn&&!(a.dead-b.dead>=.4&&b.w>=a.w-1))continue;const s=a.dead-b.dead+3*(win(b)-win(a));if(!best||s>best.s)best={s,S:x.S,out:T.S[x.j].m,in:x.v.m,a:a.dead,b:b.dead,wa:win(a),wb:win(b),win:wn}}
 if(best)D.sw=best}}
 catch(e){console.warn(e)}D.run=0;if(!off())rnDgR()}
 const rnDgIn=()=>{const D=RND&&RND.key===rnDgK()?RND:null,btn=`<button type="button" class="${D?'':'on'}" data-rn="dg">🛡️ ${E(tr(D?'nbGo':'rnDg'))}</button>`;if(!D)return `<p class="mu sm">${E(tr('rnDgP'))}</p><div class="tb">${btn}</div>`;if(!D.r)return D.run?`<p class="sm" role="status">⏳ ${E(tr('rnDgW'))}</p>`:`<p class="mu sm">${E(tr('rnNone'))}</p>`;
@@ -91,6 +91,28 @@ return `<h4>${E(tr('rnDg'))}</h4><p class="sm"><b>${E(tr('rnDgR',pc(r.w/r.n),n1(
 ${R.filter(bad).map(([x,v])=>{const p=x.f/r.n,t=Object.entries(x.by).sort((a,b)=>b[1]-a[1])[0],h=x.hit&&x.hit.p>=1?tr('rnDgK',hit(x.hit)):x.crit&&x.crit.p>=1?tr('rnDgC',hit(x.crit)):tr('rnDgS');return `<div class="rnr">${mini(v.m.k,mySh(v.m.k))}<div><b>${p>=.5?'🔴':p>=.2?'🟠':'🟢'} ${E(LP(v.m.n))}</b><br><span class="sm">${E(tr('rnDgF',pc(p)))}${t&&p>=.1?' · '+E(tr('rnDgY',LP(t[0]))):''}</span><br><span class="mu sm">${x.hit&&x.hit.p>=1?'⚠️ ':''}${E(h)}</span></div></div>`}).join('')}${ok.length?`<p class="sm">🟢 ${E(tr('rnDgO',ok.map(([,v])=>LP(v.m.n)).join(', ')))}</p>`:''}<p class="mu sm">${E(tr('rnDgX'))}</p>`};
 function rnDgR(){const e=$('#rndg');if(e)e.innerHTML=rnDgIn()}
 const rnPreH=bi=>{if(!RNS.nz||bi<0)return '';const sim=SIMX&&SIMX.faints&&!(G.no&&G.no.sim),l=rnLimH(bi);return l||sim?`<div class="c"><h3>🛡️ ${E(tr('rnPre',rnBossT(bi)))}</h3>${l}${sim&&BOX.size?`<div id="rndg">${rnDgIn()}</div>`:''}</div>`:''};
+/* ---------- the graveyard: who fainted, where and to whom ----------
+   RNK: the question on screen. After 💀 (or after a boss is ticked as beaten) it asks who did it; every question can be skipped, and answered later in the graveyard */
+/* the same trainer several times: which fight it is */
+const rnBossN=i=>{const L=BOSS.map((b,j)=>j).filter(j=>BOSS[j].bn===BOSS[i].bn&&BOSS[j].bc===BOSS[i].bc);return L.length>1?' '+(L.indexOf(i)+1):''};
+const rnKF=bi=>bi>=0&&BOSS[bi]?bossFoes(bi,BV[bi]||0).filter(f=>f.m).map(f=>f.m).filter((m,i,L)=>L.indexOf(m)===i):[],rnBy=z=>z&&z.by&&z.by.t?z.by:null,rnByN=y=>y.t==='b'?LTN(y.b[1],y.b[0]):tr(y.t==='w'?'gvW':'gvO');
+function rnKH(){if(!RNS.nz)return '';const K=RNK,skip=`<button type="button" class="sm" data-rn="kx">${E(tr('gvX'))}</button>`;
+if(!K){const u=RNU,T=u&&!u.no?rnAlive():[];if(!T.length)return '';/* your team first */const on=new Set(LASTT&&LASTT.all?LASTT.all.map(v=>v.m.k):stTeam().ks);T.sort((a,b)=>on.has(b.k)-on.has(a.k));
+return `<div class="c" id="rnk"><h3>💀 ${E(tr(u.n?'gvA2':'gvA',rnBossT(u.bi)))}</h3><div class="tb">${T.slice(0,u.all?200:6).map(x=>`<button type="button" data-rn="dead|${x.i}|${E(x.k)}|${u.bi}">${mini(x.k)}${E(LP(BYK.get(x.k).n))}</button>`).join('')}${T.length>6&&!u.all?`<button type="button" data-rn="ka">+${T.length-6}</button>`:''}</div><div class="tb"><button type="button" class="on" data-rn="kn">✅ ${E(tr(u.n?'gvN2':'gvN'))}</button></div></div>`}
+const z=RNS.c[K.i],m=z&&BYK.get(z.k);if(!m)return '';const nm=E(LP(m.n));
+if(K.q===2)return `<div class="c" id="rnk"><h3>💀 ${E(tr('gvP',LP(m.n)))}</h3><div class="tb">${rnAreas().filter(a=>a.st<=ST).slice(K.all?-200:-8).reverse().map(a=>`<button type="button" data-rn="kp|${E(a.n)}">📍 ${E(LL(a.n))}</button>`).join('')}${K.all?'':`<button type="button" data-rn="ka">+</button>`}</div><div class="tb">${skip}</div></div>`;
+if(K.q===3)return `<div class="c" id="rnk"><h3>💀 ${E(tr('gvQ',LP(m.n)))}</h3><div class="tb">${BOSS.map((b,i)=>[b,i]).filter(x=>x[0].st<=ST).reverse().map(([b,i])=>`<button type="button" data-rn="kq|${i}">👑 ${E(BT(b))}${rnBossN(i)}</button>`).join('')}</div><div class="tb">${skip}</div></div>`;
+const F=rnKF(K.bi);return `<div class="c" id="rnk"><h3>💀 ${E(tr('gvQ',LP(m.n)))}</h3>${F.length?`<p class="mu sm">👑 ${E(BT(BOSS[K.bi]))}</p><div class="tb">${F.map(f=>`<button type="button" data-rn="kb|${E(f.k)}">${mini(f.k)}${E(LP(f.n))}</button>`).join('')}</div>`:''}<div class="tb"><button type="button" data-rn="kq">👑 ${E(tr('gvB'))}</button><button type="button" data-rn="kt|w">🌿 ${E(tr('gvW'))}</button><button type="button" data-rn="kt|o">🎒 ${E(tr('gvO'))}</button>${skip}</div></div>`}
+/* newest first; one line says who took the most */
+function rnGvH(D){if(!D.length)return '';const n={};D.forEach(([c])=>{const y=rnBy(c);if(y&&y.t==='b')n[y.b.join('|')]=(n[y.b.join('|')]||0)+1});const top=Object.entries(n).sort((a,b)=>b[1]-a[1])[0];
+return `<div class="c" id="rngv"><h3>🪦 ${E(tr('gvT'))} <span class="mu">${D.length}</span></h3>${top&&top[1]>1?`<p class="sm">${E(tr('gvM',LTN(top[0].split('|')[1],top[0].split('|')[0]),top[1]))}</p>`:''}<div class="gvg">${D.slice().reverse().map(([c,i])=>{const m=BYK.get(c.k),y=rnBy(c),f=y&&y.k&&BYK.get(y.k),st=c.by&&c.by.s!=null?STG[c.by.s]:'';return m?`<div class="gvs">${mini(c.k)}<b>${E(LP(m.n))}</b>${y?`<span class="sm">${y.t==='b'?'👑':y.t==='w'?'🌿':'🎒'} ${E(rnByN(y))}${f?' · '+E(LP(f.n)):''}</span>${y.p?`<span class="mu sm">${E(LL(y.p))}</span>`:''}`:`<button type="button" class="sm" data-rn="ke|${i}">❔ ${E(tr('gvE'))}</button>`}${st?`<span class="mu sm">${E(st)}</span>`:''}<button type="button" class="sm" data-rn="back|${i}" aria-label="${E(tr('rnUndo'))}: ${E(LP(m.n))}">↩</button></div>`:''}).join('')}</div></div>`}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-rn]');if(!b)return;const [q,a]=b.dataset.rn.split('|'),z=RNK&&RNS.c[RNK.i],done=()=>{RNK=null;runSave();rnR()};
+if(q==='kn'){if(RNU)RNU.no=1;rnR()}else if(q==='ka'){if(RNK)RNK.all=1;else if(RNU)RNU.all=1;rnR()}else if(q==='kx')done();
+else if(q==='kb'&&z){const o=BOSS[RNK.bi];z.by=Object.assign({},z.by,{t:'b',b:[o.bc||'',o.bn||''],k:a});done()}
+else if(q==='kt'&&z){z.by=Object.assign({},z.by,{t:a});runSave();RNK=Object.assign({},RNK,{q:2,all:0});rnR()}else if(q==='kp'&&z){z.by.p=a;done()}
+else if(q==='kq'&&z){RNK=Object.assign({},RNK,a?{q:1,bi:+a}:{q:3});rnR()}
+else if(q==='ke'){RNK={i:+a,q:1,bi:nextBoss()};rnR()}
+if(q==='dead'||q==='ke'||q==='kt'||q==='beat'){const c=$('#rnk');if(c)c.scrollIntoView({block:'center'})}});
 /* ---------- several runs of one game ----------
    the run you play uses the normal keys; every other one waits in run@<id> as a copy of them. Changing runs swaps them and loads the page again */
 const RUK=['stage','beat','trbeat','box','run','starter','stsrc','mine','dfo','bnote','myt','thist','locks','tera','shop','rando','runlog','dif','bkfix'],rsGet=k=>localStorage.getItem(LSK(k)),RS=Object.assign({cur:1,L:[{id:1,n:''}]},LS.g('runs',null)||{});let RSM='',RSD=0,RSO=0,RSE=0;
@@ -115,7 +137,7 @@ T((G.name||$('#top h1').textContent).trim(),60,92,38,'#9ec5e0','left',600,960);T
 const N=Object.keys(BEAT).length,ST3=[[Math.max(RNS.c.length,BOX.size),'rpC'],[N,'rpB'],...(RNS.nz?[[dead.length,'rnDead']]:[])],sw=(W-120-(ST3.length-1)*20)/ST3.length;ST3.forEach(([v,k],i)=>{const X=60+i*(sw+20);box(X,270,sw,120,24,'rgba(255,255,255,.08)');T(nf(v),X+sw/2,332,54,'#fff','center',800);T(tr(k),X+sw/2,374,28,'#b9c9d6','center',500,sw-20)});
 let y=430;const P=await Promise.all(K.map(k=>rnImg(picURLs(k,mySh(k))))),Q=await Promise.all(D.map(z=>rnImg(picURLs(z.k,0))));
 K.forEach((k,i)=>{const m=BYK.get(k),X=60+(i%3)*325,Y=y+(i/3|0)*300;box(X,Y,310,280,28,'rgba(255,255,255,.07)');box(X,Y+272,310,8,4,TC[m.t[0]]||'#888');if(P[i])pic(P[i],X+155,Y+112,190);else{x.fillStyle=TC[m.t[0]]||'#888';x.beginPath();x.arc(X+155,Y+112,70,0,7);x.fill()}T(LP((BASE.get(m.d)||m).n),X+155,Y+250,32,'#fff','center',700,290)});
-y+=tr2*300;if(D.length){T('💀 '+tr('rpM')+(dead.length>D.length?' ('+nf(dead.length)+')':''),60,y+62,40,'#fff','left',700,960);y+=100;D.forEach((z,i)=>{const X=60+(i%6)*162+75,Y=y+(i/6|0)*190;x.save();x.globalAlpha=.75;if('filter' in x)x.filter='grayscale(1)';if(Q[i])pic(Q[i],X,Y+60,110);x.restore();T(LP(BYK.get(z.k).n),X,Y+146,22,'#d5dee6','center',600,152);if(z.p)T(LL(z.p),X,Y+172,18,'#8fa3b3','center',400,152)});y+=dr*190}
+y+=tr2*300;if(D.length){T('💀 '+tr('rpM')+(dead.length>D.length?' ('+nf(dead.length)+')':''),60,y+62,40,'#fff','left',700,960);y+=100;D.forEach((z,i)=>{const X=60+(i%6)*162+75,Y=y+(i/6|0)*190;x.save();x.globalAlpha=.75;if('filter' in x)x.filter='grayscale(1)';if(Q[i])pic(Q[i],X,Y+60,110);x.restore();T(LP(BYK.get(z.k).n),X,Y+146,22,'#d5dee6','center',600,152);const y=rnBy(z),w=y?(y.t==='b'?'👑 '+rnByN(y):y.p?LL(y.p):rnByN(y)):z.p?LL(z.p):'';if(w)T(w,X,Y+172,18,'#8fa3b3','center',400,152)});y+=dr*190}
 T('challenge-guides.ds27.workers.dev',60,H-52,26,'#9ec5e0','left',600);T(tr('rpS'),60,H-20,18,'#7f93a3','left',400,960);
 return new Promise((r,j)=>c.toBlob(b=>b?r(b):j(new Error('blob')),'image/png'))}
 async function rnPic(){if(RNPIC&&RNPIC.w)return;if(RNPIC&&RNPIC.u)URL.revokeObjectURL(RNPIC.u);RNPIC={w:1};rnPicR();try{const b=await rnDraw(),f=new File([b],`${RNS.nz?'nuzlocke':'run'}-${G.id}.png`,{type:'image/png'});let sh=0;try{sh=!!(navigator.canShare&&navigator.canShare({files:[f]}))}catch(e){}RNPIC={f,u:URL.createObjectURL(b),sh}}catch(e){console.warn(e);RNPIC={e:1}}rnPicR()}
