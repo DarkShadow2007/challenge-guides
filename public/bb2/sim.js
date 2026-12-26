@@ -539,7 +539,7 @@ function faint(m) {
   if (m.ko) return; m.hp = 0; m.ko = 1; m.koT = B.turn; log('lgFaint', M(m));
   const k = m.lastBy;
   if (!B.quiet) { m.kby = k && k.side !== m.side ? k.n : null; if (k && k.side !== m.side) (k.kos = k.kos || []).push(m.n); }
-  if (m.side === 0 && m.fT == null) { m.fT = B.turn; m.fK = B.koBy['0:' + m.n] || 0; }
+  if (m.side === 0 && m.fT == null) { m.fT = B.turn; m.kb = k && k.side !== m.side ? k.n : ''; m.fK = B.koBy['0:' + m.n] || 0; }
   if (k && k.side !== m.side) { const kk = k.side + ':' + k.n; B.koBy[kk] = (B.koBy[kk] || 0) + 1; if (m.side === 0 && k.b[1] + k.b[3] + k.b[5] >= 2) B.sweep[k.n] = (B.sweep[k.n] || 0) + 1; }
   if (m.side === 0) B.fb[k ? k.n : '?'] = (B.fb[k ? k.n : '?'] || 0) + 1;
   if (k && k.hp > 0) {
@@ -2375,6 +2375,29 @@ async function bossVs(bi, vi, sets, lead, n, sd, off, o) {
     if (i % 4 === 3) await new Promise(r => setTimeout(r, 0));
   }
   if (o) o.ef = N ? ef / N : 0; return N ? w / N : null;
+}
+/* who of a team faints against a boss (Nuzlocke): n quiet battles with fixed dice, how often each one fainted and to whom, and the hardest single hit
+   it can take from full HP, with and without a critical hit. Rows are in the order of sets. off() stops it */
+async function faints(bi, vi, sets, lead, n, sd, off) {
+  await loadFx(); const L = sets.map(v => ({k:v.m.k, f:0, by:{}, hit:null, crit:null})); let w = 0, N = 0, dead = 0;
+  for (let i = 0; i < n; i++) {
+    if (off && off()) return null; const keep = {B, RNG, OPP, VAR, SFMT, LVL};
+    try {
+      OPP = bi; VAR = vi || 0; SFMT = ''; LVL = X.capFor(bi); RNG = mulberry(sd + i * 7919); newBattleS(1, 1, sets, lead); const b = B; if (!b) return null;
+      let t = 0; while (!b.over && t < 150) { await doTurn(chooseAI(0)); t++; }
+      N++; if (b.win) w++;
+      for (const m of b.sides[0].mons) { if (m.ally || m.hp > 0) continue; const r = L.find((x, j) => sets[j].m.d === m.m.d); if (!r) continue; r.f++; dead++; if (m.kb) r.by[m.kb] = (r.by[m.kb] || 0) + 1; }
+    } finally { ({B, RNG, OPP, VAR, SFMT, LVL} = keep); }
+    if (i % 4 === 3) await new Promise(r => setTimeout(r, 0));
+  }
+  if (!N) return null;
+  const keep = B, lvl = X.capFor(bi), F = X.bossFoes(bi, vi || 0).filter(f => f.m).map(mkF), P = sets.map(v => mkP(v, lvl));
+  try {
+    B = {sides:[side(P), side(F)], fmt:'s', wx:'', wxT:0, tr:0, turn:0, log:[], quiet:1, luck:{crit:[0,0], miss:[0,0], para:[0,0], fl:[0,0], self:[0,0]}, dmgBy:{}, koBy:{}, sweep:{}, fsetup:{}, used:new Set(), actor:-1, fb:{}};
+    P.forEach((p, j) => { for (const q of F) for (const mv of q.mv) { if (!mv || !mv.c) continue; const e = est(q, p, mv, 1); if (!e.max) continue; const r = L[j], h = e.max / p.max; if (!r.hit || h > r.hit.p) r.hit = {n:q.n, mv:mv.n, p:h};
+      const ch = critChance(q, p, mv); if (!ch || fx(mv)[13] === 9 || fixedDmg(q, p, mv) != null) continue; const [t] = mtype(q, mv), ef = effOf(q, p, mv, t), c = calc(q, p, mv, {crit:1, roll:100, eff:ef}) * hitAvg(q, mv) / p.max; if (!r.crit || c > r.crit.p) r.crit = {n:q.n, mv:mv.n, p:c, ch}; } });
+  } finally { B = keep; }
+  return {n:N, w, dead:dead / N, L};
 }
 /* open the simulator with this team against this boss */
 function useVs(bi, vi, sets, lead, wr) { OPT = {sets, lead:Array.isArray(lead) ? lead[0] : lead, wr, opp:bi, vr:vi || 0, base:null}; bgEdit(() => { SRC = 'opt'; LEAD = OPT.lead; OPP = bi; VAR = vi || 0; SFMT = ''; B = null; LEADM = null; leadIx(OPT.lead, Array.isArray(lead) ? lead : null); }); RES = null; NEED = null; NX = null; VIEW = null; loadFx(); }
@@ -4442,7 +4465,7 @@ function wsH(sets) {
 }
 return {
   render, _w:WK, par:() => !!poolGet(), judge, targetsFoe,
-  danger, quick, leadFor, leadFor2, scores, duel, testedFor, ttUse, howFor, leadTest, bossVs, useVs,
+  danger, quick, leadFor, leadFor2, scores, duel, testedFor, ttUse, howFor, leadTest, bossVs, faints, useVs,
   vSync() { bgEdit(() => { if (OPP >= 0 && !B) VAR = X.BV[OPP] || 0; }); },
   /* for a game pack's own setup screen: the battle format (s, d, t, r) and whether a battle is on screen */
   setFmt(f) { bgEdit(() => { SFMT = f || ''; if (!(B && !B.quiet)) { B = null; RES = null; NEED = null; } }); },

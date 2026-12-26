@@ -25,6 +25,7 @@ New or changed texts: `tools/go/i18n.txt` (nine languages per line), then `node 
 - Raid bosses and Team GO Rocket: [LeekDuck.com](https://leekduck.com/), collected by [ScrapedDuck](https://github.com/bigfoott/ScrapedDuck). Conditions: no paywall, no ads, credit to both. Keep the credit line (`credGo`).
 - Raid counters are an estimate: attacker at level 40 with 15/15/15, average over the boss's attacks, sorted by damage per second and staying power. 
 - Boss HP, time limit and boss level per raid level (for "How many people?"): the open raid calculator [DialgaDex](https://github.com/mgrann03/dialgadex) (`scripts/pokemon_utils.js`, `scripts/calc.js`; read on 2026-12-25). Only the numbers are used, not its code. Primal and Elite Raids show no number of people. Stronger enraged Shadow bosses: [pokemongo.com](https://pokemongo.com/news/shadow-raids).
+- "Worth powering up" on the raid page: your own Pokémon ranked against today's big bosses, plus the best 15 per type (against a boss weak to just that type). Stardust prices (`sd` in `data.json`) come from the game master.
 - Names of cups are only in English.
 
 ## Battle rules in `sim.js`

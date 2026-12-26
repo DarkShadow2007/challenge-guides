@@ -72,7 +72,9 @@ for (const r of rows) { r[7] = mi(r[7].filter(Boolean)); r[8] = mi(r[8].filter(B
 /* CP multipliers per half level */
 const src = fs.readFileSync(PV + '/src/js/pokemon/Pokemon.js', 'utf8'), cpm = JSON.parse(/var cpms = (\[[^\]]+\])/.exec(src)[1]);
 const we = Object.fromEntries(master.filter(x => /^WEATHER_AFFINITY_/.test(x.templateId)).map(x => [x.templateId.slice(17).toLowerCase(), x.weatherAffinities.pokemonType.map(t => ti(t.replace('POKEMON_TYPE_', '').toLowerCase()))]));
-const data = {v:g.timestamp.slice(0, 10), T, eff, cpm, mv:Object.entries(moves).map(([id, m]) => ({id, ...m})), L, we, forms:Object.fromEntries(forms.map(f => [f, at.get(f)])), mons:rows};
+/* stardust to power up from level 20 to 30 and from 30 to 40 (one price per half level) */
+const dust = master.map(x => x.pokemonUpgrades).filter(Boolean)[0].stardustCost, sd = [20, 30].map(l => dust.slice(l - 1, l + 9).reduce((a, x) => a + 2 * x, 0));
+const data = {v:g.timestamp.slice(0, 10), T, eff, cpm, sd, mv:Object.entries(moves).map(([id, m]) => ({id, ...m})), L, we, forms:Object.fromEntries(forms.map(f => [f, at.get(f)])), mons:rows};
 for (const f of fs.readdirSync(OUT + 'l')) if (!LF.some(x => x[0] + '.json' === f)) { fs.unlinkSync(OUT + 'l/' + f); console.log('cup is over:', f); }
 fs.writeFileSync(OUT + 'data.json', JSON.stringify(data)); console.log('Pokémon', rows.length, 'moves', Object.keys(moves).length, 'without raid values:', Object.keys(moves).filter(m => !moves[m].v && !moves[m].plus).join(' '), Math.round(fs.statSync(OUT + 'data.json').size / 1024) + ' KB');
 /* ---- names in the other languages: the game's own texts ---- */
