@@ -57,13 +57,18 @@ const HOLO = window.HOLO = (() => {
   WIN.Neo = WIN['Base Set']; WIN.Platinum = WIN['Diamond & Pearl']; WIN.XY = WIN['Black & White']; WIN['Sword & Shield'] = WIN['Sun & Moon'];
   function clip(i, a) {
     if (a === 'full') return 'inset(0 round 4.5% / 3.3%)'; const s = X().sets[X().c[i][0]], [l, t0, r, b] = WIN[G === 'pocket' ? 'pk' : s[0] === 'EVO' || s[0] === 'JP-CP6' ? 'Base Set' : s[6] === 2 ? /^(Scar|Mega)/.test(serJ(s)) ? 'sv' : serJ(s) : i >= X().nc ? s[7] : 'sv'][fOf(i)[1] === 0 ? 0 : 1];
+    const P = G === 'pocket' && a === 'win' && ((FD || {})[G] || {})[s[0]] || {}, nr = X().c[i][1], pt = inn(P.q, nr) ? [[82, 34.2], [97, 34.2], [98.2, 35.2], [98.2, 45.9], [97, 46.9], [82, 46.9], [80.8, 45.9], [80.8, 35.2]] : inn(P.o, nr) ? [...Array(24).keys()].map(k => [+(89.8 + 8.7 * Math.sin(k * Math.PI / 12)).toFixed(1), +(40.1 - 6.2 * Math.cos(k * Math.PI / 12)).toFixed(1)]) : 0;
+    const ev = G === 'pocket' && a === 'win' && fOf(i)[1] === 0 && fOf(i)[4] > 0 && [[l, 15.9], [12.8, 15.9], [15.8, 13.5], [15.8, t0]];  // not over the small picture of the earlier stage
+    if (pt || ev) return `polygon(${[...ev || [[l, t0]], [r, t0], [r, b], [l, b], ev ? ev[0] : [l, t0], ...pt ? [...pt, pt[0], ev ? ev[0] : [l, t0]] : []].map(p => p[0] + '% ' + p[1] + '%').join(',')})`;  // promo badge: shines as a whole
     if (a === 'win') return `inset(${t0}% ${100 - r}% ${100 - b}% ${l}%)`; const m = 3.6, n = 2.6; return `polygon(evenodd,${m}% ${n}%,${100 - m}% ${n}%,${100 - m}% ${100 - n}%,${m}% ${100 - n}%,${m}% ${n}%,${l}% ${t0}%,${r}% ${t0}%,${r}% ${b}%,${l}% ${b}%,${l}% ${t0}%,${m}% ${n}%)`;
   }
+  // Pocket: what shines on the lower half of the card
+  const mark = i => { const f = fOf(i); return f[0] === 'Arceus' || (f[11] || []).some(a => / Link$/.test(a[0]) && /Arceus/.test(a[1])) ? 'ring' : PARA.test(f[0]) ? 'right' : ''; }, PARA = /^(Iron [A-Z]\w+|Roaring Moon|Walking Wake|Gouging Fire|Raging Bolt|Great Tusk|Scream Tail|Brute Bonnet|Flutter Mane|Slither Wing|Sandy Shocks)$/;
   // puts the layers of a foil on a card (also when the reader looks at another version of it)
   function foil(k, i, code) {
     k.querySelectorAll('.hlw').forEach(e => e.remove()); k.className = k.className.replace(/ [pac]-\S+/g, ''); const q = kind(i, code); if (!q) { delete k.dataset.q; return; } const P = q[0] === 'tex' && poly(i), m = P ? mid(P) : [50, 38], s = X().sets[X().c[i][0]], glit = q[0] === 'glit';
     k.dataset.q = q[0]; k.classList.add('p-' + q[0], 'a-' + q[1]); if (/^(gold|hi|pink|pas|mono)$/.test(q[2] || '')) k.classList.add('c-' + q[2]); k.style.setProperty('--hc', glit ? 'inset(0 0 48% 0)' : clip(i, q[1]));
-    k.insertAdjacentHTML('beforeend', `<span class="hlw" aria-hidden="true">${FOIL.html(q[0], q[2], '', {ox: m[0], oy: m[1], seed: i, sp: q[1] === 'full' && !/^(star|cosmos|glit|ice)$/.test(q[0])})}${G === 'real' && !s[6] && q[1] === 'win' ? '<i class="lm fr"></i>' : ''}</span>`);
+    k.insertAdjacentHTML('beforeend', `<span class="hlw" aria-hidden="true">${FOIL.html(q[0], q[2], '', {ox: m[0], oy: m[1], seed: i, sp: q[1] === 'full' && !/^(star|cosmos|glit|ice)$/.test(q[0])})}${q[1] === 'win' && (G === 'real' ? !s[6] : q[0] === 'band') ? FOIL.more(G === 'pocket', G === 'pocket' && mark(i)) : ''}</span>`);
   }
   function on(box, i, code, still) {
     const k = box && (box.matches('.k') ? box : box.querySelector('.k')); if (!k || k.classList.contains('hol')) return; k.classList.add('hol'); E = k; x = y = tx = ty = 0; foil(k, i, code); if (!raf) raf = requestAnimationFrame(put);

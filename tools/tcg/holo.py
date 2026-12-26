@@ -1,7 +1,7 @@
 # holo.py [old]: which cards are really foil, and with which pattern -> public/tcg/holo.json, for the shine in public/tcg/tcg-holo.js. packs.py runs it at the end (current sets and new Pocket promos); "old" also does the sets before Scarlet & Violet (once)
 #  Real cards: TCGplayer's list knows for every card whether it is sold as Normal or Holofoil (tcgcsv.com, also promos); TCGdex knows special foils (cosmos, cracked ice, Poké Ball, Dusk Ball, ... reverse holos)
 #  Pocket: the frame in the picture shows it: grey = no foil, striped rainbow frame = holo, coloured frame = full foil. Only promos have to be looked at, for the others the rarity says it
-# {real: {SET: {x: cards that are different from their rarity (tcg-holo.js: usual), p: {pattern: cards}, r: {pattern: cards, reverse holo}}}, pocket: {SET: {n: no foil, s: holo, f: full foil, h: full art ex, i: immersive}, S: shiny cards "SET:numbers,..."}}
+# {real: {SET: {x: cards that are different from their rarity (tcg-holo.js: usual), p: {pattern: cards}, r: {pattern: cards, reverse holo}}}, pocket: {SET: {n: no foil, s: holo, f: full foil, h: full art ex, i: immersive, q o: badge}, S: shiny cards "SET:numbers,..."}}
 import json, os, re, sys, subprocess, collections, io, time
 from concurrent.futures import ThreadPoolExecutor
 H = os.path.dirname(os.path.abspath(__file__)); O = os.path.join(H, '../../public/tcg/'); rd = lambda n: json.load(open(O + n, encoding='utf8')); F = O + 'holo.json'
@@ -65,6 +65,15 @@ def pocket(old):
     for q in rd('packs.json')['pocket']['p']:
         for k, v in q['c'].items():
             if k in ('S', 'SSR') and not q.get('r'): S[q['s']] += expand(v)
+    # the badge on the right of a promo: q = blue square, o = pink circle (the shine must cover it as a whole)
+    def badge(k):
+        c = next((c for c in D['c'] if D['sets'][c[0]][0] == k[0] and c[1] == k[1]), None); b = c and curl(D['img'] + (c[4] or D['sets'][c[0]][3] + '/' + c[1] + '.webp'))
+        if not b: return ''
+        i = Image.open(io.BytesIO(b)).convert('RGB').resize((367, 512)); p, q = i.getpixel((306, 222)), i.getpixel((329, 182)); return 'q' if p[2] > 140 and p[0] < 60 else 'o' if q[0] > 210 and q[1] < 110 and q[2] > 80 else ''
+    N = [(z, n) for z, o in R.items() for n in o.get('s', []) if n not in o.get('q', []) + o.get('o', [])]
+    with ThreadPoolExecutor(6) as ex:
+        for (z, n), k in zip(N, ex.map(badge, N)):
+            if k: R[z].setdefault(k, []).append(n)
     # promos that are more than their mark says, looked at one by one: S = shiny, h = full art ex, i = immersive
     S['P-A'] += ['50', '51']; R['P-A']['h'] = ['65', '109']; R['P-B']['h'] = ['55']; R['P-B']['i'] = ['103']
     return {**{z: {k: rng(v) for k, v in o.items()} for z, o in R.items()}, 'S': {z: rng(v) for z, v in S.items()}}
