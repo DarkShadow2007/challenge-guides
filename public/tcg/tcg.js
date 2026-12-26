@@ -25,13 +25,14 @@ function prep(g, d, m) {
   d.f.forEach((f, i) => { if (d.pop[i] && d.pr[i].length > 1) { const n = {}; m.d.forEach(x => x[8].concat(x[10].flatMap(b => b[4])).forEach(([k]) => { const c = d.ix[k.toUpperCase()]; if (c != null && d.c[c][2] === i && d.c[c][4] !== '-') n[c] = (n[c] || 0) + 1; })); const b = Object.keys(n).sort((x, y) => n[y] - n[x])[0]; if (b != null) d.best[i] = +b; } });
   return d;
 }
-const X = () => D[G], idx = k => X().ix[String(k).toUpperCase()], idA = k => idx(k) ?? X().ixo[String(k).toUpperCase()], fOf = i => X().f[X().c[i][2]], nm = n => (NM[LANG === 'pt-PT' ? 'pt' : LANG] || {})[n] || n, setN = s => s[5][LANG === 'pt-PT' ? 'pt' : LANG] || s[1];
+const X = () => D[G], idx = k => X().ix[String(k).toUpperCase()], idA = k => idx(k) ?? X().ixo[String(k).toUpperCase()], fOf = i => X().f[X().c[i][2]], nm = n => (NM[LANG === 'pt-PT' ? 'pt' : LANG] || {})[n] || (X() && X().an && X().an[LANG] || {})[n] || n, setN = s => s[5][LANG === 'pt-PT' ? 'pt' : LANG] || s[1];
 const basicE = f => f[1] === 2 && /^Basic /.test(f[0]);
 /* ---------- card pictures ---------- */
 const PL = {de: 'de', fr: 'fr', es: 'es', it: 'it', pt: 'pt', 'pt-PT': 'pt'};
 function url(i, big, en) {
   const d = X(), c = d.c[i], s = d.sets[c[0]]; if (c[4] === '-') return '';
   if (G === 'pocket') return d.img + (c[4] || s[3] + '/' + c[1] + '.webp');
+  if (s[6] === 2) return PACKS.urlA(c, s, big, en);
   if (c[4][0] === '!') return 'https://images.pokemontcg.io/' + (big ? c[4].slice(1).replace('.png', '_hires.png') : c[4].slice(1));
   return `https://assets.tcgdex.net/${!en && B.pl !== 'en' && PL[LANG] && !(s[6] && !s[8].includes(PL[LANG])) ? PL[LANG] : 'en'}/${s[3]}/${c[4] || c[1]}/${big ? 'high' : 'low'}.webp`;
 }

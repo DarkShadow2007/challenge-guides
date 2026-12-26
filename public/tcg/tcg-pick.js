@@ -16,7 +16,7 @@ const RING = window.RING = (() => {
 })();
 (() => {
   let W = null; const key = () => G;
-  function offers() { const A1 = PACKS.all().p.filter(p => !p.r && (G === 'pocket' || p.q !== 'o' || Math.random() < .3)), L = []; for (let i = 0; i < 14; i++) { const p = A1[Math.floor(Math.random() * A1.length)], c = PACKS.open(p).filter(o => o.c !== 'DIT').sort((a, b) => PACKS.lv(b.c) - PACKS.lv(a.c)).slice(0, 5); if (c.length === 5 && !L.some(x => x.p === p)) L.push({p, c, m: c.reduce((a, o) => a + 4 ** PACKS.lv(o.c), 0)}); } return L.sort((a, b) => b.m - a.m).slice(0, 4); }
+  function offers() { const A1 = PACKS.all().p.filter(p => !p.r && (G === 'pocket' || !/[oj]/.test(p.q) || Math.random() < .3)), L = []; for (let i = 0; i < 14; i++) { const p = A1[Math.floor(Math.random() * A1.length)], c = PACKS.open(p).filter(o => o.c !== 'DIT').sort((a, b) => PACKS.lv(b.c) - PACKS.lv(a.c)).slice(0, 5); if (c.length === 5 && !L.some(x => x.p === p)) L.push({p, c, m: c.reduce((a, o) => a + 4 ** PACKS.lv(o.c), 0)}); } return L.sort((a, b) => b.m - a.m).slice(0, 4); }
   const mix = L => { for (let i = L.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [L[i], L[j]] = [L[j], L[i]]; } return L; };
   P.pick = () => {
     if (!W || W.g !== key()) W = {g: key(), L: offers(), ph: 'list'}; const c = PACKS.SV().c, hd = `<p><a href="#${G}/packs">← ${t('bxAllP')}</a> <span style="float:right">${SFX.btn()}</span></p><h1>🎴 ${t('wpT')}</h1>`, own = o => c[X().key[o.i]] ? '' : `<em>${t('bxNew')}</em>`;

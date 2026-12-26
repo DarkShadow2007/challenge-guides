@@ -14,6 +14,11 @@ def run(*a):
     print('>', *a, flush=True); r = subprocess.run([sys.executable if a[0].endswith('.py') else 'node', os.path.join(H, a[0]), *a[1:]], capture_output=True, text=True); print('\n'.join(x[:300] for x in (r.stdout + r.stderr[-600:]).strip().split('\n')[-8:]), flush=True)
     if r.returncode: stop(a[0] + ' failed')
 run('cards.py', os.path.join(DIR, 'cards-' + datetime.date.today().isoformat()))
+# Japanese sets for the pack opener: only extra, so a problem here keeps the old file and the rest goes on
+r = subprocess.run([sys.executable, os.path.join(H, 'asia.py'), DIR + '/asia'], capture_output=True, text=True); print('> asia.py', (r.stdout + r.stderr)[-400:])
+try: jp = rd('asia.json'); jok = r.returncode == 0 and len(jp['c']) >= len(json.loads(keep[OUT + 'asia.json'])['c']) - 20
+except Exception: jok = False
+if not jok: open(OUT + 'asia.json', 'wb').write(keep[OUT + 'asia.json']); print('NOTE: asia.json kept as it was')
 bg = [subprocess.Popen([sys.executable, os.path.join(H, 'meta.py'), 'real', DIR + '/meta'], stdout=open(DIR + '/real.log', 'w'), stderr=subprocess.STDOUT), subprocess.Popen([sys.executable, os.path.join(H, 'majors_get.py'), DIR + '/majors', 'new'], stdout=open(DIR + '/majors.log', 'w'), stderr=subprocess.STDOUT)]
 run('meta.py', 'pocket', DIR + '/meta')
 for p, n in zip(bg, ('real', 'majors')):

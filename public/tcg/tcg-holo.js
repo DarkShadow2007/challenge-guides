@@ -21,8 +21,14 @@ const HOLO = window.HOLO = (() => {
     const o = ((FD || {}).real || {})[s[0]], r = o && o.r || {}; for (const k in r) if (k !== 'ditto' && k !== 'energy' && k !== 'cosmos' && inn(r[k], n)) return k; if (r.energy && inn(r.energy, n)) return 'type'; if (!old) return /^(TEF|SFA|SCR|SSP|MEG|PFL|POR|CRI|PBL)$/.test(s[0]) && /Ancient|Future/.test(f[0]) || s[2] >= '2025-09' ? 'plain' : 'type';
     return s[0] === 'LC' ? 'fire' : s[0] === 'EVO' ? 'plain' : /^(Black|XY|Sun|Sword)/.test(s[7]) ? 'type' : 'plain';
   }
+  const serJ = s => s[10] || s[7], JR = {'Double Rare': ['streak'], 'Triple Rare': ['tex'], 'Super Rare': ['tex'], 'Ultra Rare': ['tex', 'gold'], 'Art Rare': ['tex'], 'Special Art Rare': ['tex', 'hi'], 'Mega Ultra Rare': ['tex', 'gold'], 'Shiny Super Rare': ['shiny'], 'Shiny Rare': ['shiny'], 'Trainer Rare': ['line'], 'Character Rare': ['tex'], 'Character Super Rare': ['tex', 'hi'], 'Radiant Rare': ['hatch'], 'Amazing Rare': ['glit'], 'Rare Prism Star': ['hatch'], 'ACE SPEC Rare': ['line', 'pink'], 'Pikachu Rare': ['cosmos'], 'Mega Attack Rare': ['streak', 'hi'], 'Black White Rare': ['tex', 'mono'], 'Futuristic Rare': ['ice'], 'RGB Rare': ['line', 'hi'], 'Shining': ['cosmos']};
+  // Japanese cards: by rarity mark; promos only shine when they are an ex, V, GX ..., for the others nobody lists it
+  function kindJ(s, f, r, n, code) {
+    const b = ((X().ah || {})[s[0]] || {}).r || {}; if (code === 'RV') return [s[0] === 'JP-M2a' ? 'type' : 'plain', 'out', f[2]]; if (code === 'MB') return ['masterball', 'out']; if (code === 'PB' || code === 'BL') { for (const k in b) if ((k === 'pokeball') === (code === 'PB') && inn(b[k], n)) return [k, 'out']; return ['pokeball', 'out']; }
+    const rx = / (ex|EX|GX|V|VMAX|VSTAR|V-UNION|LV\.X|LEGEND|BREAK)$/.test(f[0]); if (r === 'Hyper Rare') return ['tex', 'full', 'pas']; if (JR[r]) return [JR[r][0], 'full', JR[r][1]]; if (/^(Common|Uncommon|Normal)$/.test(r)) return rx ? ['streak', 'full'] : null; if (r === 'Promo') return rx ? ['streak', 'full'] : null; return [era([s[0], 0, s[2], 0, 0, 0, 0, serJ(s)], !/^(Scar|Mega)/.test(serJ(s))), 'win'];
+  }
   function kind(i, code) {
-    const d = X(), c = d.c[i], s = d.sets[c[0]], f = fOf(i), r = d.r[c[3]], n = c[1], P = (FD || {})[G] || {};
+    const d = X(), c = d.c[i], s = d.sets[c[0]], f = fOf(i), r = d.r[c[3]], n = c[1], P = (FD || {})[G] || {}; if (s[6] === 2) return kindJ(s, f, r, n, code);
     if (G === 'pocket') {
       const ex = / ex$/.test(f[0]); if (P.S && inn(P.S[s[0]], n)) return ['shiny', 'full']; if (code === 'CF' || code === 'UF') return ['plain', 'win']; if (r === '◊' || r === '◊◊') return null;
       if (r === 'Promo' || r === '???') { const o = P[s[0]] || {}; return ex ? ['streak', 'full'] : inn(o.f, n) || r === '???' ? ['tex', 'full'] : inn(o.s, n) ? ['band', 'win'] : null; }
@@ -41,7 +47,7 @@ const HOLO = window.HOLO = (() => {
   const WIN = {'Base Set': [[10.8, 11, 89.2, 51.3], [11.5, 22.5, 88.5, 57]], 'E-Card': [[9.5, 11.3, 96.8, 49], [12, 14.5, 90, 50]], EX: [[5.5, 8.5, 94.5, 47], [6, 14, 93, 49]], 'Diamond & Pearl': [[6, 8.5, 94, 50], [7, 16, 93, 51]], 'HeartGold & SoulSilver': [[3, 7.5, 97, 52.5], [6, 14, 94, 53]], 'Black & White': [[7, 10, 93, 51], [8.5, 16, 91.5, 51]], 'Sun & Moon': [[8, 9.8, 92.5, 48], [8, 13, 92, 53]], sv: [[8, 9.8, 92.5, 47.5], [8, 14.5, 92, 47.5]], pk: [[7.5, 10.3, 92.5, 47.5], [7.5, 14.5, 92.5, 50]]};
   WIN.Neo = WIN['Base Set']; WIN.Platinum = WIN['Diamond & Pearl']; WIN.XY = WIN['Black & White']; WIN['Sword & Shield'] = WIN['Sun & Moon'];
   function clip(i, a) {
-    if (a === 'full') return 'inset(0 round 4.5% / 3.3%)'; const s = X().sets[X().c[i][0]], [l, t0, r, b] = WIN[G === 'pocket' ? 'pk' : s[0] === 'EVO' ? 'Base Set' : i >= X().nc ? s[7] : 'sv'][fOf(i)[1] === 0 ? 0 : 1];
+    if (a === 'full') return 'inset(0 round 4.5% / 3.3%)'; const s = X().sets[X().c[i][0]], [l, t0, r, b] = WIN[G === 'pocket' ? 'pk' : s[0] === 'EVO' || s[0] === 'JP-CP6' ? 'Base Set' : s[6] === 2 ? /^(Scar|Mega)/.test(serJ(s)) ? 'sv' : serJ(s) : i >= X().nc ? s[7] : 'sv'][fOf(i)[1] === 0 ? 0 : 1];
     if (a === 'win') return `inset(${t0}% ${100 - r}% ${100 - b}% ${l}%)`; const m = 3.6, n = 2.6; return `polygon(evenodd,${m}% ${n}%,${100 - m}% ${n}%,${100 - m}% ${100 - n}%,${m}% ${100 - n}%,${m}% ${n}%,${l}% ${t0}%,${r}% ${t0}%,${r}% ${b}%,${l}% ${b}%,${l}% ${t0}%,${m}% ${n}%)`;
   }
   /* ---------- the patterns: one tile each, white where it shines ---------- */
@@ -90,7 +96,7 @@ const HOLO = window.HOLO = (() => {
     const bye = () => { if (fin) return; fin = 1; clearTimeout(T1); e.classList.add('out'); setTimeout(() => e.remove(), 320); end && end(); }, im = e.querySelector('img'), go = () => { if (fin || e.classList.contains('go')) return; e.classList.add('go'); T1 = setTimeout(bye, 7000); };
     e.addEventListener('click', ev => { ev.stopPropagation(); bye(); }); e.addEventListener('keydown', ev => { if (/^(Enter|Escape| )$/.test(ev.key)) { ev.preventDefault(); ev.stopPropagation(); bye(); } }); (document.querySelector('#dlg[open]') || document.body).append(e); e.focus({preventScroll: true}); T1 = setTimeout(bye, 6000); im.complete && im.naturalWidth ? go() : (im.onload = go, im.onerror = bye);
   }
-  const lv = i => { const r = X().r[X().c[i][3]]; if (G === 'pocket') return /☆☆|✨✨|Crown|\?/.test(r) ? 2 : /◊◊◊◊|☆|✨|Promo/.test(r) ? 1 : 0; return /^(Common|Uncommon|None)$/.test(r) || r === 'Rare' && i >= X().nc ? 0 : /^(Rare|Rare Holo|Promo|Double rare|Classic|Trainer Gallery)/.test(r) ? 1 : 2; };
+  const lv = i => { const r = X().r[X().c[i][3]]; if (G === 'pocket') return /☆☆|✨✨|Crown|\?/.test(r) ? 2 : /◊◊◊◊|☆|✨|Promo/.test(r) ? 1 : 0; return /^(Common|Uncommon|None|Normal)$/.test(r) || r === 'Rare' && i >= X().nc ? 0 : /^(Rare|Rare Holo|Promo|Double [rR]are|Classic|Trainer Gallery)/.test(r) ? 1 : 2; };
   // the big card in the viewer; a card that was tapped in the opened pack keeps the foil it came with
   let last = null; document.addEventListener('click', e => { const k = e.target.closest('.k[data-k]'); last = k ? [k.dataset.k, k.dataset.f || ''] : null; }, true);
   new MutationObserver(() => { const b = document.querySelector('#dlg .bigk'), k = b && b.querySelector('[data-i]'); if (!b || !k || b.dataset.h) return; b.dataset.h = 1; const i = +k.dataset.i, g = G, L = last; last = null; load().then(() => { if (b.isConnected && g === G) on(b, i, L && L[0] === X().key[i] ? L[1] : ''); }); if (lv(i) > 1) { cuts().then(() => { if (b.isConnected && g === G) pop(b, i); }); if (X().r[X().c[i][3]] === '☆☆☆' && !calm()) { b.insertAdjacentHTML('afterend', `<p style="text-align:center"><button data-a="dive" data-i="${i}">▶ ${t('bxDv')}</button></p>`); } } }).observe(document.querySelector('#dlg'), {childList: true});
