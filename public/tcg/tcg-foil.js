@@ -1,7 +1,8 @@
 /* How every foil looks. FOIL.html(pattern, type, colour, {ox, oy, seed}) = the layers that lie on the card; tcg-holo.js decides which card gets which pattern.
    Everything is drawn here with simple shapes, no pictures. Three things make a foil look like itself: the shapes, the way the light moves over them, and the colours.
    - l1 l2 l3: loose pieces (stars, dots, shards), each with its own colour. The three groups light up one after the other while the card tilts (--f1 --f2 --f3 from tcg-holo.js)
-   - lb: a band of light, seen through the pattern (mask) · lm: silver or gold underneath · lg: the reflection of the lamp */
+   - lb: a band of light, seen through the pattern (mask) · lm: silver or gold underneath · lg: the reflection of the lamp
+   - for all of them: ld (dark parts of the metal), lz lw (the beam of light), lt (sparks, o.sp) */
 'use strict';
 const FOIL = window.FOIL = (() => {
   const TY = {G: 'M18 1C8 1 2 6 2 13C2 15 3 17 4 18L12.6 8.4L6.4 18.8C14 19.6 19.4 12 18 1Z', R: 'M10 1C11 6 17 8 16 14A6 6 0 0 1 4 14C4 10 7 10 7 6C9 7 10 5 10 1Z', W: 'M10 1C13 7 16 10 16 13.5A6 6 0 0 1 4 13.5C4 10 7 7 10 1Z', L: 'M12 1L4 11H9L7 19L16 8H11Z', P: 'M1 10C5 3 15 3 19 10C15 17 5 17 1 10ZM10 6.5A3.5 3.5 0 1 0 10 13.5A3.5 3.5 0 1 0 10 6.5Z', F: 'M4 8H8V4H11V8H16V13L13 17H7L4 14Z', D: 'M14 2A8.5 8.5 0 1 0 18 13A7 7 0 0 1 14 2Z', M: 'M10 1L18 5.5V14.5L10 19L2 14.5V5.5ZM10 6L6 8V12L10 14L14 12V8Z', N: 'M3 3L10 7L17 3L15 12L10 19L5 12Z', Y: 'M10 1L12 8L19 10L12 12L10 19L8 12L1 10L8 8Z', C: 'M10 1L12.5 7.5L19 8L14 12.5L15.5 19L10 15.5L4.5 19L6 12.5L1 8L7.5 7.5Z'};
@@ -55,12 +56,12 @@ const FOIL = window.FOIL = (() => {
   const mem = (k, f) => MEM[k] = MEM[k] || f();
   const REV = {typeBW: 1, typeSM: 1, typeSS: 1, typeSV: 1, typeHL: 1, ballRG: 1, pin: 1, ballEM: 1, ball: 1, plain: 1, col: 1};
   function html(p, ty, c, o = {}) {
-    const L = [], m = (id, a, pos) => { const [u, z] = mem('m' + id + (a ?? ''), () => MASK[id](a)), q = `${u} ${pos || '50% 50%'}/${z}`; return `style="-webkit-mask:${q};mask:${q}"`; }, add = (k, s = '') => L.push(`<i class="${k}" ${s}></i>`), balls = /^(pokeball|masterball|duskball|loveball|friendball|quickball|team-rocket)$/.test(p);
+    const L = ['<i class="ld"></i>'], m = (id, a, pos) => { const [u, z] = mem('m' + id + (a ?? ''), () => MASK[id](a)), q = `${u} ${pos || '50% 50%'}/${z}`; return `style="-webkit-mask:${q};mask:${q}"`; }, add = (k, s = '') => L.push(`<i class="${k}" ${s}></i>`), balls = /^(pokeball|masterball|duskball|loveball|friendball|quickball|team-rocket)$/.test(p);
     if (BITS[p]) { add('lb'); mem('b' + p, BITS[p]).forEach((u, k) => add('lp l' + (k + 1), `style="background-image:${u}"`)); }
     else if (p === 'tex') { add('lm'); add('lb', m('tex', (o.seed || 0) % 5, `${100 - (o.ox ?? 50)}% ${100 - (o.oy ?? 40)}%`)); }
     else if (balls || REV[p]) { add('lm'); if (p === 'plain' || p === 'col') add('lb'); else { add('ls', m(balls ? 'ball' : p, balls ? p : ty)); add('lb', m(balls ? 'ball' : p, balls ? p : ty)); } }
     else { if (p === 'hatch') add('lm'); add('lb', MASK[p] ? m(p) : ''); }
-    add('lg'); return L.join('');
+    add('lz'); add('lw'); if (o.sp) mem('sparks', () => scatter('sparks', 46, .5, 4.6, (x, y, r) => r < 1.3 ? `<circle cx="${x}" cy="${y}" r="${r1(r * .6)}" fill="#ddd"/>` : star(x, y, r, 4, .1, '#eee'))).forEach((u, k) => add('lt t' + (k + 1), `style="background-image:${u}"`)); add('lg'); return L.join('');
   }
   return {html, rev: p => !!REV[p] || BITS[p] && p === 'fire' || /ball$|rocket/.test(p)};
 })();

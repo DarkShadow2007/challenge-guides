@@ -5,7 +5,15 @@
 'use strict';
 const HOLO = window.HOLO = (() => {
   let E = null, x = 0, y = 0, tx = 0, ty = 0, held = false, raf = 0, FD = null, WT = null; const CUT = {}, calm = () => matchMedia('(prefers-reduced-motion:reduce)').matches, cl = v => Math.max(-1, Math.min(1, v));
-  const put = () => { raf = 0; if (!E || !E.isConnected) { E = null; return; } x += (tx - x) * .22; y += (ty - y) * .22; E.style.setProperty('--hx', x.toFixed(3)); E.style.setProperty('--hy', y.toFixed(3)); E.style.setProperty('--hd', Math.min(1, Math.hypot(x, y)).toFixed(3)); if (E.dataset.q) for (let k = 0; k < 3; k++) E.style.setProperty('--f' + (k + 1), (.5 + .5 * Math.cos(x * 5.2 + y * 4.1 + k * 2.094)).toFixed(3)); if (Math.abs(tx - x) + Math.abs(ty - y) > .004) raf = requestAnimationFrame(put); };
+  /* the card only tilts with the finger. The light always moves a little by itself, and with the phone (GY: how far it was turned lately), like when you hold a real card under a lamp */
+  let lx = 0, ly = 0, T0 = 0, last2 = 0; const GY = {a: 0, b: 0, a0: null, b0: null};
+  const put = z => {
+    raf = 0; if (!E || !E.isConnected) { E = null; return; } const move = Math.abs(tx - x) + Math.abs(ty - y) > .004, live = E.dataset.q && !calm() && !document.hidden; if (move) { x += (tx - x) * .22; y += (ty - y) * .22; E.style.setProperty('--hx', x.toFixed(3)); E.style.setProperty('--hy', y.toFixed(3)); E.style.setProperty('--hd', Math.min(1, Math.hypot(x, y)).toFixed(3)); }
+    if (E.dataset.q && (move || z - last2 > 30)) { last2 = z; if (!T0) T0 = z; const s = live ? (z - T0) / 1000 : 0, w = held ? .15 : 1, gx = cl(x + GY.a + w * .62 * Math.sin(s * .85 + .35)), gy = cl(y + GY.b + w * .45 * Math.sin(s * .53 + .3)); lx += (gx - lx) * .2; ly += (gy - ly) * .2; const S = E.style; S.setProperty('--lx', lx.toFixed(3)); S.setProperty('--ly', ly.toFixed(3)); S.setProperty('--ld', Math.min(1, .35 + Math.hypot(lx, ly) * .7).toFixed(3)); for (let k = 0; k < 3; k++) S.setProperty('--f' + (k + 1), (.5 + .5 * Math.cos(lx * 6.5 + ly * 5 + k * 2.094)).toFixed(3)); }
+    if (move || live) raf = requestAnimationFrame(put);
+  };
+  addEventListener('deviceorientation', e => { if (!E || e.gamma == null || calm()) return; const g = e.gamma, b = e.beta; if (GY.a0 == null || Math.abs(g - GY.a0) > 60 || Math.abs(b - GY.b0) > 60) { GY.a0 = g; GY.b0 = b; } GY.a0 += (g - GY.a0) * .012; GY.b0 += (b - GY.b0) * .012; GY.a = cl((g - GY.a0) / 16); GY.b = cl((b - GY.b0) / 16); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && E && !raf) raf = requestAnimationFrame(put); });
   const to = (a, b) => { tx = cl(a); ty = cl(b); if (!raf) raf = requestAnimationFrame(put); };
   /* ---------- which cards are foil ---------- */
   const load = () => WT = WT || get('holo.json').then(j => { FD = j; }).catch(() => { WT = null; }), cuts = () => { const g = G; return CUT[g] = CUT[g] || get(`cut-${g}.json`).then(j => CUT[g].d = j).catch(() => { delete CUT[g]; }); };
@@ -32,7 +40,7 @@ const HOLO = window.HOLO = (() => {
     const d = X(), c = d.c[i], s = d.sets[c[0]], f = fOf(i), r = d.r[c[3]], n = c[1], P = (FD || {})[G] || {}; if (s[6] === 2) return kindJ(s, f, r, n, code);
     if (G === 'pocket') {
       const ex = / ex$/.test(f[0]); if (P.S && inn(P.S[s[0]], n)) return ['shiny', 'full']; if (code === 'CF' || code === 'UF') return ['plain', 'win']; if (r === '◊' || r === '◊◊') return null;
-      if (r === 'Promo' || r === '???') { const o = P[s[0]] || {}; return ex ? ['streak', 'full'] : inn(o.f, n) || r === '???' ? ['tex', 'full'] : inn(o.s, n) ? ['band', 'win'] : null; }
+      if (r === 'Promo' || r === '???') { const o = P[s[0]] || {}; if (inn(o.i, n)) return ['rays', 'full']; if (inn(o.h, n)) return ['tex', 'full', 'hi']; return ex ? ['streak', 'full'] : inn(o.f, n) || r === '???' ? ['tex', 'full'] : inn(o.s, n) ? ['band', 'win'] : null; }
       return {'◊◊◊': ['band', 'win'], '◊◊◊◊': ['streak', 'full'], '☆': ['tex', 'full'], '☆☆': ['tex', 'full', 'hi'], '☆☆☆': ['rays', 'full'], 'Crown Rare': ['tex', 'full', 'gold']}[r] || null;
     }
     const old = i >= d.nc, o = P[s[0]] || {}, pat = era(s, old), rx = / (ex|EX|GX|V|VMAX|VSTAR|V-UNION|LV\.X|LEGEND|BREAK|-GX|-EX)$/.test(f[0]);
@@ -55,10 +63,10 @@ const HOLO = window.HOLO = (() => {
   function foil(k, i, code) {
     k.querySelectorAll('.hlw').forEach(e => e.remove()); k.className = k.className.replace(/ [pac]-\S+/g, ''); const q = kind(i, code); if (!q) { delete k.dataset.q; return; } const P = q[0] === 'tex' && poly(i), m = P ? mid(P) : [50, 38], s = X().sets[X().c[i][0]], glit = q[0] === 'glit';
     k.dataset.q = q[0]; k.classList.add('p-' + q[0], 'a-' + q[1]); if (/^(gold|hi|pink|pas|mono)$/.test(q[2] || '')) k.classList.add('c-' + q[2]); k.style.setProperty('--hc', glit ? 'inset(0 0 48% 0)' : clip(i, q[1]));
-    k.insertAdjacentHTML('beforeend', `<span class="hlw" aria-hidden="true">${FOIL.html(q[0], q[2], '', {ox: m[0], oy: m[1], seed: i})}${G === 'real' && !s[6] && q[1] === 'win' ? '<i class="lm fr"></i>' : ''}</span>`);
+    k.insertAdjacentHTML('beforeend', `<span class="hlw" aria-hidden="true">${FOIL.html(q[0], q[2], '', {ox: m[0], oy: m[1], seed: i, sp: q[1] === 'full' && !/^(star|cosmos|glit|ice)$/.test(q[0])})}${G === 'real' && !s[6] && q[1] === 'win' ? '<i class="lm fr"></i>' : ''}</span>`);
   }
   function on(box, i, code, still) {
-    const k = box && (box.matches('.k') ? box : box.querySelector('.k')); if (!k || k.classList.contains('hol')) return; k.classList.add('hol'); E = k; x = y = tx = ty = 0; foil(k, i, code);
+    const k = box && (box.matches('.k') ? box : box.querySelector('.k')); if (!k || k.classList.contains('hol')) return; k.classList.add('hol'); E = k; x = y = tx = ty = 0; foil(k, i, code); if (!raf) raf = requestAnimationFrame(put);
     if (still) return; let p0 = null, far = false; const at = e => { const r = (box.closest('.bigk,.bxn') || box).getBoundingClientRect(); to(((e.clientX - r.left) / r.width - .5) * 2, -((e.clientY - r.top) / r.height - .5) * 2); }, end = () => { held = false; p0 = null; to(0, 0); };
     box.addEventListener('pointerdown', e => { p0 = [e.clientX, e.clientY]; far = false; held = true; }); box.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse' && !p0) return; held = true; if (p0 && Math.hypot(e.clientX - p0[0], e.clientY - p0[1]) > 9) far = true; if (!p0 || far) at(e); });
     for (const n of ['pointerup', 'pointercancel', 'pointerleave']) box.addEventListener(n, end); box.addEventListener('dragstart', e => e.preventDefault());
@@ -83,5 +91,5 @@ const HOLO = window.HOLO = (() => {
   let last = null; document.addEventListener('click', e => { const k = e.target.closest('.k[data-k]'); last = k ? [k.dataset.k, k.dataset.f || ''] : null; }, true);
   new MutationObserver(() => { const b = document.querySelector('#dlg .bigk'), k = b && b.querySelector('[data-i]'); if (!b || !k || b.dataset.h) return; b.dataset.h = 1; const i = +k.dataset.i, g = G, L = last; last = null; load().then(() => { if (b.isConnected && g === G) { const c = L && L[0] === X().key[i] ? L[1] : ''; on(b, i, c); VERS.view(b, i, c); } }); if (lv(i) > 1) { cuts().then(() => { if (b.isConnected && g === G) pop(b, i); }); if (X().r[X().c[i][3]] === '☆☆☆' && !calm()) { b.insertAdjacentHTML('afterend', `<p style="text-align:center"><button data-a="dive" data-i="${i}">▶ ${t('bxDv')}</button></p>`); } } }).observe(document.querySelector('#dlg'), {childList: true});
   A.dive = e => { SFX.dive(); dive(+e.dataset.i); };
-  return {on, foil, ball, lv, kind, clip, load, cuts, pop, dive, poly, calm, state: () => [x, y, tx, ty]};
+  return {on, foil, ball, lv, kind, clip, load, cuts, pop, dive, poly, calm, state: () => [x, y, tx, ty, lx, ly]};
 })();
