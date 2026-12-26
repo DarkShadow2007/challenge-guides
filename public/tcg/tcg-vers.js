@@ -8,11 +8,11 @@ const VERS = window.VERS = (() => {
   // all cards of a set that come out of its packs in this version
   const of = (s, c) => { const k = G + s + c, L = packs(s); if (M[k] && M[k].n === L.length) return M[k].S; const S = new Set(); L.forEach(p => (PACKS.pool(p)[c === 'BL' && p.s === 'ASC' ? 'RV' : c] || []).forEach(i => { if (c !== 'BL' || p.s !== 'ASC' || HOLO.ball(i)) S.add(i); })); M[k] = {n: L.length, S}; return S; };
   const list = s => C.filter(c => of(s, c).size), codes = i => list(X().c[i][0]).filter(c => of(X().c[i][0], c).has(i)), lab = (c, i) => c === '' ? t('vsN') : c === 'BL' && i != null && NB[HOLO.ball(i)] ? NB[HOLO.ball(i)] + ' Holo' : PACKS.lab(c);
-  const own = (s, i, c) => (s.v || {})[X().key[i] + '|' + c] || 0, add = (s, o) => { if (C.includes(o.c)) { s.v = s.v || {}; const k = X().key[o.i] + '|' + o.c; s.v[k] = (s.v[k] || 0) + 1; } };
+  const ownV = (s, i, c) => (s.v || {})[X().key[i] + '|' + c] || 0, add = (s, o) => { if (C.includes(o.c)) { s.v = s.v || {}; const k = X().key[o.i] + '|' + o.c; s.v[k] = (s.v[k] || 0) + 1; } };
   /* ---------- the switch under the big card ---------- */
   function chips(b, i, cur) {
     const L = codes(i); if (!L.length || b.parentNode.querySelector('.vsw')) return; const s = PACKS.SV(); if (cur && !L.includes(cur)) cur = '';
-    b.insertAdjacentHTML('afterend', `<div class="bar vsw" role="group" aria-label="${esc(t('vsT'))}">${['', ...L].map(c => `<button data-a="vsw" data-i="${i}" data-v="${c}" class="${c === cur ? 'on' : ''}" aria-pressed="${c === cur}">${esc(lab(c, i))}${c && own(s, i, c) ? ` <small>×${own(s, i, c)}</small>` : ''}</button>`).join('')}</div>`);
+    b.insertAdjacentHTML('afterend', `<div class="bar vsw" role="group" aria-label="${esc(t('vsT'))}">${['', ...L].map(c => `<button data-a="vsw" data-i="${i}" data-v="${c}" class="${c === cur ? 'on' : ''}" aria-pressed="${c === cur}">${esc(lab(c, i))}${c && ownV(s, i, c) ? ` <small>×${ownV(s, i, c)}</small>` : ''}</button>`).join('')}</div>`);
   }
   A.vsw = e => { const k = document.querySelector('#dlg .bigk .k'); if (!k) return; HOLO.foil(k, +e.dataset.i, e.dataset.v); e.parentNode.querySelectorAll('button').forEach(b => { b.classList.toggle('on', b === e); b.setAttribute('aria-pressed', b === e); }); };
   /* ---------- small cards show their foil while they are on the screen ---------- */
@@ -33,10 +33,10 @@ const VERS = window.VERS = (() => {
   A.trGo = e => {
     const k = e.dataset.k, i = idA(k), s = PACKS.SV(), P = i != null && !s.c[k] && plan(s, i); if (!P) return;
     for (const [q, n] of P) for (let z = 0; z < n; z++) { const V = vers(s, q), f = V.reduce((a, c) => a + s.v[q + '|' + c], 0); if (s.c[q] > f && (s.c[q] - f > 1 || !V.some(c => s.v[q + '|' + c] > 1))) s.c[q]--; else { const c = V.sort((a, b) => s.v[q + '|' + b] - s.v[q + '|' + a])[0]; s.v[q + '|' + c]--; s.c[q]--; } }
-    s.c[k] = 1; if (!LS.s('packs-' + G, s)) return; own(); SFX.card(3, 1); done = k; const el = $('#trb'); if (el) el.outerHTML = box(i); done = ''; const y = scrollY; draw(); scrollTo(0, y);
+    s.c[k] = 1; if (!LS.s('packs-' + G, s)) return; own(); DAILY.add('tr'); SFX.card(3, 1); done = k; const el = $('#trb'); if (el) el.outerHTML = box(i); done = ''; const y = scrollY; draw(); scrollTo(0, y);
   };
   const line = s => { const w = worth(s); return w ? `<p class="sm">🔁 ${t('dwL', num(w))}</p>` : ''; };
   // called for every big card in the viewer
   const view = (b, i, cur) => { const g = G; (i < X().nc ? PACKS.base() : PACKS.need()).then(() => { if (!b.isConnected || g !== G) return; chips(b, i, cur); const h = box(i), q = document.querySelector('#dlg #pkb'); if (h && !document.querySelector('#trb')) (q || b.parentNode.lastElementChild).insertAdjacentHTML(q && EXTRA.kind(i) ? 'afterend' : 'beforebegin', h); }).catch(() => {}); };
-  return {codes, list, of, lab, own, add, view, line, worth, plan, cost, lvOf, spare};
+  return {codes, list, of, lab, own: ownV, add, view, line, worth, plan, cost, lvOf, spare};
 })();

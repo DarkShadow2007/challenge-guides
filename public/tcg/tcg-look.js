@@ -1,0 +1,34 @@
+/* Card sleeves (the back of the cards when packs are opened and in the Wonder Pick) and backgrounds for the pages of the pack album, bought with tickets. Bought once, usable in both games.
+   Everything is drawn here with shapes; the Pokémon on some sleeves are loaded from PokeAPI's collection. LS look = {v: bought sleeves, a: bought backgrounds, V: sleeve in use, A: background in use} */
+'use strict';
+const LOOK = window.LOOK = (() => {
+  const M = {
+    R: 'M12 1c1 5 7 7 7 13a7 7 0 0 1-14 0c0-4 2-5 3-8 2 1 2 3 2 5 3-3 3-6 2-10z', W: 'M12 1C8 8 5 11 5 15a7 7 0 0 0 14 0c0-4-3-7-7-14z', G: 'M21 3C10 2 3 8 3 15c0 2 .6 4 1.500 5.500C7 14 11 10 16 8c-5 4-7.500 8-9 13.500C15 23 22 15 21 3z', L: 'M14 1 4 14h6l-2 9L20 9h-7z',
+    P: 'M12 5C6 5 1 12 1 12s5 7 11 7 11-7 11-7-5-7-11-7zm0 3a4 4 0 1 1 0 8 4 4 0 0 1 0-8z', F: 'M12 1l3 6 7-1-4 6 4 6-7-1-3 6-3-6-7 1 4-6-4-6 7 1z', D: 'M15 2a10 10 0 1 0 7 14A9 9 0 0 1 15 2z', M: 'M12 1l10 5.500v11L12 23 2 17.500v-11zM12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z',
+    B: 'M12 2a10 10 0 0 1 9.900 9H16a4 4 0 0 0-8 0H2.100A10 10 0 0 1 12 2zM2.100 13H8a4 4 0 0 0 8 0h5.900A10 10 0 0 1 2.100 13zM12 10a2 2 0 1 1 0 4 2 2 0 0 1 0-4z', S: 'M12 1l3 7.500 8 .5-6.200 5.100 2 7.900L12 17.600 5.200 22l2-7.900L1 9l8-.5z', Q: 'M12 1l8 11-8 11-8-11z'
+  };
+  // id: [colours, shape, how strong the shapes are, price as a sleeve, price as a background, name]
+  const T = {
+    G: [['#5bb450', '#1f6b3a'], 'G', .2, 60, 80, 'tyG'], R: [['#f0803c', '#b3261e'], 'R', .22, 60, 80, 'tyR'], W: [['#4fb3e8', '#1b4f9c'], 'W', .2, 60, 80, 'tyW'], L: [['#ffd84a', '#e79a12'], 'L', .38, 60, 80, 'tyL'], P: [['#b07be0', '#5a2a91'], 'P', .2, 60, 80, 'tyP'], F: [['#cf8250', '#7c3d1d'], 'F', .18, 60, 80, 'tyF'], D: [['#46506e', '#15182a'], 'D', .2, 60, 80, 'tyD'], M: [['#b3bfca', '#5f6c7a'], 'M', .26, 60, 80, 'tyM'],
+    B: [['#ee5b52', '#a81d24'], 'B', .3, 120, 150, 'lkB'], S: [['#2b3a7e', '#0b1030'], 'S', .55, 180, 220, 'lkN'], Q: [['#f9e08a', '#c8922a', '#fff0b8', '#a8741a', '#f3d273'], 'Q', .3, 400, 500, 'lkG'], H: [['#ff7fa8', '#ffd76a', '#8ff0b0', '#74cfff', '#b893ff', '#ff8fc4'], 'Q', .38, 600, 750, 'lkH']
+  };
+  const MON = {25: ['Pikachu', 'L', 150], 133: ['Eevee', 'F', 150], 143: ['Snorlax', 'W', 150], 94: ['Gengar', 'P', 200], 197: ['Umbreon', 'D', 200], 448: ['Lucario', 'M', 200], 6: ['Charizard', 'R', 250], 384: ['Rayquaza', 'G', 250], 150: ['Mewtwo', 'P', 250], 151: ['Mew', 'S', 300]};
+  const uri = s => `url('data:image/svg+xml,${encodeURIComponent(s).replace(/'/g, '%27')}')`, svg = (w, h, s) => `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${s}</svg>`, C = {};
+  const two = (k, o, z = 1) => { const [, m, a] = T[k], one = (x, y, r, q) => `<path transform="translate(${x} ${y}) rotate(${r} 12 12) scale(${q})" d="${M[m]}" fill="#fff" fill-opacity="${a * o}" fill-rule="evenodd"/>`; return one(5, 6, -8, z) + one(37, 38, 10, z * (m === 'S' ? .55 : 1)); };
+  // the back of a sleeve, the size of a card: pattern, frame and a Poké Ball (or light behind the Pokémon)
+  const back = (k, mon) => C[k + mon] = C[k + mon] || uri(svg(245, 337, `<defs><linearGradient id="g" x2=".7" y2="1">${T[k][0].map((c, i, L) => `<stop offset="${i / (L.length - 1)}" stop-color="${c}"/>`).join('')}</linearGradient><pattern id="p" width="64" height="64" patternUnits="userSpaceOnUse">${two(k, 1)}</pattern><radialGradient id="r"><stop offset=".2" stop-color="#fff" stop-opacity=".75"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs><path fill="url(#g)" d="M0 0h245v337H0z"/><path fill="url(#p)" d="M0 0h245v337H0z"/><rect x="9" y="9" width="227" height="319" rx="9" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="3"/>${mon ? '<circle cx="122.500" cy="165" r="112" fill="url(#r)"/>' : `<circle cx="122.500" cy="168.500" r="50" fill="${T[k][0][T[k][0].length > 2 ? 1 : 1]}" stroke="#fff" stroke-width="5"/><path transform="translate(80.500 126.500) scale(3.500)" d="${M.B}" fill="#fff" fill-rule="evenodd"/>`}`));
+  const sleeve = id => /^\d/.test(id) ? `url('https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/home/${id}.png') 50% 48%/82% auto no-repeat,${back(MON[id][1], 1)}` : back(id, '');
+  const page = id => `background:${C['a' + id] = C['a' + id] || uri(svg(64, 64, two(id, .8)))} 0 0/64px,linear-gradient(160deg,${T[id][0].join(',')})`;
+  const rec = () => LS.g('look', {v: [], a: [], V: '', A: ''}), has = (o, k, id) => !id || o[k].includes(id), name = id => !id ? t('vsN') : MON[id] ? nm(MON[id][0]) : t(T[id][5]), price = (k, id) => MON[id] ? MON[id][2] : T[id][k === 'v' ? 3 : 4], num = n => n.toLocaleString(LANG === 'pt' ? 'pt-BR' : LANG);
+  const on = () => { const o = rec(), id = o.V; if (id && (T[id] || MON[id])) document.documentElement.style.setProperty('--cb', sleeve(id)); else document.documentElement.style.removeProperty('--cb'); };
+  // the shop shelf: k = 'v' sleeves | 'a' album backgrounds
+  function shelf(k, tk) {
+    const o = rec(), cur = o[k.toUpperCase()] || '', L = ['', ...Object.keys(T), ...(k === 'v' ? Object.keys(MON).sort((a, b) => MON[a][2] - MON[b][2]) : [])].map((id, i) => [id, id ? price(k, id) : 0, i]).sort((a, b) => a[1] - b[1] || a[2] - b[2]).map(x => x[0]);
+    return `<p class="mu sm">${t(k === 'v' ? 'lkVp' : 'lkAp')}</p><div class="lvg">${L.map(id => `<div><span class="lvp ${k === 'a' && !id ? 'pl' : ''}" style="${id ? k === 'v' ? `background:${sleeve(id)} center/100% 100% no-repeat` : page(id) : k === 'v' ? 'background:url(https://images.pokemontcg.io/card-back.png) center/100% 100% no-repeat,#20377c' : ''}" aria-hidden="true">${k === 'a' ? '<i></i><i></i><i></i><i></i>' : ''}</span><b>${esc(name(id))}</b>${id === cur ? `<span class="ok sm"><b>✓ ${t('lkI')}</b></span>` : has(o, k, id) ? `<button data-a="lkPut" data-k="${k}" data-v="${id}" aria-label="${esc(t('lkU') + ': ' + name(id))}">${t('lkU')}</button>` : `<button class="${tk >= price(k, id) ? 'pri' : ''}" data-a="lkBuy" data-k="${k}" data-v="${id}" aria-label="${esc(name(id))}: 🎟️ ${price(k, id)}" ${tk >= price(k, id) ? '' : 'disabled'}>🎟️ ${num(price(k, id))}</button>`}</div>`).join('')}</div>`;
+  }
+  const again = () => { on(); const y = scrollY; draw(); scrollTo(0, y); };
+  A.lkPut = e => { const o = rec(), k = e.dataset.k, id = e.dataset.v; if (!has(o, k, id)) return; o[k.toUpperCase()] = id; if (LS.s('look', o)) again(); };
+  A.lkBuy = e => { const o = rec(), k = e.dataset.k, id = e.dataset.v, c = price(k, id), s = PACKS.SV(); if (has(o, k, id) || EXTRA.state().tk < c) return; o[k].push(id); o[k.toUpperCase()] = id; if (!LS.s('look', o)) return; s.t = (s.t || 0) + c; LS.s('packs-' + G, s); SFX.goal(); again(); toast(`✓ ${name(id)}`); };
+  on();
+  return {shelf, on, album: () => { const id = rec().A; return id && T[id] ? page(id) : ''; }};
+})();
