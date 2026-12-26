@@ -74,11 +74,15 @@ for s in main:
     if i == 'cel25': C['CC'] = [x['number'] for x in CS['cel25c']]
     S0 = pack(i, y, C); used = {r for sl in S0 for r, _ in sl}
     if 'RV' in used: C['RV'] = [n for r in ('C', 'U', 'R', 'RH') for n in C.get(r, [])]
+    if i == 'pgo':  # Pokémon GO: the holo Ditto is never in a pack as itself, it hides under a sticker on three reverse holos (counted by others: about 1 in 33 packs)
+        for sl in S0:
+            if sl[-1][0] == 'RV': sl[-1][1] -= 3; sl.insert(-1, ['DIT', 3])
+        used.add('DIT'); C['DIT'] = ['53']; C['RH'].remove('53'); C['RV'].remove('53')
     left = set(k for k in C if C[k]) - used; gone = used - set(C)
     if left or gone: print('  check', i, name, 'never pulled', left, 'empty', gone)
-    packs.append({'i': cd, 's': cd, 'n': '', 'p': '', 'q': 'o', 'o': [[100, S0]], 'c': {r: ('CELC:' if r == 'CC' else '') + rng(C[r]) for r in C if r in used}, **({'r': 1} if 'P' in used else {})})
+    packs.append({'i': cd, 's': cd, 'n': '', 'p': '', 'q': 'o', 'o': [[100, S0]], 'c': {r: ('CELC:' if r == 'CC' else '') + rng(C[r]) for r in C if r in used}, **({'r': 1} if 'P' in used else {}), **({'y': '6,13,59'} if 'DIT' in used else {})})
 assert len({s[0] for s in sets}) == len(sets), [k for k, n in collections.Counter(s[0] for s in sets).items() if n > 1]
 new = {s[0].upper() for s in json.load(open(OUT + 'real.json', encoding='utf8'))['sets']}; assert not new & {s[0].upper() for s in sets}, new & {s[0].upper() for s in sets}
-RK = {'RH':['Holo Rare', 2], 'V':['Pokémon V', 2], 'GX':['Pokémon-GX', 2], 'HEX':['Pokémon-ex / EX', 3], 'RC':['Radiant Collection', 1], 'PS':['Prism Star', 3], 'BRK':['BREAK', 3], 'PRI':['Prime', 3], 'VX':['VMAX', 3], 'VS':['VSTAR', 3], 'AMZ':['Amazing Rare', 3], 'RAD':['Radiant Rare', 3], 'UN':['Unown Collection', 3], 'TG':['Gallery', 3], 'TGX':['Gallery V / Full Art', 4], 'SHX':['Shiny V / GX', 4], 'LVX':['LV.X', 4], 'LEG':['LEGEND', 4], 'RB':['Rainbow Rare', 4], 'SHI':['Shining', 4], 'SEC':['Secret Rare', 5], 'STAR':['Gold Star', 5]}
+RK = {'DIT':['Peelable Ditto', 3], 'RH':['Holo Rare', 2], 'V':['Pokémon V', 2], 'GX':['Pokémon-GX', 2], 'HEX':['Pokémon-ex / EX', 3], 'RC':['Radiant Collection', 1], 'PS':['Prism Star', 3], 'BRK':['BREAK', 3], 'PRI':['Prime', 3], 'VX':['VMAX', 3], 'VS':['VSTAR', 3], 'AMZ':['Amazing Rare', 3], 'RAD':['Radiant Rare', 3], 'UN':['Unown Collection', 3], 'TG':['Gallery', 3], 'TGX':['Gallery V / Full Art', 4], 'SHX':['Shiny V / GX', 4], 'LVX':['LV.X', 4], 'LEG':['LEGEND', 4], 'RB':['Rainbow Rare', 4], 'SHI':['Shining', 4], 'SEC':['Secret Rare', 5], 'STAR':['Gold Star', 5]}
 import boosters; boosters.add(packs, {s[0]: s for s in sets})
 o = {'sets': sets, 'r': rar, 'k': RK, 'p': packs, 'f': F, 'c': cards}; open(OUT + 'old.json', 'w', encoding='utf8').write(J(o)); print(len(sets), 'sets', len(cards), 'cards', len(F), 'different', len(packs), 'packs', dict(stat), os.path.getsize(OUT + 'old.json') // 1024, 'KB')

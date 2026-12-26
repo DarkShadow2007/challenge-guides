@@ -1,23 +1,99 @@
-/* Cards that tilt with your finger, the mouse or the phone itself, and the shine that moves with them. HOLO.on(box, strength): 0 only light, 1 holo, 2 very shiny; HOLO.lv(card) = how shiny a card is */
+/* The shine of a card. Only cards that are foil in real life or in Pocket shine (holo.json, tools/tcg/holo.py), each with the pattern of its time and only where the foil is.
+   HOLO.on(box, i, code): the card tilts with finger or mouse, never by itself; code = how it came out of the pack (RV = reverse holo). HOLO.kind(i, code) = null or [pattern, area, colour]
+   HOLO.pop(box, i): the Pokémon comes out of the frame (outlines: cut-*.json, tools/tcg/cutout.js). HOLO.dive(i): the animation of the ☆☆☆ cards, made from the still picture.
+   All patterns are drawn here with simple shapes, no pictures */
 'use strict';
 const HOLO = window.HOLO = (() => {
-  let E = null, base = null, x = 0, y = 0, tx = 0, ty = 0, held = false, raf = 0, gyro = false; const calm = () => matchMedia('(prefers-reduced-motion:reduce)').matches, cl = v => Math.max(-1, Math.min(1, v));
+  let E = null, x = 0, y = 0, tx = 0, ty = 0, held = false, raf = 0, FD = null, WT = null; const CUT = {}, calm = () => matchMedia('(prefers-reduced-motion:reduce)').matches, cl = v => Math.max(-1, Math.min(1, v));
   const put = () => { raf = 0; if (!E || !E.isConnected) { E = null; return; } x += (tx - x) * .22; y += (ty - y) * .22; E.style.setProperty('--hx', x.toFixed(3)); E.style.setProperty('--hy', y.toFixed(3)); E.style.setProperty('--hd', Math.min(1, Math.hypot(x, y)).toFixed(3)); if (Math.abs(tx - x) + Math.abs(ty - y) > .004) raf = requestAnimationFrame(put); };
   const to = (a, b) => { tx = cl(a); ty = cl(b); if (!raf) raf = requestAnimationFrame(put); };
-  // the phone's own movement, measured from how it is usually held; only where the browser gives it without a question
-  const turn = e => { if (!E || held || e.gamma == null || calm()) return; const land = Math.abs(window.orientation || 0) === 90, a = land ? e.beta : e.gamma, b = land ? e.gamma : e.beta; if (Math.abs(e.beta) > 80 && !land) { base = null; return; } if (!base) base = [a, b]; base[0] += (a - base[0]) * .012; base[1] += (b - base[1]) * .012; to((a - base[0]) / 22, (b - base[1]) / 22); };
-  function on(box, l) {
-    const k = box && (box.matches('.k') ? box : box.querySelector('.k')); if (!k || k.classList.contains('hol')) return; k.classList.add('hol', 'h' + l); k.insertAdjacentHTML('beforeend', '<i class="hs" aria-hidden="true"></i><i class="hg" aria-hidden="true"></i>'); E = k; x = y = tx = ty = 0; base = null;
-    if (!gyro && window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission !== 'function') { gyro = true; addEventListener('deviceorientation', turn); }
-    // a moment of movement at the start shows that the card can be moved
-    if (!calm() && l) { to(-.7, .25); setTimeout(() => { if (E === k && !held) to(.7, -.25); }, 420); setTimeout(() => { if (E === k && !held) to(0, 0); }, 900); }
-    let p0 = null, far = false; const at = e => { const r = (box.closest('.bigk,.bxn') || box).getBoundingClientRect(); to(((e.clientX - r.left) / r.width - .5) * 2, -((e.clientY - r.top) / r.height - .5) * 2); }, end = () => { held = false; p0 = null; to(0, 0); };
+  /* ---------- which cards are foil ---------- */
+  const load = () => WT = WT || get('holo.json').then(j => { FD = j; }).catch(() => { WT = null; }), cuts = () => { const g = G; return CUT[g] = CUT[g] || get(`cut-${g}.json`).then(j => CUT[g].d = j).catch(() => { delete CUT[g]; }); };
+  const inn = (s, n) => !!s && s.split(',').some(r => { if (r === n) return true; const m = r.match(/^(\d+)-(\d+)$/); return !!m && /^\d+$/.test(n) && +n >= +m[1] && +n <= +m[2]; });
+  const BALL = {pokeball: 1, duskball: 1, loveball: 1, friendball: 1, quickball: 1, 'team-rocket': 1, masterball: 1}, SPEC = {cosmos: 'cosmos', galaxy: 'cosmos', tinsel: 'tinsel', 'cracked-ice': 'ice', mirror: 'plain', lenticular: 'line'};
+  // the holo pattern of each time
+  function era(s, old) {
+    if (!old) return /^(BLK|WHT)$/.test(s[0]) ? 'tinsel' : 'mirage'; if (s[0] === 'BS' || s[0] === 'EVO') return 'star'; if (s[0] === 'LC') return 'cosmos'; if (s[0] === 'CELC') return 'cosmos';
+    return {'Base Set': 'cosmos', Neo: 'cosmos', 'E-Card': 'cosmos', EX: 'cosmos', 'Diamond & Pearl': 'cosmos', Platinum: 'cosmos', 'HeartGold & SoulSilver': 'cosmos', 'Black & White': 'tinsel', XY: 'sheen', 'Sun & Moon': 'web', 'Sword & Shield': 'line'}[s[7]] || 'mirage';
+  }
+  // reverse holo: everything except the picture
+  function rev(s, old, n, f) {
+    const o = ((FD || {}).real || {})[s[0]], r = o && o.r || {}; for (const k in r) if (k !== 'ditto' && k !== 'energy' && k !== 'cosmos' && inn(r[k], n)) return k; if (r.energy && inn(r.energy, n)) return 'type'; if (!old) return /^(TEF|SFA|SCR|SSP|MEG|PFL|POR|CRI|PBL)$/.test(s[0]) && /Ancient|Future/.test(f[0]) || s[2] >= '2025-09' ? 'plain' : 'type';
+    return s[0] === 'LC' ? 'fire' : s[0] === 'EVO' ? 'plain' : /^(Black|XY|Sun|Sword)/.test(s[7]) ? 'type' : 'plain';
+  }
+  function kind(i, code) {
+    const d = X(), c = d.c[i], s = d.sets[c[0]], f = fOf(i), r = d.r[c[3]], n = c[1], P = (FD || {})[G] || {};
+    if (G === 'pocket') {
+      const ex = / ex$/.test(f[0]); if (P.S && inn(P.S[s[0]], n)) return ['shiny', 'full']; if (code === 'CF' || code === 'UF') return ['plain', 'win']; if (r === '◊' || r === '◊◊') return null;
+      if (r === 'Promo' || r === '???') { const o = P[s[0]] || {}; return ex ? ['streak', 'full'] : inn(o.f, n) || r === '???' ? ['tex', 'full'] : inn(o.s, n) ? ['band', 'win'] : null; }
+      return {'◊◊◊': ['band', 'win'], '◊◊◊◊': ['streak', 'full'], '☆': ['tex', 'full'], '☆☆': ['tex', 'full', 'hi'], '☆☆☆': ['rays', 'full'], 'Crown Rare': ['tex', 'full', 'gold']}[r] || null;
+    }
+    const old = i >= d.nc, o = P[s[0]] || {}, pat = era(s, old), rx = / (ex|EX|GX|V|VMAX|VSTAR|V-UNION|LV\.X|LEGEND|BREAK|-GX|-EX)$/.test(f[0]);
+    if (code === 'RV') return [rev(s, old, n, f), 'out', f[2]]; if (code === 'PB' || code === 'MB') return [code === 'PB' ? 'pokeball' : 'masterball', s[0] === 'MEW' ? 'full' : 'out'];
+    let foil = !(/^(Common|Uncommon|None)$/.test(r) || r === 'Rare' && old); if (inn(o.x, n)) foil = !foil; if (!foil) return null;
+    for (const k in o.p || {}) if (SPEC[k] && inn(o.p[k], n)) return [SPEC[k], rx ? 'full' : 'win'];
+    const big = {'Double rare': ['streak'], 'ACE SPEC Rare': ['line', 'pink'], 'Rare ACE': ['line', 'pink'], 'Pikachu Rare': ['cosmos'], 'Ultra Rare': ['tex'], 'Rare Ultra': ['tex'], 'Illustration rare': ['tex'], 'Special illustration rare': ['tex', 'hi'], 'Hyper rare': ['tex', 'gold'], 'Mega Hyper Rare': ['tex', 'gold'], 'Mega Attack Rare': ['streak', 'hi'], 'Black White Rare': ['tex', 'mono'], 'Futuristic Rare': ['ice'], 'RGB Rare': ['line', 'hi'], 'Shiny rare': ['shiny'], 'Shiny Ultra Rare': ['shiny'], 'Rare Shiny': ['shiny'], 'Rare Shiny GX': ['shiny'],
+      'Rare Rainbow': ['tex', 'pas'], 'Rare BREAK': ['plain', 'gold'], 'Rare Prism Star': ['hatch'], 'Radiant Rare': ['hatch'], 'Amazing Rare': ['glit'], 'Trainer Gallery Rare Holo': ['tex'], 'Rare Holo VMAX': ['tex'], 'Rare Holo VSTAR': ['tex'], 'Rare Holo V': ['streak'], 'Rare Holo GX': ['streak'], 'Rare Holo LV.X': ['cosmos'], 'Rare Prime': ['cosmos'], LEGEND: ['cosmos'], 'Rare Holo Star': ['star'], 'Classic Collection': [pat]}[r];
+    if (big) return [big[0], 'full', big[1]]; if (r === 'Rare Secret') return /^(Sun|Sword)/.test(s[7]) ? ['tex', 'full', 'gold'] : /^(Black|XY)/.test(s[7]) ? ['tex', 'full'] : [pat, 'win'];
+    if (r === 'Rare Holo EX') return s[7] === 'EX' ? [pat, 'win'] : ['streak', 'full']; return [pat, rx ? 'full' : 'win'];
+  }
+  /* ---------- where the picture is on the card: left, top, right, bottom in % (Pokémon, Trainer), looked up on one card of every time ---------- */
+  const WIN = {'Base Set': [[10.8, 11, 89.2, 51.3], [11.5, 22.5, 88.5, 57]], 'E-Card': [[9.5, 11.3, 96.8, 49], [12, 14.5, 90, 50]], EX: [[5.5, 8.5, 94.5, 47], [6, 14, 93, 49]], 'Diamond & Pearl': [[6, 8.5, 94, 50], [7, 16, 93, 51]], 'HeartGold & SoulSilver': [[3, 7.5, 97, 52.5], [6, 14, 94, 53]], 'Black & White': [[7, 10, 93, 51], [8.5, 16, 91.5, 51]], 'Sun & Moon': [[8, 9.8, 92.5, 48], [8, 13, 92, 53]], sv: [[8, 9.8, 92.5, 47.5], [8, 14.5, 92, 47.5]], pk: [[7.5, 10.3, 92.5, 47.5], [7.5, 14.5, 92.5, 50]]};
+  WIN.Neo = WIN['Base Set']; WIN.Platinum = WIN['Diamond & Pearl']; WIN.XY = WIN['Black & White']; WIN['Sword & Shield'] = WIN['Sun & Moon'];
+  function clip(i, a) {
+    if (a === 'full') return 'inset(0 round 4.5% / 3.3%)'; const s = X().sets[X().c[i][0]], [l, t0, r, b] = WIN[G === 'pocket' ? 'pk' : s[0] === 'EVO' ? 'Base Set' : i >= X().nc ? s[7] : 'sv'][fOf(i)[1] === 0 ? 0 : 1];
+    if (a === 'win') return `inset(${t0}% ${100 - r}% ${100 - b}% ${l}%)`; const m = 3.6, n = 2.6; return `polygon(evenodd,${m}% ${n}%,${100 - m}% ${n}%,${100 - m}% ${100 - n}%,${m}% ${100 - n}%,${m}% ${n}%,${l}% ${t0}%,${r}% ${t0}%,${r}% ${b}%,${l}% ${b}%,${l}% ${t0}%,${m}% ${n}%)`;
+  }
+  /* ---------- the patterns: one tile each, white where it shines ---------- */
+  const TILE = {}, TY = {G: 'M10 2C3 7 4 15 10 18C16 15 17 7 10 2ZM10 8V20', R: 'M10 1C11 6 17 8 16 14A6 6 0 0 1 4 14C4 10 7 10 7 6C9 7 10 5 10 1Z', W: 'M10 1C13 7 16 10 16 13.5A6 6 0 0 1 4 13.5C4 10 7 7 10 1Z', L: 'M12 1L4 11H9L7 19L16 8H11Z', P: 'M1 10C5 3 15 3 19 10C15 17 5 17 1 10ZM10 6.5A3.5 3.5 0 1 0 10 13.5A3.5 3.5 0 1 0 10 6.5Z', F: 'M4 8H8V4H11V8H16V13L13 17H7L4 14Z', D: 'M14 2A8.5 8.5 0 1 0 18 13A7 7 0 0 1 14 2Z', M: 'M10 1L18 5.5V14.5L10 19L2 14.5V5.5ZM10 6L6 8V12L10 14L14 12V8Z', N: 'M3 3L10 7L17 3L15 12L10 19L5 12Z', Y: 'M10 1L12 8L19 10L12 12L10 19L8 12L1 10L8 8Z', C: 'M10 1L12.5 7.5L19 8L14 12.5L15.5 19L10 15.5L4.5 19L6 12.5L1 8L7.5 7.5Z'};
+  const st4 = (a, b, r, o = 1) => `<path opacity="${o}" d="M${a} ${b - r}Q${a} ${b} ${a + r} ${b}Q${a} ${b} ${a} ${b + r}Q${a} ${b} ${a - r} ${b}Q${a} ${b} ${a} ${b - r}Z"/>`, dot = (a, b, r, o = 1) => `<circle cx="${a}" cy="${b}" r="${r}" opacity="${o}"/>`;
+  function tile(p, ty) {
+    const id = p === 'type' ? p + ty : p; if (TILE[id]) return TILE[id]; let q = [...id].reduce((a, c) => a * 31 + c.charCodeAt(0) | 0, 7), S = '', W = 100, H = 100, z = '40%'; const R = (a, b) => { q = Math.imul(q ^ q >>> 15, 2246822519) + 1013904223 | 0; return a + ((q ^ q >>> 13) >>> 0) / 4294967296 * (b - a); }, r1 = v => Math.round(v * 10) / 10;
+    const many = (n, a, b, f) => { for (let k = 0; k < n; k++) { const X0 = r1(R(0, W)), Y0 = r1(R(0, H)), r = r1(a + (b - a) * R(0, 1) ** 2), o = r1(R(.45, 1)); for (const u of [0, W, -W]) for (const v of [0, H, -H]) if (X0 + u > -r && X0 + u < W + r && Y0 + v > -r && Y0 + v < H + r) S += f(r1(X0 + u), r1(Y0 + v), r, o, k); } };
+    const ball = (a, b, r, k) => { const ln = `stroke="#fff" stroke-width="${r1(r * .2)}" fill="none"`, C = `<circle cx="${a}" cy="${b}" r="${r}" ${ln}/>`, w = (d, m = 1) => `<path d="${d}" transform="translate(${a} ${b}) scale(${r / 10})" ${m ? 'fill="#fff"' : 'fill="none" stroke="#fff" stroke-width="2"'}/>`; return k === 'team-rocket' ? w('M-6 9V-9H2A5.5 5.5 0 0 1 3 2L8 9H3L-1 2.5H-2V9ZM-2-5V-1H1A2 2 0 0 0 1-5Z') : C + {pokeball: w('M-10 0A10 10 0 0 1 10 0H4A4 4 0 0 0-4 0Z') + dot(a, b, r1(r * .22)), masterball: w('M-10 0A10 10 0 0 1 10 0H4A4 4 0 0 0-4 0Z') + dot(a, b, r1(r * .22)) + `<path d="M-3-4V-8L0-5.5L3-8V-4" transform="translate(${a} ${b}) scale(${r / 10})" fill="none" stroke="#000" stroke-width="1.4"/>`, duskball: w('M-10 0H-3M3 0H10M-8-5Q0-1 8-5M-8 5Q0 1 8 5', 0) + dot(a, b, r1(r * .25)), loveball: w('M0 6C-9-1-5-7 0-3C5-7 9-1 0 6Z'), friendball: w('M-10 0H-3M3 0H10M-5-8L-3-3M5-8L3-3', 0) + dot(a, b, r1(r * .28)), quickball: w('M-7-7L0-3L7-7L3 0L7 7L0 3L-7 7L-3 0Z')}[k]; };
+    if (p === 'star') { many(46, .5, 1.5, (a, b, r, o) => dot(a, b, r, o)); many(13, 2.5, 8, (a, b, r, o) => st4(a, b, r, o)); z = '52%'; }
+    else if (p === 'cosmos') { many(44, .5, 2.2, (a, b, r, o) => dot(a, b, r, o)); many(9, 3, 6.5, (a, b, r, o) => dot(a, b, r, r1(o * .6))); many(5, 5, 10, (a, b, r, o) => `<circle cx="${a}" cy="${b}" r="${r}" fill="none" stroke="#fff" stroke-width="1.3" opacity="${o}"/>`); many(4, 8, 14, (a, b, r, o) => `<path d="M${a} ${b}q${r1(r * .5)} ${r1(-r * .7)} ${r} 0t${r1(-r * .5)} ${r}t${r1(-r * 1.3)} ${r1(-r * .4)}" fill="none" stroke="#fff" stroke-width="1.4" stroke-dasharray="1.5 1.6" opacity="${o}"/>`); z = '56%'; }
+    else if (p === 'tinsel') { many(150, 5, 22, (a, b, r, o) => `<path d="M${a} ${r1(b - r / 2)}l${r1(R(-.8, .8))} ${r}" stroke="#fff" stroke-width="${r1(R(.4, 1.3))}" opacity="${o}"/>`); z = '46%'; }
+    else if (p === 'web') { const N = 6, P = []; for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) P.push([(i + (j % 2) / 2) * W / N + R(-5, 5), j * H / N + R(-5, 5)]); const g = (i, j) => { const a = P[(j % N + N) % N * N + (i % N + N) % N]; return [a[0] + Math.floor(i / N) * W, a[1] + Math.floor(j / N) * H]; }; for (let j = -1; j <= N; j++) for (let i = -1; i <= N; i++) for (const [k, l] of j % 2 ? [[1, 0], [1, 1]] : [[1, 0], [0, 1]]) { const a = g(i, j), b = g(i + k, j + l); S += `<path d="M${r1(a[0])} ${r1(a[1])}Q${r1((a[0] + b[0]) / 2 + (i * 7 + j * 3) % 5 - 2)} ${r1((a[1] + b[1]) / 2 + (i * 3 + j * 5) % 5 - 2)} ${r1(b[0])} ${r1(b[1])}" fill="none" stroke="#fff" stroke-width="1.5"/>`; } z = '48%'; }
+    else if (p === 'line') { for (let k = 0; k < 20; k++) S += `<path d="M${k * 5 + 2} 0V100" stroke="#fff" stroke-width="${[1.4, .7, 2.1, .9][k % 4]}" opacity="${[1, .6, .85, .5][k % 4]}"/>`; z = '30%'; }
+    else if (p === 'mirage') { for (let k = -10; k < 20; k++) S += `<path d="M${k * 10} 100L${k * 10 + 100} 0" stroke="#fff" stroke-width="${k % 2 ? 2.2 : 4.4}" opacity="${k % 2 ? .55 : .9}"/>`; many(26, 1.5, 4.5, (a, b, r, o) => `<path d="M${a} ${r1(b - r)}l${r} ${r}l${-r} ${r}l${-r} ${-r}z" opacity="${o}"/>`); z = '34%'; }
+    else if (p === 'hatch') { for (let k = -10; k < 20; k++) S += `<path d="M${k * 10} 100L${k * 10 + 100} 0M${k * 10} 0L${k * 10 + 100} 100" stroke="#fff" stroke-width="2.4" opacity=".85"/>`; z = '20%'; }
+    else if (p === 'tex') { for (let k = 1; k < 75; k++) S += `<circle cx="18" cy="112" r="${k * 2}" fill="none" stroke="#fff" stroke-width="${k % 3 ? .6 : 1}" opacity="${k % 2 ? .9 : .5}"/>`; z = '100% 100%'; W = H = 100; }
+    else if (p === 'fire') { many(6, 13, 26, (a, b, r, o) => { let s = ''; for (let k = 0; k < 20; k++) { const w = k * Math.PI / 10, u = r * (k % 2 ? .72 : 1); s += `<path d="M${r1(a + Math.cos(w) * r * .22)} ${r1(b + Math.sin(w) * r * .22)}L${r1(a + Math.cos(w) * u)} ${r1(b + Math.sin(w) * u)}" stroke="#fff" stroke-width="1.1" opacity="${o}"/>` + dot(r1(a + Math.cos(w) * u), r1(b + Math.sin(w) * u), 1.1, o); } return s; }); many(24, .6, 1.4, (a, b, r, o) => dot(a, b, r, o)); z = '62%'; }
+    else if (p === 'ice') { const N = 5, g = (i, j) => { const k = (j % N + N) % N * N + (i % N + N) % N; return [i * W / N + (k * 37 % 15) - 7, j * H / N + (k * 53 % 15) - 7]; }; for (let j = -1; j <= N; j++) for (let i = -1; i <= N; i++) { const a = g(i, j), b = g(i + 1, j), c = g(i + 1, j + 1), e = g(i, j + 1), k = ((i + N) % N) * 7 + ((j + N) % N) * 3; S += `<path d="M${a}L${b}L${c}Z" opacity="${[.95, .35, .6, .15, .8][k % 5]}"/><path d="M${a}L${c}L${e}Z" opacity="${[.2, .7, .45, .9, .3][k % 5]}"/>`; } z = '62%'; }
+    else if (p === 'glit') { many(120, .5, 1.9, (a, b, r, o) => dot(a, b, r, o)); many(9, 3, 7, (a, b, r, o) => st4(a, b, r, o)); z = '44%'; }
+    else if (p === 'shiny') { many(16, .6, 1.4, (a, b, r, o) => dot(a, b, r, o)); many(11, 4, 13, (a, b, r, o) => st4(a, b, r, o)); z = '64%'; }
+    else if (p === 'type') { const d = TY[ty] || TY.C; for (const [a, b, u] of [[4, 6, 1.5], [52, 2, .8], [76, 20, 1.1], [44, 32, 1.35], [8, 50, .85], [28, 72, 1.2], [70, 58, 1.5], [60, 88, .5], [4, 80, .75], [88, 2, .55], [36, 12, .5], [34, 58, .5]]) S += `<path d="${d}" transform="translate(${a} ${b}) scale(${u * .82})" fill-rule="evenodd"/>`; z = '34%'; }
+    else if (BALL[p]) { for (const [a, b, r] of [[25, 25, 17], [75, 75, 17], [75, 25, 9], [25, 75, 9]]) S += ball(a, b, r, p); z = '30%'; }
+    else return TILE[id] = ['none', 'auto'];
+    return TILE[id] = [`url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" ${p === 'tex' ? 'preserveAspectRatio="none" ' : ''}fill="#fff">${S}</svg>`)}")`, z];
+  }
+  function on(box, i, code, still) {
+    const k = box && (box.matches('.k') ? box : box.querySelector('.k')); if (!k || k.classList.contains('hol')) return; const q = kind(i, code); k.classList.add('hol'); E = k; x = y = tx = ty = 0;
+    if (q) { const [im, z] = tile(q[0], q[2]), m = `-webkit-mask:${im.replace(/"/g, "'")} 50% 50%/${z};mask:${im.replace(/"/g, "'")} 50% 50%/${z};`; k.classList.add('p-' + q[0], 'a-' + q[1]); if (/^(gold|hi|pink|pas|mono)$/.test(q[2] || '')) k.classList.add('c-' + q[2]); k.insertAdjacentHTML('beforeend', `<span class="hlw" style="clip-path:${clip(i, q[1])}" aria-hidden="true"><i class="hlb"></i>${im === 'none' ? '' : `<i class="hls" style="${m}"></i>`}<i class="hlg"></i></span>`); }
+    if (still) return; let p0 = null, far = false; const at = e => { const r = (box.closest('.bigk,.bxn') || box).getBoundingClientRect(); to(((e.clientX - r.left) / r.width - .5) * 2, -((e.clientY - r.top) / r.height - .5) * 2); }, end = () => { held = false; p0 = null; to(0, 0); };
     box.addEventListener('pointerdown', e => { p0 = [e.clientX, e.clientY]; far = false; held = true; }); box.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse' && !p0) return; held = true; if (p0 && Math.hypot(e.clientX - p0[0], e.clientY - p0[1]) > 9) far = true; if (!p0 || far) at(e); });
     for (const n of ['pointerup', 'pointercancel', 'pointerleave']) box.addEventListener(n, end); box.addEventListener('dragstart', e => e.preventDefault());
     box.addEventListener('click', e => { if (far) { far = false; e.stopPropagation(); e.preventDefault(); } }, true);  // moving a card is not a tap
   }
+  /* ---------- the Pokémon comes out of the frame ---------- */
+  const poly = i => { const s = (CUT[G] && CUT[G].d || {})[X().key[i]]; if (!s) return null; const P = []; for (let k = 0; k < s.length; k += 4) P.push([parseInt(s.slice(k, k + 2), 36) / 12.95, parseInt(s.slice(k + 2, k + 4), 36) / 12.95]); return P; };
+  const mid = P => { const a = P.map(p => p[0]), b = P.map(p => p[1]); return [(Math.min(...a) + Math.max(...a)) / 2, (Math.min(...b) + Math.max(...b)) / 2]; }, path = P => `polygon(${P.map(p => p[0].toFixed(1) + '% ' + p[1].toFixed(1) + '%').join(',')})`;
+  function pop(box, i, late) {
+    const k = box && box.querySelector('.k'), im = k && k.querySelector('img'), P = im && poly(i); if (!P || k.querySelector('.hq')) return false; const m = mid(P);
+    k.insertAdjacentHTML('beforeend', `<span class="hq ${late ? 'late' : ''}" style="--ox:${m[0].toFixed(1)}%;--oy:${m[1].toFixed(1)}%" aria-hidden="true"><img src="${esc(im.currentSrc || im.src)}" alt="" style="clip-path:${path(P)}"></span>`); return true;
+  }
+  /* ---------- ☆☆☆: into the picture and out again ---------- */
+  function dive(i, end) {
+    const u = url(i, true); if (!u || calm() || document.querySelector('.dv')) return end && end(); const P = poly(i), m = P ? mid(P) : [50, 40], e = document.createElement('div'); let fin = 0, T1; e.className = 'dv'; e.setAttribute('role', 'button'); e.tabIndex = 0; e.setAttribute('aria-label', t('bxSkip')); e.style.cssText = `--ox:${m[0].toFixed(1)}%;--oy:${m[1].toFixed(1)}%;--mx:${(50 - m[0]).toFixed(1)}%;--my:${(50 - m[1]).toFixed(1)}%`;
+    e.innerHTML = `<div class="dvs"><span class="dvb"><img src="${esc(u)}" alt=""></span><span class="dvl"></span>${P ? `<span class="dvf"><img src="${esc(u)}" alt="" style="clip-path:${path(P)}"></span>` : ''}</div>${[...Array(26).keys()].map(k => `<i style="left:${(k * 37 + 11) % 100}%;--d:${(k * 53 % 40) / 10}s;--z:${.5 + k % 5 * .35};--w:${k % 2 ? 1 : -1}"></i>`).join('')}<b class="dvw"></b>`;
+    const bye = () => { if (fin) return; fin = 1; clearTimeout(T1); e.classList.add('out'); setTimeout(() => e.remove(), 320); end && end(); }, im = e.querySelector('img'), go = () => { if (fin || e.classList.contains('go')) return; e.classList.add('go'); T1 = setTimeout(bye, 7000); };
+    e.addEventListener('click', ev => { ev.stopPropagation(); bye(); }); e.addEventListener('keydown', ev => { if (/^(Enter|Escape| )$/.test(ev.key)) { ev.preventDefault(); ev.stopPropagation(); bye(); } }); (document.querySelector('#dlg[open]') || document.body).append(e); e.focus({preventScroll: true}); T1 = setTimeout(bye, 6000); im.complete && im.naturalWidth ? go() : (im.onload = go, im.onerror = bye);
+  }
   const lv = i => { const r = X().r[X().c[i][3]]; if (G === 'pocket') return /☆☆|✨✨|Crown|\?/.test(r) ? 2 : /◊◊◊◊|☆|✨|Promo/.test(r) ? 1 : 0; return /^(Common|Uncommon|None)$/.test(r) || r === 'Rare' && i >= X().nc ? 0 : /^(Rare|Rare Holo|Promo|Double rare|Classic|Trainer Gallery)/.test(r) ? 1 : 2; };
-  // the big card in the viewer
-  new MutationObserver(() => { const b = document.querySelector('#dlg .bigk'), k = b && b.querySelector('[data-i]'); if (b && k && !b.dataset.h) { b.dataset.h = 1; on(b, lv(+k.dataset.i)); } }).observe(document.querySelector('#dlg'), {childList: true});
-  return {on, lv, state: () => [x, y, tx, ty]};
+  // the big card in the viewer; a card that was tapped in the opened pack keeps the foil it came with
+  let last = null; document.addEventListener('click', e => { const k = e.target.closest('.k[data-k]'); last = k ? [k.dataset.k, k.dataset.f || ''] : null; }, true);
+  new MutationObserver(() => { const b = document.querySelector('#dlg .bigk'), k = b && b.querySelector('[data-i]'); if (!b || !k || b.dataset.h) return; b.dataset.h = 1; const i = +k.dataset.i, g = G, L = last; last = null; load().then(() => { if (b.isConnected && g === G) on(b, i, L && L[0] === X().key[i] ? L[1] : ''); }); if (lv(i) > 1) { cuts().then(() => { if (b.isConnected && g === G) pop(b, i); }); if (X().r[X().c[i][3]] === '☆☆☆' && !calm()) { b.insertAdjacentHTML('afterend', `<p style="text-align:center"><button data-a="dive" data-i="${i}">▶ ${t('bxDv')}</button></p>`); } } }).observe(document.querySelector('#dlg'), {childList: true});
+  A.dive = e => { SFX.dive(); dive(+e.dataset.i); };
+  return {on, lv, kind, clip, tile, load, cuts, pop, dive, poly, calm, state: () => [x, y, tx, ty]};
 })();

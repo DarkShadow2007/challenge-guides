@@ -118,3 +118,4 @@ def real():
 if __name__ == '__main__':
   o = {'date': time.strftime('%Y-%m-%d'), 'pocket': pocket(), 'real': real()}; open(OUT + 'packs.json', 'w', encoding='utf8').write(J(o))
   print('packs:', {g: len(o[g]['p']) for g in ('real', 'pocket')}, '| promos:', {g: sum(1 for p in o[g]['p'] if p.get('r')) for g in ('real', 'pocket')}, os.path.getsize(OUT + 'packs.json') // 1024, 'KB')
+  import holo; holo.main()
