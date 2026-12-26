@@ -1,4 +1,4 @@
-/* node cutout.js <folder with node_modules> [real|pocket|old ...]: outline of the Pokémon on the rarest cards (how special 4-5 in packs.json / old.json) -> public/tcg/cut-real.json, cut-pocket.json {SET-number: outline}
+/* node cutout.js <folder with node_modules> [real|pocket|old ...]: outline of the Pokémon on the rarest cards (how special 4-5 in packs.json; of the old sets only 5 and the gallery) -> public/tcg/cut-real.json, cut-pocket.json {SET-number: outline}
    For the "comes out of the frame" effect in tcg-holo.js. Only the outline is stored, no picture. Cards whose outline isn't usable get "" and a simpler effect.
    Needs once: npm i @imgly/background-removal-node (the model is inside the package). About 2 s per card; cards already done are skipped, so after a new set only the new ones run.
    Outline = points of 4 characters: x and y in base 36, 0-1295 = 0-100 % of the card */
@@ -7,7 +7,7 @@ const fs = require('fs'), path = require('path'), {execFile} = require('child_pr
 const O = path.join(__dirname, '../../public/tcg/'), rd = f => JSON.parse(fs.readFileSync(O + f, 'utf8')), pk = rd('packs.json'), old = rd('old.json'), BOX = [.035, .085, .93, .63];
 const nums = (s, own) => s.split(',').flatMap(z => { const [a, b] = z.includes(':') ? z.split(':') : [own, z], m = b.match(/^(\d+)-(\d+)$/); return m ? Array.from({length: m[2] - m[1] + 1}, (_, i) => a + '-' + (+m[1] + i)) : [a + '-' + b]; });
 function jobs(w) {
-  const D = w === 'old' ? old : rd(w + '.json'), K = w === 'old' ? {...pk.real.k, ...old.k} : pk[w].k, P = w === 'old' ? old.p : pk[w].p, want = new Set(P.flatMap(p => Object.entries(p.c).filter(([c]) => K[c][1] >= 4).flatMap(([, s]) => nums(s, p.s))));
+  const D = w === 'old' ? old : rd(w + '.json'), K = w === 'old' ? {...pk.real.k, ...old.k} : pk[w].k, P = w === 'old' ? old.p : pk[w].p, want = new Set(P.flatMap(p => Object.entries(p.c).filter(([c]) => K[c][1] >= (w === 'old' && c !== 'TGX' ? 5 : 4)).flatMap(([, s]) => nums(s, p.s))));
   return D.c.filter(c => want.has(D.sets[c[0]][0] + '-' + c[1]) && c[4] !== '-').map(c => { const s = D.sets[c[0]]; return [s[0] + '-' + c[1], w === 'pocket' ? D.img + (c[4] || s[3] + '/' + c[1] + '.webp') : c[4][0] === '!' ? 'https://images.pokemontcg.io/' + c[4].slice(1) : `https://assets.tcgdex.net/en/${s[3]}/${c[4] || c[1]}/high.webp`]; });
 }
 const load = u => new Promise(ok => execFile('curl', ['-sfL', '--max-time', '40', u], {encoding: 'buffer', maxBuffer: 3e7}, (e, b) => ok(e ? null : b)));
