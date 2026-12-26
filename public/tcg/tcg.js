@@ -15,6 +15,7 @@ async function load(g) {
 }
 const RANK = {real: r => /^(Common|Uncommon|Rare|Double rare|ACE SPEC Rare|None)$/.test(r) ? 0 : r === 'Promo' ? 1 : 2, pocket: r => /◊/.test(r) ? 0 : r === 'Promo' ? 1 : 2};
 function prep(g, d, m) {
+  d.nc = d.c.length; d.ns = d.sets.length; d.nf = d.f.length; d.nr = d.r.length; d.ixo = {};  // old sets (pack opener only) are added behind these, see tcg-packs.js
   d.m = m; d.key = d.c.map(c => d.sets[c[0]][0] + '-' + c[1]); d.ix = {}; d.key.forEach((k, i) => { d.ix[k.toUpperCase()] = i; });
   d.pr = d.f.map(() => []); d.c.forEach((c, i) => d.pr[c[2]].push(i));
   d.best = d.pr.map(p => p.length ? p.reduce((a, b) => sc(b) >= sc(a) ? b : a) : -1); function sc(i) { const c = d.c[i]; return (c[4] === '-' ? -10 : 0) - RANK[g](d.r[c[3]] || '') * 3 + i / 1e5; }
@@ -24,7 +25,7 @@ function prep(g, d, m) {
   d.f.forEach((f, i) => { if (d.pop[i] && d.pr[i].length > 1) { const n = {}; m.d.forEach(x => x[8].concat(x[10].flatMap(b => b[4])).forEach(([k]) => { const c = d.ix[k.toUpperCase()]; if (c != null && d.c[c][2] === i && d.c[c][4] !== '-') n[c] = (n[c] || 0) + 1; })); const b = Object.keys(n).sort((x, y) => n[y] - n[x])[0]; if (b != null) d.best[i] = +b; } });
   return d;
 }
-const X = () => D[G], idx = k => X().ix[String(k).toUpperCase()], fOf = i => X().f[X().c[i][2]], nm = n => (NM[LANG === 'pt-PT' ? 'pt' : LANG] || {})[n] || n, setN = s => s[5][LANG === 'pt-PT' ? 'pt' : LANG] || s[1];
+const X = () => D[G], idx = k => X().ix[String(k).toUpperCase()], idA = k => idx(k) ?? X().ixo[String(k).toUpperCase()], fOf = i => X().f[X().c[i][2]], nm = n => (NM[LANG === 'pt-PT' ? 'pt' : LANG] || {})[n] || n, setN = s => s[5][LANG === 'pt-PT' ? 'pt' : LANG] || s[1];
 const basicE = f => f[1] === 2 && /^Basic /.test(f[0]);
 /* ---------- card pictures ---------- */
 const PL = {de: 'de', fr: 'fr', es: 'es', it: 'it', pt: 'pt', 'pt-PT': 'pt'};
@@ -32,7 +33,7 @@ function url(i, big, en) {
   const d = X(), c = d.c[i], s = d.sets[c[0]]; if (c[4] === '-') return '';
   if (G === 'pocket') return d.img + (c[4] || s[3] + '/' + c[1] + '.webp');
   if (c[4][0] === '!') return 'https://images.pokemontcg.io/' + (big ? c[4].slice(1).replace('.png', '_hires.png') : c[4].slice(1));
-  return `https://assets.tcgdex.net/${!en && B.pl !== 'en' && PL[LANG] || 'en'}/${s[3]}/${c[4] || c[1]}/${big ? 'high' : 'low'}.webp`;
+  return `https://assets.tcgdex.net/${!en && B.pl !== 'en' && PL[LANG] && !(s[6] && !s[8].includes(PL[LANG])) ? PL[LANG] : 'en'}/${s[3]}/${c[4] || c[1]}/${big ? 'high' : 'low'}.webp`;
 }
 const noPic = i => { const f = fOf(i); return `<span class="nop">${esc(nm(f[0]))}<small>${f[3] ? f[3] + ' HP ' : ''}${en(f[2])}</small><small>${esc(X().key[i])}</small></span>`; };
 // a card: opens the viewer; n = how many, mis = you don't own enough
@@ -107,16 +108,17 @@ function find() {
   const d = X(), q = (F.q || '').trim().toLowerCase(), out = []; const w = q.split(/\s+/).filter(Boolean);
   const ok = f => { if (F.t && !(f[1] === 0 && f[2].includes(F.t))) return false; if (F.k != null && F.k !== '' && f[1] !== +F.k) return false; if (G === 'real' && F.std !== false && !f[10]) return false; if (F.hp && f[3] < +F.hp) return false;
     if (w.length) { const h = f.h || (f.h = (f[0] + ' ' + f[9] + ' ' + f[11].map(a => a.join(' ')).join(' ') + ' ' + f[12].map(a => a[0] + ' ' + a[3]).join(' ') + ' ' + f[13]).toLowerCase()), l = nm(f[0]).toLowerCase(); if (!w.every(x => h.includes(x) || l.includes(x))) return false; } return true; };
-  if (F.s || F.r) d.c.forEach((c, i) => { if ((!F.s || d.sets[c[0]][0] === F.s) && (!F.r || d.r[c[3]] === F.r) && ok(d.f[c[2]])) out.push(i); }); else d.f.forEach((f, i) => { if (ok(f) && d.best[i] >= 0) out.push(d.best[i]); });
+  if (F.s || F.r) d.c.forEach((c, i) => { if (i < d.nc && (!F.s || d.sets[c[0]][0] === F.s) && (!F.r || d.r[c[3]] === F.r) && ok(d.f[c[2]])) out.push(i); }); else d.f.forEach((f, i) => { if (i < d.nf && ok(f) && d.best[i] >= 0) out.push(d.best[i]); });
   const o = F.o || (F.s ? 'nr' : 'pop'), fi = i => d.c[i][2], hit = i => w.length && (d.f[fi(i)][0].toLowerCase().includes(q) || nm(d.f[fi(i)][0]).toLowerCase().includes(q)) ? 0 : 1;
   const S = {pop: (a, b) => hit(a) - hit(b) || d.pop[fi(b)] - d.pop[fi(a)] || b - a, new: (a, b) => b - a, nr: (a, b) => a - b, hp: (a, b) => d.f[fi(b)][3] - d.f[fi(a)][3] || b - a, az: (a, b) => nm(d.f[fi(a)][0]).localeCompare(nm(d.f[fi(b)][0]), LANG)}; return out.sort(S[o] || S.pop);
 }
-const opt = (v, n, c) => `<option value="${esc(v)}" ${String(c ?? '') === String(v) ? 'selected' : ''}>${esc(n)}</option>`, setOpts = c => X().sets.slice().sort((a, b) => a[2] < b[2] ? 1 : -1).map(s => opt(s[0], setN(s) + ' (' + s[0] + ')', c)).join('');
+const opt = (v, n, c) => `<option value="${esc(v)}" ${String(c ?? '') === String(v) ? 'selected' : ''}>${esc(n)}</option>`, setOpts = c => X().sets.slice(0, X().ns).sort((a, b) => a[2] < b[2] ? 1 : -1).map(s => opt(s[0], setN(s) + ' (' + s[0] + ')', c)).join('');
 P.cards = () => `<h1>${t('cards')}</h1><input type="search" id="q" value="${esc(F.q || '')}" placeholder="${esc(t('cardQ'))}" aria-label="${esc(t('cardQ'))}"><div class="bar ty">${[...TY].map(c => `<button data-a="ty" data-v="${c}" class="${F.t === c ? 'on' : ''}" aria-label="${esc(t('ty' + c))}" aria-pressed="${F.t === c}">${en(c)}</button>`).join('')}</div>
-<details ${F.s || F.r || F.hp || F.k ? 'open' : ''}><summary>${t('more')}</summary><div class="bar"><select data-f="k" aria-label="${esc(t('kind'))}">${opt('', t('kind'), F.k)}${opt(0, 'Pokémon', F.k)}${opt(1, t('trainer'), F.k)}${G === 'real' ? opt(2, t('energy'), F.k) : ''}</select><select data-f="s" aria-label="${esc(t('set'))}">${opt('', t('set'), F.s)}${setOpts(F.s)}</select><select data-f="r" aria-label="${esc(t('rar'))}">${opt('', t('rar'), F.r)}${X().r.filter(r => r !== 'None' && r !== '???').map(r => opt(r, r, F.r)).join('')}</select><select data-f="hp" aria-label="HP">${opt('', 'HP', F.hp)}${[100, 150, 200, 250, 300].map(h => opt(h, h + '+ HP', F.hp)).join('')}</select><select data-f="o" aria-label="${esc(t('sort'))}">${opt('', t('sort'), F.o)}${opt('pop', t('sUse'), F.o)}${opt('new', t('sNew'), F.o)}${opt('hp', 'HP', F.o)}${opt('az', 'A–Z', F.o)}</select>${G === 'real' ? `<button data-a="std" class="${F.std !== false ? 'on' : ''}">${t('std')}</button>` : ''}</div></details><div id="res">${results()}</div>`;
+<details ${F.s || F.r || F.hp || F.k ? 'open' : ''}><summary>${t('more')}</summary><div class="bar"><select data-f="k" aria-label="${esc(t('kind'))}">${opt('', t('kind'), F.k)}${opt(0, 'Pokémon', F.k)}${opt(1, t('trainer'), F.k)}${G === 'real' ? opt(2, t('energy'), F.k) : ''}</select><select data-f="s" aria-label="${esc(t('set'))}">${opt('', t('set'), F.s)}${setOpts(F.s)}</select><select data-f="r" aria-label="${esc(t('rar'))}">${opt('', t('rar'), F.r)}${X().r.slice(0, X().nr).filter(r => r !== 'None' && r !== '???').map(r => opt(r, r, F.r)).join('')}</select><select data-f="hp" aria-label="HP">${opt('', 'HP', F.hp)}${[100, 150, 200, 250, 300].map(h => opt(h, h + '+ HP', F.hp)).join('')}</select><select data-f="o" aria-label="${esc(t('sort'))}">${opt('', t('sort'), F.o)}${opt('pop', t('sUse'), F.o)}${opt('new', t('sNew'), F.o)}${opt('hp', 'HP', F.o)}${opt('az', 'A–Z', F.o)}</select>${G === 'real' ? `<button data-a="std" class="${F.std !== false ? 'on' : ''}">${t('std')}</button>` : ''}</div></details><div id="res">${results()}</div>`;
 function results() { const L = find(), n = B.n || 48; return `<p class="mu sm">${t('nFound', L.length.toLocaleString(LANG))}</p><div class="cg b">${L.slice(0, n).map(i => K(i)).join('')}</div>${L.length > n ? `<button data-a="moreC">${t('moreC')}</button>` : ''}`; }
 /* ---------- one card ---------- */
 function cardV(i) {
+  if (i >= X().nc) return PACKS.oldV(i);
   const d = X(), c = d.c[i], f = d.f[c[2]], s = d.sets[c[0]], ow = COL[d.key[i]] || 0, st = [t('basic'), t('st1'), t('st2')][f[4]], evo = d.f.filter(x => x[1] === 0 && x[5] === f[0]).map(x => x[0]).filter((x, j, a) => a.indexOf(x) === j).slice(0, 6), link = n => { const L = d.byName[n.toLowerCase()]; return L ? `<a href="#" data-a="card" data-k="${esc(d.key[d.best[L[L.length - 1]]])}">${esc(nm(n))}</a>` : esc(nm(n)); };
   const pr = d.pr[c[2]].filter(x => x !== i), use = d.use[c[2]].slice().sort((a, b) => b[1] * d.m.d[b[0]][3] - a[1] * d.m.d[a[0]][3]).slice(0, 8), ed = DK.find(x => x.id === LS.g('last-' + G, 0));
   return `<div class="dl"><div class="xb"><button class="x" data-a="close" aria-label="${esc(t('close'))}">✕</button></div><div class="bigk">${K(i, null, {flat: 1, big: 1, now: 1, own: 1})}</div><h1>${esc(nm(f[0]))}</h1><p class="mu sm">${esc(setN(s))} · ${esc(d.key[i])} · ${esc(d.r[c[3]] || '')}${s[2] ? ' · ' + new Date(s[2] + 'T12:00').toLocaleDateString(LANG, {month: 'short', year: 'numeric'}) : ''}</p>
@@ -126,6 +128,7 @@ ${f[1] === 0 ? `<p class="sm mu">${t('weak')} ${en(f[7]) || '–'}${G === 'real'
 ${G === 'pocket' ? `<p class="sm mu">${c[5] && !/hared/.test(d.p[c[5] - 1]) ? '📦 ' + esc(d.p[c[5] - 1].split(' / ').map(nm).join(' / ')) : ''}${c[7] ? ' · ' + t('perPack', Math.max(1, Math.round(100 / c[7]))) : ''}${c[6] ? ' · ' + t('pts', c[6].toLocaleString(LANG)) : ''}</p>` : ''}
 <div class="c"><div class="o"><span>📒 ${t('iHave')}</span><div class="pm"><button data-a="own" data-k="${esc(d.key[i])}" data-v="-1" ${ow ? '' : 'disabled'} aria-label="−1">−</button><b>${ow}</b><button data-a="own" data-k="${esc(d.key[i])}" data-v="1" aria-label="+1">+</button></div></div>${ed ? `<button data-a="add" data-k="${esc(d.key[i])}">🧩 ${t('addTo', esc(ed.n))}</button>` : ''}</div>
 ${use.length ? `<div class="c"><h2>📊 ${t('usedIn')}</h2>${use.map(([j, p, a]) => `<div class="o"><a href="#${G}/deck/${encodeURIComponent(d.m.d[j][0])}">${esc(dn(d.m.d[j]))}</a><b>${p}% <span class="mu sm">· ×${a.toLocaleString(LANG)}</span></b></div>`).join('')}<p class="mu sm">${t('usedP')}</p></div>` : ''}
+${PACKS.box(i)}
 ${pr.length ? `<h2>${t('prints')}</h2><div class="pr">${pr.map(x => `<div>${K(x, null, {own: 1})}<div class="sm mu">${esc(d.key[x])}</div></div>`).join('')}</div>` : ''}</div>`;
 }
 /* ---------- collection ---------- */
@@ -182,7 +185,7 @@ const TABS = [['start', '⭐', 'sTab'], ['play', '⚔️', 'sPlT'], ['decks', '�
 function toast(s) { const e = $('#toast'); e.textContent = s; e.hidden = false; clearTimeout(tt); tt = setTimeout(() => { e.hidden = true; }, 2600); }
 async function copy(s) { try { await navigator.clipboard.writeText(s); } catch (e) { const a = document.createElement('textarea'); a.value = s; document.body.append(a); a.select(); document.execCommand('copy'); a.remove(); } toast(t('copied')); }
 function frame() {
-  document.documentElement.lang = LANG; document.documentElement.classList.toggle('pk', G === 'pocket'); const tab = {deck: 'decks', edit: 'decks', build: 'decks', events: 'decks', event: 'decks', hand: 'decks', trade: 'col', packs: 'col', album: 'col', cards: 'col', add: 'col', stats: 'play', puzzle: 'play', news: 'start'}[R[0]] || R[0];
+  document.documentElement.lang = LANG; document.documentElement.classList.toggle('pk', G === 'pocket'); const tab = {deck: 'decks', edit: 'decks', build: 'decks', events: 'decks', event: 'decks', hand: 'decks', trade: 'col', packs: 'col', album: 'col', pdeck: 'col', cards: 'col', add: 'col', stats: 'play', puzzle: 'play', news: 'start'}[R[0]] || R[0];
   $('#hd').innerHTML = `<a class="hm" href="../" aria-label="${esc(t('home'))}">🏠</a><div class="sw"><a href="#real/${tab}" class="${G === 'real' ? 'on' : ''}">${gicon('real')} ${t('real')}</a><a href="#pocket/${tab}" class="${G === 'pocket' ? 'on' : ''}">${gicon('pocket')} TCG Pocket</a></div><label class="lg">${LN[LANG].split(' ')[0]}<select id="lang" aria-label="Language">${LANGS.map(l => `<option value="${l}" ${l === LANG ? 'selected' : ''}>${LN[l]}</option>`).join('')}</select></label>`;
   $('#nv').innerHTML = TABS.map(([k, e, n]) => `<a href="#${G}/${k}" class="${tab === k ? 'on' : ''}" ${tab === k ? 'aria-current="page"' : ''}><b>${e}</b>${t(n)}</a>`).join(''); $('#ft').textContent = t('foot'); document.title = t('title');
 }
@@ -197,7 +200,7 @@ async function route() {
   let h = location.hash.slice(1); const [a, card] = h.split('!'), p = a.split('/').map(x => { try { return decodeURIComponent(x); } catch (e) { return x; } }), g = p[0] === 'pocket' || p[0] === 'real' ? p[0] : LS.g('game', 'real'); R = P[p[1]] ? p.slice(1) : ['start'];
   const was = G; G = g; LS.s('game', G); try { localStorage.setItem('home:last', JSON.stringify({g: G, p: R.join('/')})); } catch (e) {} const page = G + '/' + R.join('/') + '/' + LANG;
   if (page !== shown) { frame(); if (!D[G] || LANG !== 'en') { if (!D[G]) $('#m').innerHTML = `<p class="mu">${t('load')}</p>`; try { await load(G); } catch (e) { $('#m').innerHTML = `<p>${t('noNet')}</p><button data-a="retry">${t('again')}</button>`; shown = ''; return; } if (location.hash.slice(1) !== h) return route(); } if (was !== G) { F = {}; B = {}; } B.n = B.cn = 0; loadMine(); shown = page; frame(); if (P[R[0]].get) { $('#m').innerHTML = `<p class="mu">${t('load')}</p>`; try { await P[R[0]].get(...R.slice(1)); } catch (e) { $('#m').innerHTML = `<p>${t('noNet')}</p><button data-a="retry">${t('again')}</button>`; shown = ''; return; } if (shown !== page) return; } draw(); if (!card) scrollTo(0, 0); }
-  const dl = $('#dlg'), i = card ? idx(decodeURIComponent(card)) : null; if (i != null) { dl.innerHTML = cardV(i); if (!dl.open) dl.showModal(); dl.scrollTop = 0; } else if (dl.open) dl.close();
+  const dl = $('#dlg'), i = card ? idA(decodeURIComponent(card)) : null; if (i != null) { dl.innerHTML = cardV(i); if (!dl.open) dl.showModal(); dl.scrollTop = 0; } else if (dl.open) dl.close();
 }
 const pageH = () => location.hash.split('!')[0] || '#' + G + '/start', A = {
   card(e) { const o = location.hash.includes('!'); const h = pageH() + '!' + encodeURIComponent(e.dataset.k); if (o) { history.replaceState(null, '', h); route(); } else location.hash = h; },

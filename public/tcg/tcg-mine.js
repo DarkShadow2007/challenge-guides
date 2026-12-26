@@ -20,8 +20,8 @@ const MINE = window.MINE = (() => {
   let O = null, or = 0; const own0 = f => have(f);
   // a tournament list with what you own; the gaps are filled with your other cards, first those that players of this deck use
   // buy: cards you would buy, counted as if you had them
-  function fill(y, E, buy) {
-    const have = f => own0(f) + (buy && buy.get(f) || 0);
+  function fill(y, E, buy, src) {  // src: other cards than your own (tcg-pull.js: the opened ones)
+    const have = f => (src ? basicE(X().f[f]) ? 99 : src[f] || 0 : own0(f)) + (buy && buy.get(f) || 0);
     const Fc = X().f, S0 = RULE[G], want = new Map([...norm(y[8])].map(([f, [, n]]) => [f, n])), me = new Map(), out = []; let mis = 0; const nN = {}, cnt = () => [...me.values()].reduce((a, b) => a + b, 0), put = (f, n) => { me.set(f, (me.get(f) || 0) + n); nN[Fc[f][0]] = (nN[Fc[f][0]] || 0) + n; };
     for (const [f, n] of want) { const h = Math.min(n, have(f)); if (h) put(f, h); if (h < n) { mis += n - h; out.push([f, n - h]); } }
     const ace = () => [...me.keys()].some(f => Fc[f][9] === 'ACE SPEC'), hasN = n => (nN[n] || 0) > 0, fit = f => { const c = Fc[f]; return c[1] || !c[5] || hasN(c[5]) || c[4] === 2 && hasN('Rare Candy') && !!E.card(f).st; };
@@ -31,7 +31,7 @@ const MINE = window.MINE = (() => {
     for (const [f, n] of out) { let k = n; for (const g of X().byName[Fc[f][0].toLowerCase()] || []) if (g !== f && k > 0 && have(g) && !basicE(Fc[g]) && Fc[g][5] === Fc[f][5]) { const b = me.get(g) || 0; take(g, k); k -= (me.get(g) || 0) - b; } }
     for (let again = 1; again;) { again = 0; for (const f of [...me.keys()]) if (!fit(f)) { nN[Fc[f][0]] -= me.get(f); me.delete(f); const i = add.findIndex(a => a[0] === f); if (i >= 0) add.splice(i, 1); again = 1; } }
     const use = y[9].map(([k, p, a]) => [X().c[idx(k)][2], p, a]); for (const [f, p, a] of use) if (cnt() < S0.size && p >= 5 && !basicE(Fc[f]) && fit(f)) take(f, Math.max(0, Math.round(a) - (me.get(f) || 0)));
-    const P1 = Object.keys(OWN).map(Number).filter(f => Fc[f][1] === 1 && X().pop[f] > 0 && legal(f)).sort((a, b) => X().pop[b] - X().pop[a]); for (const f of P1) if (cnt() < S0.size) take(f, G === 'real' ? 2 : 1); for (const [f] of use) if (cnt() < S0.size && !basicE(Fc[f]) && fit(f)) take(f, 1); for (const [f] of want) if (cnt() < S0.size && basicE(Fc[f])) take(f, 3);
+    const P1 = Object.keys(src || OWN).map(Number).filter(f => Fc[f][1] === 1 && X().pop[f] > 0 && legal(f)).sort((a, b) => X().pop[b] - X().pop[a]); for (const f of P1) if (cnt() < S0.size) take(f, G === 'real' ? 2 : 1); for (const [f] of use) if (cnt() < S0.size && !basicE(Fc[f]) && fit(f)) take(f, 1); for (const [f] of want) if (cnt() < S0.size && basicE(Fc[f])) take(f, 3);
     if (G === 'real' && cnt() < S0.size) { const ty = y[8].map(([k]) => fOf(idx(k))).filter(f => f[1] === 0).sort((a, b) => b[3] - a[3])[0]?.[2]; const e = Fc.findIndex(c => basicE(c) && E.card(Fc.indexOf(c)).be === ty); if (e >= 0) take(e, 6); }
     const minus = [...want].map(([f, n]) => [f, n - (me.get(f) || 0)]).filter(([, n]) => n > 0), plus = [...me].map(([f, n]) => [f, n - (want.get(f) || 0)]).filter(([, n]) => n > 0); return {y, me, mis, ok: cnt() === S0.size && [...me.keys()].some(f => !Fc[f][1] && !Fc[f][4]) && !minus.some(([f]) => !Fc[f][1] && Fc[f][3] >= 200 && !me.has(f) && n1(want, f)), minus, plus};
     function n1(w, f) { return w.get(f) >= S0.max - 1; } // the Pokémon the deck is built around is missing

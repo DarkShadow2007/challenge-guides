@@ -4,6 +4,7 @@
 # {<game>: {k: {code: [label, how special 0-5]}, p: [{i: id, s: set, n: name inside the set, p: picture, q: 'g' the game's rates | 'm' counted by others | 'e' estimate, o: [kinds], c: {code: card numbers}, r: 1 = promo}]}}
 #   kind = [weight, [slot, ...]], slot = [[code, %], ...]; card numbers "1-5,8", other sets "SVE:1-8"
 import json, os, re, sys, subprocess, collections, tarfile, time
+import promo
 CA = sys.argv[1] if len(sys.argv) > 1 else '/tmp/tcg-cache'; os.makedirs(CA, exist_ok=True); OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../public/tcg/')
 def raw(u):
     for t in range(4):
@@ -23,12 +24,12 @@ def rng(L):  # [1,2,3,7] -> "1-3,7"; numbers that aren't plain stay as they are
         else: out.append([x, x])
     return ','.join([f'{a}-{b}' if a != b else str(a) for a, b in out] + o)
 # ---------------------------------------------------------------- TCG Pocket
-PK = {'C':['◊', 0], 'U':['◊◊', 0], 'CF':['◊ foil', 1], 'UF':['◊◊ foil', 1], 'R':['◊◊◊', 1], 'RF':['◊◊◊ foil', 2], 'RR':['◊◊◊◊', 2], 'AR':['☆', 3], 'S':['✨ shiny', 3], 'SR':['☆☆', 4], 'SSR':['✨✨ shiny', 4], 'IM':['☆☆☆', 5], 'UR':['♛ Crown', 5], 'M':['Mew', 5], 'P':['Promo', 1]}
+PK = {'C':['◊', 0], 'U':['◊◊', 0], 'CF':['◊ foil', 1], 'UF':['◊◊ foil', 1], 'R':['◊◊◊', 1], 'RF':['◊◊◊ foil', 2], 'RR':['◊◊◊◊', 2], 'AR':['☆', 3], 'S':['✨ shiny', 3], 'SR':['☆☆', 4], 'SSR':['✨✨ shiny', 4], 'IM':['☆☆☆', 5], 'UR':['♛ Crown', 5], 'M':['Mew', 5], 'P':['Promo', 1], 'P2':['Promo', 2], 'P3':['Promo', 2], 'P4':['Promo', 2]}
 def pocket():
     a, b = npm('pokemon-tcg-pocket-cards'), npm('pokemon-tcg-pocket-database'); EX = {e['id']: e for e in rd(a, 'data/v5/expansions.json')}; PR = rd(b, 'dist/pullRates.json'); db = rd(b, 'dist/cards.no-image.min.json')
     P = json.load(open(OUT + 'pocket.json', encoding='utf8')); sk = lambda x: x.lower().replace('-', '').replace('promo', 'p'); SI = {sk(s[0]): s for s in P['sets']}; ix = {(sk(P['sets'][c[0]][0]), c[1]): c for c in P['c']}
     pool = collections.defaultdict(lambda: collections.defaultdict(list)); base = 'https://raw.githubusercontent.com/PocketDecks/pokemon-tcg-pocket-cards/refs/heads/main/images/webp/packs/'
-    foil = collections.defaultdict(list)  # deluxe packs: the second print of the same card is the foil one
+    PICS = {p.get('image') for e in EX.values() for p in e.get('packs', [])}; foil = collections.defaultdict(list)  # deluxe packs: the second print of the same card is the foil one
     for x in db:
         k = (sk(x['set']), str(x['number'])); c = ix.get(k)
         if c and x['rarity'] in 'CUR' and 'CF' in J(PR.get(x['set'], {})): foil[(k[0], c[2], x['rarity'])].append(x['number'])
@@ -42,10 +43,14 @@ def pocket():
         if P['sets'][c[0]][0] == 'Sp1' and P['r'][c[3]] == '???': pool[('sp1', 'First Partners')]['M'].append(c[1])
     new = [k for k in PR if 'CF' not in J(PR[k])][-1]; out = []; per = collections.defaultdict(float)
     for s in sorted({k[0] for k in pool}, key=lambda s: (SI[s][2] or '0', s)):
-        qs = [q for z, q in pool if z == s]; pics = {re.sub(r'\W', '', p['name'].lower()): p.get('image') or '' for p in (EX.get(s) or {}).get('packs', [])}; code = SI[s][0]; promo = s in ('pa', 'pb', 'pc'); key = next((k for k in PR if sk(k) == s), None)
+        qs = [q for z, q in pool if z == s]; pics = {re.sub(r'\W', '', p['name'].lower()): p.get('image') or '' for p in (EX.get(s) or {}).get('packs', [])}; code = SI[s][0]; isp = s in ('pa', 'pb', 'pc'); mo = None; gs = ''; key = next((k for k in PR if sk(k) == s), None)
         for q in sorted(qs, key=lambda q: [int(x) if x.isdigit() else x for x in re.split(r'(\d+)', q)]):
             C = pool[(s, q)]; m = re.search(r'Vol\. (\d+)', q); nm = re.sub(r'\W', '', q.lower())
-            if promo: pic = pics.get('promov' + m[1], '') if m else ''; n = 'Vol. ' + m[1] if m else q; i = f'{s}-{m[1] if m else nm}'; O = [[100, [[['P', 100]]]]]; e = 'e'
+            if isp:
+                pic = pics.get('promov' + m[1], '') if m else ''; n = 'Vol. ' + m[1] if m else q; i = f'{s}-{m[1] if m else nm}'; O = [[100, [[['P', 100]]]]]; e = 'e'; mo = promo.more(i, C['P'])
+                if mo:  # rates per card (Serebii); cards with the same chance are one group: P the common ones, P2, P3 the rarer ones
+                    L = [x for x in mo['c'] if (s, x[0]) in ix]; vs = sorted({x[1] for x in L}, reverse=True); ks = ['P', 'P2', 'P3', 'P4'][:len(vs)]; C = {k: [x[0] for x in L if x[1] == v] for k, v in zip(ks, vs)}; O = [[100, [[[k, round(v * len(C[k]), 4)] for k, v in zip(ks, vs)]]]]; e = 'g'; gs = ' '.join(ks) if mo.get('g') else ''
+                    if not pic or pic not in PICS: pic = f"{s}-promov{m[1]}.webp"; pic = pic if promo.ok(base + pic) else mo.get('p', '')
             else:
                 hit = [k for k in pics if nm.endswith(k)]; pic = pics[hit[0]] if hit else next(iter(pics.values()), '') if len(qs) == 1 else ''; n = '' if len(qs) == 1 else q.replace(SI[s][1] + ' ', ''); i = s if len(qs) == 1 else s + '-' + re.sub(r'\W+', '-', n.lower())
                 if s == 'sp1': O = [[100, [[['AR', 99.95], ['M', .05]]]]]; e = 'g'
@@ -59,7 +64,7 @@ def pocket():
                             if key and abs(sum(v for _, v in sl) - 100) > .1: print('  note:', code, q, kn, 'slot adds up to', round(sum(v for _, v in sl), 2), 'cards missing for', [r for r in full.items() if not C.get(r[0])])
                     if not key: print('  no rates for', code, q, '- taken from', new)
             w = sum(k[0] for k in O)
-            if not promo:
+            if not isp:
                 v = collections.Counter()
                 for kw, S in O:
                     for sl in S:
@@ -67,7 +72,17 @@ def pocket():
                         for r, x in sl: v[r] += kw / w * x / z * 100
                 for r in v:
                     for no in C[r]: per[(s, str(no))] = max(per[(s, str(no))], v[r] / len(C[r]))
-            out.append({'i': i, 's': code, 'n': n, 'p': pic.replace(base, ''), 'q': e, 'o': O, 'c': {r: rng(C[r]) for r in PK if C.get(r)}, **({'r': 1} if promo else {})})
+            out.append({'i': i, 's': code, 'n': n, 'p': pic.replace(base, ''), 'q': e, 'o': O, 'c': {r: rng(C[r]) for r in PK if C.get(r)}, **({'g': gs} if gs else {}), **({'r': 1} if isp else {})})
+    for i, x in promo.DB.items():  # special packs with cards from many sets
+        if i[0] != '+': continue
+        G2 = collections.defaultdict(list); ty = {}
+        for k, sl in enumerate(x['o']):
+            for z, no, v in sl:
+                c = ix[(sk(z), no)]; G2[(['C', 'U', 'R', 'RR', 'AR', 'SR', 'IM', 'UR', 'P', 'M'][c[3]] if '???' in P['r'] else 'P', v, tuple(j for j, s2 in enumerate(x['o']) if [z, no, v] in s2))].append((z, no))
+        cn = collections.Counter(); name = {}; cc = {}
+        for (r, v, at), L in sorted(G2.items(), key=lambda a: -a[0][1]):
+            L = list(dict.fromkeys(L)); cn[r] += 1; k = r + (str(cn[r]) if cn[r] > 1 else ''); PK.setdefault(k, PK[r]); cc[k] = ','.join(f'{z}:{no}' for z, no in L); name[(r, v, at)] = [k, round(v * len(L), 4), at]
+        out.append({'i': 's' + i[1:], 's': x['s'], 'n': '', 't': x['n'], 'p': x['p'], 'q': 'g', 'o': [[100, [[[k, v] for k, v, at in name.values() if j in at] for j in range(len(x['o']))]]], 'c': cc, 'r': 1})
     for k, c in ix.items(): c[7] = float(f'{per.get(k, 0):.3g}')
     open(OUT + 'pocket.json', 'w', encoding='utf8').write(J(P)); return {'k': PK, 'b': base, 'p': out}
 # ---------------------------------------------------------------- real cards
@@ -100,5 +115,6 @@ def real():
         allc = rng(B['C'] + B['U'] + B['R']); C = {'EN': e, **{r: rng(B[r]) for r in RK if B.get(r)}, 'RV': allc, **{r: allc for r in ('PB', 'MB') if r in one}}
         used = {r for sl in S for r, _ in sl}; assert used == set(C), (k, used ^ set(C)); out.append({'i': k, 's': k, 'n': '', 'p': '', 'q': q, **({'g': g} if g else {}), 'o': [[100, S]], 'c': C})
     return {'k': RK, 'b': '', 'p': out}
-o = {'date': time.strftime('%Y-%m-%d'), 'pocket': pocket(), 'real': real()}; open(OUT + 'packs.json', 'w', encoding='utf8').write(J(o))
-print('packs:', {g: len(o[g]['p']) for g in ('real', 'pocket')}, '| promos:', {g: sum(1 for p in o[g]['p'] if p.get('r')) for g in ('real', 'pocket')}, os.path.getsize(OUT + 'packs.json') // 1024, 'KB')
+if __name__ == '__main__':
+  o = {'date': time.strftime('%Y-%m-%d'), 'pocket': pocket(), 'real': real()}; open(OUT + 'packs.json', 'w', encoding='utf8').write(J(o))
+  print('packs:', {g: len(o[g]['p']) for g in ('real', 'pocket')}, '| promos:', {g: sum(1 for p in o[g]['p'] if p.get('r')) for g in ('real', 'pocket')}, os.path.getsize(OUT + 'packs.json') // 1024, 'KB')
