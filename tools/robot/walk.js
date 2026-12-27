@@ -3,7 +3,7 @@
    broken texts (undefined, NaN, {0}) and pages wider than the screen. The internet is switched off, so pictures don't load. SU = areas that are deeper in a guide */
 const {chromium}=require('playwright');const [,,SEC,SEED,...JOBS]=process.argv;let sd=+SEED;const R=()=>{sd=(sd*1664525+1013904223)%4294967296;return sd/4294967296};
 const PORT=process.env.PORT||8765;
-const SU={dex:`(()=>{if(!HAVE.size){HAVE.add(1);HAVE.add(25);MINE.add('firered');MINE.add('sword');draw()}})()`,
+const SU={dex:`(()=>{if(typeof HAVE==='undefined')return;if(!HAVE.size){HAVE.add(1);HAVE.add(25);MINE.add('firered');MINE.add('sword');draw()}})()`,
 run:`(()=>{if(typeof RNS==='undefined'||typeof BOSS==='undefined'||!BOSS.length)return;if(!RNS.c||RNS.c.length<4){setStage(Math.min(4,POST));RNS.nz=1;let n=0;for(const x of rnAreas().filter(x=>x.st<=ST)){const L=rnMons(x).L.filter(y=>!y.have);if(L.length&&n++%2===0)rnCatch(L[(n*7)%L.length].k,x.n)}}tab='b';show();bsub('box');rnR();const r=document.querySelector('#run');if(r)r.scrollIntoView();if(typeof rtRun!=='undefined'&&!RT&&rtOn())rtRun()})()`,
 chb:`(()=>{const b=[...document.querySelectorAll('[data-c]')].find(x=>x.dataset.c==='tab:battle');if(b)b.click()})()`,
 gob:`location.hash='#play'`,tcb:`location.hash='#pocket/play'`,tcr:`location.hash='#real/play'`,tcp:`location.hash='#pocket/packs'`,tcq:`location.hash='#real/packs'`};

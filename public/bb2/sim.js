@@ -1264,6 +1264,7 @@ async function attack(A, D, mv, ctx) {
   if (exits) { if (exits === 1) log('lgAb', M(D), Ab(D.abN)); else { log('lgBerry', M(D), I(D.it)); D.it = ''; } await pivot(D.side, 0, D); }
   else if (total && D.hp > 0 && !subHit && D.side !== A.side && D.it === 'Red Card' && A.hp > 0 && onNow(A) && bench(A.side, slotOf(A)).length) { log('lgBerry', M(D), I(D.it)); D.it = ''; drag(A.side, A); }
 }
+const ONONE = KS('speedswap painsplit quash psychup topsyturvy powerswap guardswap heartswap powersplit guardsplit conversion2 reflecttype electrify foresight odorsleuth miracleeye lockon mindreader spite nightmare soak magicpowder worryseed gastroacid entrainment simplebeam trickortreat forestscurse meanlook block spiderweb octolock disable encore taunt torment strengthsap roar whirlwind');
 async function statusMove(A, D, mv, ctx) {
   const f = fx(mv), k = mv.k, cat = f[13], sdA = B.sides[A.side];
   let foe = targetsFoe(mv), Tg = D;
@@ -1284,6 +1285,7 @@ async function statusMove(A, D, mv, ctx) {
     }
   }
   if (HAZ[k]) return setHaz(k, 1 - A.side);
+  if (!Tg && (k === 'curse' ? has(A, 'Ghost') : ONONE.has(k))) { log('lgNoTgt'); return; } // everyone it could aim at has fainted
   if (PROT.has(k) || k === 'endure') {
     if (ctx.last || RNG() >= Math.pow(1/3, A.protN)) { A.protN = 0; log('lgFail'); return; }
     A.protN++; if (k === 'endure') { A.endure = 1; log('lgEndureSet', M(A)); } else { A.prot = k; log('lgProt', M(A)); } return;
