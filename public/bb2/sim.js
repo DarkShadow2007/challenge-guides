@@ -3303,7 +3303,7 @@ const batRes = () => ({ef:leadGone(B), win:B.win ? 1 : 0, turn:B.turn, left:aliv
 /* n battles, all set up right away (so the caller can put its setup back at once), then played in the workers. rs: the dice, per battle */
 function batMany(n, make) {
   const P = poolGet(), keep = B, keepR = RNG, L = [];
-  try { for (let i = 0; i < n; i++) { make(i); L.push({one:wireB(), rs:RNG.s ? RNG.s() : null, ld:B.ld}); } } finally { B = keep; RNG = keepR; }
+  try { for (let i = 0; i < n; i++) { make(i); L.push({one:wireB(), rs:RNG.s ? Math.floor(RNG() * 4294967296) : null, ld:B.ld}); } } finally { B = keep; RNG = keepR; }
   return L.map(x => ({ld:x.ld, p:P.run({t:'bat', one:x.one, rs:x.rs, v:AIV}).then(async r => { if (r) return r; /* the worker failed: play it here */
     while (B && B.quiet) await new Promise(q => setTimeout(q, 20)); const k = B, kr = RNG; try { B = unwire(x.one.B, new Set()); RNG = x.rs == null ? Math.random : mulberry(x.rs); while (!B.over) await doTurn(chooseAI(0)); return batRes(); } finally { B = k; RNG = kr; } })}));
 }
