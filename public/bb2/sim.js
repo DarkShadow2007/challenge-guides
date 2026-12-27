@@ -2301,7 +2301,23 @@ const LT0 = t => X.TY[t];
 /* ---------- tested teams: for every boss, a team the simulator tested (no save, Pokémon you can have by then, level cap) ---------- */
 let TT = null;
 function ttLoad() { if (TT) return; TT = {}; if (RU.noTested) return; try { fetch('tested.json').then(r => r.ok ? r.json() : null).then(d => { if (d && d.T) { TT = d.T; render(); if (X.ttReady) X.ttReady(); } }).catch(() => {}); } catch (e) {} }
+/* games without tested.json: the guide builds and tests the team right here when a boss is looked at (40 battles, once per visit), one boss after the other */
+const LTT = new Map(); let LTB = 0;
+function liveFor(bi, vi) {
+  const k = bi + ':' + (vi || 0), e = LTT.get(k); if (e) return e; if (e === 0 || !X.BOSS[bi]) return null;
+  LTT.set(k, 0); setTimeout(() => liveRun(bi, vi || 0, k), 400); return null;
+}
+async function liveRun(bi, vi, k) {
+  const busy = () => LTB || BG || BUSY || PROG || B && !B.quiet && !B.over; if (busy()) { setTimeout(() => liveRun(bi, vi, k), 1500); return; } LTB = 1;
+  try {
+    const q = await quick(X.availPool(bi), bi, vi, X.capFor(bi)); if (!q || !q.sets.length) return;
+    const r = await faints(bi, vi, q.sets, q.lead, 40, 8123, () => B && !B.quiet && !B.over); if (!r) { LTT.delete(k); return; }
+    const b = X.BOSS[bi]; LTT.set(k, {sets:q.sets, lead:q.lead, wr:r.w / r.n, n:r.n, sty:'safe', two:false, base:0, fmt:X.fmtOf ? X.fmtOf(b.tag) || 's' : 's', def:[], dl:null, how:await howFor(bi, vi, q.sets, q.lead, 20)});
+    if (X.ttReady) X.ttReady(); if (OPP === bi && !(B && !B.quiet) && !BG && !PROG && document.getElementById('sbo') && !(document.activeElement && document.activeElement.closest && document.activeElement.closest('#sv input,#sv select'))) render();
+  } catch (e) { console.warn(e); } finally { LTB = 0; }
+}
 function testedFor(bi, vi) {
+  if (RU.live) return liveFor(bi, vi);
   ttLoad(); const e = TT && TT[bi + ':' + (vi || 0)], b = X.BOSS[bi]; if (!e || !b || e.bn !== b.bn) return null;
   if (!e.S) e.S = e.sets.map(v => { const m = X.BYK.get(v.k); return m ? {m, mv:v.mv.map(n => ({n})), nat:v.nat, ev:v.ev, ab:{n:v.ab}, i:v.i, iv:v.iv, lv:v.lv, r:v.r, role:v.role, tested:1} : null; });
   if (e.S.some(x => !x)) return null;
@@ -2405,7 +2421,7 @@ const sameTeam = (a, b) => a.length === b.length && a.every(v => b.some(w => w.m
 function ttSetupH(sets) {
   const t = OPP >= 0 ? testedFor(OPP, VAR) : null; if (!t) return ''; const pc = w => Math.round(w * 100);
   if (SRC === 'opt' && OPT && OPT.tested) return `<p class="adv">🏆 ${E(tr('ttUsing', pc(t.wr)))}</p>`;
-  if (sameTeam(t.sets, sets)) return `<p class="adv">🏆 ${E(tr('ttSame', pc(t.wr)))}</p>`;
+  if (sameTeam(t.sets, sets)) return TEAM && TEAM.fit && SRC === 'gen' ? '' : `<p class="adv">🏆 ${E(tr('ttSame', pc(t.wr)))}</p>`;
   const isDef = t.def.length === sets.length && sets.every(v => t.def.includes(v.m.k));
   if (isDef && t.wr < t.base + .05) return `<p class="adv">🏆 ${E(tr('ttGuide', pc(t.base)))}</p>`;
   return `<div class="adv"><p>🏆 ${E(isDef ? tr('ttTeam2', pc(t.wr), pc(t.base)) : tr('ttTeam', pc(t.wr)))} ${t.sets.map(v => E(LP(v.m.n))).join(', ')}.</p><div class="bar"><button class="on" data-q="ttuse">${E(tr('opUse'))}</button></div></div>`;
@@ -3893,7 +3909,7 @@ function battleH() {
 function fmtSetH() {
   const af = autoFmt(), cur = simFmt(), b = X.BOSS[OPP], tagF = b && X.fmtOf ? X.fmtOf(b.tag) : '';
   const MI0 = multiI(), note = cur !== 's' && cur !== af ? tr('sFmtOwn') : cur === 'm' && MI0 && MI0.partner ? tr('sMultiP', X.LTN ? X.LTN(MI0.partner.n) : MI0.partner.n, MI0.fn.join(' + ')) : tagF === 'm' && cur === 'd' ? (MI0 ? tr('sMultiS', MI0.fn.join(' + ')) : tr('sMultiN')) : tagF && cur === af ? tr('sFmtThis', X.FMT(b.tag)) : '';
-  const MI = multiI(), FL = MI && MI.partner ? ['m', 's', 'd', 't', 'r'] : ['s', 'd', 't', 'r'];
+  const MI = multiI(), FL = (MI && MI.partner ? ['m'] : []).concat(RU.fmts || ['s', 'd', 't', 'r']); if (FL.length < 2) return '';
   return `<p class="mu sm"><b>${E(tr('fmtL'))}</b></p><div class="tb sfmt">${FL.map(f => `<button data-q="sfmt:${f}" class="${cur === f ? 'on' : ''}" aria-pressed="${cur === f}">${E(fmtLbl(f))}</button>`).join('')}</div>${note ? `<p class="mu sm">${E(note)}</p>` : ''}`;
 }
 /* a game pack with its own opponents and team preview (Pokémon Champions): X.oppH draws the format and opponent choice,
@@ -3929,7 +3945,7 @@ function fitAuto() {
 }
 function fitH() {
   if (!fitCan()) return ''; const back = TEAM0 && TEAM0.own || X.real().length;
-  if (SRC === 'gen' && TEAM && TEAM.fit && !fitOff()) return `<div class="adv"><p>🧩 ${E(tr('fitA', LVL))}</p><div class="bar"><button data-q="fitload">${E(tr('fitE'))}</button>${back ? `<button data-q="fitback">↩ ${E(tr('fitR'))}</button>` : ''}</div></div>`;
+  if (SRC === 'gen' && TEAM && TEAM.fit && !fitOff()) { const t = testedFor(OPP, VAR); return `<div class="adv"><p>🧩 ${E(tr('fitA', LVL))}${t && sameTeam(t.sets, TEAM.all) ? ' 🏆 ' + E(tr('ttWin', Math.round(t.wr * 100))) : ''}</p><div class="bar"><button data-q="fitload">${E(tr('fitE'))}</button>${back ? `<button data-q="fitback">↩ ${E(tr('fitR'))}</button>` : ''}</div></div>`; }
   return fitOff() > 0 && fitOwn() ? `<div class="adv"><p>⚠️ ${E(tr('fitW'))}</p><div class="bar"><button class="on" data-q="fit"${PROG ? ' disabled' : ''}>🧩 ${E(tr('fitB'))}</button></div></div>` : '';
 }
 function setupH() {
@@ -3944,10 +3960,10 @@ function setupH() {
   const lvBox = SRC === 'gen' ? `<label><b>${E(tr('sLv'))}</b><input id="slv" type="number" min="1" max="100" inputmode="numeric" value="${LVL}"></label>` : `<p class="mu sm">${E(tr('sLvReal'))}</p>`;
   const bn = X.boxN();
   return `<section class="c"><h3>${E(tr('sT'))}</h3><p class="mu">${E(tr('sIntro'))}</p>
-<label for="sbo"><b>${E(tr('sOpp'))}</b></label><select id="sbo">${opts}</select>${vs}${fitH()}${fmtSetH()}${src}
+<label for="sbo"><b>${E(tr('sOpp'))}</b></label><div class="oprw">${X.trPicH && X.BOSS[OPP] ? X.trPicH(X.BOSS[OPP].p) : ''}<select id="sbo">${opts}</select></div>${vs}${fitH()}${fmtSetH()}${src}
 ${simFmt() !== 's' ? `<div class="sg">${lvBox}</div>${leadChipsH(sets)}${LAUTO2 && LAUTO2.key === teamKey() ? leadH2(LAUTO2, sets) : ''}` : `<div class="sg">${lvBox}<label><b>${E(tr('sLead'))}</b><select id="sld"${PROG ? ' disabled' : ''}>${lead}</select></label></div>${SRC !== 'gen' && LAUTO && LAUTO.key === teamKey() && LAUTO.k >= 0 ? leadH(LAUTO, sets) : ''}`}${PROG ? '' : wiSetupH()}
 <label class="chk"><input type="checkbox" id="spp"${PPMAX ? ' checked' : ''}> ${E(tr('sPPMax', LI('PP Max')))}</label>
-${ttSetupH(sets)}${SRC !== 'real' && X.avWarn ? X.avWarn(sets.map(v => v.m), OPP) : ''}${diff ? `<p class="mu sm">${E(tr('sDiff'))}</p>` : ''}<p class="mu sm">${E(tr('sCritInfo', LI('Scope Lens'), LI('Razor Claw'), LA('Super Luck'), LM('Focus Energy')))}</p>${mega ? `<p class="mu sm">${E(tr('sMega'))}</p>` : ''}
+${ttSetupH(sets)}${SRC !== 'real' && X.avWarn ? X.avWarn(sets.map(v => v.m), OPP) : ''}${diff ? `<p class="mu sm">${E(tr('sDiff'))}</p>` : ''}<p class="mu sm">${GN < 7 ? E(tr(GN === 1 ? 'crOld1' : 'crOld', CRIT_TABLE[0], nf(GN < 6 ? 2 : 1.5))) : E(tr('sCritInfo', LI('Scope Lens'), LI('Razor Claw'), LA('Super Luck'), LM('Focus Energy')))}</p>${mega ? `<p class="mu sm">${E(tr('sMega'))}</p>` : ''}
 <div class="bar"><button class="on" data-q="start"${PROG || !sets.length ? ' disabled' : ''}>${E(tr('sStart'))}</button><button data-q="auto"${PROG || !sets.length ? ' disabled' : ''}>${E(tr('sAuto100'))}</button></div>
 ${wsH(sets)}<h3 class="oph">${E(tr('opT'))}</h3>${styH()}<p class="mu sm">${E(tr('opP'))}</p>${X.hasMine() ? `<label class="chk"><input type="checkbox" id="sopr"${OPREAL ? ' checked' : ''}> ${E(tr('opReal'))}</label>` : ''}
 ${bn >= 3 ? `<div class="bar"><button data-q="opt"${PROG ? ' disabled' : ''}>🏆 ${E(tr('opBtn', bn))}</button></div>` : ''}${bn < 3 || stgOf(OPP) > X.st() ? `<div class="bar"><button data-q="optall"${PROG ? ' disabled' : ''}>🏆 ${E(tr('fitL'))}</button></div>` : ''}
@@ -4038,7 +4054,7 @@ function nextH() {
   /* B: a fight-again button with the best lead even when it is only a little better (or the same lead) */
   if (!better) h += `<div class="bar"><button data-q="nxlead:${best.k}">↩ ${E(tr('ntAgain', nm(best.k)))}</button></div>`;
   const tt = testedFor(OPP, VAR);
-  if (tt && tt.wr >= best.w + .1 && !sameTeam(tt.sets, sets)) h += `<div class="nto"><p><b>🏆 ${E(tr('ttBetter', pc(tt.wr), pc(best.w)))}</b></p><div class="tb">${tt.sets.map((v, i) => `<span class="pill">${i === tt.lead ? '★ ' : ''}${E(LP(v.m.n))}</span>`).join('')}</div><div class="bar"><button class="on" data-q="ttuse">${E(tr('opUse'))}</button><button data-q="ttload">${E(tr('opLoad'))}</button></div><p class="mu sm">${E(tr('ttNote', 1000))}</p></div>`;
+  if (tt && tt.wr >= best.w + .1 && !sameTeam(tt.sets, sets)) h += `<div class="nto"><p><b>🏆 ${E(tr('ttBetter', pc(tt.wr), pc(best.w)))}</b></p><div class="tb">${tt.sets.map((v, i) => `<span class="pill">${i === tt.lead ? '★ ' : ''}${E(LP(v.m.n))}</span>`).join('')}</div><div class="bar"><button class="on" data-q="ttuse">${E(tr('opUse'))}</button><button data-q="ttload">${E(tr('opLoad'))}</button></div><p class="mu sm">${E(tr('ttNote', tt.n || 1000))}</p></div>`;
   if ((best.w < .5 || (!NX.won && best.w < .85)) && !NX.opt && !NX.obusy && !NX.auto && !(tt && tt.wr >= .7 && tt.wr >= best.w + .1)) { NX.auto = 1; setTimeout(() => { if (NX && NX.b === B && !NX.opt && !NX.obusy) nxOpt(); }, 0); }
   /* the builder is always there (again after a new battle: it learns from every battle against this boss so far) */
   if (NX.obusy) h += `<p class="mu sm" role="status" id="nxp">${E(tr('ntBuilding', NX.op ? Math.round(NX.op[0] / NX.op[1] * 100) : 0))}</p>`;

@@ -4,7 +4,7 @@ const fs = require('fs'), path = require('path'), P = path.join(__dirname, '../.
 let h = fs.readFileSync(P + 'bb2/index.html', 'utf8');
 const R = (a, b, n = 1) => { const c = h.split(a).length - 1; if (c !== n) throw new Error(c + 'x ' + a.slice(0, 80)); h = h.split(a).join(b); };
 R('href="look.css"', 'href="../../bb2/look.css"');
-R('<script src="game-bb2.js"></script>', '<script src="../packs.js"></script><script src="../list.js"></script><script src="../game.js"></script>');
+R('<script src="game-bb2.js"></script>', '<script src="../packs.js"></script><script src="../list.js"></script><script src="../trainers.js"></script><script src="../game.js"></script>');
 h = h.replace(/<script src="(i18n[^"]*|sim|world|engine\/[^"]*)(\.js)?"><\/script>/g, (m, f) => `<script src="../../bb2/${f.replace(/\.js$/, '')}.js"></script>`);
 R('<script src="../lang.js" data-p="base,start" data-k="b2:lang"></script>', '');
 R('<script src="../../bb2/world.js"></script>', '<script src="../i18n-main.js"></script><script src="../../lang.js" data-p="base,start,main" data-k="mg:lang"></script><script src="../../bb2/world.js"></script>');
@@ -13,6 +13,6 @@ R('data-gi="bb2"', 'data-gi="mg"');
 h = h.replace(/<title>[^<]*<\/title>/, '<title>Pokémon main games · Challenge Guides</title>');
 h = h.replace(/(<meta name="claude:search" content=")[^"]*/, '$1Free guide for the Pokémon main games: which Pokémon to catch, sets, every big battle, team builder and battle simulator with hints.');
 /* parts that only make sense for the ROM hack */
-R('</head>', '<style>body.mg :is(#rdv,#sav,#mine,#svhint,[data-bs=party],[data-bs=shop],.gsv:has(#gsvs),label[for=dif],#dif,#bak .svp){display:none!important}.mgn{display:flex;align-items:center;gap:10px;margin:2px 0 0;font-size:.92rem}.mgn a{text-decoration:none;background:var(--chip);color:inherit;border-radius:99px;padding:8px 14px;min-height:40px;display:inline-flex;align-items:center;font-weight:600}.mgn b{overflow-wrap:anywhere}</style></head>');
+R('</head>', '<style>body.mg :is(#rdv,#sav,#mine,#svhint,[data-bs=party],[data-bs=shop],.gsv:has(#gsvs),label[for=dif],#dif,#bak .svp){display:none!important}.mgn{display:flex;align-items:center;gap:10px;margin:2px 0 0;font-size:.92rem}.mgn a{text-decoration:none;background:var(--chip);color:inherit;border-radius:99px;padding:8px 14px;min-height:40px;display:inline-flex;align-items:center;font-weight:600}.mgn b{overflow-wrap:anywhere}.trs{--H:74px;display:flex;flex:none;align-items:flex-end;align-self:center;gap:2px}.trs:has(.trf+.trf+.trf){--H:58px;gap:0}.trf{display:block;position:relative;overflow:hidden;flex:none}.trf .trp{position:absolute;max-width:none;object-fit:fill}.oprw .trs{--H:64px}.tcs .trs{--H:60px}.trs.s-trn{--H:84px;float:right;margin:0 2px 4px 8px}.trs.s-trb{--H:46px;display:inline-flex;margin-inline-end:8px}</style></head>');
 R('<body>', '<body class="mg">');
 fs.writeFileSync(P + 'main/play/index.html', h); console.log('public/main/play/index.html', h.length);

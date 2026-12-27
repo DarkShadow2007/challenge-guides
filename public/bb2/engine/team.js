@@ -22,7 +22,7 @@ const fmtN={d:2,t:3,r:3,m:1};
 const mvK=x=>x&&(x.k||norm(x.n||''));
 /* your side: the save's party (in game order) or the team from the builder */
 let FMTB=LS.g('fmtb','s'),FMNOTE='';const FMC=new Map();
-const FMTK=[['s','fmS'],['d','fmDd'],['t','fmTt'],['r','fmRr']];
+const FMTK=[['s','fmS'],['d','fmDd'],['t','fmTt'],['r','fmRr']].filter(x=>!(G.rules&&G.rules.fmts)||G.rules.fmts.includes(x[0]));if(!FMTK.some(x=>x[0]===FMTB))FMTB='s';
 function fmtcR(){const c=$('#fmtc');if(!c)return;c.innerHTML=FMTK.map(([k,l])=>`<button type="button" role="radio" data-fmtb="${k}" class="${FMTB===k?'on':''}" aria-checked="${FMTB===k}">${E(tr(l))}</button>`).join('');const h=$('#fmth');if(h)h.textContent=(FMNOTE?tr('fmAuto',tr({d:'fmDd',t:'fmTt',r:'fmRr'}[FMNOTE[0]]),FMT(FMNOTE[1]))+' ':'')+(FMTB==='s'?'':tr({d:'fmHd',t:'fmHt',r:'fmHr'}[FMTB],...(FMTB==='d'?[LA('Intimidate'),LM('Fake Out'),LM('Protect'),tr('hwMk')]:[LM('Wide Guard'),'','',tr('hwMk')])))}
 function fmtSet(k,note){FMTB=k;LS.s('fmtb',k);FMNOTE=note||'';fmtcR()}
 function fmtFromBoss(){const v=$('#tgt').value,b=v===''?null:BOSS[+v];const f=b?fmtOf(b.tag):'';if(!b){if(FMNOTE)fmtSet(FMTB,'');return}const k=f==='m'?'d':f||'s';if(k!==FMTB||f)fmtSet(k,f?[k,b.tag]:'');else fmtSet(k,'')}
@@ -109,8 +109,8 @@ function avWarnH(ms,s,who){const L=avLate(ms,s);if(!L.length)return '';
 function ttBoxR(){const el=$('#ttbox'),bi=LASTT&&LASTT.bi;if(!el||bi==null||bi<0||!SIMX||!SIMX.testedFor)return;const t=SIMX.testedFor(bi,BV[bi]||0);if(!t){el.innerHTML='';return}
  const pc=w=>Math.round(w*100),cur=(LASTT.all||[]).map(v=>v.m.k),same=t.sets.length===cur.length&&t.sets.every(v=>cur.includes(v.m.k))&&LASTT.all.every(v=>v._tx),isDef=t.def.length===cur.length&&cur.every(k=>t.def.includes(k));
  const dlI=t.dl?cur.indexOf(t.dl):-1;
- if(!same&&isDef&&t.wr<t.base+.05&&t.sty!=='fast'){el.innerHTML=`<div class="ttb">${t.two?SIMX.styH():''}<p><b>🏆 ${E(tr('ttGuide',pc(t.base)))}</b></p><p class="mu sm">${E(tr('ttNote',1000))}</p><div id="tthl">${howLive(bi,t.fmt,dlI>=0?dlI:LASTT.lead||0)}</div></div>`;return}
- el.innerHTML=`<div class="ttb">${t.two?SIMX.styH():''}<p><b>🏆 ${E(same?tr('ttSame',pc(t.wr)):isDef?tr('ttTeam2',pc(t.wr),pc(t.base)):tr('ttTeam',pc(t.wr)))}</b></p>${same?'':`<div class="tb">${t.sets.map((v,i)=>`<span class="pill">${i===t.lead?'★ ':''}${E(LP(v.m.n))}</span>`).join('')}</div><div class="bar"><button type="button" class="on" data-ttload="${bi}">${E(tr('opLoad'))}</button><button type="button" data-ttbat="${bi}">⚔️ ${E(tr('opUse'))}</button></div>`}<p class="mu sm">${t.tn?SIMX.styRes(t).trim()+' ':''}${E(tr('ttNote',1000))}${same?'':' '+E(tr('ttLead',LP(t.sets[t.lead].m.n)))}</p>${ttHowH(t)}</div>`}
+ if(!same&&isDef&&t.wr<t.base+.05&&t.sty!=='fast'){el.innerHTML=`<div class="ttb">${t.two?SIMX.styH():''}<p><b>🏆 ${E(tr('ttGuide',pc(t.base)))}</b></p><p class="mu sm">${E(tr('ttNote',t.n||1000))}</p><div id="tthl">${howLive(bi,t.fmt,dlI>=0?dlI:LASTT.lead||0)}</div></div>`;return}
+ el.innerHTML=`<div class="ttb">${t.two?SIMX.styH():''}<p><b>🏆 ${E(same?tr('ttSame',pc(t.wr)):isDef?tr('ttTeam2',pc(t.wr),pc(t.base)):tr('ttTeam',pc(t.wr)))}</b></p>${same?'':`<div class="tb">${t.sets.map((v,i)=>`<span class="pill">${i===t.lead?'★ ':''}${E(LP(v.m.n))}</span>`).join('')}</div><div class="bar"><button type="button" class="on" data-ttload="${bi}">${E(tr('opLoad'))}</button><button type="button" data-ttbat="${bi}">⚔️ ${E(tr('opUse'))}</button></div>`}<p class="mu sm">${t.tn?SIMX.styRes(t).trim()+' ':''}${E(tr('ttNote',t.n||1000))}${same?'':' '+E(tr('ttLead',LP(t.sets[t.lead].m.n)))}</p>${ttHowH(t)}</div>`}
 /* the lead box's suggestion, checked in quiet test battles against the boss: every lead is tried (the same dice for each),
    then the best two and the suggested one again with more battles. A clearly better lead becomes the team's lead.
    The guide's own team uses the lead from tested.json at once. Results are kept per team. */
