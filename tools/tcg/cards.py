@@ -112,7 +112,7 @@ for l, o in NM.items(): o = {k: v for k, v in o.items() if k in used}; open(f'{O
 _db = npm('pokemon-tcg-pocket-database'); _rd = lambda n: json.load(_db.extractfile('package/dist/' + n)); _en = {(x['set'], x['number']): x['name'] for x in _rd('cards.no-image.min.json')}
 for l, f in (('ko', 'ko'), ('zh-TW', 'zh'), ('zh', None)):
     o = json.load(open(f'{OUT}names-{l}.json', encoding='utf8')); own = {_en.get((x['set'], x['number'])): x['name'] for x in _rd(f'cards.{f}.no-image.min.json')} if f else {}; pk = json.load(open(f'{OUT}../bb2/names-{l}.json', encoding='utf8'))['p']; k0 = len(o)
-    for n in sorted(used - set(o)):
+    for n in sorted(x for x in used - set(o) if x):  # basic Pokémon have an empty "evolves from"
         m = re.match(r'^(.+?)( ex)?$', n); v = pk.get(m[1]); v = v + (' ex' if l == 'ko' else 'ex') * bool(m[2]) if v else own.get(n)
         if v and v != n: o[n] = v
     if len(o) > k0: open(f'{OUT}names-{l}.json', 'w', encoding='utf8').write(J(o))

@@ -55,8 +55,9 @@ const RAW = 'https://raw.githubusercontent.com/';
     try { console.log(run('beat_rising.js', [])); } catch (e) { console.log('who beats the rising ones: not updated: ' + String(e.message).split('\n')[0]); }
     const tm = read('totm.json'); tm.src = today; fs.writeFileSync(path.join(OUT, 'totm.json'), JSON.stringify(tm));
     const b = await chromium.launch(), p = await b.newPage({viewport:{width:412, height:900}}), errs = []; p.on('pageerror', e => errs.push(e.message));
-    await quiet(p); await p.goto('http://localhost:8765/champions/'); await p.waitForSelector('details.totm', {timeout:30000});
-    for (const t of ['dex', 'battle', 'calc', 'news', 'team']) { await p.click(`#nav [data-c="tab:${t}"]`); await p.waitForTimeout(400); }
+    await quiet(p); await p.goto('http://localhost:8765/champions/'); const best = '[data-c="go:team:best"]'; await p.waitForSelector(best, {timeout:30000});
+    for (const t of ['dex', 'battle', 'team', 'start']) { await p.click(`#nav [data-c="tab:${t}"]`); await p.waitForTimeout(400); }
+    await p.locator(best + ':visible').first().click(); await p.waitForSelector('details.totm', {timeout:30000}); // "Best teams"
     const cards = await p.locator('.totm .tmf').count(); await b.close();
     if (errs.length || cards !== 2) throw new Error('page check: ' + (errs.join('; ') || cards + ' of 2 team of the month cards'));
     const N = k => M.get(k)[1];
