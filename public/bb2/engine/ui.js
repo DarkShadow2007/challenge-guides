@@ -131,7 +131,7 @@ function bossInner(bi){const b=BOSS[bi],vi=BV[bi];return `${bi===nextBoss()?rnLi
 let HDMIN=LS.g('hdmin',null);if(HDMIN==null)HDMIN=1;/* the start page has its own row for it */
 function hdR(){const p=$('.prog'),b=$('#hdc');if(!p||!b||!STG.length)return;p.classList.toggle('min',!!HDMIN);document.body.classList.toggle('hmin',!!HDMIN);b.setAttribute('aria-expanded',HDMIN?'false':'true');
 const dif=$('#dif'),dn=dif.options[dif.selectedIndex]?dif.options[dif.selectedIndex].text:'';
-b.innerHTML=`<span class="hdt"><b>${RANDO?`<span title="${E(tr('rdPill'))}">🎲</span> `:''}${E(STG[ST])}</b>${ST<POST?E(tr('capOpt',CAPS[ST])):''}${G.grp?'':' · '+E(dn)}${$('#avf').checked?' · '+E(tr('hdAvf')):''}</span><span class="hde" aria-hidden="true">✏️</span><span class="vh">${E(tr('hdEdit'))}</span>`}
+b.innerHTML=`<span class="hdt"><b>${typeof RANDO!=='undefined'&&RANDO?`<span title="${E(tr('rdPill'))}">🎲</span> `:''}${E(STG[ST])}</b>${ST<POST?E(tr('capOpt',CAPS[ST])):''}${G.grp?'':' · '+E(dn)}${$('#avf').checked?' · '+E(tr('hdAvf')):''}</span><span class="hde" aria-hidden="true">✏️</span><span class="vh">${E(tr('hdEdit'))}</span>`}
 function hdSet(v){HDMIN=v?1:0;LS.s('hdmin',HDMIN);hdR()}
 /* ---------- theme ---------- */
 let THEME=LS.g('theme','auto'),VTH=THEME==='auto'?document.documentElement.getAttribute('data-theme'):null;
@@ -185,7 +185,7 @@ let RP=Object.assign({k:0,q:'',t:''},LS.g('rpd',{})),RPICK=0;
 const RPK=[['🐞','rpK0','rpH0'],['💡','rpK1','rpH1'],['🎨','rpK2','rpH2'],['🌐','rpK3','']];
 function rpSave(){const ta=$('#rpt');if(ta)RP.t=ta.value;LS.s('rpd',RP)}
 function rpR(){const sh=$('#rps');if(!sh)return;const k=RP.k,K=RPK[k]||RPK[0];
-let h=`<div class="fxin"><div class="rph"><b id="rph">📣 ${E(tr('rpT'))}</b><button type="button" class="fxx" data-rp="close" aria-label="${E(tr('rpClose'))}">✕</button></div><p class="sm mu">${E(tr('rpP'))}</p><div class="tb rpk">${RPK.map((x,i)=>`<button type="button" data-rp="k${i}" class="${i===k?'on':''}" aria-pressed="${i===k}">${x[0]} ${E(tr(x[1]))}</button>`).join('')}</div>`;
+let h=`<div class="fxin"><div class="rph"><b id="rph">📣 ${E(tr('rpHd'))}</b><button type="button" class="fxx" data-rp="close" aria-label="${E(tr('rpClose'))}">✕</button></div><p class="sm mu">${E(tr('rpP'))}</p><div class="tb rpk">${RPK.map((x,i)=>`<button type="button" data-rp="k${i}" class="${i===k?'on':''}" aria-pressed="${i===k}">${x[0]} ${E(tr(x[1]))}</button>`).join('')}</div>`;
 if(k===3)h+=`<p class="sm">${E(tr('rpTrP'))}</p><div class="tb"><button type="button" class="on" data-rp="fix">✏️ ${E(tr('fxBtn'))}</button></div>`;
 else h+=`<label class="sm" for="rpt"><b>${E(tr(K[2]))}</b></label><textarea id="rpt" class="bta" rows="4" maxlength="2000"></textarea>`+(RP.q?`<p class="fxo sm">📍 “${E(RP.q)}” <button type="button" class="fxx" data-rp="unq" aria-label="${E(tr('rpUnq'))}">✕</button></p>`:`<div class="tb"><button type="button" data-rp="pick">📍 ${E(tr('rpPick'))}</button></div>`)+`<p class="sm mu">${E(tr('rpCtx'))}</p><div class="tb"><button type="button" class="on" data-rp="copy">📋 ${E(tr('rpCopy'))}</button>${RPURL?`<a class="rpo" href="${E(RPURL)}" target="_blank" rel="noopener">💬 ${E(tr('rpOpen'))}</a>`:''}${RP.t||RP.q?`<button type="button" data-rp="new">${E(tr('rpNew'))}</button>`:''}</div><textarea id="rpc" class="bta" rows="5" readonly hidden></textarea><p class="sm" id="rpm" role="status"></p><p class="sm mu">${E(tr(RPURL?'rpHow':'rpNoUrl'))}</p>`;
 sh.innerHTML=h+'</div>';const ta=$('#rpt');if(ta){ta.value=RP.t||'';ta.addEventListener('input',rpSave)}}

@@ -1,6 +1,8 @@
 /* Engine core: helpers, browser storage, translations and name lookups, name search, progress stages, battle mechanics tables (move/ability lists, type chart), the loaded game data, starters and boss variants. */
 const G=window.GAME,POST=G.leaders.length;
 const $=s=>document.querySelector(s);
+/* taps before the last script (start.js) is there would run half-loaded code */
+let READY=0;for(const t of ['click','change','input'])document.addEventListener(t,e=>{if(!READY)e.stopImmediatePropagation()},true);
 const E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const LSK=k=>k==='lang'&&G.langKey||G.storage+k,LS={g(k,d){try{const v=localStorage.getItem(LSK(k));return v==null?d:JSON.parse(v)}catch(e){return d}},s(k,v){try{localStorage.setItem(LSK(k),JSON.stringify(v))}catch(e){}}};
 /* the home menu can open a page directly (#go=x) and remembers where you were last */

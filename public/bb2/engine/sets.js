@@ -106,7 +106,7 @@ if(alts[0]&&alts[0].id===mv.id)p.push(tr('bestMv',LT(mv.t))+(cap<100?tr('byLv',c
 if(RCL.has(mv.k))p.push(tr('recoil'));if(DROP.has(mv.k))p.push(tr('drop'));
 if(ctx.foes){const h=ctx.foes.filter(f=>dm(mv.t,f.t,f.ab)>1).map(f=>LP(f.n));if(h.length)p.push(tr('vsBoss',[...new Set(h)].join(', ')))}
 const s=p.join('; ');return s.charAt(0).toUpperCase()+s.slice(1)+'.'}
-function roleWhy(v){const b=v.m.s,r=RL.indexOf(v.r),src=tr({auto:'rsA',user:'rsU',slot:'rsS',preset:'rsP'}[v.rs]||'rsX');
+function roleWhy(v){const b=v.m.s,r=RL.indexOf(v.r),src=tr({auto:'rsA',user:'rsU',slot:'rsS',preset:'rsPr'}[v.rs]||'rsX');
 return r<0?src+'.':tr('roleFit',src,v.r,[tr('rf0',b[1],b[5]),tr('rf1',b[3],b[5]),tr('rf2',b[0],b[2]),tr('rf3',b[0],b[4]),tr('rf4',b[5],b[0])][r])}
 function abHow(v){const a=v.ab,m=v.m,s=a.slot;if(m.tag)return tr('ahMega');if(s==='h')return tr('ahHid');
 const o=AB[m.a[s===0?1:0]];if(s===0)return m.a.length<2?tr('ahOnly'):tr('ah1',o?LA(o.n):tr('otherAb'));
@@ -128,6 +128,7 @@ function cover(c,wk,ab){const res=[],imm=[];for(const i of wk){const x=dm(i,c.t,
 function covTxt(cv,ab){const pt=[];if(cv.res.length)pt.push(tr('cvRes',cv.res.map(([i,x,a])=>tr('cvDmg',LT(i),frac(x),a?tr('cvThanks',LA(ab)):'')).join(', ')));if(cv.imm.length)pt.push(tr('cvImm',cv.imm.map(([i,a])=>LT(i)+(a?tr('cvImmT',LA(ab)):'')).join(', ')));return pt.length?tr('cvWeak',pt.join(tr('cvAnd'))):''}
 function pickWhy(c,r,cv,sec,n,foes,bt,ab){const b=c.s;let s=tr('pw',RL[r],n,[tr('rf0',b[1],b[5]),tr('rf1',b[3],b[5]),tr('rf2',b[0],b[2]),tr('rf3',b[0],b[4]),tr('rf4',b[5],b[0])][r])+covTxt(cv,ab);
 if(foes){const o=foes.filter(f=>c.t.some(x=>dm(x,f.t,f.ab)>1)).length,dd=foes.filter(f=>Math.max(...foeAtk(f).map(x=>dm(x,c.t)))<1).length;s+=tr('pwBoss',bt,o,foes.length)+(dd?tr('pwBossR',dd):'.')}
+if(!c.wh||!c.wh[0])return s;/* own box: no known place in this game */
 const wl=/^Breed /.test(c.wh[0])?tr('mgBreed',LP(c.wh[0].slice(6))):/^(Mega )?Evolve /.test(c.wh[0])?LP(c.wh[0].replace(/^(Mega )?Evolve /,'')):LL(c.wh[0]);if(c.av>=0)s+=c.av==0?tr('avStart',wl):c.av==POST?tr('avAfterC',wl):tr('avAfter',STG[c.av],wl);
 if(sec)s+=tr('runner',LP(sec.n));return s}
 function explain(v,ctx){ctx=ctx||{cap:100};const rows=[];if(v.pick)rows.push([tr('whyP'),v.pick]);rows.push([tr('lRole'),roleWhy(v)]);if(!NOx.ab)rows.push([tr('lAb'),abWhy(v)]);if(!NOx.nat)rows.push([tr('lNat'),natWhy(v)]);if(!NOx.ev)rows.push([tr('lEv'),evWhy(v)]);if(!NOx.it||v.i)rows.push([tr('lIt'),itWhy(v)]);

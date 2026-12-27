@@ -49,10 +49,11 @@ const lgSel = () => `<label class="lgs"><span>${E(lname())}<small>${E(lcp(lg()))
 const o1 = l => `<option value="${l.id}"${l.id === lg().id ? ' selected' : ''}>${E(lname(l))}${l.cp < 10000 ? ' · ' + num(l.cp) : ''}</option>`;
 let shown = '';
 async function draw() {
+  if (!D) return;
   const h = decodeURIComponent(location.hash.slice(1)).split('/'); R = h[0] && P[h[0]] ? h : ['start']; const key = location.hash;
   document.documentElement.lang = LANG; document.title = 'Pokémon GO · Challenge Guides';
   try { await Promise.all([nLang(LANG), league(lg().id)]); } catch (e) { if (!LG[lg().id]) { $('#m').innerHTML = `<p>${E(t('offline'))}</p>`; return; } }
-  if (key !== location.hash) return;
+  if (key !== location.hash || !LG[lg().id]) return; // another league was picked meanwhile: its own draw() follows
   $('#hd').innerHTML = `<a class="hm" href="../" aria-label="Challenge Guides">🏠</a><b class="ttl"><i data-gi="go"></i>Pokémon GO</b><label class="lg"><span aria-hidden="true">${LN[LANG].split(" ")[0]}</span><select data-lang aria-label="Language">${LANGS.map(l => `<option value="${l}"${l === LANG ? ' selected' : ''}>${LN[l]}</option>`).join('')}</select></label>`;
   $('#hd [data-gi]').innerHTML = gicon('go'); const tb = OF[R[0]] || 'start';
   $('#nv').innerHTML = TABS.map(([p, e, k]) => `<a href="#${p}" class="${tb === p ? 'on' : ''}"${tb === p ? ' aria-current="page"' : ''}><b aria-hidden="true">${e}</b>${E(t(k))}</a>`).join('');
@@ -77,7 +78,7 @@ P.start = () => {
   return `<h1 class="lkh">${E(t('lkQ'))}</h1>${lgSel()}${b && b.S ? `<a class="lkc" href="#play/go"><span><small>${E(t('lkCont'))}</small><b>⚔️ ${E(b.my.map(x => pn(x.i)).join(', '))}</b></span><i aria-hidden="true">▶</i></a>` : ''}<div class="lkg">${big('play', '⚔️', 'lkBat', t('lkBatP2'))}${big('team', '🧩', 'lkTeam', t('teamP'), 'two')}</div>${teamRow(T.map(x => ({...tokOf(x.i), u:urls(x.i)})), t('lkMy'), T.map(x => pn(x.i)).join(', '), 'data-go="my"', 3)}<div class="lkg">${sm('raid', '👹', 'raids', rb[0] ? nm(rb[0]) : '')}${sm('rocket', '🚀', 'rocket')}${sm('rank', '📊', 'best', nm(top[0]))}${sm('iv', '🔎', 'iv')}</div><div class="lkt"><h2>${E(t('lkToday'))}</h2>${today.join('')}</div>${offBox()}<div class="lkpic"><span>${E(t('picL'))}</span>${picBtn()}</div>`;
 };
 P.start.after = () => { if (!RAID.fresh) RAID.load().then(ok => { if (ok && R[0] === 'start') re(); }); };
-const NEWS = [['2026-12-26', 'nw119'], ['2026-12-26', 'nw118'], ['2026-12-26', 'gw6'], ['2026-12-26', 'gw5'], ['2026-12-26', 'gw4'], ['2026-12-25', 'gw3'], ['2026-12-25', 'gw2'], ['2026-12-25', 'gw1']];
+const NEWS = [['2026-12-27', 'nw120'], ['2026-12-26', 'nw119'], ['2026-12-26', 'nw118'], ['2026-12-26', 'gw6'], ['2026-12-26', 'gw5'], ['2026-12-26', 'gw4'], ['2026-12-25', 'gw3'], ['2026-12-25', 'gw2'], ['2026-12-25', 'gw1']];
 P.news = () => `<h1>${E(t('lkNews'))}</h1>${NEWS.filter(x => LX.has(LANG, x[1] + 'T')).map(([d, k]) => `<div class="c"><h2>${E(t(k + 'T'))}</h2><p class="mu sm">${new Date(d).toLocaleDateString(LOC())}</p><p>${E(t(k + 'P'))}</p></div>`).join('')}`;
 /* ---------- best Pokémon of a league ---------- */
 let q = '', qt = -1, qn = 40;

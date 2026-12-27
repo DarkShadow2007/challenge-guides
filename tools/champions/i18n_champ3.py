@@ -2,7 +2,7 @@
 # Run by i18n_champ.py after the second block.
 EN3 = {
  "chCtr": "Struggles against: {0}", "chNoOne": "—",
- "chRepT": "Team report", "chWkT": "Weaknesses", "chWkBad": "Shared weaknesses:", "chWkOk": "No type hits three or more of your Pokémon super effectively.",
+ "chRepT": "Team report", "chRwT": "Weaknesses", "chRwBad": "Shared weaknesses:", "chWkOk": "No type hits three or more of your Pokémon super effectively.",
  "chWkAll": "All types", "chWk": "Weak", "chRs": "Resist", "chIm": "Immune",
  "chToolsT": "What your team has", "chSpdC": "Speed control", "chRedir": "Redirection", "chWxL": "Weather", "chTerL": "Terrain", "chSpreadL": "Spread moves", "chHaz": "Entry hazards", "chHazRem": "Hazard removal",
  "chThrT": "Biggest threats", "chThrP": "Popular Pokémon (on their most used set) your team handles worst 1-on-1, and your best answer to each.",
@@ -16,7 +16,7 @@ EN3 = {
 }
 TR3 = {
 'de': {
- "chCtr": "Hat Probleme mit: {0}", "chRepT": "Team-Bericht", "chWkT": "Schwächen", "chWkBad": "Gemeinsame Schwächen:", "chWkOk": "Kein Typ trifft drei oder mehr deiner Pokémon sehr effektiv.",
+ "chCtr": "Hat Probleme mit: {0}", "chRepT": "Team-Bericht", "chRwT": "Schwächen", "chRwBad": "Gemeinsame Schwächen:", "chWkOk": "Kein Typ trifft drei oder mehr deiner Pokémon sehr effektiv.",
  "chWkAll": "Alle Typen", "chWk": "Schwach", "chRs": "Resistent", "chIm": "Immun",
  "chToolsT": "Was dein Team hat", "chSpdC": "Tempo-Kontrolle", "chRedir": "Umlenken", "chWxL": "Wetter", "chTerL": "Feld", "chSpreadL": "Flächenattacken", "chHaz": "Fallen (Eintritt)", "chHazRem": "Fallen entfernen",
  "chThrT": "Größte Gefahren", "chThrP": "Beliebte Pokémon (mit ihrem meistgenutzten Set), mit denen dein Team im 1-gegen-1 am schlechtesten klarkommt, und deine beste Antwort darauf.",
@@ -29,7 +29,7 @@ TR3 = {
  "chNw3P": "Der Team-Tab hat einen Team-Bericht (gemeinsame Schwächen, Tempo-Kontrolle, Bedroher, Mogelhieb und mehr, dazu die beliebten Pokémon, die dir am meisten gefährlich werden) und baut aus Nutzungsdaten ein ganzes Team um jedes Pokémon. Jedes Teammitglied und jeder Pokédex-Eintrag zeigt, womit es Probleme hat. Im Kampf testest du dein Team auf einmal gegen alle Meta-Teams und findest deine schlechtesten Matchups. Die Sprachen haben jetzt Flaggen.",
 },
 'fr': {
- "chCtr": "En difficulté contre : {0}", "chRepT": "Bilan de l’équipe", "chWkT": "Faiblesses", "chWkBad": "Faiblesses communes :", "chWkOk": "Aucun type ne touche trois de tes Pokémon ou plus en super efficace.",
+ "chCtr": "En difficulté contre : {0}", "chRepT": "Bilan de l’équipe", "chRwT": "Faiblesses", "chRwBad": "Faiblesses communes :", "chWkOk": "Aucun type ne touche trois de tes Pokémon ou plus en super efficace.",
  "chWkAll": "Tous les types", "chWk": "Faible", "chRs": "Résiste", "chIm": "Immunisé",
  "chToolsT": "Ce que ton équipe a", "chSpdC": "Contrôle de la vitesse", "chRedir": "Redirection", "chWxL": "Météo", "chTerL": "Champ", "chSpreadL": "Attaques de zone", "chHaz": "Pièges d’entrée", "chHazRem": "Retrait des pièges",
  "chThrT": "Plus grandes menaces", "chThrP": "Les Pokémon populaires (avec leur set le plus utilisé) que ton équipe gère le moins bien en 1 contre 1, et ta meilleure réponse à chacun.",
@@ -42,7 +42,7 @@ TR3 = {
  "chNw3P": "L’onglet Équipe a un bilan (faiblesses communes, contrôle de la vitesse, Intimidation, Bluff et plus, ainsi que les Pokémon populaires qui te menacent le plus) et peut construire une équipe complète autour de n’importe quel Pokémon à partir des données d’utilisation. Chaque membre et chaque fiche du Pokédex montre ce contre quoi il a du mal. En Combat, teste ton équipe contre toutes les équipes du méta d’un coup pour trouver tes pires matchups. Les langues ont maintenant des drapeaux.",
 },
 'es': {
- "chCtr": "Sufre contra: {0}", "chRepT": "Informe del equipo", "chWkT": "Debilidades", "chWkBad": "Debilidades compartidas:", "chWkOk": "Ningún tipo es supereficaz contra tres o más de tus Pokémon.",
+ "chCtr": "Sufre contra: {0}", "chRepT": "Informe del equipo", "chRwT": "Debilidades", "chRwBad": "Debilidades compartidas:", "chWkOk": "Ningún tipo es supereficaz contra tres o más de tus Pokémon.",
  "chWkAll": "Todos los tipos", "chWk": "Débil", "chRs": "Resiste", "chIm": "Inmune",
  "chToolsT": "Lo que tiene tu equipo", "chSpdC": "Control de velocidad", "chRedir": "Redirección", "chWxL": "Clima", "chTerL": "Campo", "chSpreadL": "Movimientos de área", "chHaz": "Trampas de entrada", "chHazRem": "Quitar trampas",
  "chThrT": "Mayores amenazas", "chThrP": "Pokémon populares (con su set más usado) que tu equipo maneja peor en 1 contra 1, y tu mejor respuesta a cada uno.",
@@ -55,7 +55,7 @@ TR3 = {
  "chNw3P": "La pestaña Equipo tiene un informe (debilidades compartidas, control de velocidad, Intimidación, Sorpresa y más, además de los Pokémon populares que más te amenazan) y puede crear un equipo completo en torno a cualquier Pokémon con datos de uso. Cada miembro y cada ficha de la Pokédex muestra contra qué sufre. En Combate, prueba tu equipo contra todos los equipos del meta a la vez para encontrar tus peores enfrentamientos. Los idiomas ahora tienen banderas.",
 },
 'it': {
- "chCtr": "In difficoltà contro: {0}", "chRepT": "Analisi della squadra", "chWkT": "Debolezze", "chWkBad": "Debolezze comuni:", "chWkOk": "Nessun tipo è superefficace su tre o più dei tuoi Pokémon.",
+ "chCtr": "In difficoltà contro: {0}", "chRepT": "Analisi della squadra", "chRwT": "Debolezze", "chRwBad": "Debolezze comuni:", "chWkOk": "Nessun tipo è superefficace su tre o più dei tuoi Pokémon.",
  "chWkAll": "Tutti i tipi", "chWk": "Debole", "chRs": "Resiste", "chIm": "Immune",
  "chToolsT": "Cosa ha la tua squadra", "chSpdC": "Controllo della velocità", "chRedir": "Reindirizzamento", "chWxL": "Meteo", "chTerL": "Campo", "chSpreadL": "Mosse ad area", "chHaz": "Trappole d’ingresso", "chHazRem": "Rimozione trappole",
  "chThrT": "Minacce principali", "chThrP": "I Pokémon popolari (con il loro set più usato) che la tua squadra gestisce peggio in 1 contro 1, e la tua risposta migliore a ognuno.",
@@ -68,7 +68,7 @@ TR3 = {
  "chNw3P": "La scheda Squadra ha un’analisi (debolezze comuni, controllo della velocità, Prepotenza, Bruciapelo e altro, più i Pokémon popolari che ti minacciano di più) e può costruire una squadra completa attorno a qualsiasi Pokémon dai dati d’uso. Ogni membro e ogni voce del Pokédex mostra contro cosa è in difficoltà. In Lotta, prova la tua squadra contro tutte le squadre del meta in una volta per trovare i tuoi matchup peggiori. Le lingue ora hanno le bandiere.",
 },
 'pt': {
- "chCtr": "Tem dificuldade contra: {0}", "chRepT": "Relatório do time", "chWkT": "Fraquezas", "chWkBad": "Fraquezas em comum:", "chWkOk": "Nenhum tipo é supereficaz contra três ou mais dos seus Pokémon.",
+ "chCtr": "Tem dificuldade contra: {0}", "chRepT": "Relatório do time", "chRwT": "Fraquezas", "chRwBad": "Fraquezas em comum:", "chWkOk": "Nenhum tipo é supereficaz contra três ou mais dos seus Pokémon.",
  "chWkAll": "Todos os tipos", "chWk": "Fraco", "chRs": "Resiste", "chIm": "Imune",
  "chToolsT": "O que seu time tem", "chSpdC": "Controle de velocidade", "chRedir": "Redirecionamento", "chWxL": "Clima", "chTerL": "Campo", "chSpreadL": "Golpes em área", "chHaz": "Armadilhas de entrada", "chHazRem": "Remover armadilhas",
  "chThrT": "Maiores ameaças", "chThrP": "Pokémon populares (com o set mais usado) que seu time enfrenta pior no 1 contra 1, e sua melhor resposta a cada um.",
@@ -81,7 +81,7 @@ TR3 = {
  "chNw3P": "A aba Time tem um relatório (fraquezas em comum, controle de velocidade, Intimidate, Fake Out e mais, além dos Pokémon populares que mais te ameaçam) e pode montar um time completo em torno de qualquer Pokémon com dados de uso. Cada membro e cada entrada da Pokédex mostra contra o que tem dificuldade. Em Batalha, teste seu time contra todos os times do meta de uma vez para achar seus piores confrontos. Os idiomas agora têm bandeiras.",
 },
 'fil': {
- "chCtr": "Nahihirapan laban sa: {0}", "chRepT": "Ulat ng team", "chWkT": "Mga kahinaan", "chWkBad": "Magkakaparehong kahinaan:", "chWkOk": "Walang type na super effective sa tatlo o higit pa sa iyong Pokémon.",
+ "chCtr": "Nahihirapan laban sa: {0}", "chRepT": "Ulat ng team", "chRwT": "Mga kahinaan", "chRwBad": "Magkakaparehong kahinaan:", "chWkOk": "Walang type na super effective sa tatlo o higit pa sa iyong Pokémon.",
  "chWkAll": "Lahat ng type", "chWk": "Mahina", "chRs": "Matibay", "chIm": "Immune",
  "chToolsT": "Ano ang mayroon ang team mo", "chSpdC": "Speed control", "chRedir": "Redirection", "chWxL": "Panahon", "chTerL": "Terrain", "chSpreadL": "Spread moves", "chHaz": "Entry hazards", "chHazRem": "Pag-alis ng hazards",
  "chThrT": "Pinakamalaking banta", "chThrP": "Mga sikat na Pokémon (sa pinakagamit nilang set) na pinakamahirap para sa team mo sa 1-laban-1, at ang pinakamahusay mong sagot sa bawat isa.",
@@ -94,7 +94,7 @@ TR3 = {
  "chNw3P": "May ulat na ang tab na Team (magkakaparehong kahinaan, speed control, Intimidate, Fake Out at iba pa, kasama ang mga sikat na Pokémon na pinakadelikado sa iyo) at kaya nitong bumuo ng buong team sa paligid ng kahit anong Pokémon mula sa usage data. Ipinapakita ng bawat miyembro at entry sa Pokédex kung saan ito nahihirapan. Sa Laban, subukan ang team mo laban sa lahat ng meta team nang sabay para makita ang pinakamahirap mong matchup. May mga watawat na ang mga wika.",
 },
 'ja': {
- "chCtr": "苦手な相手：{0}", "chRepT": "チーム分析", "chWkT": "弱点", "chWkBad": "共通の弱点：", "chWkOk": "3匹以上に効果抜群をとれるタイプはありません。",
+ "chCtr": "苦手な相手：{0}", "chRepT": "チーム分析", "chRwT": "弱点", "chRwBad": "共通の弱点：", "chWkOk": "3匹以上に効果抜群をとれるタイプはありません。",
  "chWkAll": "全タイプ", "chWk": "弱点", "chRs": "半減", "chIm": "無効",
  "chToolsT": "チームが持つもの", "chSpdC": "素早さ操作", "chRedir": "攻撃の引きつけ", "chWxL": "天気", "chTerL": "フィールド", "chSpreadL": "全体技", "chHaz": "設置技", "chHazRem": "設置技の除去",
  "chThrT": "最大の脅威", "chThrP": "人気ポケモン（一番使われている型）のうち、あなたのチームが1対1で最も苦手な相手と、それぞれへの一番の対策。",

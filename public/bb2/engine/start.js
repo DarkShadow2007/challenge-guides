@@ -22,3 +22,4 @@ const tot=G.files.dataSize||+r.headers.get('Content-Length')||0,rd=r.body.getRea
 for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;const p=tot?Math.min(99,Math.floor(got/tot*100)):0;if(p!==last){last=p;if(bar)bar.style.width=p+'%';if(st)st.textContent=tr('loadPct',p)}}
 const all=new Uint8Array(got);let o=0;for(const x of parts){all.set(x,o);o+=x.length}if(bar)bar.style.width='100%';return JSON.parse(new TextDecoder().decode(all))}
 Promise.all([loadData().then(d=>G.prep?G.prep(d):d),loadNames(LANG),webBoot()]).then(([d])=>init(d)).catch(e=>{$('#st').textContent=tr('loadErr',e.message)});
+READY=1;

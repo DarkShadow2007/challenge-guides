@@ -200,6 +200,7 @@ function leadsOf() {
   const theirs = (FMT === 'd' ? [[0, 1], [0, 2], [1, 2]] : [[0], [1]]).filter(L => L.every(i => i < p.foe.length)).map(L => L.map(i => p.foe[i]));
   const mine = FMT === 'd' ? ix.flatMap((a, x) => ix.slice(x + 1).map(b => [a, b])) : ix.map(a => [a]);
   if (FMT === 'd' && ix.length > 2) { const T = ix.map(i => TEAM[i]), I = T.map(pkInfo), L = theirs.map(t => ({t, m:pkLead(I, ix.map(i => t.map(j => M(i, j))), T.map((x, i) => i)).L.map(i => ix[i])})); p.leads = {key, L}; return L; }
+  if (!mine.length) return [];
   const L = theirs.map(t => { let bv = -1e9, bm = mine[0]; for (const m of mine) { const v = m.reduce((s, i) => s + t.reduce((q, j) => q + M(i, j), 0), 0); if (v > bv) { bv = v; bm = m; } } return {t, m:bm}; });
   p.leads = {key, L}; return L;
 }
@@ -1032,7 +1033,7 @@ function repH() {
   const T = threats();
   const thr = T ? `<h3>${E(tr('chThrT'))}</h3><p class="mu sm">${E(tr('chThrP'))}</p><ul class="cl thr">${T.top.map(x => `<li>${spr(x.k, 0, 'ps', '')}<b>${E(LP(BYK.get(x.k).n))}</b> <small class="mu">${E(x.v < 0 ? tr('chThrNo') : tr('chThrA', LP(BYK.get(TEAM[x.best].k).n)))}</small></li>`).join('')}</ul>${fixH()}` : '';
   return `<details class="c rep"${FIX && THR.key === FIX.key ? ' open' : ''}><summary><b>📊 ${E(tr('chRepT'))}</b></summary>
-<h3>${E(tr('chWkT'))}</h3>${bad.length ? `<p class="sm">⚠ ${E(tr('chWkBad'))} ${tb(bad.map(b => b[0]))}</p>` : `<p class="mu sm">${E(tr('chWkOk'))}</p>`}
+<h3>${E(tr('chRwT'))}</h3>${bad.length ? `<p class="sm">⚠ ${E(tr('chRwBad'))} ${tb(bad.map(b => b[0]))}</p>` : `<p class="mu sm">${E(tr('chWkOk'))}</p>`}
 <details><summary class="sm">${E(tr('chWkAll'))}</summary><table class="mstt wkt"><thead><tr><th></th><th>${E(tr('chWk'))}</th><th>${E(tr('chRs'))}</th><th>${E(tr('chIm'))}</th></tr></thead><tbody>${rows}</tbody></table></details>
 <h3>${E(tr('chToolsT'))}</h3><ul class="cl">${tools}</ul>${thr}</details>`;
 }
@@ -1655,8 +1656,8 @@ document.addEventListener('click', e => {
   if (q === 'shno') { SHARED = null; clearHash(); rerender(); return; }
   if (q === 'ctr') { const B0 = SIMX._test.B; if (B0 && !B0.quiet && B0.over) { OPP = +v; pushTeam(); SIMX.render(); } findCounter(+v); return; }
   if (q === 'dgo') { const i = dailyOpp(); if (i < 0 || SIMX.live) return; OPP = i; pushTeam(); SIMX.render(); const st = document.querySelector('#sv [data-q="start"]'); if (st) st.click(); return; }
-  if (q === 'dshare') { const d = DLY[dKey()], o = oppList()[dailyOpp()]; if (!d || !d.best || !o) return; const txt = tr('chDayTxt', today(), o.n, dailyTx(d), d.w, d.n) + ' ' + location.origin + location.pathname; if (navigator.share) navigator.share({text:txt}).catch(() => {}); else { try { navigator.clipboard.writeText(txt).then(() => { const m = $('#cdm'); if (m) m.textContent = tr('chShCopied'); }); } catch (e) {} } return; }
-  if (q === 'rpshare') { const u = replayUrl(SIMX._test.B ? SIMX._test.B.opp : OPP); if (!u) return; achGive('share'); if (navigator.share) navigator.share({title:tr('chRpT'), url:u}).catch(() => {}); else { try { navigator.clipboard.writeText(u).then(() => { const m = $('#crpm'); if (m) m.textContent = tr('chShCopied'); }); } catch (e) { const m = $('#crpm'); if (m) m.textContent = u; } } return; }
+  if (q === 'dshare') { const d = DLY[dKey()], o = oppList()[dailyOpp()]; if (!d || !d.best || !o) return; const txt = tr('chDayTxt', today(), o.n, dailyTx(d), d.w, d.n) + ' ' + location.origin + location.pathname; if (navigator.share) navigator.share({text:txt}).catch(() => {}); else { const say = x => { const m = $('#cdm'); if (m) m.textContent = x; }; try { navigator.clipboard.writeText(txt).then(() => say(tr('chShCopied')), () => say(txt)); } catch (e) { say(txt); } } return; }
+  if (q === 'rpshare') { const u = replayUrl(SIMX._test.B ? SIMX._test.B.opp : OPP); if (!u) return; achGive('share'); if (navigator.share) navigator.share({title:tr('chRpT'), url:u}).catch(() => {}); else { const say = x => { const m = $('#crpm'); if (m) m.textContent = x; }; try { navigator.clipboard.writeText(u).then(() => say(tr('chShCopied')), () => say(u)); } catch (e) { say(u); } } return; }
   if (q === 'wgo') { const i = wkOpp(); if (i < 0 || SIMX.live || wkBad().length) return; OPP = i; pushTeam(); SIMX.render(); const st = document.querySelector('#sv [data-q="start"]'); if (st) { WKON = 1; st.click(); } return; }
   if (q === 'achimg') { achImg(); return; }
   if (q === 'rpgo') { playRpl(); return; }
@@ -1691,7 +1692,7 @@ document.addEventListener('click', e => {
   if (q === 'del') { TEAM.splice(+v, 1); EDIT = -1; BRING = {s:[], d:[]}; save(); rerender(); return; }
   if (q === 'clear') { if (b.dataset.sure) { TEAM = []; BRING = {s:[], d:[]}; save(); rerender(); } else { b.dataset.sure = 1; b.textContent = tr('chSure'); } return; }
   if (q === 'imp') { const r = parseText($('#cio').value); if (r.out.length) { TEAM = r.out.slice(0, 6); BRING = {s:[], d:[]}; save(); rerender(); } const m = $('#ciom'); if (m) m.textContent = r.out.length ? tr('chImported', r.out.length) + (r.bad.length ? ' ' + tr('chNotFound', r.bad.join(', ')) : '') : tr('chPasteBad'); return; }
-  if (q === 'copy') { const t = $('#cio'); t.select(); try { navigator.clipboard.writeText(t.value); } catch (e) { document.execCommand('copy'); } $('#ciom').textContent = tr('chCopied'); return; }
+  if (q === 'copy') { const t = $('#cio'); const ok = () => { const m = $('#ciom'); if (m) m.textContent = tr('chCopied'); }, old = () => { t.select(); if (document.execCommand('copy')) ok(); }; t.select(); try { navigator.clipboard.writeText(t.value).then(ok, old); } catch (e) { old(); } return; }
   if (q === 'wnf') { WNF = WNF.includes(v) ? WNF.filter(k => k !== v) : WNF.concat(v).slice(0, 3); WNQ = ''; WNN = 8; const i = $('#cwnq'); if (i) i.value = ''; winDraw(); return; }
   if (q === 'wnv') { WNV = +v; WNN = 8; if (WNV === 2) majLoad(); winDraw(); return; }
   if (q === 'btgo') { btRun(v); return; }

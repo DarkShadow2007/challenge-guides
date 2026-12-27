@@ -4102,6 +4102,7 @@ function render0() {
   const el = document.getElementById('sv'); if (!el) return;
   if (!TEAM && !X.real().length && !(OPT && OPT.sets.length) && X.boxN() < 3 && !X.oppH) { el.innerHTML = `<section class="c"><h3>${E(tr('sT'))}</h3><p class="mu">${E(tr('sIntro'))}</p><p>${E(tr('sNoTeam'))}</p><button class="on" data-t="b">${E(tr('sGoB'))}</button></section>`; return; }
   if (OPP < 0) { OPP = X.defBoss(); VAR = X.BV[OPP] || 0; }
+  { const b = X.BOSS[OPP]; if (b && b.v && !b.v[VAR]) VAR = b.v[X.BV[OPP]] ? X.BV[OPP] : 0; } // a version this boss doesn't have
   if (SRC === 'gen' && !TEAM) SRC = X.real().length ? 'real' : OPT ? 'opt' : 'gen';
   if (SRC === 'real' && !X.real().length) SRC = TEAM ? 'gen' : 'opt';
   const y = window.scrollY, bt = document.getElementById('sbt'), wasF = bt && bt.classList.contains('fs'), sc = wasF ? [bt.scrollTop, (bt.querySelector('.sht') || {}).scrollTop || 0] : null, fo = document.activeElement, tx = fo && fo.id === 'reptx' ? [fo.selectionStart, fo.selectionEnd] : null;
