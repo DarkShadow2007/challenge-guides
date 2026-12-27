@@ -69,7 +69,7 @@ let TY=[],TC=[],TI={},EF=[],CAPS=[],MS={},PLC=[],MV={},MVN={},AB={},ABN={},MONS=
 const BYK=new Map(),BYN=new Map(),BASE=new Map(),PREVO=new Set(),KIDS=new Map(),PAR=new Map();
 let NXL=null,NXC=null,BEAT=LS.g('beat',{}),BNOTE=LS.g('bnote',{}),SHOP=LS.g('shop',{}),LASTT=null,NXT=0,NXB=-1,NXQ=null;
 /* any trainer from the World tab can be practiced in the battle simulator under this index */
-const CI=9999,CI2=9998;let CUST=null,CUST2=null;const bget=bi=>bi===CI?CUST:bi===CI2?CUST2:BOSS[bi];
+const CI=9999,CI2=9998,CI3=9997;let CUST=null,CUST2=null,CUST3=null;/* 3: route.js */const bget=bi=>bi===CI?CUST:bi===CI2?CUST2:bi===CI3?CUST3:BOSS[bi];
 let AVMOVED=[],SIMX=null,WORLDX=null,ST=LS.g('stage',0),tab=GO||KEEP||'h',DIF=LS.g('dif','c'),ITM={},ZI={},TMS={},ENC={},LAST='',CLR=0;const TM=[],BV={},SR={},BOX=new Set(LS.g('box',[])),EDG=new Map(),KIDE=new Map(),HOLD=new Map();
 const lvA=p=>DIF==='c'?p[2]+(p[7]||0):DIF==='e'?Math.max(1,p[2]-(p[7]||0)):p[2];
 /* ---------- rival teams follow your starter (0 Snivy, 1 Tepig, 2 Oshawott) ---------- */

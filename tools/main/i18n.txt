@@ -32,6 +32,7 @@ wsT|Big battles|Große Kämpfe|Grands combats|Combates importantes|Lotte importa
 lkMap|Places and items|Orte und Items|Lieux et objets|Lugares y objetos|Luoghi e strumenti|Lugares e itens|Locais e itens|Mga lugar at item|場所と道具
 mlS|Which game are you playing?|Welches Spiel spielst du?|À quel jeu joues-tu ?|¿A qué juego juegas?|A quale gioco stai giocando?|Qual jogo você está jogando?|Que jogo estás a jogar?|Anong laro ang nilalaro mo?|どのゲームをプレイ中？
 mlG|Gen {0}|Gen {0}|Gén {0}|Gen {0}|Gen {0}|Ger. {0}|Ger. {0}|Gen {0}|第{0}世代
+mlDex|Living Pokédex|Lebender Pokédex|Pokédex vivant|Pokédex viviente|Pokédex vivente|Pokédex vivo|Pokédex vivo|Living Pokédex|図鑑チェックリスト
 mlNew|Winds & Waves: not out yet|Wind & Welle: noch nicht erschienen|Vents & Vagues : pas encore sortis|Viento & Oleaje: aún no han salido|Vento & Onda: non ancora usciti|Ventos & Ondas: ainda não lançados|Ventos & Ondas: ainda não lançados|Winds & Waves: hindi pa lumalabas|ウインド・ウェーブ：未発売
 mlT|Main games|Hauptspiele|Jeux principaux|Juegos principales|Giochi principali|Jogos principais|Jogos principais|Pangunahing laro|本編
 mlSoon|coming soon|kommt bald|bientôt|próximamente|in arrivo|em breve|em breve|malapit na|準備中

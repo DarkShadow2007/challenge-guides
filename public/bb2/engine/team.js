@@ -100,7 +100,7 @@ function multiOf(bi,vi){const b=bget(bi);if(!b||!MGOF)return null;const t=b.src;
 const me=r.partner===t;return{foes:r.foes.map((x,j)=>mgTeam(x,me?0:j===0?vi:0)),fn:r.foes.map(x=>x.c==='Pokémon Trainer'?x.n:x.c+' '+x.n),fo:r.foes.map(x=>({bc:x.c,bn:x.n})),partner:r.partner?{n:r.partner.n,mons:mgTeam(r.partner,me?vi:mgPV(r.partner))}:null}}
 function bossFoes(bi,vi){const b=bget(bi);if(b&&b.mo){const M=multiOf(bi,vi);if(M){const A=M.foes[0],L=A.concat(M.foes[1]||[]);L.mi=A.length;return L}}return b.v[vi][1].map(p=>{const m=BYK.get(p[0]);return{m,n:p[1],lv:lvA(p),ab:p[3],it:p[4],mv:p[5],nat:p[6],iv:ivA(p[8]),ev:p[9]||null,g:p[11]||null,t:m?m.t:[]}})}
 function matchup(v,foes){if(!foes)return '';const good=foes.filter(f=>v.mv.some(x=>x.c&&dm(x.t,f.t,f.ab)>1)).map(f=>LP(f.n)),risk=foes.filter(f=>f.mv.some(id=>{const x=MV[id];return x&&x.c&&dm(x.t,v.m.t,v.ab.n)>1})).map(f=>LP(f.n));return `<p class="mt"><b>${E(tr('hits'))}</b> ${E(good.length?good.join(', '):tr('noneThem'))}${risk.length?`<br><b>${E(tr('watch'))}</b> ${E(risk.join(', '))}`:''}</p>`}
-function capFor(bi){const b=bget(bi);if(!b)return capOf(ST);const s=b.st;return s<POST?Math.min(100,CAPS[s]):Math.min(100,Math.max(...bossFoes(bi,BV[bi]).map(f=>f.lv)))}
+function capFor(bi){const b=bget(bi);if(!b)return capOf(ST);if(b.lv)return b.lv;const s=b.st;return s<POST?Math.min(100,CAPS[s]):Math.min(100,Math.max(...bossFoes(bi,BV[bi]).map(f=>f.lv)))}
 /* Pokémon you picked yourself that you can't have yet at this point (not in your save or box): named, with when they become available */
 function avLate(ms,s){const O=ownSet(),seen=new Set();return ms.filter(m=>m&&!O.has(m.k)&&!(m.av>=0&&m.av<=s)&&!seen.has(m.k)&&seen.add(m.k))}
 function avWarnH(ms,s,who){const L=avLate(ms,s);if(!L.length)return '';

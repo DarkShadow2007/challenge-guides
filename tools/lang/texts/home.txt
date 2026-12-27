@@ -36,3 +36,4 @@ ev|대회|比赛
 btl|배틀: {0}|对战：{0}
 foot|비공식 팬 프로젝트입니다. 포켓몬 이미지는 Pokémon Showdown / PokéAPI, 울음소리는 PokéAPI에서 가져옵니다. 카드 가이드의 카드 이미지는 무료 카드 데이터베이스에서 불러옵니다. 홈 메뉴에는 공식 앱 아이콘이 표시됩니다. Pokémon © Nintendo, Creatures, Game Freak.|非官方粉丝项目。宝可梦图片来自Pokémon Showdown / PokéAPI，叫声来自PokéAPI。卡牌攻略的卡图来自免费的卡牌数据库。主菜单显示的是官方App图标。Pokémon © Nintendo、Creatures、Game Freak。
 me|{0} · 배지 {1}/8|{0} · 徽章 {1}/8
+lvd|포켓몬 도감 체크리스트|宝可梦图鉴清单

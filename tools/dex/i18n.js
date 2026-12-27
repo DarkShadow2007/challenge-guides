@@ -1,0 +1,4 @@
+// node tools/dex/i18n.js : i18n.txt (key|en|de|fr|es|it|pt|pt-PT|fil|ja) -> public/dex/i18n-dex.js. Korean and Chinese: tools/lang/texts/dex.txt, then node tools/lang/build.js
+const fs = require('fs'), L = ['en', 'de', 'fr', 'es', 'it', 'pt', 'pt-PT', 'fil', 'ja'], T = Object.fromEntries(L.map(l => [l, {}]));
+for (const x of fs.readFileSync(__dirname + '/i18n.txt', 'utf8').split('\n')) { if (!x) continue; const p = x.split('|'); if (p.length !== 10 || p.some(y => !y)) throw new Error(x.slice(0, 60)); L.forEach((l, i) => { T[l][p[0]] = p[i + 1]; }); }
+fs.writeFileSync(__dirname + '/../../public/dex/i18n-dex.js', '/* written by tools/dex/i18n.js */\nfor (const [l, t] of Object.entries(' + JSON.stringify(T) + ')) (window.I18N = window.I18N || {})[l] = Object.assign(window.I18N[l] || {}, t);\n'); console.log(Object.keys(T.en).length, 'texts');

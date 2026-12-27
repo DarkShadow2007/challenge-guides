@@ -396,7 +396,7 @@ function effOf(A, D, mv, t) {
   const mb = ign(A), k = mv.k;
   if (k === 'struggle') return 1;
   if (D.side === A.side && D !== A && D.ab === 'telepathy' && !mb) return 0;
-  if ((k === 'poltergeist' && !D.it) || (k === 'dreameater' && D.s !== 'slp' && D.ab !== 'comatose') || (k === 'steelroller' && !B.ter) || (k === 'doubleshock' && !has(A, 'Electric')) || (k === 'burnup' && !has(A, 'Fire'))) return 0;
+  if ((k === 'poltergeist' && !D.it) || (k === 'dreameater' && D.s !== 'slp' && D.ab !== 'comatose') || (k === 'steelroller' && !B.ter) || (k === 'doubleshock' && !has(A, 'Electric')) || (k === 'burnup' && !has(A, 'Fire')) || (k === 'synchronoise' && !D.t.some(x => A.t.includes(x)))) return 0;
   if (!mb && ((D.ab === 'bulletproof' && BULLET.has(k)) || (D.ab === 'windrider' && WIND.has(k)))) return 0;
   if (BOOM.has(k) && everyone().some(o => o.ab === 'damp')) return 0;
   if (prBlk(A, D, mv)) return 0;
@@ -2395,25 +2395,26 @@ async function bossVs(bi, vi, sets, lead, n, sd, off, o) {
 /* who of a team faints against a boss (Nuzlocke): n quiet battles with fixed dice, how often each one fainted and to whom, and the hardest single hit
    it can take from full HP, with and without a critical hit. Rows are in the order of sets. off() stops it */
 async function faints(bi, vi, sets, lead, n, sd, off, sf) {
-  await loadFx(); const L = sets.map(v => ({k:v.m.k, f:0, by:{}, hit:null, crit:null})); let w = 0, N = 0, dead = 0;
+  await loadFx(); const L = sets.map(v => ({k:v.m.k, f:0, by:{}, hit:null, crit:null})); let w = 0, N = 0, dead = 0, any = 0;
   for (let i = 0; i < n; i++) {
     if (off && off()) return null; const keep = {B, RNG, OPP, VAR, SFMT, LVL};
     try {
       OPP = bi; VAR = vi || 0; SFMT = ''; LVL = X.capFor(bi); RNG = mulberry(sd + i * 7919); newBattleS(1, 1, sets, lead); const b = B; if (!b) return null;
       let t = 0; while (!b.over && t < 150) { await doTurn(sf && careful() || chooseAI(0)); t++; }
-      N++; if (b.win) w++;
+      N++; if (b.win) w++; if (b.sides[0].mons.some(m => !m.ally && m.hp <= 0)) any++;
       for (const m of b.sides[0].mons) { if (m.ally || m.hp > 0) continue; const r = L.find((x, j) => sets[j].m.d === m.m.d); if (!r) continue; r.f++; dead++; if (m.kb) r.by[m.kb] = (r.by[m.kb] || 0) + 1; }
     } finally { ({B, RNG, OPP, VAR, SFMT, LVL} = keep); }
     if (i % 4 === 3) await new Promise(r => setTimeout(r, 0));
   }
-  if (!N) return null;
+  if (!N && n) return null; const Q = []; /* Q: the hardest hit of each opponent (route.js) */
   const keep = B, lvl = X.capFor(bi), F = X.bossFoes(bi, vi || 0).filter(f => f.m).map(mkF), P = sets.map(v => mkP(v, lvl));
   try {
     B = {sides:[side(P), side(F)], fmt:'s', wx:'', wxT:0, tr:0, turn:0, log:[], quiet:1, luck:{crit:[0,0], miss:[0,0], para:[0,0], fl:[0,0], self:[0,0]}, dmgBy:{}, koBy:{}, sweep:{}, fsetup:{}, used:new Set(), actor:-1, fb:{}};
-    P.forEach((p, j) => { for (const q of F) for (const mv of q.mv) { if (!mv || !mv.c) continue; const e = est(q, p, mv, 1); if (!e.max) continue; const r = L[j], h = e.max / p.max; if (!r.hit || h > r.hit.p) r.hit = {n:q.n, mv:mv.n, p:h};
+    const alone = (X.BOSS[bi] || {}).wild; /* wild ones come one at a time */
+    P.forEach((p, j) => { for (const q of F) for (const mv of q.mv) { if (alone) B.sides[1].mons = [q]; if (!mv || !mv.c) continue; const e = est(q, p, mv, 1); if (!e.max) continue; const r = L[j], h = e.max / p.max, z = F.indexOf(q); if (!Q[z] || h > Q[z].hit.p) Q[z] = {hit:{j, mv:mv.n, p:h}}; if (!r.hit || h > r.hit.p) r.hit = {n:q.n, mv:mv.n, p:h};
       const ch = critChance(q, p, mv); if (!ch || fx(mv)[13] === 9 || fixedDmg(q, p, mv) != null) continue; const [t] = mtype(q, mv), ef = effOf(q, p, mv, t), c = calc(q, p, mv, {crit:1, roll:100, eff:ef}) * hitAvg(q, mv) / p.max; if (!r.crit || c > r.crit.p) r.crit = {n:q.n, mv:mv.n, p:c, ch}; } });
   } finally { B = keep; }
-  return {n:N, w, dead:dead / N, L};
+  return {n:N, w, any, dead:N ? dead / N : 0, L, Q};
 }
 /* open the simulator with this team against this boss */
 function useVs(bi, vi, sets, lead, wr) { OPT = {sets, lead:Array.isArray(lead) ? lead[0] : lead, wr, opp:bi, vr:vi || 0, base:null}; bgEdit(() => { SRC = 'opt'; LEAD = OPT.lead; OPP = bi; VAR = vi || 0; SFMT = ''; B = null; LEADM = null; leadIx(OPT.lead, Array.isArray(lead) ? lead : null); }); RES = null; NEED = null; NX = null; VIEW = null; loadFx(); }

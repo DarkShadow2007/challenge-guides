@@ -14,7 +14,7 @@ const VERS = window.VERS = (() => {
     const L = codes(i); if (!L.length || b.parentNode.querySelector('.vsw')) return; const s = PACKS.SV(); if (cur && !L.includes(cur)) cur = '';
     b.insertAdjacentHTML('afterend', `<div class="bar vsw" role="group" aria-label="${esc(t('vsT'))}">${['', ...L].map(c => `<button data-a="vsw" data-i="${i}" data-v="${c}" class="${c === cur ? 'on' : ''}" aria-pressed="${c === cur}">${esc(lab(c, i))}${c && ownV(s, i, c) ? ` <small>×${ownV(s, i, c)}</small>` : ''}</button>`).join('')}</div>`);
   }
-  A.vsw = e => { const k = document.querySelector('#dlg .bigk .k'); if (!k) return; HOLO.foil(k, +e.dataset.i, e.dataset.v); e.parentNode.querySelectorAll('button').forEach(b => { b.classList.toggle('on', b === e); b.setAttribute('aria-pressed', b === e); }); };
+  A.vsw = e => { const k = document.querySelector('#dlg .bigk .k'); if (!k || !X().c[+e.dataset.i]) return; HOLO.foil(k, +e.dataset.i, e.dataset.v); e.parentNode.querySelectorAll('button').forEach(b => { b.classList.toggle('on', b === e); b.setAttribute('aria-pressed', b === e); }); };
   /* ---------- small cards show their foil while they are on the screen ---------- */
   const IO = new IntersectionObserver(L => L.forEach(x => { const k = x.target; if (x.isIntersecting) { if (!k.querySelector('.hlw')) { const im = k.querySelector('[data-i]'); if (im) { k.classList.add('hos'); HOLO.foil(k, +im.dataset.i, k.dataset.f); } } } else k.querySelectorAll('.hlw').forEach(e => e.remove()); }), {rootMargin: '40px'});
   new MutationObserver(() => { IO.disconnect(); document.querySelectorAll('#m .bxc .k[data-f],#m .bxm:not(.no) .k[data-f]').forEach(k => IO.observe(k)); }).observe(document.querySelector('#m'), {childList: true});

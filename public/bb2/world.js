@@ -368,5 +368,5 @@ ${v.tiers.length > 1 ? `<p class="sm"><b>${E(tr('wShow'))}</b></p><div class="tb
     const wc = document.getElementById('wtc'); if (wc) { const R = tList(S); wc.textContent = tr(R.n === 1 ? 'wTCount1' : 'wTCount', X.nf(R.n), X.nf(R.nb)); }
   });
   return { render, load, sub(k, cat) { SUB = k; X.LS.s('wsub', k); if (cat) ICAT = cat; },
-    area(n, ids) { SUB = 'a'; X.LS.s('wsub', 'a'); AQ = ''; APH = 'all'; ACF = 0; PEND = n; PIDS = ids || null; }, areaR() { document.querySelectorAll('#wal details[data-warea]').forEach(d => { const o = W && W.order.find(x => x[0] === d.dataset.warea), s = d.querySelector(':scope>summary'); if (o && s) s.innerHTML = areaSum(o[0], o[1]); }); }, get data() { return W; } };
+    area(n, ids) { SUB = 'a'; X.LS.s('wsub', 'a'); AQ = ''; APH = 'all'; ACF = 0; PEND = n; PIDS = ids || null; }, areaR() { document.querySelectorAll('#wal details[data-warea]').forEach(d => { const o = W && W.order.find(x => x[0] === d.dataset.warea), s = d.querySelector(':scope>summary'); if (o && s) s.innerHTML = areaSum(o[0], o[1]); }); }, get data() { return W; }, rt: { vi: defVi, beaten: t => beaten(t), isBoss: t => isBoss(t), name: trName } };
 };
