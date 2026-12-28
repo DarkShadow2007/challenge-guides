@@ -1,5 +1,5 @@
 /* node tools/ask/check.js [guide …] [lang …] : does the chat (public/ask.js) understand every example question in all 12 languages? Each question of i18n-ask.js is asked in English and in the other languages:
-   the buttons in the answer (which Pokémon, trainer, deck …) have to be the same. Also some typos and short forms. Last line OK or how many problems. Needs Playwright; about a minute */
+   the buttons in the answer (which Pokémon, trainer, deck …) have to be the same. Also some typos and short forms, and the questions during a battle (BT: which kind of question it has to be). Last line OK or how many problems. Needs Playwright; about a minute */
 const {chromium} = require('playwright'), http = require('http'), fs = require('fs'), path = require('path'), P = path.join(__dirname, '../../public');
 const LS = ['en', 'de', 'fr', 'es', 'it', 'pt', 'pt-PT', 'fil', 'ja', 'ko', 'zh', 'zh-TW'], arg = process.argv.slice(2), TY = {html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', svg: 'image/svg+xml'};
 /* guide: page, language key, the questions with what to fill in (kind:id or name in English) */
@@ -21,6 +21,9 @@ EX = {
   real: [['en', 'best deck', 'qDeck'], ['en', 'what deck should i play', 'qDeck'], ['en', 'where do i get iono', 'qPack', 'card:Iono'], ['de', 'bestes deck', 'qDeck'], ['de', 'wo bekomme ich iono', 'qPack', 'card:Iono'], ['ja', '最強デッキ', 'qDeck'], ['ko', '최강 덱', 'qDeck'], ['zh', '最强卡组', 'qDeck']],
   pocket: [['en', 'best deck', 'qDeck'], ['en', 'mewtwo ex pack', 'qPack', 'card:Mewtwo ex'], ['de', 'bestes deck', 'qDeck'], ['es', 'mejor baraja', 'qDeck']]
 };
+/* questions during a battle, the examples and other words: [language, question, kind]. The order (first, sw, foe, act) is the one the battle files check in */
+const BT = [['en', 'can they knock me out', 'foe'], ['en', 'am i in danger', 'foe'], ['en', 'am i faster', 'first'], ['en', 'should i swap out', 'sw'], ['en', 'best move', 'act'], ['en', 'what if i protect', 'why'], ['de', 'Bin ich schneller?', 'first'], ['de', 'Kann mich der Gegner besiegen?', 'foe'], ['de', 'Überlebe ich das?', 'foe'], ['de', 'Soll ich auswechseln?', 'sw'], ['de', 'Was jetzt?', 'act'], ['de', 'Wieso nicht Erdbeben?', 'why'],
+  ['fr', 'Je suis en danger ?', 'foe'], ['fr', 'Qui est le plus rapide ?', 'first'], ['fr', 'Et si je me protège ?', 'why'], ['es', '¿Puedo sobrevivir?', 'foe'], ['es', '¿Quién es más rápido?', 'first'], ['it', 'Posso sopravvivere?', 'foe'], ['it', 'Chi è più veloce?', 'first'], ['pt', 'Eu sobrevivo?', 'foe'], ['pt', 'Quem é mais rápido?', 'first'], ['fil', 'Delikado ba ako?', 'foe'], ['ja', '倒される？', 'foe'], ['ja', '私のほうが速い？', 'first'], ['ja', '入れ替えるべき？', 'sw'], ['ko', '내가 더 빨라?', 'first'], ['ko', '바꿔야 해?', 'sw'], ['zh', '我会倒下吗', 'foe'], ['zh', '谁更快', 'first'], ['zh-TW', '要換人嗎', 'sw']];
 const srv = http.createServer((q, r) => { let f = path.join(P, decodeURIComponent(q.url.split(/[?#]/)[0])); try { if (fs.statSync(f).isDirectory()) f = path.join(f, 'index.html'); r.writeHead(200, {'content-type': TY[f.split('.').pop()] || 'application/octet-stream'}); fs.createReadStream(f).pipe(r); } catch (e) { r.writeHead(404); r.end(); } });
 srv.listen(0, async () => {
   const port = srv.address().port, b = await chromium.launch(), gs = Object.keys(J).filter(g => !arg.some(x => J[x]) || arg.includes(g)), ls = LS.filter(l => l === 'en' || !arg.some(x => LS.includes(x)) || arg.includes(l)); let bad = 0, n = 0; const say = (...a) => { bad++; console.log(...a); };
@@ -28,15 +31,17 @@ srv.listen(0, async () => {
     const [url, key, Q] = J[g], ref = {}; const c = await b.newContext({viewport: {width: 360, height: 740}}), p = await c.newPage(); p.on('pageerror', e => say(g, 'error:', e.message)); await p.route(u => !u.hostname.includes('localhost') && /\.(png|gif|webp|ogg|mp3)$/.test(u.pathname), r => r.abort());
     for (const l of ls) {
       await p.goto(`http://localhost:${port}/lang.js`); await p.evaluate(([k, l]) => { localStorage.clear(); localStorage.setItem(k, JSON.stringify(l)); }, [key, l]); await p.goto(`http://localhost:${port}/` + url); await p.waitForSelector('.askb', {timeout: 90000}); await p.waitForTimeout(500);
-      const r = await p.evaluate(async ([Q, X]) => {
+      const r = await p.evaluate(async ([Q, X, B]) => {
         const T = [...document.querySelectorAll('script')].length && window.ASK, o = [], names = await T._ents(); const nm = s => { if (!s) return; const [k, id] = [s.slice(0, s.indexOf(':')), s.slice(s.indexOf(':') + 1)]; return (names.find(e => e[0] === k && (!id || e[2][0] === id)) || [])[3]; };
         const sig = h => { const d = document.createElement('div'); d.innerHTML = h; return [...d.querySelectorAll('.askm button,.askm a,.askg>*')].map(x => x.dataset.askdo || x.dataset.c || x.dataset.k || x.dataset.ttload || x.getAttribute('href')).join(' '); };
         for (const [k, a, b] of Q) { T._forget(); const s = T.t(k, nm(a), nm(b)), h = await T.reply(s); o.push([k + ' ' + (a || ''), s, sig(h), !h.includes(T.t('none')) && (h.includes(T.t('no')) || h.includes(T.t('noC'))) ? 1 : 0]); }
         const ch = []; for (const s of T._chips()) { T._forget(); const h = await T.reply(s); if (h.includes(T.t('no')) || h.includes(T.t('noC'))) ch.push(s); }
         const ex = []; for (const [s, k, a, b] of X) { T._forget(); const x = sig(await T.reply(s)); T._forget(); const y = sig(await T.reply(T.t(k, nm(a), nm(b)))); if (x !== y) ex.push(s + ': ' + x + ' / ' + y); }
-        return {o, ch, ex};
-      }, [Q, (EX[g] || []).filter(x => x[0] === l).map(x => x.slice(1))]);
-      for (const [k, s, z, no] of r.o) { n++; if (no) say(g, l, 'not understood:', s); else if (l === 'en') ref[k] = z; else if (ref[k] !== z) say(g, l, s, '\n   ', z.slice(0, 200), '\n   en:', (ref[k] || '').slice(0, 200)); } r.ch.forEach(s => say(g, l, 'example not understood:', s)); r.ex.forEach(s => say(g, l, s));
+        const kind = async s => { const g = (await T.parse(s)).k, k = T.near(s, []).k, any = k.sw || k.first || k.foe || k.act; if (!k.why && (g.where || g.catch || g.evolve || (g.set || g.what) && !any)) return 'general'; return k.first && !k.why ? 'first' : k.why ? 'why' : k.sw ? 'sw' : k.foe ? 'foe' : k.shield ? 'shield' : k.act ? 'act' : 'none'; };
+        const bt = []; for (const [s, w] of [['qSw', 'sw'], ['qFoe', 'foe'], ['qFst', 'first'], ['qDo', 'act'], ['qShd', 'shield']].map(([k, w]) => [T.t(k), w]).concat([[T.t('qWhyN', nm('mon:Garchomp') || nm('card:Iono') || 'Garchomp'), 'why']], B)) { const k = await kind(s); if (k !== w) bt.push(s + ': ' + k + ', not ' + w); }
+        return {o, ch, ex, bt};
+      }, [Q, (EX[g] || []).filter(x => x[0] === l).map(x => x.slice(1)), BT.filter(x => x[0] === l).map(x => x.slice(1))]);
+      for (const [k, s, z, no] of r.o) { n++; if (no) say(g, l, 'not understood:', s); else if (l === 'en') ref[k] = z; else if (ref[k] !== z) say(g, l, s, '\n   ', z.slice(0, 200), '\n   en:', (ref[k] || '').slice(0, 200)); } r.ch.forEach(s => say(g, l, 'example not understood:', s)); r.ex.forEach(s => say(g, l, s)); r.bt.forEach(s => say(g, l, 'battle:', s));
     } await c.close();
   })); await b.close(); srv.close(); console.log(n + ' questions'); console.log(bad ? bad + ' problems' : 'OK');
 });

@@ -1,10 +1,11 @@
 /* The chat with the engine, shared by every guide: "How do I beat Cynthia?". No AI and nothing sent anywhere: it finds the names in the question (every language, small typos allowed) and a few key words,
-   then the guide's own answer file (bb2/engine/ask.js, champions/ask-champ.js, go/go-ask.js, tcg/tcg-ask.js) puts the answer together from the engine. Not understood = it says so and shows what works. Texts: i18n-ask.js */
+   then the guide's own answer file (bb2/engine/ask.js, champions/ask-champ.js, go/go-ask.js, tcg/tcg-ask.js) puts the answer together from the engine. Not understood = it says so and shows what works. Texts: i18n-ask.js
+   In a battle (window.ASKB, set by bb2/sim.js, go/go-battle.js and tcg/tcg-play.js) the 💬 there opens it with questions about this very moment. 🎤 = the browser's own speech input, only where it has one */
 window.ASK = (() => {
   'use strict';
   const LS12 = ['en', 'de', 'fr', 'es', 'it', 'pt', 'pt-PT', 'fil', 'ja', 'ko', 'zh', 'zh-TW'], CJK = '\\u3040-\\u30ff\\u3400-\\u9fff\\uac00-\\ud7a3', isC = new RegExp('[' + CJK + ']');
   const E = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
-  let C = null, IX = null, IXK = '', AL = null, log = [], last = null, el = null, n0 = 0;
+  let BM = 0, blog = [], C = null, IX = null, IXK = '', AL = null, log = [], last = null, el = null, n0 = 0;
   const t = (k, ...a) => { const s = (window.ASKT[k] || [])[Math.max(0, LS12.indexOf(C ? C.lang() : 'en'))] || k, x = s.replace(/\{(\d)\}/g, (_, i) => a[i] ?? ''); return C && C.lang() === 'ko' && a.length && window.LX && LX.ko ? LX.ko(x) : x; };
   /* small letters, no accents, katakana, no signs */
   const nz = s => String(s ?? '').normalize('NFKC').toLowerCase().replace(/ß/g, 'ss').replace(/œ/g, 'oe').replace(/ø/g, 'o').normalize('NFD').replace(/[\u0300-\u036f]/g, '').normalize('NFC').replace(/[\u3041-\u3096]/g, c => String.fromCharCode(c.charCodeAt(0) + 96)).replace(/['’`´.]/g, '').replace(/♀/g, ' f').replace(/♂/g, ' m').replace(new RegExp('[^a-z0-9' + CJK + ']', 'g'), ' ').replace(new RegExp('([a-z0-9])(?=[' + CJK + '])|([' + CJK + '])(?=[a-z0-9])', 'g'), '$1$2 ').replace(/\s+/g, ' ').trim(), key = s => nz(s).replace(/ /g, '');
@@ -52,6 +53,32 @@ window.ASK = (() => {
     const a = new Map(), c = new Map(); for (const [kind, id, names, show, base] of C.ents()) { const h = {k: kind, id, n: show || names[0]}, al = base && AL && AL[base] ? AL[base].split('|') : []; for (const x of new Set([...names, ...al].filter(Boolean).map(key))) { if (!x) continue; const M = isC.test(x) ? c : a; if (M === c && x.length < 2) continue; const L = M.get(x); if (!L) M.set(x, [h]); else if (!L.some(y => y.k === kind)) L.push(h); } }
     IXK = k; return IX = {a, c: [...c].sort((x, y) => y[0].length - x[0].length), l: [...a.keys()].filter(x => x.length > 4)};
   }
+  /* ---------- questions about a running battle ---------- */
+  const WB = {
+    why: ['why wieso warum weshalb pourquoi por~que! porque! perche! bakit what~if was~wenn what~happens~if was~passiert~wenn et~si! que~se~passe que~pasa~si cosa~succede e~se! acontece~se paano~kung', 'ナゼ|ドウシテ|ナンデ|モシ|왜|만약|如果|为什|為什|为何|為何|怎么不|怎麼不'],
+    sw: ['switch swap retreat stay! wechsel tausch auswechs zuruckzieh zuruckziehen drinbleib chang retrait recul cambi retir sostitu ritir troc substit recuar palit magpalit pagpalit lumipat umatras', '交代|交換|入レ替|引ッ込|ニゲル|교체|교대|바꿔|바꿀|바꾸|후퇴|换人|換人|替换|替換|交换|撤退'],
+    first: ['first! faster fastest outspeed quicker zuerst schneller erster premier! rapide primero! antes! rapido primo! veloce prima! primeiro! unang mauuna mauna una! mabilis', '先ニ|先手|速|ハヤイ|スバヤ|먼저|선공|빠르|빨라|빠른|更快|速度|先出手|先动|先動'],
+    foe: ['they! them! enemy opponent foe! danger! dangerous survive faint die! dead! gegner uberleb besiegt gefahr gefahrlich adversaire ladversaire lennemi danger survi rival! enemigo peligr sobrev debilit avversari lavversari nemico pericol soprav adversari inimigo perig sobreviv kalaban panganib delikado matatalo makakaligtas mabubuhay', '相手|敵|倒サレ|危険|アブナ|瀕死|상대|기절|위험|쓰러|对手|對手|对方|對方|危险|危險|敌|敵|倒下'],
+    end: ['end! finish! beenden beende terminer finir acabar terminar finire terminare passare encerrar tapusin', '終ワ|番ヲ終|끝|종료|마치|结束|結束'],
+    shield: ['shield schild schutzschild bouclier escudo scudo kalasag', 'シールド|방어막|실드|护盾|護盾|防护'],
+    act: ['should~i! best~move! hint! tip! soll~ich was~jetzt dois~je! faire! hago! hacer! debo! devo~fare devo! fazer! faco! dapat gagawin', 'ドウスレバ|ドウスル|オススメ|何ヲ|어떻게|뭘|뭐 해|怎么办|怎麼辦|该做|該做|该怎|該怎|做什么|做什麼|提示'],
+    win: ['chance! chances! winning! gewinn gagn ganar! ganando vinc venc mananalo panalo', '勝|이길|이기|승률|赢|贏|胜率|勝率|机会|機會']
+  }, KB = {};
+  for (const k in WB) KB[k] = new RegExp('(?:^| )(?:' + WB[k][0].split(' ').map(x => { x = x.replace(/~/g, ' '); return x.endsWith('!') ? x.slice(0, -1) + '(?= |$)' : x; }).join('|') + ')|' + WB[k][1].split('|').map(x => nz(x)).join('|'));
+  /* which of these does the question name? L: [[names …], value]; small typos allowed, longest name first. -> {L: [value …], k: key words of the rest} */
+  function near(raw, L) {
+    const n = nz(raw), T = n.split(' ').filter(Boolean), F = [];
+    for (const [N, v] of L) { let b = null; for (const x of new Set(N.filter(Boolean).map(nz))) { if (!x) continue; if (isC.test(x)) { const c = n.replace(/ /g, ''), y = x.replace(/ /g, ''), i = y.length > 1 ? c.indexOf(y) : -1; if (i >= 0 && (!b || y.length > b.len)) b = {v, c: 1, at: i, to: i + y.length, len: y.length, d: 0, w: y}; continue; }
+      const W2 = x.split(' ').length, k = x.replace(/ /g, ''), mx = k.length > 7 ? 2 : k.length > 4 ? 1 : 0; for (let m = Math.max(1, W2 - 1); m <= W2 + 1; m++) for (let i = 0; i + m <= T.length; i++) { const P = T.slice(i, i + m), w = P.join(''); if (isC.test(w)) continue; const d = w === k ? 0 : mx && w[0] === k[0] && !P.some(y => STOP.has(y)) ? osa(w, k, mx) : 9; if (d <= mx && (!b || d < b.d)) b = {v, at: i, to: i + m, len: k.length, d}; } }
+      if (b) F.push(b); }
+    const K = F.filter(x => !F.some(y => y !== x && !!y.c === !!x.c && y.at <= x.at && y.to >= x.to && (y.len > x.len && y.d <= x.d || y.d < x.d))).sort((a, b) => a.at - b.at || a.d - b.d); let rest = T.filter((_, i) => !K.some(x => !x.c && i >= x.at && i < x.to)).join(' '); if (isC.test(rest)) { rest = rest.replace(new RegExp('([' + CJK + ']) | (?=[' + CJK + '])', 'g'), '$1'); for (const x of K) if (x.c) rest = rest.replace(x.w, ' '); }
+    rest = ' ' + rest + ' '; return {L: K.map(x => x.v), k: Object.fromEntries(Object.keys(KB).map(k => [k, KB[k].test(rest)]))};
+  }
+  const BT = () => { const x = window.ASKB; return x && x.on() ? x : null; };
+  /* the choices next to each other: [[name, share, extra text]], me: the one asked about */
+  const bars = (L, me) => `<ul class="askr">${L.map(([n, w, x], i) => `<li${i === me ? ' class="on"' : ''}><span>${n}${x ? ` <small>${x}</small>` : ''}</span><i style="--w:${Math.round(w * 100)}%"></i><b>${Math.round(w * 100)}%</b></li>`).join('')}</ul>`;
+  /* how the choice o does next to the best one b (win chances 0-1): the first line of the answer */
+  const cap1 = s => s.replace(/^\p{Ll}/u, c => c.toUpperCase()), verdict = (o, b, same, wo, wb) => `<p><b>${same ? '✅ ' + E(cap1(t('bYes', o))) : wb < .015 ? '😬 ' + E(t('bLost')) : wo > .985 && wb > .985 ? '👍 ' + E(t('bAll', o, b)) : wb - wo <= .045 ? '👍 ' + E(cap1(t('bSame', o, b))) : wb - wo <= .15 ? '🤏 ' + E(cap1(t('bLess', o, b))) : '❌ ' + E(cap1(t('bBad', o, b)))}</b></p>`;
   const kwAny = w => Object.values(KW).some(r => r.test(' ' + w + ' '));
   async function parse(raw) {
     const X = await index(); let n = nz(raw); const S = [], q = {raw, n, spans: S, typo: []}; let rest = ' ' + n + ' ';
@@ -71,10 +98,10 @@ window.ASK = (() => {
   async function reply(raw, sub) {
     try {
       if (sub) { const r = await C.sub(sub); return r ? r.h + chips(r.q) : `<p>${E(t('none'))}</p>`; }
-      const q = await parse(raw); if (q.k.thx && !q.spans.length) return `<p>${E(t('thx'))}</p>`;
+      const q = await parse(raw); if (q.k.thx && !q.spans.length) return `<p>${E(t('thx'))}</p>`; const X = BM && BT(); if (X) { const h = await X.answer(q); if (h) return h + chips(X.chips().filter(x => nz(x) !== q.n).slice(0, 3)); }
       const r = await C.answer(q); if (q.spans.length && !q.prev) last = q.spans;
-      if (!r) return `<p>${E(t(C.no || 'no'))}</p>` + chips(C.chips());
-      return (q.typo.length ? `<p class="mu sm">${q.typo.map(x => E(t('took', x[0], x[1]))).join(' ')}</p>` : '') + r.h + chips(r.q);
+      if (!r) return X ? `<p>${E(t('bNo'))}</p>` + chips(X.chips()) : `<p>${E(t(C.no || 'no'))}</p>` + chips(C.chips());
+      return (q.typo.length ? `<p class="mu sm">${q.typo.map(x => E(t('took', x[0], x[1]))).join(' ')}</p>` : '') + r.h + (X ? '' : chips(r.q));
     } catch (e) { console.warn('ask', e); return `<p>${E(t('none'))}</p>` + chips(C.chips()); }
   }
   /* ---------- the window ---------- */
@@ -82,30 +109,44 @@ window.ASK = (() => {
     '.askl{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:14px 14px 6px;display:flex;flex-direction:column;gap:10px}.askl>*{flex:none}.aska{align-self:flex-start;max-width:100%;box-sizing:border-box;width:100%;background:var(--card);border:1px solid var(--bd);border-radius:6px 18px 18px 18px;padding:10px 14px;overflow-wrap:anywhere}.aska p{margin:0 0 8px}.aska>:last-child{margin-bottom:0}.aska h3{font-size:1rem;margin:10px 0 6px}.aska h3:first-child{margin-top:0}.aska ul{margin:0 0 8px;padding-left:18px}.aska li{margin:3px 0}.askq{align-self:flex-end;max-width:85%;background:var(--ac);color:var(--on);border-radius:18px 6px 18px 18px;padding:9px 14px;overflow-wrap:anywhere}' +
     '.askc{display:flex;flex-wrap:wrap;gap:7px;margin:8px 0 0}.askc button{font:inherit;font-size:.92rem;min-height:40px;padding:6px 13px;border-radius:14px;border:1px solid var(--bd);background:var(--chip);color:var(--tx);cursor:pointer;text-align:left}.askf{display:flex;gap:8px;padding:8px 12px calc(10px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--bd);margin:0}.askf input{flex:1;min-width:0;min-height:48px;padding:0 14px;border-radius:24px;border:1px solid var(--bd);background:var(--card);color:var(--tx);font:inherit;font-size:16px}.askf button{flex:none;display:inline-flex;align-items:center;justify-content:center;width:48px;height:48px;min-height:48px;padding:0;border:0;border-radius:50%;background:var(--ac);color:var(--on);font-size:1.15rem;cursor:pointer}' +
     '.askb{display:flex;align-items:center;justify-content:flex-start;gap:10px;width:100%;min-height:48px;padding:0 16px;margin:0 0 11px;border:1px solid var(--bd);border-radius:24px;background:var(--card);color:var(--mu);font:inherit;text-align:left;cursor:pointer}.askb span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.askm{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}.askm>*{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:2px 11px 2px 5px;border-radius:14px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);font:inherit;font-size:.92rem;text-decoration:none;line-height:1.2;text-align:left}.askm button,.askm a{cursor:pointer}.askm img{width:34px;height:34px;object-fit:contain;flex:none;margin:0}.askm small{color:var(--mu)}.askg{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 0}.askg>*{font:inherit;font-weight:600;min-height:44px;padding:8px 14px;border-radius:14px;border:0;background:var(--ac);color:var(--on);text-decoration:none;cursor:pointer;display:inline-flex;align-items:center}.askg>.two{background:var(--chip);color:var(--tx)}.askt{display:flex;align-items:center;gap:10px;margin:0 0 8px}.askt h3{margin:0}.askt img{flex:none;max-height:64px;max-width:64px}.askt p{margin:0}' +
+    '.askr{list-style:none;margin:0 0 8px;padding:0!important;display:grid;gap:5px}.askr li{position:relative;display:flex;align-items:center;gap:8px;margin:0;padding:7px 11px;border-radius:12px;background:var(--chip);overflow:hidden}.askr li>*{position:relative}.askr li i{position:absolute;left:0;bottom:0;height:3px;width:var(--w);background:var(--ac)}.askr li span{flex:1;min-width:0}.askr li small{color:var(--mu)}.askr li.on{outline:2px solid var(--ac);outline-offset:-2px}.askx.inb .askg{display:none}.askx.inb .askl .askm>*{pointer-events:none}.askf .askv{background:var(--chip);color:var(--tx)}.askf .askv.on{background:#d3352b;color:#fff}.askn{margin:0;padding:8px 16px 0;font-size:.9rem;color:var(--mu)}.askn:empty{display:none}.askn b{color:var(--tx)}@media(prefers-reduced-motion:no-preference){.askv.on{animation:askp 1s infinite alternate}@keyframes askp{to{box-shadow:0 0 0 7px #d3352b44}}}' +
     '@media(min-width:1000px){.askw{height:min(760px,92vh);margin:auto;border-radius:22px;overflow:hidden}}';
-  const draw = () => { const L = el.querySelector('.askl'); L.innerHTML = `<div class="aska"><p><b>${E(t('hi'))}</b></p>${chips(C.chips())}<p class="mu sm" style="margin-top:10px">${E(t('hiP'))}</p></div>` + log.map(x => `<div class="askq">${E(x.q)}</div><div class="aska" id="${x.id}">${x.h || `<p class="mu">⏳ ${E(t('think'))}</p>`}</div>`).join(''); if (C.after) C.after(L); };
+  const LG = () => BM ? blog : log, draw = () => { const L = el.querySelector('.askl'), X = BM && BT(); L.innerHTML = `<div class="aska"><p><b>${E(t(X ? 'bHi' : 'hi'))}</b></p>${chips((X || C).chips())}<p class="mu sm" style="margin-top:10px">${E(t('hiP'))}</p></div>` + LG().map(x => `<div class="askq">${E(x.q)}</div><div class="aska" id="${x.id}">${x.h || `<p class="mu">⏳ ${E(t('think'))}</p>`}</div>`).join(''); if (C.after) C.after(L); };
   const down = id => { const L = el.querySelector('.askl'), a = id && document.getElementById(id); if (a && a.previousElementSibling) L.scrollTop = a.previousElementSibling.offsetTop - L.offsetTop - 8; else L.scrollTop = 0; };
   async function ask(raw, sub) {
-    raw = String(raw || '').trim().slice(0, 200); if (!raw) return; const m = {q: raw, h: '', id: 'ask' + ++n0}; log.push(m); if (log.length > 30) log.shift(); if (!el || el.hidden) open(); draw(); down(m.id);
+    raw = String(raw || '').trim().slice(0, 200); if (!raw) return; const m = {q: raw, h: '', id: 'ask' + ++n0}; if (!el || el.hidden) open(); LG().push(m); if (LG().length > 30) LG().shift(); draw(); down(m.id);
     await new Promise(r => setTimeout(r, 30)); m.h = await reply(raw, sub); if (!el.hidden) { const b = document.getElementById(m.id); if (b) { b.innerHTML = m.h; if (C.after) C.after(b); down(m.id); } }
   }
   const fitV = () => { if (el && !el.hidden && window.visualViewport) { el.style.height = visualViewport.height + 'px'; el.style.top = visualViewport.offsetTop + 'px'; el.style.bottom = 'auto'; } };
   let foc = null;
-  function open() {
-    if (!C) return; if (!el) {
+  /* the browser's own speech input: no service of this site, nothing kept. Hidden where there is none */
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition, SL = {en: 'en-US', de: 'de-DE', fr: 'fr-FR', es: 'es-ES', it: 'it-IT', pt: 'pt-BR', 'pt-PT': 'pt-PT', fil: 'fil-PH', ja: 'ja-JP', ko: 'ko-KR', zh: 'zh-CN', 'zh-TW': 'zh-TW'}; let rec = null;
+  const noteV = h => { const n = el && el.querySelector('.askn'), b = el && el.querySelector('.askv'); if (n) n.innerHTML = h; if (b) { b.classList.toggle('on', !!rec); b.setAttribute('aria-pressed', !!rec); } };
+  const hush = () => { const r = rec; rec = null; if (r) { try { r.abort(); } catch (e) {} noteV(''); } };
+  function voice() {
+    if (rec) { try { rec.stop(); } catch (e) { hush(); } return; } const i = el.querySelector('input'); let r, txt = '', err = '';
+    try { r = new SR(); r.lang = SL[C.lang()] || 'en-US'; r.interimResults = true; r.maxAlternatives = 1; r.continuous = false; } catch (e) { return noteV(E(t('micE'))); }
+    r.onresult = e => { if (rec !== r) return; txt = [...e.results].map(x => x[0].transcript).join(' ').trim(); i.value = txt; };
+    r.onerror = e => { err = e.error || 'x'; };
+    r.onend = () => { if (rec !== r) return; rec = null; if (txt) { noteV(''); i.value = ''; return ask(txt); } noteV(E(t(/not-allowed|service|audio-capture/.test(err) ? 'micB' : err === 'network' || err === 'language-not-supported' ? 'micE' : 'micN'))); };
+    rec = r; noteV(`<b>🎤 ${E(t('micO'))}</b><br><small>${E(t('micP'))}</small>`); try { r.start(); } catch (e) { rec = null; noteV(E(t('micE'))); }
+  }
+  function open(m) {
+    if (!C) return; const X0 = m === 'bt' ? BT() : null; if (!(el && !el.hidden)) { BM = X0 ? 1 : 0; if (X0) { blog = []; if (X0.enter) X0.enter(); } } if (!el) {
       el = document.createElement('div'); el.className = 'askx'; el.hidden = true; document.body.append(el);
-      el.addEventListener('click', e => { if (e.target === el || e.target.closest('[data-askx]')) return shut(); if (e.target.closest('.askl button:not([data-ask]):not([data-asks]),.askl a[href]')) setTimeout(() => shut(1), 0); });
-      el.addEventListener('submit', e => { e.preventDefault(); const i = el.querySelector('input'), v = i.value; i.value = ''; ask(v); if (matchMedia('(hover:none)').matches) i.blur(); });
+      el.addEventListener('click', e => { if (e.target.closest('.askv')) return voice(); if (e.target === el || e.target.closest('[data-askx]')) return shut(); if (e.target.closest('.askl button:not([data-ask]):not([data-asks]),.askl a[href]')) setTimeout(() => shut(1), 0); });
+      el.addEventListener('submit', e => { e.preventDefault(); hush(); const i = el.querySelector('input'), v = i.value; i.value = ''; ask(v); if (matchMedia('(hover:none)').matches) i.blur(); });
       el.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') shut(); if (e.key === 'Tab') { const F = [...el.querySelectorAll('button,input,a[href],summary')].filter(x => x.offsetParent), a = F[0], z = F[F.length - 1]; if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); } else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); } } });
       if (window.visualViewport) visualViewport.addEventListener('resize', fitV);
     }
-    if (!el.hidden) return; foc = document.activeElement; el.innerHTML = `<div class="askw" role="dialog" aria-modal="true" aria-label="${E(t('ttl'))}"><div class="askh"><h2>💬 ${E(t('ttl'))}</h2><button type="button" data-askx aria-label="${E(t('close'))}">✕</button></div><div class="askl" aria-live="polite"></div><form class="askf"><input type="text" enterkeyhint="send" autocomplete="off" maxlength="200" aria-label="${E(t('ttl'))}" placeholder="${E(C.chips()[0] || t('ttl'))}"><button aria-label="${E(t('send'))}">➤</button></form></div>`;
-    el.hidden = false; document.documentElement.style.overflow = 'hidden'; draw(); fitV(); if (log.length) down(log[log.length - 1].id); index(); if (!matchMedia('(hover:none)').matches) el.querySelector('input').focus();
+    if (!el.hidden) return; el.classList.toggle('inb', !!BM); const ti = t(BM ? 'bT' : 'ttl'); foc = document.activeElement; el.innerHTML = `<div class="askw" role="dialog" aria-modal="true" aria-label="${E(ti)}"><div class="askh"><h2>💬 ${E(ti)}</h2><button type="button" data-askx aria-label="${E(t('close'))}">✕</button></div><div class="askl" aria-live="polite"></div><p class="askn" role="status"></p><form class="askf"><input type="text" enterkeyhint="send" autocomplete="off" maxlength="200" aria-label="${E(ti)}" placeholder="${E((X0 || C).chips()[0] || ti)}">${SR ? `<button type="button" class="askv" aria-pressed="false" aria-label="${E(t('mic'))}">🎤</button>` : ''}<button aria-label="${E(t('send'))}">➤</button></form></div>`;
+    el.hidden = false; document.documentElement.style.overflow = 'hidden'; draw(); fitV(); if (LG().length) down(LG()[LG().length - 1].id); index(); if (!matchMedia('(hover:none)').matches) el.querySelector('input').focus();
     try { history.pushState({...(history.state || {}), ask: 1}, ''); } catch (e) {}
   }
-  function shut(nav) { if (!el || el.hidden) return; el.hidden = true; el.innerHTML = ''; document.documentElement.style.overflow = ''; if (!nav && history.state && history.state.ask) history.back(); if (!nav && foc && foc.isConnected) foc.focus(); }
+  function shut(nav) { if (!el || el.hidden) return; hush(); if (BM && window.ASKB && ASKB.leave) ASKB.leave(); el.hidden = true; el.innerHTML = ''; document.documentElement.style.overflow = ''; if (!nav && history.state && history.state.ask) history.back(); if (!nav && foc && foc.isConnected) foc.focus(); }
   addEventListener('popstate', () => { if (el && !el.hidden && !(history.state && history.state.ask)) shut(1); });
-  document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-ask],[data-asks]'); if (!b) return; if (b.dataset.asks) return ask(b.textContent, b.dataset.asks); if (b.dataset.ask === '1') return open(); ask(b.dataset.ask); });
-  return {set(c) { C = c; const s = document.createElement('style'); s.textContent = css; document.head.append(s); }, get on() { return !!C; }, t, E, nz, key, parse, reply, ask, open, shut, KW, chips,
+  document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-ask],[data-asks]'); if (!b) return; if (b.dataset.asks) return ask(b.textContent, b.dataset.asks); if (b.dataset.ask === '1' || b.dataset.ask === 'bt') return open(b.dataset.ask); ask(b.dataset.ask); });
+  return {set(c) { C = c; const s = document.createElement('style'); s.textContent = css; document.head.append(s); }, get on() { return !!C; }, t, E, nz, key, parse, reply, ask, open, shut, KW, chips, near, bars, verdict, cap1,
+    /* the button for a battle's header ('' where there is no chat) */ btn: c => C && window.ASKB && ASKB.on() ? `<button type="button" class="${c || ''}" data-ask="bt" aria-label="${E(t('bT'))}">💬</button>` : '', get inB() { return !!(BM && el && !el.hidden); }, _bt(v) { BM = v; blog = []; },
     bar: () => C ? `<button type="button" class="askb" data-ask="1"><i aria-hidden="true" style="font-style:normal">💬</i><span>${E(t('ttl'))}…</span></button>` : '', go: L => `<div class="askg">${L.filter(Boolean).join('')}</div>`, _forget() { last = null; }, _ents:async () => (await index(), C.ents()), _chips:() => C.chips()};
 })();

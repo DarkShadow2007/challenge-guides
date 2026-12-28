@@ -107,11 +107,46 @@ const BATTLE = window.BATTLE = (() => {
     if (b.ph !== 'pick') { const e = S0.ef(H.f.t, F.ty); if (e > 1.1) out.push(t('wFast', foe, mn(H.f.x))); const m = b.M[0][act(0)][act(1)]; out.push(t(m > .56 ? 'wGood' : m < .44 ? 'wBad' : 'wEven', pn(b.my[act(0)].i), foe)); if (S[B[1] + 2] > 0) out.push(t('wClock', num(S[B[1] + 2] / 2))); }
     return `<ul class="why">${L2}</ul><p class="mu sm">${E(t('whyP'))}</p>${out.map(x => `<p class="sm">${E(x)}</p>`).join('')}`;
   }
+  /* ---------- 💬 questions about this moment (../ask.js opens the chat, window.ASKB answers). The battle stands still while it is open ---------- */
+  const bcOn = () => !!(open && b && !b.net && !b.S[3] && window.ASK), bcL = x => b.ph === 'shield' ? t(x ? 'kSh' : 'kNoSh') : say1(x), bcFast = () => t('kTap') + ' (' + mn(S0.fm(b.P, b.S, 0).f.x) + ')';
+  const bcN = x => x === 1 && b.ph !== 'shield' ? bcFast() : bcL(x);
+  function bcFoe() {
+    const S = b.S, H = S0.fm(b.P, S, 1), U = b.used[act(1)] || [], hp = S[S0.at(S, 0)], en1 = S[S0.at(S, 1) + 1], me = pn(b.my[act(0)].i), foe = pn(b.foe[act(1)].i), L = [H.f, ...H.c.filter(m => U.includes(m.x))], ko = L.some(m => S0.hits(b.P, S, 1, m) >= hp), m = b.M[0][act(0)][act(1)];
+    return `<p><b>${E(ASK.t('bCan', foe, me))}</b></p><ul>${L.map((m, i) => { const h = S0.hits(b.P, S, 1, m); return `<li>${i ? '' : '⚡ '}${E(mn(m.x))}: <b>${pct(Math.min(1, h / hp))}</b>${h >= hp ? ' 💀' : ''}${i ? ` · ${en1 >= m.e ? E(t('rdy')) : num(Math.ceil((m.e - en1) / H.f.g)) + '×'}` : ''}</li>`; }).join('')}</ul>${L.length <= H.c.length ? `<p class="mu sm">${E(ASK.t('bUnk'))}</p>` : ''}<p>${E(t(m > .56 ? 'wGood' : m < .44 ? 'wBad' : 'wEven', me, foe))}</p>`;
+  }
+  async function bcAnswer(q) {
+    const T0 = Date.now(); while (bcOn() && b.ph === 'anim' && Date.now() - T0 < 4000) await new Promise(r => setTimeout(r, 100)); if (!bcOn()) return null; if (!['ask', 'run', 'shield', 'pick'].includes(b.ph)) return `<p>${E(ASK.t('bWait'))}</p>`;
+    const A = ASK, S = b.S, F = S0.fm(b.P, S, 0), H = S0.fm(b.P, S, 1), fp = MONS[b.foe[act(1)].i], G = q.k, mv = x => MV[x][0];
+    const N = A.near(q.raw, [[[mv(F.f.x), mn(F.f.x)], {x:1, m:F.f, n:mn(F.f.x)}], ...F.c.map((m, i) => [[mv(m.x), mn(m.x)], {x:2 + i, m, n:mn(m.x)}]), ...b.my.map((y, j) => [[MONS[y.i][1], pn(y.i)], {x:10 + j, n:pn(y.i)}]), [[fp[1], pn(b.foe[act(1)].i)], {foe:1}]]), k = N.k;
+    let o = N.L.find(y => y.m) || N.L.find(y => y.x >= 10 && y.x !== 10 + act(0)); const foe = N.L.some(y => y.foe);
+    if (!k.why && (G.where || G.catch || G.evolve || G.raid || G.what && (o && o.m || !(k.sw || k.foe || k.act || k.shield || foe)))) return null;
+    if (!o && !foe && !N.L.length && !(k.why && (!q.spans.length || q.prev)) && !k.sw && !k.foe && !k.act && !k.win && !k.shield) return k.why && q.spans.length ? `<p><b>${E(A.t('bNot', q.spans[0].hits[0].n))}</b></p>` : null;
+    if (!o && (k.foe || foe && !k.act && !k.why && !G.beat)) return bcFoe();
+    if (b.ph === 'run') b.opt = null; const R = think(), top = R[0], best = `<p>⭐ ${E(hintT(R))}</p>`, dn = m => pct(Math.min(1, S0.hits(b.P, S, 0, m) / S[S0.at(S, 1)])), foeN = pn(b.foe[act(1)].i);
+    if (o && o.x >= 10 && b.ph !== 'pick' && !R.some(r => r[0] === o.x)) o = {...o, no:1};
+    const list = me => R.length > 1 ? `<p class="mu sm">${E(A.t('bTest'))}</p>` + A.bars(R.slice(0, 5).map(([x, v]) => [E(bcN(x)), v, '']), R.slice(0, 5).findIndex(r => r[0] === me)) : '';
+    if (b.ph === 'shield' && (k.shield || k.act || k.why || !o)) return `<p><b>${E(hintT(R))}</b></p>` + list(top[0]);
+    if (o) {
+      const r = R.find(y => y[0] === o.x), en = S[S0.at(S, 0) + 1]; let h;
+      if (!r) h = `<p><b>⛔ ${E(A.t('bNot', o.n))}</b></p>${o.m && o.x > 1 && en < o.m.e ? `<p>${E(t('hWait', o.n, Math.ceil((o.m.e - en) / F.f.g), mn(F.f.x)))}</p>` : ''}${o.x >= 10 && S[B[0] + 2] > 0 && b.ph !== 'pick' ? `<p>🔁 ${num(Math.ceil(S[B[0] + 2] / 2))} s</p>` : ''}`; else h = A.verdict(bcN(o.x), bcN(top[0]), r === top, r[1], top[1]);
+      const L = []; if (o.m && r !== top) { const y = top[0] < 10 && b.ph !== 'pick' ? top[0] === 1 ? F.f : F.c[top[0] - 2] : null; if (o.x > 1) L.push(y && top[0] > 1 && y !== o.m ? A.t('bDmg', o.n, dn(o.m), foeN, mn(y.x), dn(y)) : A.t('bDm1', o.n, dn(o.m), foeN)); if (S0.ef(o.m.t, H.ty) < .9) L.push(A.t('bWeak', o.n, foeN)); }
+      if (o.x >= 10 && hpOf(0, o.x - 10) > 0) { const m = b.M[0][o.x - 10][act(1)]; L.push(t(m > .56 ? 'wGood' : m < .44 ? 'wBad' : 'wEven', o.n, foeN)); }
+      return h + L.map(x => `<p>${E(x)}</p>`).join('') + best + list(o.x);
+    }
+    if (k.sw && b.ph !== 'pick') { const sw = R.find(r => r[0] >= 10), c = top[0] >= 10; if (!sw) return `<p><b>${E(S[B[0] + 2] > 0 ? A.t('bLock', num(Math.ceil(S[B[0] + 2] / 2))) : A.t('bStay'))}</b></p>${best}`; return `<p><b>${E(c ? A.t('bSwi', pn(b.my[top[0] - 10].i)) : top[1] - sw[1] <= .045 && top[1] > .015 ? A.t('bSame', bcN(sw[0]), bcN(top[0])) : A.t('bStay'))}</b></p>${best}${list(sw[0])}`; }
+    return `<p><b>⭐ ${E(hintT(R))}</b></p>` + list(top[0]);
+  }
+  function bcChips() {
+    const T = ASK.t; if (!bcOn()) return []; const S = b.S, F = S0.fm(b.P, S, 0), o = [], top = b.opt && b.ot === S[0] + b.ph ? b.opt[0][0] : 0; if (b.ph === 'shield') return [T('qShd'), T('qFoe')];
+    F.c.map((m, i) => [m, i]).filter(([, i]) => top !== 2 + i).sort((p, q) => q[0].p - p[0].p).slice(0, 2).forEach(([m]) => o.push(T('qWhyN', mn(m.x)))); if (b.ph === 'pick') return b.my.filter((y, j) => hpOf(0, j) > 0 && top !== 10 + j).map(y => T('qWhyN', pn(y.i))).concat(T('qDo'));
+    if (b.my.some((y, j) => j !== act(0) && hpOf(0, j) > 0)) o.push(T('qSw')); return o.concat(T('qFoe'), T('qDo'));
+  }
+  window.ASKB = {on:bcOn, chips:bcChips, answer:bcAnswer, enter() { menu = 1; clearInterval(timer); }, leave() { if (!open || !b) return; menu = 0; if (!b.net && !b.S[3]) { ck = ''; controls(); loop(); } }};
   /* ---------- drawing: the frame once, then only what changes (so that the moving pictures don't start again) ---------- */
   const side = s => `<div class="gt ${s ? 'fo' : 'me'}" id="${s ? 'foT' : 'meT'}"></div><div class="fmon ${s ? 'fo' : ''}" id="${s ? 'foM' : 'meM'}"><div class="bspw"></div><div class="fmi"><div class="bn"></div><div class="ghp"><i></i></div><div class="gen"></div></div></div>`;
   function frame() {
     const e = $('#sbt'); e.hidden = false; document.documentElement.classList.add('bt'); const l = D.L.find(x => x.id === b.lg);
-    e.innerHTML = `<div class="fsi"><div class="fh"><button type="button" data-b="hide" aria-label="${E(t('backB'))}">‹</button><div class="gwt"><b>${b.net ? '👤 ' + E(NET.foe()) : E(lname(l))}</b><div class="gwc" id="gwc"></div></div><button type="button" data-b="menu" aria-label="${E(t('settings'))}">☰</button></div><div id="nb"></div><div class="ff"><div>${side(1)}</div><div class="gmsg" id="bmsg" aria-live="polite">${b.log.length ? `<span>${b.log[b.log.length - 1][1]}</span>` : `<span>${E(t('mStart', pn(b.foe[0].i)))}</span>`}</div><div>${side(0).replace(/^(<div class="gt.*?<\/div>)(.*)$/, '$2$1')}</div></div><div class="fc" id="bc"></div></div><div id="bsh"></div>`;
+    e.innerHTML = `<div class="fsi"><div class="fh"><button type="button" data-b="hide" aria-label="${E(t('backB'))}">‹</button><div class="gwt"><b>${b.net ? '👤 ' + E(NET.foe()) : E(lname(l))}</b><div class="gwc" id="gwc"></div></div>${window.ASK && !b.net ? ASK.btn() : ''}<button type="button" data-b="menu" aria-label="${E(t('settings'))}">☰</button></div><div id="nb"></div><div class="ff"><div>${side(1)}</div><div class="gmsg" id="bmsg" aria-live="polite">${b.log.length ? `<span>${b.log[b.log.length - 1][1]}</span>` : `<span>${E(t('mStart', pn(b.foe[0].i)))}</span>`}</div><div>${side(0).replace(/^(<div class="gt.*?<\/div>)(.*)$/, '$2$1')}</div></div><div class="fc" id="bc"></div></div><div id="bsh"></div>`;
     b.dk = {}; upd(); controls();
   }
   function upd() {
@@ -140,7 +175,7 @@ const BATTLE = window.BATTLE = (() => {
     const key = h; if (soft && key === ck && e.innerHTML) return; ck = key; if (live && soft && b.hold) { const T = e.querySelector('.gmvs'), n = document.createElement('div'); n.innerHTML = h; if (T) { T.innerHTML = n.querySelector('.gmvs').innerHTML; for (const k of ['.gsw', '.tip']) { const w = e.querySelector(k), v = n.querySelector(k); if (w && v) w.innerHTML = v.innerHTML; } fill(); return; } } e.innerHTML = h; fill(); if (b.win !== undefined && $('#gwc')) $('#gwc').innerHTML = `<i style="width:${Math.round(b.win * 100)}%"></i><span>${E(t('winNow', pct(b.win)))}</span>`;
   }
   /* like the game: time runs out for shield and switch */
-  setInterval(() => { if (!open || !b || !LV() || !b.dl || menu && !b.net || b.net && (NET.st !== 'on' || b.ph === 'cd')) return; if (b.ph !== 'shield' && b.ph !== 'pick') { b.dl = 0; return; } const l = b.dl - Date.now(), e = $('#dl'); if (e) e.style.width = Math.max(0, l / (b.ph === 'shield' ? 6000 : 12000) * 100) + '%'; if (l <= 0) { b.dl = 0; choose(b.ph === 'shield' ? 0 : 10 + GOAI.next(b.P, b.S, 0, b.M)); } }, 200);
+  setInterval(() => { if (menu && b && !b.net && b.dl) { b.dl += 200; return; } /* the clock stands still while the menu or the chat is open */ if (!open || !b || !LV() || !b.dl || b.net && (NET.st !== 'on' || b.ph === 'cd')) return; if (b.ph !== 'shield' && b.ph !== 'pick') { b.dl = 0; return; } const l = b.dl - Date.now(), e = $('#dl'); if (e) e.style.width = Math.max(0, l / (b.ph === 'shield' ? 6000 : 12000) * 100) + '%'; if (l <= 0) { b.dl = 0; choose(b.ph === 'shield' ? 0 : 10 + GOAI.next(b.P, b.S, 0, b.M)); } }, 200);
   /* ---------- battles against another person (../net.js): always like the game. The phone that opened the room runs the clock and works out every turn; the other one sends what was tapped
      and gets the numbers back turned round. Nothing runs while one of the two is away. No ⭐ hints. ---------- */
   let NP = null; const GB = 'gonb', swp = x => x === 1 ? 2 : x === 2 ? 1 : x, turnS = S => { const T = Array.from(S), a = T.slice(4, 36); for (let i = 0; i < 32; i++) { T[4 + i] = T[36 + i]; T[36 + i] = a[i]; } T[3] = swp(T[3]); return T; };

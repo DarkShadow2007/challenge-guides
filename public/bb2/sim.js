@@ -3543,6 +3543,85 @@ function spdH() {
   const pq = []; for (const F of fo) for (const mv of usable(F)) if (mv.c && prio(F, mv) > 0) pq.push(LP(F.n) + ': ' + LM(mv.n) + ' (+' + prio(F, mv) + ')');
   return `<p class="mu sm spd">⚡ ${E(t)}${pq.length ? `<br>${E(tr('spdFP', pq.join(', ')))}` : ''}</p>`;
 }
+/* 💬 questions about this very turn (public/ask.js opens the chat, window.ASKB answers): "Why not Earthquake?", "Should I switch?", "What can they do to me?".
+   The numbers are the test battles of the ⭐ hint, the reasons the same damage and speed figures. Not in battles against another person */
+const bcOn = () => !!(B && !B.quiet && !B.over && !B.pvp && FS()), bcWr = o => o.w / Math.max(1, o.n), bcV = o => (o.sf ? o.v : o.w) / Math.max(1, o.n);
+/* the tested choices of this moment; waits for the animation and the test. null: the moment is gone, []: nothing to choose */
+async function bcRows() {
+  const w = ms => new Promise(r => setTimeout(r, ms)), T0 = Date.now(); while (bcOn() && (VIEW || (BUSY && !NEED)) && Date.now() - T0 < 20000) await w(150);
+  for (;;) {
+    if (!bcOn() || VIEW) return null; const k = wcKey(); if (!k) return []; const R = B.simC && B.simC[k];
+    if (R && R.length) return R.map(o => o.i != null ? Object.assign({sw:o.i}, o) : o);
+    if (!NEED && !actOpts().length) return []; if (!NEED && ACTSIM && ACTSIM.key === k && ACTSIM.skip) return ACTSIM.R.slice(0, 1);
+    if (Date.now() - T0 > 45000) return null; if (NEED) repHint(null); else actHint(null); await w(150);
+  }
+}
+const bcBest = R => { const h = HC && !HC.pend ? HC.rt ? HC : HC.L && HC.L[0] : null; return h && R.find(o => sameOpt(o, h) && !!o.mega === !!h.mega) || h && R.find(o => sameOpt(o, h)) || simPick(R, null).o; };
+const bcPct = x => nf(Math.round(Math.max(0, Math.min(1, x)) * 100)) + '%', bcP = () => NEED ? null : multi() && PSEL ? B.sides[0].mons[B.sides[0].act[PSEL.k]] : B.fmt === 'r' && RSEL != null ? B.sides[0].mons[B.sides[0].act[RSEL]] || act(0) : act(0);
+const bcF = P => (P && multi() ? adjFoes(P) : field(1)).filter(F => F && F.hp > 0), bcLab = o => o.sw != null ? LP(B.sides[0].mons[o.sw].n) : optLab(o);
+/* the numbers side by side: the choice asked about, the best one and what else is close */
+function bcList(R, me, b) { const L = [me, b, ...R].filter((o, i, a) => o && o.n && a.indexOf(o) === i).slice(0, 4).sort((x, y) => bcV(y) - bcV(x)); return L.length > 1 ? `<p class="mu sm">${E(ASK.t('bTest'))}</p>` + ASK.bars(L.map(o => [E(optLab(o)), bcWr(o), o.sf ? `🛡️ ${sfN(o)}/${alive(B.sides[0]).filter(m => !m.ally).length}` : '']), L.indexOf(me)) : ''; }
+function bcMv(o, P) { const Q = (o.g && canGim(P) ? gimPrev(P) : null) || (o.mega && canMega(P) ? megaPrev(P) : null) || P; return {Q, mv:o.st ? null : Q.mv[o.mi]}; }
+const bcSay = (o, P, sure) => { try { const s = sayOpt(o, o.sw != null ? P : optMon(o), sure); return s ? s.t : ''; } catch (e) { return ''; } };
+/* a choice next to the best one, with the reasons */
+function bcCmp(o, R, b, P) {
+  const A = ASK, same = o === b, L = [], foes = bcF(P); let h = o.n ? A.verdict(bcLab(o), bcLab(b), same, bcV(o), bcV(b)) : `<p><b>✅ ${E(A.t('bYes', bcLab(o)))}</b></p>`;
+  if (o.sw != null) {
+    const m = B.sides[0].mons[o.sw]; let w = 0, by = null; for (const F of foes) for (const mv of usable(F)) { if (!mv.c) continue; const e = est(F, m, mv).max / m.hp; if (e > w) { w = e; by = F; } }
+    if (by) L.push(A.t('bIn', LP(m.n), bcPct(w), LP(by.n))); const hz = hazIn(m); if (hz) L.push(LP(m.n) + hz);
+  } else if (!o.st) {
+    const M = optMon(o), {Q, mv} = bcMv(o, M), F = o.tg >= 0 && B.sides[1].mons[o.tg] ? B.sides[1].mons[o.tg] : foes[0];
+    if (mv && mv.c && F && !same) {
+      const e = est(Q, F, mv), y = b.sw == null && !b.st ? bcMv(b, optMon(b)) : null, F2 = b.tg >= 0 && B.sides[1].mons[b.tg] ? B.sides[1].mons[b.tg] : foes[0], e2 = y && y.mv && y.mv.c && F2 === F ? est(y.Q, F, y.mv) : null;
+      if (e.max) L.push(e2 && e2.max ? A.t('bDmg', LM(mv.n), bcPct(e.avg / F.hp), LP(F.n), LM(y.mv.n), bcPct(e2.avg / F.hp)) : A.t('bDm1', LM(mv.n), bcPct(e.avg / F.hp), LP(F.n)));
+      if (effOf(Q, F, mv, mtype(Q, mv)[0]) < 1) L.push(A.t('bWeak', LM(mv.n), LP(F.n))); if (mv.a > 0 && mv.a < 90) L.push(LM(mv.n) + ': ' + tr('sAccS', mv.a));
+    }
+  }
+  h += L.map(x => `<p>${E(x)}</p>`).join(''); const s = bcSay(same ? o : b, P, true); if (s) h += `<p>⭐ ${E(s)}</p>`;
+  return h + (o.sw == null && P ? thrH(P, foes) : '') + bcList(R, o, b);
+}
+/* everything the foes on the field can do to this Pokémon */
+function bcFoe(P) {
+  let h = ''; if (!P) return h; const F1 = bcF(P);
+  for (const F of F1) {
+    const L = usable(F).map(mv => ({mv, e:mv.c ? est(F, P, mv) : null})).sort((a, b) => (b.e ? b.e.max : -1) - (a.e ? a.e.max : -1)); if (!L.length) continue;
+    h += `<p><b>${E(ASK.t('bCan', LP(F.n), LP(P.n)))}</b></p><ul>${L.map(({mv, e}) => `<li>${E(LM(mv.n))}${e ? `: <b>${e.max ? [...new Set([bcPct(e.min / P.hp), bcPct(e.max / P.hp)])].join('–') : '0%'}</b>${e.max >= P.hp ? ' 💀' : ''}` : ''}</li>`).join('')}</ul>`;
+  }
+  return h + (thrH(P, F1) || (h ? `<p>🙂 ${E(ASK.t('bSafe', LP(P.n)))}</p>` : ''));
+}
+async function bcAnswer(q) {
+  const A = ASK, sd = B.sides[0], P0 = bcP(), own = P0 ? P0.mv.map((mv, i) => [[mv.n, LM(mv.n), ...(canGim(P0) ? [gimN(P0, mv)] : [])], {mi:i, n:LM(mv.n)}]) : [];
+  const N = A.near(q.raw, own.concat(sd.mons.map((m, i) => [[m.n, LP(m.n)], {mon:i, n:LP(m.n)}]), field(1).map(F => [[F.n, LP(F.n)], {foe:F, n:LP(F.n)}]))), k = N.k, G = q.k;
+  let x = N.L.find(o => o.mi != null) || N.L.find(o => o.mon != null && !(sd.act ? sd.act.includes(o.mon) : sd.a === o.mon)); const foe = N.L.find(o => o.foe);
+  if (!k.why && (G.where || G.catch || G.evolve || G.set && !x && !k.act && !k.foe && !k.first && !k.sw || G.what && (x && x.mi != null || !(k.sw || k.first || k.foe || k.act || foe)))) return null;
+  if (!x && !foe && !N.L.length && !(k.why && (!q.spans.length || q.prev)) && !k.sw && !k.first && !k.foe && !k.act && !k.win) { const o = q.all('move')[0]; return o != null && k.why ? `<p>${E(A.t('bNot', q.spans[0].hits[0].n))}</p>` : null; }
+  if (k.why && q.spans.length && !q.prev && !N.L.length && !k.sw && !k.first && !k.foe) return `<p><b>${E(A.t('bNot', q.spans[0].hits[0].n))}</b></p>`;
+  const R = await bcRows(); return masked(1, () => {
+    if (!R) return `<p>${E(A.t('bWait'))}</p>`; const P = bcP(), foes = bcF(P), b = R.length ? bcBest(R) : null;
+    if (k.first && !x) return spdH() || null;
+    if (x && b) {
+      const o = x.mi != null ? R.filter(y => y.mi === x.mi && y.sw == null).sort((a, c) => foe && foe.foe ? (B.sides[1].mons[c.tg] === foe.foe) - (B.sides[1].mons[a.tg] === foe.foe) : 0)[0] : R.find(y => y.sw === x.mon);
+      if (o) return bcCmp(o, R, b, P);
+      const f = x.mi != null && P && P.mv[x.mi] ? failWhy(P, P.mv[x.mi]) : '', s = bcSay(b, P, true);
+      return `<p><b>⛔ ${E(f ? A.t('bFail', x.n) + (f === 'mfNo' ? '' : ' (' + tr(f) + ')') : A.t('bNot', x.n))}</b></p>${s ? `<p>⭐ ${E(s)}</p>` : ''}` + bcList(R, null, b);
+    }
+    if (k.sw && b && !NEED) {
+      const sw = R.filter(o => o.sw != null).sort(simSort)[0], st = R.filter(o => o.sw == null).sort(simSort)[0]; if (!sw) return `<p><b>${E(A.t('bStay'))}</b></p>${P ? trapH(P) : ''}<p>⭐ ${E(bcSay(b, P, true))}</p>`;
+      const c = b.sw != null ? b : sw; return `<p><b>${E(b.sw != null ? A.t('bSwi', bcLab(b)) : bcV(b) - bcV(sw) <= .045 && bcV(b) > .015 ? A.cap1(A.t(bcV(sw) > .985 ? 'bAll' : 'bSame', optLab(sw), bcLab(b))) : A.t('bStay'))}</b></p><p>⭐ ${E(bcSay(b, P, true))}</p>${b.sw == null ? bcCmp(c, R, b, P).replace(/^<p>.*?<\/p>/, '').replace(/<p>⭐.*?<\/p>/, '') : thrH(P, foes) + bcList(R, null, b)}`;
+    }
+    if (k.foe || foe && !k.why && !k.act && !G.beat) { const M = P || b && b.sw != null && sd.mons[b.sw]; return bcFoe(M) || null; }
+    if (!b) return `<p>${E(A.t('bWait'))}</p>`;
+    return `<p><b>⭐ ${E(bcSay(b, P, true) || bcLab(b))}</b></p>` + (NEED || !P ? '' : thrH(P, foes) + spdH()) + bcList(R, b, b);
+  }, 1);
+}
+/* examples for the buttons: a move and a switch the hint doesn't pick, then the usual questions */
+function bcChips() {
+  const t = ASK.t; if (!bcOn()) return []; const P = bcP(), R = B.simC && B.simC[wcKey()], h = HC && !HC.pend ? HC : null, o = [];
+  if (P && P.hp > 0) { const L = P.mv.map((mv, i) => ({mv, i})).filter(({mv, i}) => P.pp[i] > 0 && !(h && h.sw == null && h.mi === i)), v = i => { const x = R && R.find(y => y.mi === i && y.sw == null); return x ? bcV(x) : -1; }; L.sort((a, b) => v(b.i) - v(a.i) || (b.mv.p || 0) - (a.mv.p || 0)); L.slice(0, 2).forEach(x => o.push(t('qWhyN', LM(x.mv.n)))); }
+  if (NEED) { bench(0, NEED.slot).filter(i => !(h && h.sw === i)).slice(0, 2).forEach(i => o.push(t('qWhyN', LP(B.sides[0].mons[i].n)))); o.push(t('qDo')); return o; }
+  if (bench(0).length) o.push(t('qSw')); return o.concat(t('qFoe'), t('qFst'), t('qDo'));
+}
+window.ASKB = {on:bcOn, chips:() => masked(1, bcChips, 1) || [], answer:bcAnswer};
 /* 🐞 a plain-text snapshot of the battle and the hint, copied so it can be pasted into a bug report */
 function bugTxtS() {
   /* setup screen: the team (sets), the boss and format, the lead box and the matchup check */
@@ -3922,7 +4001,7 @@ function battleH() {
   if (!FS()) return `<section class="c bt" id="sbt"><h3>${pic}${E(tr('sVs', nm))}</h3>${overH()}${B.pvp ? '' : B.fmt && B.fmt !== 's' ? reviewHm() : reviewH()}${B.pvp || gntOn() || RU.noNext && (!B.fmt || B.fmt === 's') ? '' : nextH()}${dmgH()}${hpgH()}<details class="lgd"><summary>📜 ${E(tr('sLog'))}</summary>${logUl(LGL())}</details>${B.pvp ? '' : bugH()}</section>`;
   const c = ctlF(), tn = VIEW ? B.log[VIEW.n - 1][0] || 1 : B.over || NEED ? B.turn || 1 : B.turn + 1, d = !VIEW && !(HC && HC.safe) && !NEED && HP0 && HINTS() ? thrOf(HP0, multi() ? adjFoes(HP0) : [act(1)]) : null;
   const wc = wcH();
-  return `<section class="bt fs" id="sbt"><div class="fsi"><div class="fh"><button data-q="home" aria-label="${E(tr('lkTab'))}">‹</button><div class="fht">${pic}<div><h3><span>${E(tr('sVs', nm))} ${wc ? '</span>' : ''}<small>${B.fmt && B.fmt !== 's' ? E(fmtLbl(B.fmt)) + ' · ' : ''}${E(tr('lgTurn', tn))}</small>${wc ? '' : '</span>'}</h3>${wc}</div></div><button data-q="sheet:menu" aria-label="${E(tr('hwMore'))}">☰</button></div>
+  return `<section class="bt fs" id="sbt"><div class="fsi"><div class="fh"><button data-q="home" aria-label="${E(tr('lkTab'))}">‹</button><div class="fht">${pic}<div><h3><span>${E(tr('sVs', nm))} ${wc ? '</span>' : ''}<small>${B.fmt && B.fmt !== 's' ? E(fmtLbl(B.fmt)) + ' · ' : ''}${E(tr('lgTurn', tn))}</small>${wc ? '' : '</span>'}</h3>${wc}</div></div>${window.ASK ? ASK.btn() : ''}<button data-q="sheet:menu" aria-label="${E(tr('hwMore'))}">☰</button></div>
 ${B.pvp ? window.NET.bar() : ''}<div class="ff">${fieldH()}<div>${leftH()}${rowF(1)}${sideFH(1)}${ILW}</div>${msgH()}<div>${rowF(0)}${d ? `<p class="fdng">⚠️ ${E(LP(HP0.n))}: ${E(tr('hwDng'))}</p>` : ''}${sideFH(0)}</div></div>
 <div class="fc"${VIEW || (BUSY && !NEED) ? ` style="min-height:${FCH}px"` : ''}>${c}</div></div>${sheetH()}</section>`;
 }
