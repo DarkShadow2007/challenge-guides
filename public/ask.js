@@ -1,12 +1,12 @@
 /* The chat with the engine, shared by every guide: "How do I beat Cynthia?". No AI and nothing sent anywhere: it finds the names in the question (every language, small typos allowed) and a few key words,
    then the guide's own answer file (bb2/engine/ask.js, champions/ask-champ.js, go/go-ask.js, tcg/tcg-ask.js) puts the answer together from the engine. Not understood = it says so and shows what works. Texts: i18n-ask.js
-   In a battle (window.ASKB, set by bb2/sim.js, go/go-battle.js and tcg/tcg-play.js) the 💬 there opens it with questions about this very moment. 🎤 = the browser's own speech input, only where it has one */
+   In a battle (window.ASKB, set by bb2/sim.js, go/go-battle.js and tcg/tcg-play.js) the 💬 there opens it with questions about this very moment, after it (window.ASKE, same files) with questions about the whole battle: "Where did I lose it?". 🎤 = the browser's own speech input, only where it has one */
 window.ASK = (() => {
   'use strict';
   const LS12 = ['en', 'de', 'fr', 'es', 'it', 'pt', 'pt-PT', 'fil', 'ja', 'ko', 'zh', 'zh-TW'], CJK = '\\u3040-\\u30ff\\u3400-\\u9fff\\uac00-\\ud7a3', isC = new RegExp('[' + CJK + ']');
   const E = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
   let BM = 0, blog = [], C = null, IX = null, IXK = '', AL = null, log = [], last = null, el = null, n0 = 0;
-  const t = (k, ...a) => { const s = (window.ASKT[k] || [])[Math.max(0, LS12.indexOf(C ? C.lang() : 'en'))] || k, x = s.replace(/\{(\d)\}/g, (_, i) => a[i] ?? ''); return C && C.lang() === 'ko' && a.length && window.LX && LX.ko ? LX.ko(x) : x; };
+  const t = (k, ...a) => { const s = (window.ASKT[k] || [])[Math.max(0, LS12.indexOf(C ? C.lang() : 'en'))] || k, x = (C && C.lang() === 'fr' ? s.replace(/ (?=[?!:;»])|(?<=«) /g, '\u00a0') : s).replace(/\{(\d)\}/g, (_, i) => a[i] ?? ''); return C && C.lang() === 'ko' && a.length && window.LX && LX.ko ? LX.ko(x) : x; };
   /* small letters, no accents, katakana, no signs */
   const nz = s => String(s ?? '').normalize('NFKC').toLowerCase().replace(/ß/g, 'ss').replace(/œ/g, 'oe').replace(/ø/g, 'o').normalize('NFD').replace(/[\u0300-\u036f]/g, '').normalize('NFC').replace(/[\u3041-\u3096]/g, c => String.fromCharCode(c.charCodeAt(0) + 96)).replace(/['’`´.]/g, '').replace(/♀/g, ' f').replace(/♂/g, ' m').replace(new RegExp('[^a-z0-9' + CJK + ']', 'g'), ' ').replace(new RegExp('([a-z0-9])(?=[' + CJK + '])|([' + CJK + '])(?=[a-z0-9])', 'g'), '$1$2 ').replace(/\s+/g, ' ').trim(), key = s => nz(s).replace(/ /g, '');
   /* key words of all languages at once: a word that ends in ! only counts as a whole word, others as the start of one */
@@ -55,7 +55,7 @@ window.ASK = (() => {
   }
   /* ---------- questions about a running battle ---------- */
   const WB = {
-    why: ['why wieso warum weshalb pourquoi por~que! porque! perche! bakit what~if was~wenn what~happens~if was~passiert~wenn et~si! que~se~passe que~pasa~si cosa~succede e~se! acontece~se paano~kung', 'ナゼ|ドウシテ|ナンデ|モシ|왜|만약|如果|为什|為什|为何|為何|怎么不|怎麼不'],
+    why: ['why wieso warum weshalb pourquoi por~que! porque! perche! bakit what~if was~wenn what~happens~if was~passiert~wenn et~si! y~si! que~se~passe que~pasa~si cosa~succede e~se! acontece~se paano~kung', 'ナゼ|ドウシテ|ナンデ|モシ|왜|만약|如果|为什|為什|为何|為何|怎么不|怎麼不'],
     sw: ['switch swap retreat stay! wechsel tausch auswechs zuruckzieh zuruckziehen drinbleib chang retrait recul cambi retir sostitu ritir troc substit recuar palit magpalit pagpalit lumipat umatras', '交代|交換|入レ替|引ッ込|ニゲル|교체|교대|바꿔|바꿀|바꾸|후퇴|换人|換人|替换|替換|交换|撤退'],
     first: ['first! faster fastest outspeed quicker zuerst schneller erster premier! rapide primero! antes! rapido primo! veloce prima! primeiro! unang mauuna mauna una! mabilis', '先ニ|先手|速|ハヤイ|スバヤ|먼저|선공|빠르|빨라|빠른|更快|速度|先出手|先动|先動'],
     foe: ['they! them! enemy opponent foe! danger! dangerous survive faint die! dead! gegner uberleb besiegt gefahr gefahrlich adversaire ladversaire lennemi danger survi rival! enemigo peligr sobrev debilit avversari lavversari nemico pericol soprav adversari inimigo perig sobreviv kalaban panganib delikado matatalo makakaligtas mabubuhay', '相手|敵|倒サレ|危険|アブナ|瀕死|상대|기절|위험|쓰러|对手|對手|对方|對方|危险|危險|敌|敵|倒下'],
@@ -64,7 +64,19 @@ window.ASK = (() => {
     act: ['should~i! best~move! hint! tip! soll~ich was~jetzt dois~je! faire! hago! hacer! debo! devo~fare devo! fazer! faco! dapat gagawin', 'ドウスレバ|ドウスル|オススメ|何ヲ|어떻게|뭘|뭐 해|怎么办|怎麼辦|该做|該做|该怎|該怎|做什么|做什麼|提示'],
     win: ['chance! chances! winning! gewinn gagn ganar! ganando vinc venc mananalo panalo', '勝|이길|이기|승률|赢|贏|胜率|勝率|机会|機會']
   }, KB = {};
-  for (const k in WB) KB[k] = new RegExp('(?:^| )(?:' + WB[k][0].split(' ').map(x => { x = x.replace(/~/g, ' '); return x.endsWith('!') ? x.slice(0, -1) + '(?= |$)' : x; }).join('|') + ')|' + WB[k][1].split('|').map(x => nz(x)).join('|'));
+  /* ... and about a finished one */
+  const WE = {
+    lost: ['lose lost losing turning~point go~wrong went~wrong closest close! verlor verlier knackpunkt knapp perd tournant serre! clave! ajustado perso! persa! perdut perder svolta bilico apertado renhido decisiv natalo dikit pinakadikit', '負ケ|危ナカッタ|分カレ目|졌|패배|아슬|승부처|输|輸|什么时候|什麼時候|转折|轉折'],
+    err: ['mistake mistakes error wrong! fehler falsch erreur erro! erros! errore errori mali! pagkakamali', 'ミス|間違|실수|잘못|失误|失誤|错|錯'],
+    luck: ['luck unluck pech! gluck malchance suerte azar! sfortun fortun sorte! malas! suwerte', '運|운이|운 때문|불운|행운|运气|運氣'],
+    nxt: ['next~time better~next improve chang learn nachstes~mal verbesser andern! lernen! prochain amelior proxima~vez mejorar prossima miglior~la migliorar melhorar susunod pagbutihin', '次|改善|다음|고쳐|개선|下次|改进|改進'],
+    mvp: ['best~pokemon mvp! bestes~pokemon starkstes~pokemon meilleur~pokemon mejor~pokemon miglior~pokemon melhor~pokemon pinakamagaling', '活躍|잘한|表现|表現'],
+    foe: ['opponent opposing enemy foe! they! threat gegner advers ladvers dadvers ennem lennem rival enemig avversari nemico inimigo adversari kalaban', '相手|敵|상대|对手|對手|对方|對方|威胁|威脅'],
+    chance: ['chance win~chance siegchance probab hipotese tsansa', '勝率|승률|胜率']
+  }, KE = {};
+  const KWR = W => new RegExp('(?:^| )(?:' + W[0].split(' ').map(x => { x = x.replace(/~/g, ' '); return x.endsWith('!') ? x.slice(0, -1) + '(?= |$)' : x; }).join('|') + ')|' + W[1].split('|').map(x => nz(x)).join('|'));
+  for (const k in WE) KE[k] = KWR(WE[k]);
+  for (const k in WB) KB[k] = KWR(WB[k]);
   /* which of these does the question name? L: [[names …], value]; small typos allowed, longest name first. -> {L: [value …], k: key words of the rest} */
   function near(raw, L) {
     const n = nz(raw), T = n.split(' ').filter(Boolean), F = [];
@@ -72,13 +84,70 @@ window.ASK = (() => {
       const W2 = x.split(' ').length, k = x.replace(/ /g, ''), mx = k.length > 7 ? 2 : k.length > 4 ? 1 : 0; for (let m = Math.max(1, W2 - 1); m <= W2 + 1; m++) for (let i = 0; i + m <= T.length; i++) { const P = T.slice(i, i + m), w = P.join(''); if (isC.test(w)) continue; const d = w === k ? 0 : mx && w[0] === k[0] && !P.some(y => STOP.has(y)) ? osa(w, k, mx) : 9; if (d <= mx && (!b || d < b.d)) b = {v, at: i, to: i + m, len: k.length, d}; } }
       if (b) F.push(b); }
     const K = F.filter(x => !F.some(y => y !== x && !!y.c === !!x.c && y.at <= x.at && y.to >= x.to && (y.len > x.len && y.d <= x.d || y.d < x.d))).sort((a, b) => a.at - b.at || a.d - b.d); let rest = T.filter((_, i) => !K.some(x => !x.c && i >= x.at && i < x.to)).join(' '); if (isC.test(rest)) { rest = rest.replace(new RegExp('([' + CJK + ']) | (?=[' + CJK + '])', 'g'), '$1'); for (const x of K) if (x.c) rest = rest.replace(x.w, ' '); }
-    rest = ' ' + rest + ' '; return {L: K.map(x => x.v), k: Object.fromEntries(Object.keys(KB).map(k => [k, KB[k].test(rest)]))};
+    rest = ' ' + rest + ' '; return {L: K.map(x => x.v), k: Object.fromEntries(Object.keys(KB).map(k => [k, KB[k].test(rest)])), r: rest};
   }
   const BT = () => { const x = window.ASKB; return x && x.on() ? x : null; };
   /* the choices next to each other: [[name, share, extra text]], me: the one asked about */
   const bars = (L, me) => `<ul class="askr">${L.map(([n, w, x], i) => `<li${i === me ? ' class="on"' : ''}><span>${n}${x ? ` <small>${x}</small>` : ''}</span><i style="--w:${Math.round(w * 100)}%"></i><b>${Math.round(w * 100)}%</b></li>`).join('')}</ul>`;
   /* how the choice o does next to the best one b (win chances 0-1): the first line of the answer */
   const cap1 = s => s.replace(/^\p{Ll}/u, c => c.toUpperCase()), verdict = (o, b, same, wo, wb) => `<p><b>${same ? '✅ ' + E(cap1(t('bYes', o))) : wb < .015 ? '😬 ' + E(t('bLost')) : wo > .985 && wb > .985 ? '👍 ' + E(t('bAll', o, b)) : wb - wo <= .045 ? '👍 ' + E(cap1(t('bSame', o, b))) : wb - wo <= .15 ? '🤏 ' + E(cap1(t('bLess', o, b))) : '❌ ' + E(cap1(t('bBad', o, b)))}</b></p>`;
+  /* ---------- questions about a finished battle ----------
+     The guide hands over what it knows (ASKE.D()): won (null = draw), T turns (0: no turns in this game), C the win chance after each turn [{t, p}], L the costliest choices [{t, h}], ev(t) what happened, own(t) your choices of that turn
+     tested against the best one [{mon, pick, best, pp, bp, same}], what(v, t) "what if", nm names for the question, luck {d, h}, mvp, foe, mon(v), tips, go(t) a button, prep() anything still missing, wait: not ready */
+  const ET = () => { const x = window.ASKE; return x && x.on() ? x : null; }, pc = p => { const v = Math.round(Math.max(0, Math.min(1, p)) * 100); return (C.lang() === 'fr' || C.lang() === 'de' || C.lang() === 'es' ? v + '\u00a0%' : v + '%'); }, P_ = x => x ? `<p>${x}</p>` : '', PB = x => `<p><b>${E(x)}</b></p>`;
+  function kindE(raw, L) {
+    const N = near(raw, L), k = Object.fromEntries(Object.keys(KE).map(x => [x, KE[x].test(N.r)])), m = N.r.match(/(?:^|\D)(\d{1,3})(?!\d)/), n = m ? +m[1] : null, v = N.L[0];
+    const kind = v && (N.k.why || n != null && !k.lost) ? 'if' : n != null ? 'turn' : k.luck ? 'luck' : k.nxt ? 'nxt' : k.err ? 'err' : k.foe && !v ? 'foe' : k.lost || k.chance ? 'lost' : k.mvp ? 'mvp' : v ? 'name' : N.k.why ? 'why' : N.k.win ? 'lost' : N.k.foe ? 'foe' : '';
+    return {kind, n, v, k: N.k};
+  }
+  /* your choice next to the best one of that moment */
+  const past = (x, me) => { const w = x.bp - x.pp, a = E(x.pick), b = E(x.best); return (x.mon ? `<p class="mu sm">${E(x.mon)}</p>` : '') + `<p><b>${x.bp < .015 ? '😬 ' + E(t('bLost')) : x.same || w <= 0 ? '✅ ' + cap1(t('eGood', a)) : w <= .045 ? '👍 ' + cap1(t('eNear', a, b)) : w <= .15 ? '🤏 ' + cap1(t('eLess', a, b)) : '❌ ' + cap1(t('eBad', a, b))}</b></p>` + (x.L && x.L.length > 1 ? bars(x.L.map(o => [E(o[0]), o[1]]), x.L.findIndex(o => o[0] === x.pick)) : ''); };
+  const evH = (D, n, w) => { const L = D.ev && D.T ? D.ev(n, w) : []; return L.length ? `<p class="mu sm">${E(t('eHap', n))}</p><ul>${L.slice(0, 9).map(x => `<li>${x}</li>`).join('')}</ul>` : ''; }, errH = L => `<p class="mu sm">${E(t('eErr'))}</p><ul>${L.map(x => `<li>${x.h}</li>`).join('')}</ul>`, goH = (D, n) => { const b = [D.go && n ? D.go(n) : '', D.go0 ? D.go0() : ''].filter(Boolean); return b.length ? `<div class="askg">${b.join('')}</div>` : ''; };
+  async function lostH(D) {
+    if (D.prep) await D.prep(); const A = D.C || [], In = A.slice(0, -1), L = D.L || []; let h = '';
+    if (D.won) {
+      if (!In.length) return PB('👍 ' + t('eNoEr')) + goH(D); const m = In.reduce((a, x) => x.p < a.p ? x : a); if (m.p >= .6) return PB('👍 ' + t('eNever', pc(m.p))) + (L.length ? errH(L.slice(0, 1)) : '') + goH(D);
+      return PB('😅 ' + (D.T && m.t ? t('eLow', m.t, pc(m.p)) : t('eLowG', pc(m.p)))) + P_(m.x ? E(m.x) : '') + (D.T && m.t ? evH(D, m.t) : '') + (L.length ? errH(L.slice(0, 1)) : '') + goH(D);
+    }
+    let at = 0; const top = In.length ? Math.max(...In.map(x => x.p)) : null;
+    if (top != null && top < .35) h = PB('⚖️ ' + t('eBeh', pc(top)));
+    else if (A.length > 1) {
+      let b = null; for (let i = 1; i < A.length; i++) { const d = A[i - 1].p - A[i].p; if (!b || d > b.d + .001) b = {d, a: A[i - 1], b: A[i]}; } at = b.b.t;
+      h = PB('📉 ' + (D.T ? t('eDrop', at, pc(b.a.p), pc(b.b.p)) : t('eTurnP', pc(b.a.p), pc(b.b.p)))) + P_(b.b.x ? E(b.b.x) : '') + (D.T ? evH(D, at, 1) : ''); const O = D.T && D.own ? await D.own(at) : []; h += O.map(x => past(x)).join('');
+    }
+    const R = L.filter(x => !at || x.t !== at).slice(0, h ? 1 : 3); h += R.length ? errH(R) : h && L.length ? '' : PB((h ? '' : '👍 ') + t('eNoEr')); if (D.luck && D.luck.d < 0) h += P_('🎲 ' + E(t('eLkB'))); return h + goH(D, at || R[0] && R[0].t || 0);
+  }
+  /* html, or null: not about this battle */
+  async function fin(q, Y) {
+    let D = Y.D(); const K = kindE(q.raw, D ? D.nm : []), G = q.k, n = K.n; if (!D) return null; if (!K.kind || K.kind === 'why' && q.spans.length) return null;
+    if (K.kind === 'name' && (G.beat || G.where || G.catch || G.evolve || G.set || G.weak || G.what && !K.v.mon || G.speed || G.part || G.pop || G.pack) || q.spans.some(s => s.hits.some(h => !['move', 'ab', 'item'].includes(h.k))) && !q.prev && !K.v && n == null && !K.k.why) return null;
+    if (K.kind === 'name' && !D.mon) K.kind = 'if';
+    /* the review is still running: the answer comes when it is done */
+    if (!['turn', 'mvp', 'luck'].includes(K.kind)) for (const T0 = Date.now(); D && D.wait && el && !el.hidden && Date.now() - T0 < 60000;) { await new Promise(r => setTimeout(r, 400)); D = Y.on() ? Y.D() : null; } if (!D) return P_(E(t('none')));
+    if (D.wait && !['turn', 'mvp', 'luck'].includes(K.kind)) return P_('⏳ ' + E(t('eWait')));
+    if (K.kind === 'if') {
+      if (D.T && n != null && (n < 1 || n > D.T)) return PB(t('eTurns', D.T)); const x = D.what ? await D.what(K.v, D.T ? n : null) : null; if (!x) return PB(t('eNotA', K.v.n)); if (x.not) return PB('⛔ ' + t('eNot', K.v.n, x.t)) + (x.own || []).map(y => past(y)).join('') + goH(D);
+      if (x.used) return (D.T ? PB(t('eUsed', x.name, x.t)) : '') + past(x.own) + goH(D, x.t); const d = x.pn - x.pm, T = d > .045 ? ['✅ ', 'eIfY'] : d >= -.045 ? ['🤝 ', 'eIfS'] : ['❌ ', 'eIfN'];
+      return `<p><b>${T[0]}${cap1(E(t(T[1], x.name, x.me)))}</b></p>` + (D.T && n == null ? P_(E(t('eIfT', x.t))) : '') + P_(x.x ? E(x.x) : '') + `<p class="mu sm">${E(t('bTest'))}</p>` + bars([[E(x.name), x.pn], [E(x.me), x.pm]].sort((a, b) => b[1] - a[1]), d > 0 ? 0 : 1) + goH(D, d > .045 ? x.t : 0);
+    }
+    if (K.kind === 'turn' && D.T) {
+      if (n < 1 || n > D.T) return PB(t('eTurns', D.T)); const a = (D.C || []).find(x => x.t === n - 1), b = (D.C || []).find(x => x.t === n), O = D.own ? await D.own(n) : [];
+      return (evH(D, n) || (O.length ? '' : `<p>${E(t('eHap', n))} –</p>`)) + (a && b && pc(a.p) !== pc(b.p) ? P_('📈 ' + E(t('eCh', pc(a.p), pc(b.p)))) : '') + O.map(x => past(x)).join('') + goH(D, n);
+    }
+    if (K.kind === 'luck') { const x = D.luck; if (!x) return P_(E(t('eNoD'))); return (x.d == null ? '' : PB('🎲 ' + t(x.d < 0 ? 'eLkB' : x.d > 0 ? 'eLkG' : 'eLkE'))) + P_(x.h) + goH(D); }
+    if (K.kind === 'mvp') return D.mvp ? `<p><b>🏅 ${D.mvp}</b></p>` : P_(E(t(D.mvp === '' ? 'eNoF' : 'eNoD')));
+    if (K.kind === 'foe') return D.foe ? `<p><b>⚠️ ${D.foe}</b></p>` + (D.tips || []).slice(0, 1).map(P_).join('') + goH(D) : P_(E(t('eNoF')));
+    if (K.kind === 'name') { const h = D.mon ? D.mon(K.v) : ''; return h || PB(t('eNotA', K.v.n)); }
+    if (D.prep && K.kind !== 'err') await D.prep(); const L = D.L || [];
+    if (K.kind === 'err') return L.length ? errH(L.slice(0, 3)) + goH(D, L[0].t) : PB('👍 ' + t('eNoEr')) + (D.luck && D.luck.d < 0 && !D.won ? P_('🎲 ' + E(t('eLkB'))) : '') + goH(D);
+    if (K.kind === 'nxt') { const T = (D.tips || []).slice(0, 3); return (L.length ? errH(L.slice(0, 2)) : PB('👍 ' + t('eNoEr'))) + (T.length ? `<ul>${T.map(x => `<li>${x}</li>`).join('')}</ul>` : D.foe ? P_('⚠️ ' + D.foe) : '') + goH(D, L[0] ? L[0].t : 0); }
+    return lostH(D);
+  }
+  function chipsE(Y) {
+    const D = Y.D(); if (!D) return []; const o = [t(D.won ? 'qTight' : 'qLost'), t('qErr')], f = D.ifq; if (f) o.push(D.T && f[1] ? t('qIf', f[0], f[1]) : t('qIfG', f[0])); const L = (D.L || [])[0]; if (D.T) o.push(t('qTurn', L && L.t || Math.max(1, D.T - 1)));
+    if (D.luck) o.push(t('qLuck')); if (D.mvp) o.push(t('qMvp')); if (D.foe) o.push(t('qFoeB')); o.push(t('qNxt')); return o;
+  }
+  const XE = () => { const Y = ET(); return Y ? {chips: () => chipsE(Y), answer: q => fin(q, Y), end: 1} : null; }, BX = () => BM === 1 ? BT() : BM === 2 ? XE() : null;
   const kwAny = w => Object.values(KW).some(r => r.test(' ' + w + ' '));
   async function parse(raw) {
     const X = await index(); let n = nz(raw); const S = [], q = {raw, n, spans: S, typo: []}; let rest = ' ' + n + ' ';
@@ -98,9 +167,9 @@ window.ASK = (() => {
   async function reply(raw, sub) {
     try {
       if (sub) { const r = await C.sub(sub); return r ? r.h + chips(r.q) : `<p>${E(t('none'))}</p>`; }
-      const q = await parse(raw); if (q.k.thx && !q.spans.length) return `<p>${E(t('thx'))}</p>`; const X = BM && BT(); if (X) { const h = await X.answer(q); if (h) return h + chips(X.chips().filter(x => nz(x) !== q.n).slice(0, 3)); }
+      const q = await parse(raw); if (q.k.thx && !q.spans.length) return `<p>${E(t('thx'))}</p>`; const X = BX(); if (X) { const h = await X.answer(q); if (h) { const c = X.chips().filter(x => nz(x) !== q.n); return h + chips(X.end ? c.filter(x => !blog.some(m => nz(m.q) === nz(x))).slice(0, 3) : c.slice(0, 3)); } }
       const r = await C.answer(q); if (q.spans.length && !q.prev) last = q.spans;
-      if (!r) return X ? `<p>${E(t('bNo'))}</p>` + chips(X.chips()) : `<p>${E(t(C.no || 'no'))}</p>` + chips(C.chips());
+      if (!r) return X ? `<p>${E(t(X.end ? 'eNo' : 'bNo'))}</p>` + chips(X.chips()) : `<p>${E(t(C.no || 'no'))}</p>` + chips(C.chips());
       return (q.typo.length ? `<p class="mu sm">${q.typo.map(x => E(t('took', x[0], x[1]))).join(' ')}</p>` : '') + r.h + (X ? '' : chips(r.q));
     } catch (e) { console.warn('ask', e); return `<p>${E(t('none'))}</p>` + chips(C.chips()); }
   }
@@ -111,7 +180,7 @@ window.ASK = (() => {
     '.askb{display:flex;align-items:center;justify-content:flex-start;gap:10px;width:100%;min-height:48px;padding:0 16px;margin:0 0 11px;border:1px solid var(--bd);border-radius:24px;background:var(--card);color:var(--mu);font:inherit;text-align:left;cursor:pointer}.askb span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.askm{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}.askm>*{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:2px 11px 2px 5px;border-radius:14px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);font:inherit;font-size:.92rem;text-decoration:none;line-height:1.2;text-align:left}.askm button,.askm a{cursor:pointer}.askm img{width:34px;height:34px;object-fit:contain;flex:none;margin:0}.askm small{color:var(--mu)}.askg{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 0}.askg>*{font:inherit;font-weight:600;min-height:44px;padding:8px 14px;border-radius:14px;border:0;background:var(--ac);color:var(--on);text-decoration:none;cursor:pointer;display:inline-flex;align-items:center}.askg>.two{background:var(--chip);color:var(--tx)}.askt{display:flex;align-items:center;gap:10px;margin:0 0 8px}.askt h3{margin:0}.askt img{flex:none;max-height:64px;max-width:64px}.askt p{margin:0}' +
     '.askr{list-style:none;margin:0 0 8px;padding:0!important;display:grid;gap:5px}.askr li{position:relative;display:flex;align-items:center;gap:8px;margin:0;padding:7px 11px;border-radius:12px;background:var(--chip);overflow:hidden}.askr li>*{position:relative}.askr li i{position:absolute;left:0;bottom:0;height:3px;width:var(--w);background:var(--ac)}.askr li span{flex:1;min-width:0}.askr li small{color:var(--mu)}.askr li.on{outline:2px solid var(--ac);outline-offset:-2px}.askx.inb .askg{display:none}.askx.inb .askl .askm>*{pointer-events:none}.askf .askv{background:var(--chip);color:var(--tx)}.askf .askv.on{background:#d3352b;color:#fff}.askn{margin:0;padding:8px 16px 0;font-size:.9rem;color:var(--mu)}.askn:empty{display:none}.askn b{color:var(--tx)}@media(prefers-reduced-motion:no-preference){.askv.on{animation:askp 1s infinite alternate}@keyframes askp{to{box-shadow:0 0 0 7px #d3352b44}}}' +
     '@media(min-width:1000px){.askw{height:min(760px,92vh);margin:auto;border-radius:22px;overflow:hidden}}';
-  const LG = () => BM ? blog : log, draw = () => { const L = el.querySelector('.askl'), X = BM && BT(); L.innerHTML = `<div class="aska"><p><b>${E(t(X ? 'bHi' : 'hi'))}</b></p>${chips((X || C).chips())}<p class="mu sm" style="margin-top:10px">${E(t('hiP'))}</p></div>` + LG().map(x => `<div class="askq">${E(x.q)}</div><div class="aska" id="${x.id}">${x.h || `<p class="mu">⏳ ${E(t('think'))}</p>`}</div>`).join(''); if (C.after) C.after(L); };
+  const LG = () => BM ? blog : log, draw = () => { const L = el.querySelector('.askl'), X = BX(); L.innerHTML = `<div class="aska"><p><b>${E(t(X ? X.end ? 'eHi' : 'bHi' : 'hi'))}</b></p>${chips((X || C).chips())}<p class="mu sm" style="margin-top:10px">${E(t('hiP'))}</p></div>` + LG().map(x => `<div class="askq">${E(x.q)}</div><div class="aska" id="${x.id}">${x.h || `<p class="mu">⏳ ${E(t('think'))}</p>`}</div>`).join(''); if (C.after) C.after(L); };
   const down = id => { const L = el.querySelector('.askl'), a = id && document.getElementById(id); if (a && a.previousElementSibling) L.scrollTop = a.previousElementSibling.offsetTop - L.offsetTop - 8; else L.scrollTop = 0; };
   async function ask(raw, sub) {
     raw = String(raw || '').trim().slice(0, 200); if (!raw) return; const m = {q: raw, h: '', id: 'ask' + ++n0}; if (!el || el.hidden) open(); LG().push(m); if (LG().length > 30) LG().shift(); draw(); down(m.id);
@@ -132,21 +201,21 @@ window.ASK = (() => {
     rec = r; noteV(`<b>🎤 ${E(t('micO'))}</b><br><small>${E(t('micP'))}</small>`); try { r.start(); } catch (e) { rec = null; noteV(E(t('micE'))); }
   }
   function open(m) {
-    if (!C) return; const X0 = m === 'bt' ? BT() : null; if (!(el && !el.hidden)) { BM = X0 ? 1 : 0; if (X0) { blog = []; if (X0.enter) X0.enter(); } } if (!el) {
+    if (!C) return; const X1 = m === 'bt' ? BT() : null, X0 = X1 || (m === 'bt' ? XE() : null); if (!(el && !el.hidden)) { BM = X1 ? 1 : X0 ? 2 : 0; if (X0) { blog = []; if (X0.enter) X0.enter(); } } if (!el) {
       el = document.createElement('div'); el.className = 'askx'; el.hidden = true; document.body.append(el);
       el.addEventListener('click', e => { if (e.target.closest('.askv')) return voice(); if (e.target === el || e.target.closest('[data-askx]')) return shut(); if (e.target.closest('.askl button:not([data-ask]):not([data-asks]),.askl a[href]')) setTimeout(() => shut(1), 0); });
       el.addEventListener('submit', e => { e.preventDefault(); hush(); const i = el.querySelector('input'), v = i.value; i.value = ''; ask(v); if (matchMedia('(hover:none)').matches) i.blur(); });
       el.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') shut(); if (e.key === 'Tab') { const F = [...el.querySelectorAll('button,input,a[href],summary')].filter(x => x.offsetParent), a = F[0], z = F[F.length - 1]; if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); } else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); } } });
       if (window.visualViewport) visualViewport.addEventListener('resize', fitV);
     }
-    if (!el.hidden) return; el.classList.toggle('inb', !!BM); const ti = t(BM ? 'bT' : 'ttl'); foc = document.activeElement; el.innerHTML = `<div class="askw" role="dialog" aria-modal="true" aria-label="${E(ti)}"><div class="askh"><h2>💬 ${E(ti)}</h2><button type="button" data-askx aria-label="${E(t('close'))}">✕</button></div><div class="askl" aria-live="polite"></div><p class="askn" role="status"></p><form class="askf"><input type="text" enterkeyhint="send" autocomplete="off" maxlength="200" aria-label="${E(ti)}" placeholder="${E((X0 || C).chips()[0] || ti)}">${SR ? `<button type="button" class="askv" aria-pressed="false" aria-label="${E(t('mic'))}">🎤</button>` : ''}<button aria-label="${E(t('send'))}">➤</button></form></div>`;
+    if (!el.hidden) return; el.classList.toggle('inb', BM === 1); const ti = t(BM ? 'bT' : 'ttl'); foc = document.activeElement; el.innerHTML = `<div class="askw" role="dialog" aria-modal="true" aria-label="${E(ti)}"><div class="askh"><h2>💬 ${E(ti)}</h2><button type="button" data-askx aria-label="${E(t('close'))}">✕</button></div><div class="askl" aria-live="polite"></div><p class="askn" role="status"></p><form class="askf"><input type="text" enterkeyhint="send" autocomplete="off" maxlength="200" aria-label="${E(ti)}" placeholder="${E((X0 || C).chips()[0] || ti)}">${SR ? `<button type="button" class="askv" aria-pressed="false" aria-label="${E(t('mic'))}">🎤</button>` : ''}<button aria-label="${E(t('send'))}">➤</button></form></div>`;
     el.hidden = false; document.documentElement.style.overflow = 'hidden'; draw(); fitV(); if (LG().length) down(LG()[LG().length - 1].id); index(); if (!matchMedia('(hover:none)').matches) el.querySelector('input').focus();
     try { history.pushState({...(history.state || {}), ask: 1}, ''); } catch (e) {}
   }
-  function shut(nav) { if (!el || el.hidden) return; hush(); if (BM && window.ASKB && ASKB.leave) ASKB.leave(); el.hidden = true; el.innerHTML = ''; document.documentElement.style.overflow = ''; if (!nav && history.state && history.state.ask) history.back(); if (!nav && foc && foc.isConnected) foc.focus(); }
+  function shut(nav) { if (!el || el.hidden) return; hush(); if (BM === 1 && window.ASKB && ASKB.leave) ASKB.leave(); el.hidden = true; el.innerHTML = ''; document.documentElement.style.overflow = ''; if (!nav && history.state && history.state.ask) history.back(); if (!nav && foc && foc.isConnected) foc.focus(); }
   addEventListener('popstate', () => { if (el && !el.hidden && !(history.state && history.state.ask)) shut(1); });
   document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-ask],[data-asks]'); if (!b) return; if (b.dataset.asks) return ask(b.textContent, b.dataset.asks); if (b.dataset.ask === '1' || b.dataset.ask === 'bt') return open(b.dataset.ask); ask(b.dataset.ask); });
   return {set(c) { C = c; const s = document.createElement('style'); s.textContent = css; document.head.append(s); }, get on() { return !!C; }, t, E, nz, key, parse, reply, ask, open, shut, KW, chips, near, bars, verdict, cap1,
-    /* the button for a battle's header ('' where there is no chat) */ btn: c => C && window.ASKB && ASKB.on() ? `<button type="button" class="${c || ''}" data-ask="bt" aria-label="${E(t('bT'))}">💬</button>` : '', get inB() { return !!(BM && el && !el.hidden); }, _bt(v) { BM = v; blog = []; },
+    /* the button for a battle's header ('' where there is no chat) */ btn: c => C && window.ASKB && ASKB.on() ? `<button type="button" class="${c || ''}" data-ask="bt" aria-label="${E(t('bT'))}">💬</button>` : '', /* the same after it: a button with text */ btnE: c => C && ET() ? `<button type="button" class="${c || ''}" data-ask="bt">💬 ${E(t('bT'))}</button>` : '', kindE, get inB() { return !!(BM && el && !el.hidden); }, _bt(v) { BM = v; blog = []; },
     bar: () => C ? `<button type="button" class="askb" data-ask="1"><i aria-hidden="true" style="font-style:normal">💬</i><span>${E(t('ttl'))}…</span></button>` : '', go: L => `<div class="askg">${L.filter(Boolean).join('')}</div>`, _forget() { last = null; }, _ents:async () => (await index(), C.ents()), _chips:() => C.chips()};
 })();

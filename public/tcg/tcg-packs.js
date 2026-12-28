@@ -31,8 +31,15 @@ const PACKS = window.PACKS = (() => {
     s.b = s.b.map((x, i) => [x, i]).sort((a, b) => b[0][1] - a[0][1] || b[1] - a[1]).slice(0, 24).sort((a, b) => a[1] - b[1]).map(x => x[0]); return s;
   }
   // save opened cards; f: 'n' = a pack was opened, 'w' = a Wonder Pick. Newly reached goals are kept for the message
-  let WON = []; function take(p, L, f, n) { const s0 = SV(); if (!s0.g) GOALS.check(s0, book()); const g = s0.g, s = keep(p, L); s.g = g; if (f === 'w') s.w = (s.w || 0) + 1; else if (f === 'n') s.n[p.i] += n; WON = GOALS.check(s, book()); if (!LS.s('packs-' + G, s)) return false; own(); DAILY.took(p, L, f, n); LS.s('packL-' + G, p.s); return true; }
-  const won = () => { if (WON.length && !WON.said) { WON.said = 1; setTimeout(SFX.goal, 350); } return GOALS.won(WON, SV(), book()); };
+  /* top decks that became complete with the cards just pulled (or nearly: at most 3 cards missing). Only the change counts, so a deck is announced once */
+  let ND = null; const gap = () => { const o = {}; if (pulOn()) for (const x of X().m.d) { const l = lack(x[8]); if (l.z === RULE[G].size) o[x[0]] = l.z - l.a; } return o; };
+  function deckH() {
+    if (!ND || ND.g !== G) return ''; const by = id => X().m.d.find(x => x[0] === id), url = x => `#${G}/deck/${encodeURIComponent(x[0])}`, x = by(ND.full[0]); let h = '';
+    if (x) h = `<div class="c gow bdk"><b>🎉 ${esc(t('bdY', dn(x)))}</b><div class="fan">${x[2].map(k => K(idx(k), null, {flat: 1})).join('')}<div class="in"><span class="sm">${t(G === 'real' ? 'bdP' : 'bdQ', RULE[G].size)}</span></div></div><div class="bar"><a class="btn" href="${url(x)}">🧩 ${t('bdO')}</a><button data-a="plWith" data-k="top/${esc(x[0])}">⚔️ ${t('plTab')}</button></div>${ND.full.slice(1, 6).map(by).filter(Boolean).map(y => `<a class="o" href="${url(y)}"><span>🎉 ${esc(dn(y))}</span><span class="r">✓ ${t('canB')}</span></a>`).join('')}</div>`;
+    const y = !x && by(ND.near[0]); if (y) h = `<div class="c bdk"><b>🧩 ${esc(t('bdN', dn(y)))}</b><p class="sm">${t('bdM')} ${lack(y[8]).mis.map(([i, n]) => `${n}× ${esc(nm(fOf(i)[0]))}`).join(', ')}</p><a class="btn" href="${url(y)}">${t('bdO')}</a></div>`; return h;
+  }
+  let WON = []; function take(p, L, f, n) { const g0 = gap(); ND = null; const s0 = SV(); if (!s0.g) GOALS.check(s0, book()); const g = s0.g, s = keep(p, L); s.g = g; if (f === 'w') s.w = (s.w || 0) + 1; else if (f === 'n') s.n[p.i] += n; WON = GOALS.check(s, book()); if (!LS.s('packs-' + G, s)) return false; own(); { const g1 = gap(), D1 = X().m.d.map(x => x[0]); ND = {g: G, full: D1.filter(k => g0[k] > 0 && g1[k] === 0), near: D1.filter(k => g1[k] > 0 && g1[k] < 4 && g1[k] < g0[k]).sort((a, b) => g1[a] - g1[b])}; } DAILY.took(p, L, f, n); LS.s('packL-' + G, p.s); return true; }
+  const won = () => { if ((WON.length || ND && ND.full.length) && !WON.said) { WON.said = 1; setTimeout(SFX.goal, 350); } return deckH() + GOALS.won(WON, SV(), book()); };
   /* ---------- how a pack looks ---------- */
   const set = p => X().sets.find(s => s[0] === p.s), title = p => { const s = setN(set(p)); return p.t || (p.r ? p.n ? `${s} ${p.n}` : s : p.n ? `${s} · ${nm(p.n)}` : s); };
   const HUE = p => [...p.i].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 360, 7);
@@ -109,7 +116,7 @@ const PACKS = window.PACKS = (() => {
     bxNext() { if (OP.at < OP.L.length - 1) { const k = OP.L[OP.at].k; OP.at++; if (OP.many && OP.L[OP.at].k !== k && k + 2 < OP.many) pre(k + 2); } else OP.ph = 'done'; draw(); if (OP.ph === 'done') scrollTo(0, 0); }, bxSkip() { OP.ph = 'done'; draw(); scrollTo(0, 0); },
     bxJt(e) { LS.s('packJ', e.dataset.v); const y = scrollY; draw(); scrollTo(0, y); }, bxV(e) { B.bxv = e.dataset.v; B.bxm = 0; const y = scrollY; draw(); scrollTo(0, y); }, bxF(e) { B.bxf = e.dataset.v; B.bxm = 0; const y = scrollY; draw(); scrollTo(0, y); }, bxAM() { B.bxm = (B.bxm || 60) + 90; const y = scrollY; draw(); scrollTo(0, y); },
     bxCopy() { const c = SV().c, S = book(), out = []; S.forEach((L, s) => { const M = L.filter(i => c[X().key[i]]); if (M.length) out.push(`${setN(X().sets[s])} (${M.length}/${L.length})\n` + M.map(i => `${c[X().key[i]]}x ${nm(fOf(i)[0])} ${X().key[i]}`).join('\n')); }); copy(out.join('\n\n')); },
-    bxDel() { if (confirm(t('bxDelQ'))) { LS.s('packs-' + G, {n: {}, c: {}, b: []}); own(); OP = null; WON = []; draw(); } }
+    bxDel() { if (confirm(t('bxDelQ'))) { LS.s('packs-' + G, {n: {}, c: {}, b: []}); own(); OP = null; WON = []; ND = null; draw(); } }
   });
   /* ---------- album ---------- */
   P.album = key => {
