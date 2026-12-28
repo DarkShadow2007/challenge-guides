@@ -46,7 +46,7 @@ function K(i, n, o = {}) {
   return o.flat ? `<span class="k ${o.mis ? 'mis' : ''}">${x}</span>` : `<button class="k ${o.mis ? 'mis' : ''}" data-a="card" data-k="${esc(X().key[i])}" aria-label="${esc(nm(fOf(i)[0]))}${n != null ? ' ×' + n : ''}">${x}</button>`;
 }
 document.addEventListener('error', e => { // no picture in this language: the English one; none at all: a plain card
-  const m = e.target; if (m.tagName !== 'IMG' || m.dataset.i == null) return; const i = +m.dataset.i, en2 = url(i, /high|hires/.test(m.src), true);
+  const m = e.target; if (m.tagName !== 'IMG' || m.dataset.i == null) return; const i = +m.dataset.i; if (!X() || !X().c[i]) return; /* the other game was opened meanwhile: this picture is about to go */ const en2 = url(i, /high|hires/.test(m.src), true);
   if (!m.dataset.f && en2 && en2 !== m.src) { m.dataset.f = 1; m.src = en2; } else m.outerHTML = noPic(i);
 }, true);
 const en = s => [...(s || '')].map(c => `<i class="en en-${c}" title="${esc(t('ty' + c))}">${GI[c] || c}</i>`).join(''), rich = s => esc(s).replace(/\{([GRWLPFDMNCY])\}|\[ ?([GRWLPFDMNCY]) ?\]/g, (_, a, b) => en(a || b));

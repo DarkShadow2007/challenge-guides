@@ -103,3 +103,9 @@ if ('serviceWorker' in navigator && !navigator.webdriver && /^https?:$/.test(loc
 /* where the pictures come from, with links: at the bottom of every guide that uses them. tr = the guide's text function, api = also uses PokéAPI's small pictures and Showdown's data,
    two = shows the 2D sprites: the sprite project's condition for using them is this credit with links to its threads */
 window.credH = (tr, api, two) => { const a = (u, n) => `<a href="${u}" target="_blank" rel="noopener">${n}</a>`; return tr('credP', a('https://www.smogon.com/', 'Smogon / Pokémon Showdown'), a('https://github.com/smogon/sprites', 'github.com/smogon/sprites')) + (api ? ' ' + tr('credD', a('https://pokeapi.co/', 'PokéAPI')) : '') + (two ? ' ' + tr('cred2', 'Smogon Sprite Project', [['Gen 6', 'x-y-sprite-project.3486712'], ['Gen 7', 'sun-moon-sprite-project.3577711'], ['Gen 8–9', 'smogon-sprite-project.3647722']].map(([n, u]) => a(`https://www.smogon.com/forums/threads/${u}/`, n)).join(', '), a('https://pokeapi.co/', 'PokéAPI')) : '') + (window.cryPlay ? ' ' + tr('credC', a('https://github.com/PokeAPI/cries', 'PokéAPI')) : ''); };
+/* keyboard on a PC, in battles of every guide: 1-4 = attack, Enter = the button that is suggested ("Do it"). Space = attacking in GO (go-battle.js) */
+document.addEventListener('keydown', e => {
+  if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return; const s = document.getElementById('sbt'); if (!s || !s.offsetWidth || !s.classList.contains('fs')) return;
+  const b = /^[1-4]$/.test(e.key) ? s.querySelectorAll('.fc .mvb,.gmv')[e.key - 1] : e.key === 'Enter' && e.target === document.body ? s.querySelector('.hwb .on') : null;
+  if (b && !b.disabled && b.offsetWidth) { e.preventDefault(); b.click(); }
+});

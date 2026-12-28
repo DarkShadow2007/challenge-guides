@@ -46,6 +46,7 @@ A guide site for the ROM hack **Pokémon Boundless Black 2** (challenge mode). I
 ## How to work (keep usage low)
 - **Testing**: small changes get a *quick check* only (syntax check plus one short test). Do the full test runs (many battles, every format) only for big simulator or AI changes, or when I ask.
 - **Shared styles** (`look.css`, `icons.js`): `grep` a new class name in all guides first, and look at one battle screenshot in BB2 and Champions before publishing (a reused name once made the Pokémon in battle invisible).
+- **PC**: I can't test on one, so check a changed page at 1366x768 too. From 1000px the menu is on the left in every guide (end of `look.css`; BB2 and main games in their own `index.html`). Keys in battles: 1-4, Enter (`icons.js`), space in GO (`go-battle.js`). A third of the robot's visits run on a PC screen.
 - **Test robot**: `node tools/robot/robot.js` (about 4 minutes, last line OK or PROBLEMS) taps around in every guide and checks all texts. Run it after big changes; the weekly scheduled task runs it too. A new guide = a line in `J` there.
 - Don't re-read big files when you only need a part; search for the bit you need.
 - Fix bugs right away; don't list them as ideas.
