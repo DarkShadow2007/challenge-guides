@@ -3167,7 +3167,7 @@ function wcH() {
 }
 /* the curve: one line, the even line at 50%, every turn can be tapped; the biggest change in words */
 function wcChart(L) {
-  if (!L || L.length < 2) return ''; const W = 320, H = 110, x0 = 30, x1 = W - 34, y0 = 10, y1 = H - 20, t0 = L[0].t, t1 = L[L.length - 1].t, X0 = t => x0 + (t - t0) / Math.max(1, t1 - t0) * (x1 - x0), Y = p => y1 - p * (y1 - y0), pc = p => Math.round(p * 100) + '%';
+  if (!L || L.length < 2) return ''; const W = 320, H = 110, x0 = 30, x1 = W - 42, y0 = 10, y1 = H - 20, t0 = L[0].t, t1 = L[L.length - 1].t, X0 = t => x0 + (t - t0) / Math.max(1, t1 - t0) * (x1 - x0), Y = p => y1 - p * (y1 - y0), pc = p => Math.round(p * 100) + '%';
   let big = null; for (let i = 1; i < L.length; i++) { const d = (Math.round(L[i].p * 100) - Math.round(L[i - 1].p * 100)) / 100; if (!big || Math.abs(d) > Math.abs(big.d)) big = {d, t:L[i].t}; }
   const e = L[L.length - 1], w = (x1 - x0) / Math.max(1, L.length - 1), tn = t => t ? tr('lgTurn', t) : tr('wcSt');
   return `<div class="wcc"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${E(L.map(o => tn(o.t) + ' ' + pc(o.p)).join(', '))}">${[0, .5, 1].map(v => `<line class="g${v === .5 ? ' m' : ''}" x1="${x0}" x2="${x1}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${x0 - 5}" y="${Y(v) + 3.5}" text-anchor="end">${v * 100}%</text>`).join('')}<polyline points="${L.map(o => X0(o.t).toFixed(1) + ',' + Y(o.p).toFixed(1)).join(' ')}"/><circle cx="${X0(e.t)}" cy="${Y(e.p)}" r="4.5"/><text class="v" x="${x1 + 7}" y="${Y(e.p) + 4}">${pc(e.p)}</text><text x="${x0}" y="${H - 5}">${E(tn(t0))}</text><text x="${x1}" y="${H - 5}" text-anchor="end">${E(tn(t1))}</text>${L.map(o => `<rect data-wct="${E(tn(o.t) + ': ' + pc(o.p))}" x="${X0(o.t) - w / 2}" y="0" width="${w}" height="${H}"/>`).join('')}</svg><p class="sm" role="status">${big && Math.abs(big.d) >= .1 ? E(tr(big.d < 0 ? 'wcDrop' : 'wcUp', tn(big.t), Math.round(Math.abs(big.d) * 100))) : ''}</p></div>`;
@@ -3328,7 +3328,7 @@ function batMany(n, make) {
 async function rollMany(base, live, T, one, wk, prog) {
   const P = poolGet(), add = (o, r) => { o.w += r.w; o.n += r.n; o.s += r.s; o.v = (o.v || 0) + (r.v || 0); o.sc = o.s / o.n; }, sf = SFP;
   if (!P) { for (const t of T) { const r = await one(t.o, t.n, t.k0); if (!r || !live()) return false; add(t.o, r); prog(t.n); } return true; }
-  const b = {id:++BID, d:wireB()}, C = []; for (const t of T) for (let k = 0; k < t.n; k += 4) C.push({o:t.o, n:Math.min(4, t.n - k), k0:t.k0 + k});
+  const kB = B; let d0; B = base; try { d0 = wireB(); } finally { B = kB; } const b = {id:++BID, d:d0}, C = []; for (const t of T) for (let k = 0; k < t.n; k += 4) C.push({o:t.o, n:Math.min(4, t.n - k), k0:t.k0 + k});
   let ok = true;
   await Promise.all(C.map(async c => { const r = await P.run(Object.assign({t:'roll', n:c.n, k0:c.k0, v:AIV, sf}, wk(c.o)), b); if (!ok) return; if (!live()) { ok = false; P.drop(b.id); return; } c.r = r; if (r) prog(c.n); }));
   if (!ok) return false;
@@ -4224,23 +4224,23 @@ const pvSrcs = () => [['all', PVALL], ['gen', TEAM && TEAM.all], ['real', X.real
 async function pvAll() {
   if (X.pv.team || PVALL) return; try { await loadFx(); let bi = 0; X.BOSS.forEach((b, i) => { if (X.capFor(i) >= X.capFor(bi)) bi = i; }); const q = await quick(X.availPool(bi), bi, 0, X.capFor(bi)); PVALL = q ? q.sets.slice(0, 6) : []; } catch (e) { console.warn(e); PVALL = []; } if (PVP) render();
 }
-const pvTeam = () => X.pv.team ? X.pv.team() : ((pvSrc() || [])[1] || []).slice(0, 6), pvCap = () => Math.min(pvTeam().length, X.pv.n ? X.pv.n(PVP.f) : PVP.f === 'd' ? 2 : 1), pvKey = () => JSON.stringify(pvTeam().map(pvEnc));
+const pvTeam = () => PVP && PVP.lk && PN().series ? PVP.lk : X.pv.team ? X.pv.team() : ((pvSrc() || [])[1] || []).slice(0, 6), pvCap = () => Math.min(pvTeam().length, X.pv.n ? X.pv.n(PVP.f) : PVP.f === 'd' ? 2 : 1), pvKey = () => JSON.stringify(pvTeam().map(pvEnc));
 const pvOK = () => !!(X.pv && PN() && window.NETT), pvBtn = () => pvOK() && !WORKER ? `<div class="bar pvb"><button data-q="pvopen">👥 ${E(PN().t('btn'))}</button></div>` : '';
 function pvOpen(room) {
   if (!pvOK() || PVP) return; loadFx(); PVP = {ph:'lobby', room:room || '', f:X.pv.f ? X.pv.f() : 's', lv:X.pv.lv || 50, ix:[]}; B = null; NEED = null; VIEW = null; RES = null; SHEET = ''; pvAll();
   PN().on({state:pvState, msg:pvMsg, fast:null, left:null, busy:() => !!(PVP && B && B.pvp && !B.over), again() { if (!PVP) return; if (PVP.host && B && B.pvp) pvSync(PVP.cur, 1); else { pvHello(); if (PVP.rd) PN().send({t:'rd', ix:PVP.ix}); } }});
   /* the page was loaded again in the middle (phones do that when you go to another app) */
-  const s = PN().saved(); if (s && s.g.split('_')[0] === X.pv.g && (!room || room === s.c)) { PVP.back = 1; let k = null; try { k = JSON.parse(sessionStorage.getItem(PVK) || 'null'); } catch (e) {} if (k && k.c === s.c) Object.assign(PVP, k.p); PN().join(s.g, s.c); if (k && k.c === s.c && k.st) loadFx().then(() => { if (!PVP) return; const b = unwire(pvUnpack(k.st.B), new Set()); b.log = k.st.L; b.pl = b.log.length; PVP.ph = 'fight'; PVP.lg = b.log.length; B = b; fabSet(); if (PN().st === 'on') pvSync({}, 1); render(); }); }
+  const s = PN().saved(); if (s && s.g.split('_')[0] === X.pv.g && (!room || room === s.c)) { PVP.back = 1; try { const h = JSON.parse(sessionStorage.getItem('pvh') || 'null'); if (h && h.c === s.c) PVP.H = h.H; } catch (e) {} let k = null; try { k = JSON.parse(sessionStorage.getItem(PVK) || 'null'); } catch (e) {} if (k && k.c === s.c) Object.assign(PVP, k.p); PN().join(s.g, s.c); if (k && k.c === s.c && k.st) loadFx().then(() => { if (!PVP) return; const b = unwire(pvUnpack(k.st.B), new Set()); b.log = k.st.L; b.pl = b.log.length; PVP.ph = 'fight'; PVP.lg = b.log.length; B = b; fabSet(); if (PN().st === 'on') pvSync({}, 1); render(); }); }
   render();
 }
 const pvSave = () => { if (!PVP.host) return; try { const {f, lv, mine, fs, cnt} = PVP; sessionStorage.setItem(PVK, JSON.stringify({c:PN().code, p:{f, lv, cnt}, st:B && B.pvp && !B.over ? {B:pvPack(wireB().B), L:B.log} : null})); } catch (e) {} };
 function pvLeave(q) { if (!PVP) return; if (PN().st === 'on') PN().send({t:'by'}); PVP = null; if (B && B.pvp) { B = null; NEED = null; VIEW = null; BUSY = 0; SKIP = 1; } try { sessionStorage.removeItem(PVK); } catch (e) {} PN().leave(1); PN().clean(); }
 function pvState(st) {
   if (!PVP) return; if (st === 'on') { PVP.host = PN().seat === 0; if (!PVP.met) { PVP.met = 1; if (PVP.host && B && B.pvp) pvSync({}, 1); else pvHello(); } }
-  if (st === 'bad' && B && B.pvp && !B.over && PN().why !== 'bye') { B.over = 1; B.win = 0; B.brk = PN().why; NEED = null; BUSY = 0; VIEW = null; }
+  if (st === 'bad' && B && B.pvp && !B.over && PN().why !== 'bye') { B.over = 1; B.win = 0; B.brk = PN().why; setTimeout(() => pvReview().catch(e => console.error(e)), 900); NEED = null; BUSY = 0; VIEW = null; }
   if (!VIEW) render();
 }
-const pvHello = () => { PVP.tk = pvKey(); PN().send(Object.assign({t:'hi', T:pvTeam().map(pvEnc)}, PVP.host ? {f:PVP.f, lv:PVP.lv} : {})); };
+const pvHello = () => { const T0 = pvTeam(); PVP.lk = T0; PVP.tk = pvKey(); PN().send(Object.assign({t:'hi', T:pvTeam().map(pvEnc)}, PVP.host ? {f:PVP.f, lv:PVP.lv} : {})); };
 function pvMsg(d) {
   if (!PVP || !d) return; const fight = B && B.pvp && !B.over;
   if (d.t === 'hi') { if (fight) return; PVP.foe = pvDecT(d.T); if (d.f && !PVP.host) { const c = PVP.f + PVP.lv; PVP.f = d.f === 'd' ? 'd' : 's'; PVP.lv = Math.max(1, Math.min(100, +d.lv || 50)); if (c !== PVP.f + PVP.lv) { PVP.ix = []; PVP.rd = 0; } } PVP.fix = null; if (PVP.ph === 'lobby') PVP.ph = 'pick'; render(); }
@@ -4255,24 +4255,26 @@ function pvMsg(d) {
 }
 function pvTry() {
   if (!PVP.host || !PVP.rd || !PVP.fix || !PVP.foe) return; const ord = (T, ix) => { const a = [...new Set(ix)].filter(i => T[i]), c = X.pv.n ? X.pv.n(PVP.f) : 6; return a.concat(T.map((x, i) => i).filter(i => !a.includes(i))).slice(0, X.pv.n ? Math.max(1, Math.min(c, X.pv.n ? a.length || c : 6)) : 6).map(i => T[i]); };
-  PVP.mine = ord(pvDecT(JSON.parse(PVP.tk)), PVP.ix); PVP.fs = ord(PVP.foe, PVP.fix); if (!PVP.mine.length || !PVP.fs.length) return; PVP.ph = 'fight'; PVP.ga = PVP.wa = PVP.pk = null; PVP.cnt = 0; PVP.rd = 0; PVP.fix = null; PVP.lg = 0;
+  PVP.mine = ord(pvDecT(JSON.parse(PVP.tk)), PVP.ix); PVP.fs = ord(PVP.foe, PVP.fix); if (!PVP.mine.length || !PVP.fs.length) return; PVP.ph = 'fight'; PVP.ga = PVP.wa = PVP.pk = null; PVP.cnt = 0; PVP.rd = 0; PVP.fix = null; PVP.lg = 0; PVP.H = []; PN().begin();
   RES = null; NEED = null; VIEW = null; SKIP = 0; PSEL = null; RSEL = null; run(newBattle(0, 0).then(() => { pvSync({}, 1); pvSave(); })).then(() => { const x = document.getElementById('sbt'); if (x) x.scrollIntoView({block:'start'}); });
 }
 /* need = the other side has to send somebody in (slot, or -1), mid = the turn isn't over yet */
 function pvSync(o, full) {
   o = o || {}; PVP.cur = o; const from = full ? 0 : PVP.lg || 0; PN().send(Object.assign({t:'st', from, full:full ? 1 : 0, L:B.log.slice(from), B:pvPack(wireB().B), w:B.over ? B.draw ? 2 : B.win ? 1 : 0 : null}, o)); PVP.lg = B.log.length; if (!o.mid && o.need == null) pvSave(); if (B.over) pvDone();
 }
-const pvDone = () => { if (PVP.cnt) return; PVP.cnt = 1; if (!B.draw) PN().rec(X.pv.g, B.win ? 1 : 0); };
+const pvDone = () => { if (PVP.cnt) return; PVP.cnt = 1; if (B.over && !B.draw) PN().rec(X.pv.g, B.win ? 1 : 0); setTimeout(() => pvReview().catch(e => console.error(e)), 900); };
 async function pvApply(d) {
   if (!PVP) return; await loadFx(); const old = B && B.pvp ? B : null; if (d.from && (!old || old.log.length !== d.from)) { PN().send({t:'sy'}); return; }
   const b = pvFlip(unwire(pvUnpack(d.B), new Set())), L = d.L.map(pvLog); b.log = (d.from ? old.log : []).concat(L); b.pl = d.from ? old.pl : PVP.ph === 'fight' || d.B.length && b.turn > 0 ? b.log.length : 0; b.pvp = 1;
   if (d.w != null) { b.over = 1; b.draw = d.w === 2 ? 1 : 0; b.win = d.w === 0 ? 1 : 0; } if (d.from) b.sides.forEach((sd, s) => sd.mons.forEach((m, i) => { const x = old.sides[s].mons[i]; if (x && HPV.has(x)) HPV.set(m, HPV.get(x)); }));
+  if (!b.over) { PN().begin(); if (PVP.H && PVP.H.length && PVP.H[PVP.H.length - 1].t > b.turn) PVP.H = []; }
   if (PVP.ph !== 'fight') { PVP.ph = 'fight'; PVP.cnt = 0; PVP.rd = 0; PVP.fix = null; }
   B = b; PVP.sent = 0; NEED = null; PSEL = null; RSEL = null; MEGA = 1; GIMU = 0; SHEET = ''; VIEW = null; SKIP = 0; fabSet(); await run(Promise.resolve()); if (B !== b || !PVP) return;
-  if (b.over) pvDone(); else if (d.need != null) NEED = {slot:d.need < 0 ? undefined : d.need, res:i => { PVP.sent = 1; PN().send({t:'pk', i}); render(); }}; else if (d.mid) PVP.sent = 1; render();
+  if (b.over) pvDone(); else if (d.need != null) NEED = {slot:d.need < 0 ? undefined : d.need, res:i => { pvNote({rep:d.need, a:{t:'s', to:i}}); PVP.sent = 1; PN().send({t:'pk', i}); render(); }}; else if (d.mid) PVP.sent = 1; render();
 }
 /* true = go on with the turn here; the guest only sends its choice */
 async function pvTurn(a) {
+  pvNote({a:actEnc(a)});
   if (!PVP.host) { PVP.sent = 1; PN().send({t:'ac', n:B.turn, a:actEnc(a)}); return false; }
   const b = B; if (!PVP.ga || PVP.ga.n !== B.turn) { PVP.ga = null; PVP.wait = 1; render(); await new Promise(r => { PVP.wa = () => { if (PVP.ga && PVP.ga.n === b.turn) { PVP.wa = null; r(); } }; }); PVP.wait = 0; }
   if (B !== b || b.over) return false; const c = PVP.ga.a; PVP.ga = null; try { PVP.fa = pvFoeAct(c); } catch (e) { console.error(e); PVP.fa = chooseAI(1); } return true;
@@ -4286,7 +4288,7 @@ function pvFoeAct(c) {
 }
 function pvAsk(s, slot, both) {
   if (s === 1) { if (!both) { pvSync({need:slot == null ? -1 : slot}); holdView(); replay().then(() => { if (!VIEW) render(); }); } return new Promise(r => { PVP.pk = i => r(bench(1, slot).includes(i) ? i : pickSwitch(1, slot)); }); }
-  if (!both) pvSync({mid:1}); return new Promise(res => { holdView(); replay().then(() => { if (!B || B.over) return; NEED = {slot, res}; render(); }); });
+  if (!both) pvSync({mid:1}); return new Promise(res => { holdView(); replay().then(() => { if (!B || B.over) return; NEED = {slot, res:i => { pvNote({rep:slot == null ? -1 : slot, a:{t:'s', to:i}}); res(i); }}; render(); }); });
 }
 /* after a faint both choose at the same time, without seeing the other choice */
 async function pvReplace() {
@@ -4308,18 +4310,52 @@ function pvClick(q, v) {
   else if (q === 'pvrd') { if (PVP.ix.length < pvCap()) return; PVP.rd = 1; PN().send({t:'rd', ix:PVP.ix}); pvTry(); } else if (q === 'pvgu') { SHEET = ''; PN().send({t:'gu'}); pvEnd(0); return; }
   else if (q === 'pvre') { PVP.re = 1; PN().send({t:'re'}); if (PVP.fre) { pvAgain(); return; } } render();
 }
+/* ---------- after a battle against a person: which of your turns cost the most ----------
+   Every own choice is kept with the battle as it was (pvNote). Afterwards each option of those turns is played out like the ⭐ does it in practice battles, now that both teams are
+   known anyway; the biggest differences are tested once more with new dice, only your choice against the better one, because the first look overrates the best option */
+function pvNote(o) {
+  if (!PVP || !B || !B.pvp || B.over) return; try { (PVP.H = PVP.H || []).push(Object.assign({t:B.turn, S:JSON.stringify(pvPack(wireB().B))}, o)); if (PVP.H.length > 60) PVP.H.shift(); sessionStorage.setItem('pvh', JSON.stringify({c:PN().code, H:PVP.H})); } catch (e) {}
+}
+async function pvReview() {
+  const fin = B, H = PVP && PVP.H || []; if (!fin || !fin.pvp || !fin.over || fin.rvp || !H.length) return; const R = fin.rvp = {i:0, n:1, L:null, C:[]}, live = () => B === fin; await loadFx(); if (!live()) return;
+  /* f looks at battle b as if it were on screen (never across an await) */
+  const at = (b, k, prev, f) => { const o = [B, NEED, PSEL, VIEW, HC]; B = b; NEED = null; VIEW = null; PSEL = k == null ? null : {k, acts:prev, mv:null}; try { return f(); } finally { [B, NEED, PSEL, VIEW, HC] = o; } }, pw = o => o.w / Math.max(1, o.n), se2 = o => pw(o) * (1 - pw(o)) / Math.max(1, o.n) + .0004;
+  const D = [], add = (b, x) => { if (x.O.length > 1 && x.c) D.push(Object.assign(x, {b})); };
+  for (const h of H) { let b; try { b = unwire(pvUnpack(JSON.parse(h.S)), new Set()); } catch (e) { continue; } b.pvp = undefined; b.log = []; b.quiet = 1; b.simC = null; b.wc = null;
+    const M = b.fmt && b.fmt !== 's', ch = (O, c) => { if (!c) return null; let y = O.find(o => sameOpt(o, c) && !!o.mega === !!c.mega); if (!y) O.unshift(y = c); return y; }, Z = O => O.map(o => Object.assign(o, {w:0, n:0, s:0, v:0}));
+    try {
+      if (h.rep != null) { const slot = h.rep < 0 ? undefined : h.rep; at(b, null, null, () => { const O = Z(bench(0, slot).map(i => ({sw:i}))), c = O.find(o => o.sw === h.a.to); add(b, {t:h.t, rep:1, slot, O, c, lab:O.map(o => LP(b.sides[0].mons[o.sw].n))}); }); }
+      else if (!M) at(b, null, null, () => { const P = act(0), a = actDec(h.a); if (!P || P.rech || P.chg) return; const c0 = actOpt(a, P), O = actOpts(), c = ch(O, c0); Z(O); add(b, {t:h.t + 1, O, c, lab:O.map(optLab)}); });
+      else { const A = at(b, null, null, () => actDec(h.a)), sd = b.sides[0]; for (let k = 0; k < sd.act.length; k++) { const P = sd.mons[sd.act[k]]; if (!P || P.hp <= 0 || P.ally || P.rech || P.chg || !A[k]) continue; const pv = A.slice(0, k); at(b, k, pv, () => { const c0 = actOpt(A[k], P), O = actOpts(), c = ch(O, c0); Z(O); add(b, {t:h.t + 1, k, mon:P.n, ctx:{k, prev:pv.map((a, j) => actOpt(a, sd.mons[sd.act[j]]))}, O, c, lab:O.map(optLab)}); }); } }
+    } catch (e) { console.warn('review', e); }
+  }
+  const P = poolGet(), n1 = P ? 8 : 4, n2 = P ? 72 : 24, T0 = Date.now(), prog = c => { R.i += c; const e = document.querySelector('#pvrv .rvpb i'); if (e) e.style.width = Math.min(100, R.i / R.n * 100) + '%'; }, play = (x, L, n, k0, seed) => rollMany(x.b, live, L.map(o => ({o, n, k0})), (o, c, k) => x.rep ? rollRep(x.b, o.sw, x.slot, c, seed, k) : rollAct(x.b, o, c, seed, k, x.ctx || null), o => x.rep ? {sw:o.sw, slot:x.slot, seed} : {o:{mi:o.mi, k:o.k, sw:o.sw, st:o.st, mega:o.mega, g:o.g, rot:o.rot, tg:o.tg}, seed, ctx:x.ctx || null}, prog);
+  R.n = D.reduce((a, x) => a + (x.O.length + 2) * n1, 0); R.n += 6 * 2 * n2; pvRevDraw(); const seen = [];
+  for (const x of D) { if (Date.now() - T0 > (P ? 45000 : 30000)) break; if (!(await play(x, x.O, n1, 0, 5150 + x.t * 31)) || !(await play(x, [x.c], n1 * 2, n1, 5150 + x.t * 31))) return; seen.push(x); if (!R.C.some(o => o.t === x.t)) R.C.push({t:x.t, p:pw(x.c)}); }
+  const K = seen.map(x => { const L = x.O.filter(o => o !== x.c).sort((a, b) => b.w - a.w || b.sc - a.sc); return {x, b:L[0], d:pw(L[0]) - pw(x.c)}; }).filter(y => y.d > .08).sort((a, b) => b.d - a.d).slice(0, 6); R.n = R.i + K.length * 2 * n2;
+  for (const y of K) { const a = Object.assign({}, y.x.c, {w:0, n:0, s:0, v:0}), b = Object.assign({}, y.b, {w:0, n:0, s:0, v:0}); if (!(await play(y.x, [a, b], n2, 0, 90210 + y.x.t * 77))) return; y.a = a; y.b2 = b; y.d2 = pw(b) - pw(a); y.s = Math.sqrt(se2(a) + se2(b)); }
+  const pc = o => Math.round(pw(o) * 100) + '%', got = new Set(); R.C.sort((a, b) => a.t - b.t); R.C.push({t:fin.turn + (R.C.length && R.C[R.C.length - 1].t >= fin.turn ? 1 : 0), p:fin.draw || fin.brk ? R.C.length ? R.C[R.C.length - 1].p : .5 : fin.win ? 1 : 0});
+  R.L = K.filter(y => y.d2 >= .08 && y.d2 > 1.6 * y.s).sort((a, b) => b.d2 - a.d2).filter(y => { const k = y.x.t + ':' + (y.x.rep ? 'r' : ''); return !got.has(k) && got.add(k); }).slice(0, 3).map(({x, b, a, b2, d2}) => ({t:x.t, rep:x.rep, mon:x.mon, pick:x.lab[x.O.indexOf(x.c)], best:x.lab[x.O.indexOf(b)], pp:pc(a), bp:pc(b2), d:Math.round(d2 * 100)}));
+  if (live()) pvRevDraw();
+}
+const pvRevDraw = () => { const e = document.getElementById('pvrv'); if (e) e.innerHTML = pvRevH(); };
+function pvRevH() {
+  const R = B && B.rvp, T = PN().t; if (!R) return ''; const h = `<h3>📋 ${E(T('rvT'))}</h3>`; if (!R.L) return `<section class="rv">${h}<p class="mu" role="status">${E(T('rvB'))}</p><div class="rvpb"><i style="width:${Math.min(100, R.i / R.n * 100)}%"></i></div></section>`;
+  const li = x => E(capF(x.rep ? tr('rvSimRep', x.t, x.pick, x.pp, x.best, x.bp) : x.mon ? tr('rvSimM', x.t, LP(x.mon), x.pick, x.pp, x.best, x.bp) : tr('rvSim', x.t, x.pick, x.pp, x.best, x.bp))), w = R.L[0], O = R.L.slice(1).sort((a, b) => a.t - b.t);
+  return `<section class="rv">${h}${w ? `<div class="adv"><p><b>${E(T('rvC'))}</b></p><p>${li(w)}</p></div>${O.length ? `<ul class="rvl">${O.map(x => `<li>${li(x)}</li>`).join('')}</ul>` : ''}` : `<p>👍 ${E(T('rvN'))}</p>`}${R.C.length > 2 ? `<h4>📈 ${E(tr('wcT'))}</h4>${wcChart(R.C)}` : ''}<p class="mu sm">${E(T('rvP'))}</p></section>`;
+}
 function pvOverH() {
   const T = PN().t, st = PN().st, off = st === 'off' || st === 'bad';
-  return `<div class="res ${B.win ? 'w' : 'l'}"><b>${E(B.brk ? T('b' + (B.brk === 'again' ? 'again' : 'net')) : B.draw ? T('draw') : tr(B.win ? 'sWin' : 'sLose'))}</b> ${B.gu ? E(T('gu')) : E(tr('sLeftNow', alive(B.sides[0]).length, B.turn))}</div>${off && !B.brk ? `<p class="mu">${E(T('bbye'))}</p>` : PVP.re ? `<p class="mu" role="status">⏳ ${E(T('turn'))}</p>` : ''}${PN().card(X.pv.g)}<div class="bar">${off || PVP.re ? '' : `<button class="on" data-q="pvre">🔁 ${E(T('again'))}${PVP.fre ? ' ✓' : ''}</button>`}<button data-q="rw">🎬 ${E(tr('rwBtn'))}</button><button data-q="pvoff">${E(T('leave'))}</button></div>`;
+  return `<div class="res ${B.win ? 'w' : 'l'}"><b>${E(B.brk ? T('b' + (B.brk === 'again' ? 'again' : 'net')) : B.draw ? T('draw') : tr(B.win ? 'sWin' : 'sLose'))}</b> ${B.gu ? E(T('gu')) : E(tr('sLeftNow', alive(B.sides[0]).length, B.turn))}</div>${off && !B.brk ? `<p class="mu">${E(T('bbye'))}</p>` : PVP.re ? `<p class="mu" role="status">⏳ ${E(T('turn'))}</p>` : ''}${PN().card(X.pv.g)}<div class="bar">${off || PVP.re ? '' : `<button class="on" data-q="pvre">🔁 ${E(PN().nextT())}${PVP.fre ? ' ✓' : ''}</button>`}<button data-q="rw">🎬 ${E(tr('rwBtn'))}</button><button data-q="pvoff">${E(T('leave'))}</button></div><div id="pvrv">${pvRevH()}</div>`;
 }
 function pvH() {
-  const T = PN().t, team = pvTeam(), P = PVP, pic = v => X.spr(v.m.k, v.sh, X.pv.cls || 'bsp', LP(v.m.n)), NM = {all:'💪 ' + T('all'), gen:tr('sSrcGen'), real:tr('sSrcReal'), opt:tr('sSrcOpt')}, sl = X.pv.team || P.rd ? [] : pvSrcs(), sb = sl.length > 1 ? `<div class="tb">${sl.map(([k]) => `<button data-q="pvs:${k}" class="${pvSrc()[0] === k ? 'on' : ''}" aria-pressed="${pvSrc()[0] === k}">${E(NM[k])}</button>`).join('')}</div>` : ''; let h;
+  const T = PN().t, team = pvTeam(), P = PVP, pic = v => X.spr(v.m.k, v.sh, X.pv.cls || 'bsp', LP(v.m.n)), NM = {all:'💪 ' + T('all'), gen:tr('sSrcGen'), real:tr('sSrcReal'), opt:tr('sSrcOpt')}, sl = X.pv.team || P.rd || PN().series ? [] : pvSrcs(), sb = sl.length > 1 ? `<div class="tb">${sl.map(([k]) => `<button data-q="pvs:${k}" class="${pvSrc()[0] === k ? 'on' : ''}" aria-pressed="${pvSrc()[0] === k}">${E(NM[k])}</button>`).join('')}</div>` : ''; let h;
   if (P.ph === 'lobby' || !P.foe || PN().st === 'off' || PN().st === 'bad') {
     const F = X.pv.fm ? X.pv.fm() : ['s'], opt = `${F.length > 1 ? `<div class="tb">${F.map(f => `<button data-q="pvf:${f}" class="${P.f === f ? 'on' : ''}" aria-pressed="${P.f === f}">${E(fmtLbl(f))}</button>`).join('')}</div>` : ''}${X.pv.lv ? '' : `<p class="mu sm"><b>${E(T('lv'))}</b></p><div class="tb">${[50, 100].map(n => `<button data-q="pvl:${n}" class="${P.lv === n ? 'on' : ''}" aria-pressed="${P.lv === n}">${E(tr('srcLv', n))}</button>`).join('')}</div>`}${team.length ? `<p class="mu sm"><b>${E(T('myT'))}</b></p>${sb}<div class="pvt pvf">${team.map(v => `<span class="pvm">${pic(v)}<small>${E(LP(v.m.n))}</small></span>`).join('')}</div>` : ''}`;
     h = PN().html({g:X.pv.g, q:X.pv.g + '_' + P.f + P.lv, n:X.pv.name(), opt, room:P.room, can:team.length ? 1 : 0, no:!X.pv.team && !PVALL ? `<p role="status">⏳</p>` : `<p>${E(tr(X.pv.no || 'sNoTeam'))}</p>${X.pv.go || ''}`, rk:X.pv.g, draw:render, off() { PVP = null; B = null; render(); }});
   } else {
     const cap = pvCap(); if (!P.rd && P.tk !== pvKey()) { P.ix = []; pvHello(); }
-    h = `<p class="mu sm">${E(fmtLbl(P.f))} · ${E(tr('srcLv', P.lv))}</p><p><b>${E(T('foeT'))}</b></p><div class="pvt pvf">${P.foe.map(v => `<span class="pvm">${pic(v)}<small>${E(LP(v.m.n))}</small></span>`).join('')}</div><p><b>${E(T('myT'))}</b></p>${sb}<p>${E(X.pv.n || cap > 1 ? T('pick', cap) : T('first'))}</p>
+    h = `${PN().serH()}<p class="mu sm">${E(fmtLbl(P.f))} · ${E(tr('srcLv', P.lv))}</p><p><b>${E(T('foeT'))}</b></p><div class="pvt pvf">${P.foe.map(v => `<span class="pvm">${pic(v)}<small>${E(LP(v.m.n))}</small></span>`).join('')}</div><p><b>${E(T('myT'))}</b></p>${sb}<p>${E(X.pv.n || cap > 1 ? T('pick', cap) : T('first'))}</p>
 <div class="pvt">${team.map((v, i) => { const p = P.ix.indexOf(i); return `<button data-q="pvi:${i}" class="pvm${p >= 0 ? ' on' : ''}" aria-pressed="${p >= 0}"${P.rd ? ' disabled' : ''}>${p >= 0 ? `<b class="pvn">${p + 1}</b>` : ''}${pic(v)}<small>${E(LP(v.m.n))}</small></button>`; }).join('')}</div>
 ${P.rd ? `<p role="status">⏳ ${E(T('turn'))}</p>` : `<div class="bar"><button class="on" data-q="pvrd"${P.ix.length < cap ? ' disabled' : ''}>✓ ${E(T('ready'))}</button></div>`}<p class="mu sm">${E(T('fair'))}</p><div class="bar"><button data-q="pvoff">${E(T('leave'))}</button></div>`;
   }

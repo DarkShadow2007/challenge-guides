@@ -171,8 +171,18 @@ const BATTLE = window.BATTLE = (() => {
   }
   const canPk = (s, j) => Number.isInteger(j) && j >= 0 && j < 3 && b.S[B[s]] !== j && hpOf(s, j) > 0;
   function nTry() { if (!NP.host || !NP.rd || !NP.fT) return; const l = lg(), T = okT(NP.fT, l), M = okT(NP.my, l); if (!T || !M) return NET.stop('ver'); const seed = crypto.getRandomValues(new Uint32Array(1))[0] || 1; nMake(M, T, {}); b.S = S0.start(b.P, seed); b.ph = 'cd'; b.dl = Date.now() + 3000; upd(); controls(); nGo(); }
+  /* own choices with the battle as it was, looked at again after the battle (both teams are known then) */
+  const NHK = 'gonh', nhGet = S => { try { const h = JSON.parse(sessionStorage.getItem(NHK) || 'null'); return S && S[0] > 0 && h && h.c === NET.code && h.L.every(x => x.S[0] <= S[0]) ? h.L : []; } catch (e) { return []; } };
+  const nNote = (kind, x) => { b.nh.push({k:kind, x, S:[...b.S], bx:kind === 'shield' ? b.host ? b.x : [0, b.sx || 0] : 0}); if (b.nh.length > 60) b.nh.shift(); try { sessionStorage.setItem(NHK, JSON.stringify({c:NET.code, L:b.nh})); } catch (e) {} };
+  async function nRev() {
+    const c = b, W = [{P:c.P, M:c.M}]; c.rvi = 0; for (const h of c.nh) { await new Promise(r => setTimeout(r, 15)); if (b !== c) return; c.rvi++; const e = $('#nrv i'); if (e) e.style.width = c.rvi / c.nh.length * 100 + '%'; const S = Float64Array.from(h.S); if (h.k === 'shield' && !(h.bx[1] > 1)) continue;
+      let O; try { if (h.k === 'shield') { const [n, y] = GOAI.shieldQ(W, S, 0, h.bx, 60); O = [[1, y], [0, n]].sort((p, q) => q[1] - p[1]); } else O = GOAI.think(W, S, 0, 60); } catch (e2) { console.warn('review', e2); continue; } const m = O.find(y => y[0] === h.x), a = [S[B[0]], S[B[1]]];
+      if (m && O.length > 1) c.rec.push([S[0], h.k, h.x, O[0][0], m[1], O[0][1], a[0], a[1], Math.round(S[B[1] + 8 + a[1] * 6] / c.P[1][a[1]].hp * 100)]); }
+    c.rvd = 1; const e = $('#nrv'); if (b === c && e) e.innerHTML = nRevH();
+  }
+  const nRevH = () => !b.nh.length ? '' : b.rvd ? revH() + (b.rec.length ? `<p class="mu sm">${E(NET.t('rvP'))}</p>` : '') : `<p class="mu sm" role="status">${E(NET.t('rvB'))}</p><div class="rvpb"><i style="width:${(b.rvi || 0) / b.nh.length * 100}%"></i></div>`;
   function nMake(my, foe, o) {
-    cache.clear(); pairs.clear(); NP.ph = 'fight'; NP.rd = NP.re = NP.fre = 0; NP.fT = null; b = {net:1, host:NP.host, lg:lg().id, my, foe, seed:1, used:o.used || {}, u0:o.u0 || {}, rec:[], log:[], lv:'normal', i1:{q:null, h:0, n:0}, sa:{}, pk:{}, ev:[], qn:0, q:null, ph:o.S ? 'cd' : 'run', dl:Date.now() + 3000}; build(); b.S = o.S ? Float64Array.from(o.S) : S0.start(b.P, 1);
+    cache.clear(); pairs.clear(); NP.ph = 'fight'; NP.rd = NP.re = NP.fre = 0; NP.fT = null; b = {net:1, host:NP.host, lg:lg().id, my, foe, seed:1, used:o.used || {}, u0:o.u0 || {}, rec:[], nh:nhGet(o.S), log:[], lv:'normal', i1:{q:null, h:0, n:0}, sa:{}, pk:{}, ev:[], qn:0, q:null, ph:o.S ? 'cd' : 'run', dl:Date.now() + 3000}; build(); b.S = o.S ? Float64Array.from(o.S) : S0.start(b.P, 1); if (!b.S[3]) NET.begin();
     history[location.hash === '#play/go' ? 'replaceState' : 'pushState'](null, '', '#play/go'); shown = '#play/go'; R = ['play', 'go']; open = 1; menu = 0; b.begun = 0; if (o.S && b.host && (b.S[B[0] + 5] || b.S[B[1] + 5])) setTimeout(() => nKO(), 50); frame(); nBar(); loop();
   }
   const phG = () => b.S[3] ? 'end' : ['cd', 'anim'].includes(b.ph) ? b.ph : b.ask1 === 'sh' ? 'shield' : b.ask1 === 'pk' ? 'pick' : b.ph === 'run' ? 'run' : 'wait', nSt = () => ({S:[...b.S], ph:phG(), q:b.i1.q, qn:b.i1.n, sx:b.x && phG() === 'shield' ? b.x[0] : 0});
@@ -180,7 +190,7 @@ const BATTLE = window.BATTLE = (() => {
   const nKeep = () => { if (b.host) try { sessionStorage.setItem(GB, JSON.stringify({c:NET.code, lg:b.lg, my:b.my, foe:b.foe, used:b.used, u0:b.u0, S:b.S[3] ? null : [...b.S]})); } catch (e) {} };
   const nLog = (k, s, x, y, z) => { if (k === 'tap') return; if (k === 'hit' && !s) { const u = b.u0[act(0)] = b.u0[act(0)] || []; if (!u.includes(x.x)) u.push(x.x); } b.ev.push([k, 1 - s, k === 'hit' || k === 'stage' || k === 'fast' ? x.x : k === 'gulp' ? 0 : x, y && typeof y === 'object' ? 0 : y, z, act(1), act(0)]); log(k, s, x, y, z); };
   function nApply(d) { /* on the other phone */
-    const S = Float64Array.from(turnS(d.S)); b.S = S; const a = [S[B[0]], S[B[1]]], find = (s, x) => { for (const T of b.P[s]) for (const F of T.F) for (const m of [F.f, ...F.c]) if (m.x === x) return m; return null; };
+    const S = Float64Array.from(turnS(d.S)); b.S = S; b.sx = d.sx || 0; const a = [S[B[0]], S[B[1]]], find = (s, x) => { for (const T of b.P[s]) for (const F of T.F) for (const m of [F.f, ...F.c]) if (m.x === x) return m; return null; };
     for (const [k, s, x, y, z, a0, a1] of d.E || []) { S[B[0]] = a0; S[B[1]] = a1; const mv1 = k === 'hit' || k === 'stage' || k === 'fast', m = mv1 ? find(s, x) : x; if (mv1 && !m) continue; try { log(k, s, m, y, z); } catch (e) { console.error(e); } } S[B[0]] = a[0]; S[B[1]] = a[1];
     const was = b.ph; if (d.qn === b.qn) b.q = d.q; b.ph = d.ph; if (d.ph !== was) b.dl = d.ph === 'shield' ? Date.now() + 6000 : d.ph === 'pick' ? Date.now() + 12000 : d.ph === 'cd' ? Date.now() + 3000 : 0; if (S[3]) { b.ph = 'end'; upd(); controls(); const c = b; setTimeout(() => { if (b === c) nEnd(); }, 700); return; } upd(); controls(d.ph === was);
   }
@@ -199,9 +209,9 @@ const BATTLE = window.BATTLE = (() => {
   function nKO() { b.pk = {}; b.q = b.i1.q = null; for (const s of [0, 1]) if (b.S[B[s] + 5]) { const O = [0, 1, 2].filter(j => canPk(s, j)); if (O.length === 1) b.pk[s] = O[0]; } if (b.S[B[1] + 5] && b.pk[1] === undefined) { b.ask1 = 'pk'; b.dl1 = Date.now() + 13500; } if (b.S[B[0] + 5] && b.pk[0] === undefined) { b.ph = 'pick'; b.dl = Date.now() + 12000; } nPk(); }
   function nPk() { const wait = [0, 1].some(s => b.S[B[s] + 5] && b.pk[s] === undefined); if (!wait) { for (const s of [0, 1]) if (b.S[B[s] + 5]) S0.replace(b.P, b.S, s, b.pk[s], nLog); b.ph = 'run'; b.ask1 = ''; } else if (b.pk[0] !== undefined || !b.S[B[0] + 5]) b.ph = 'wait'; nSync(); upd(); controls(); }
   function nChoose(x) {
-    if (b.ph === 'shield') { if (b.host) { b.sa[0] = !!x; b.ph = 'run'; return nTurn(); } b.ph = 'wait'; NET.send({t:'sh', v:x ? 1 : 0}); return controls(); }
-    if (b.ph === 'pick') { const j = x - 10; if (!canPk(0, j)) return; if (b.host) { b.pk[0] = j; return nPk(); } b.ph = 'wait'; NET.send({t:'pk', j}); return controls(); }
-    if (x > 1 && b.ph === 'run') { b.q = b.q === x ? null : x; if (!b.host) NET.send({t:'q', x:b.q, n:++b.qn}); controls(); }
+    if (b.ph === 'shield') { nNote('shield', x ? 1 : 0); if (b.host) { b.sa[0] = !!x; b.ph = 'run'; return nTurn(); } b.ph = 'wait'; NET.send({t:'sh', v:x ? 1 : 0}); return controls(); }
+    if (b.ph === 'pick') { const j = x - 10; if (!canPk(0, j)) return; nNote('pick', x); if (b.host) { b.pk[0] = j; return nPk(); } b.ph = 'wait'; NET.send({t:'pk', j}); return controls(); }
+    if (x > 1 && b.ph === 'run') { b.q = b.q === x ? null : x; if (b.q && legal(x)) nNote('move', x); if (!b.host) NET.send({t:'q', x:b.q, n:++b.qn}); controls(); }
   }
   /* the clocks: start, shield and switch. The other phone gets a little more time because of the way there and back */
   setInterval(() => {
@@ -210,8 +220,8 @@ const BATTLE = window.BATTLE = (() => {
     if (b.host && b.ask1 && now > b.dl1) { const k = b.ask1; b.ask1 = ''; if (k === 'sh') { b.sa[1] = false; nTurn(); } else { b.pk[1] = GOAI.next(b.P, b.S, 1, b.M); nPk(); } }
   }, 200);
   function nEnd() {
-    if (!open || !b || !b.net) return; const T = NET.t, off = NET.st === 'off' || NET.st === 'bad', r = b.S[3]; b.ph = 'end'; b.ask1 = ''; try { sessionStorage.removeItem(GB); } catch (e) {} if (!b.done) { b.done = 1; clearInterval(timer); timer = 0; sheet(''); if (r < 3) NET.rec('go', r === 1 ? 1 : 0); } nBar(); upd();
-    $('#bc').innerHTML = `<div class="hw endw"><b>${b.brk ? E(T('bnet')) : r === 1 ? '🏆 ' + E(t('won')) : r === 3 ? E(t('tie')) : '💔 ' + E(t('lost'))}</b>${b.gu ? `<p>${E(T('gu'))}</p>` : off && !b.brk ? `<p>${E(T('bbye'))}</p>` : ''}${NET.card('go')}</div><div class="two2">${off ? '' : NP.re ? `<p class="mu" role="status">⏳ ${E(T('turn'))}</p>` : `<button type="button" class="pri" data-b="nre">🔁 ${E(T('again'))}${NP.fre ? ' ✓' : ''}</button>`}<button type="button" data-b="nlv">${E(T('leave'))}</button></div>`;
+    if (!open || !b || !b.net) return; const T = NET.t, off = NET.st === 'off' || NET.st === 'bad', r = b.S[3]; b.ph = 'end'; b.ask1 = ''; try { sessionStorage.removeItem(GB); } catch (e) {} if (!b.done) { b.done = 1; clearInterval(timer); timer = 0; sheet(''); if (r < 3) NET.rec('go', r === 1 ? 1 : 0); if (b.nh.length) nRev(); } nBar(); upd();
+    $('#bc').innerHTML = `<div class="hw endw"><b>${b.brk ? E(T('bnet')) : r === 1 ? '🏆 ' + E(t('won')) : r === 3 ? E(t('tie')) : '💔 ' + E(t('lost'))}</b>${b.gu ? `<p>${E(T('gu'))}</p>` : off && !b.brk ? `<p>${E(T('bbye'))}</p>` : ''}${NET.card('go')}</div><div id="nrv">${nRevH()}</div><div class="two2">${off ? '' : NP.re ? `<p class="mu" role="status">⏳ ${E(T('turn'))}</p>` : `<button type="button" class="pri" data-b="nre">🔁 ${E(NET.nextT())}${NP.fre ? ' ✓' : ''}</button>`}<button type="button" data-b="nlv">${E(T('leave'))}</button></div>`;
   }
   const shut = () => { b = null; open = menu = 0; clearInterval(timer); timer = 0; $('#sbt').hidden = true; $('#bsh').innerHTML = ''; document.documentElement.classList.remove('bt'); if (location.hash === '#play/go') history.replaceState(null, '', '#play'); };
   function nAgain() { NP.re = NP.fre = NP.rd = 0; NP.fT = null; NP.ph = 'rdy'; shut(); re(); }
@@ -219,14 +229,17 @@ const BATTLE = window.BATTLE = (() => {
   const nGive = () => { NET.send({t:'gu'}); b.S[3] = 2; nEnd(); };
   function nPage() { /* '' = nothing to show here */
     if (!NP) { if (!netOn() || nPage.t) return ''; nPage.t = 1; const r = NET.inv(), s = NET.saved(); if (!r && !(s && s.g === 'go')) return ''; nOpen(r); } const T = NET.t, l = lg(), M = team(), need1 = `<div class="c"><p>${E(t('needT'))}</p><div class="bar"><button class="pri" data-a="lend">✨ ${E(t('lend'))}</button><button data-go="team">🧩 ${E(t('lkTeam'))}</button></div></div>`, row = M.length === 3 ? teamRow(M.map(x => ({...tokOf(x.i), u:urls(x.i)})), t('lkMy'), M.map(x => pn(x.i)).join(', '), 'data-go="my"', 3) : need1;
-    if (NP.ph === 'rdy' && NET.st !== 'bad') return `${NET.bar()}<h1>👥 ${E(T('btn'))}</h1><p><b>${E(lname(l))}</b></p>${row}${NP.rd ? `<p role="status">⏳ ${E(T('turn'))}</p>` : `<button class="pri wide go" data-a="nrd"${M.length === 3 ? '' : ' disabled'}>✓ ${E(T('ready'))}</button>`}<p class="mu sm">${E(T('fair'))}</p><button class="wide" data-a="nlv">${E(T('leave'))}</button>`;
+    if (NP.ph === 'rdy' && NET.st !== 'bad') return `${NET.bar()}<h1>👥 ${E(T('btn'))}</h1>${NET.serH()}<p><b>${E(lname(l))}</b></p>${row}${NP.rd ? `<p role="status">⏳ ${E(T('turn'))}</p>` : `<button class="pri wide go" data-a="nrd"${M.length === 3 ? '' : ' disabled'}>✓ ${E(T('ready'))}</button>`}<p class="mu sm">${E(T('fair'))}</p><button class="wide" data-a="nlv">${E(T('leave'))}</button>`;
     return `<h1>👥 ${E(T('btn'))}</h1>${NET.html({g:'go', q:'go_' + l.id, n:'Pokémon GO', room:NP.room, pri:'pri', hash:'play', can:1, opt:lgSel(), draw:re, off() { NP = null; re(); }})}`;
   }
   /* ---------- end and review ---------- */
+  function revH() {
+    const bad = b.rec.map(r => [r, r[5] - r[4]]).filter(x => x[1] > .04).sort((p, q) => q[1] - p[1]).slice(0, 3), nam = (r, x) => { if (r[1] === 'shield') return t(x ? 'kSh' : 'kNoSh'); if (x === 1) return t('kTap'); if (x >= 10) return t('kSw', pn(b.my[x - 10].i)); const m = b.P[0][r[6]].F[0].c[x - 2]; return m ? t('kThrow', mn(m.x)) : '…'; };
+    return b.rec.length ? `<div class="rev"><h3>${E(t(bad.length ? 'revT' : 'revOk'))}</h3>${bad.map(([r, d]) => `<div class="rv"><small class="mu">${E(t('revAt', pn(b.my[r[6]].i), pn(b.foe[r[7]].i), num(r[8]) + '%'))}</small><p>${E(t('revYou', nam(r, r[2])))}<br><b>${E(t('revB', nam(r, r[3])))}</b> <span class="tag no">−${pct(d)}</span></p></div>`).join('')}</div>` : '';
+  }
   function end(c = b) {
     if (!open || b !== c || !b.S[3] || b.done) return; b.done = 1; clearInterval(timer); timer = 0; b.ph = 'end'; LS.s('bt', null); const w = b.S[3] === 1, st = LS.g('st', {}), z = st[b.lg] = st[b.lg] || [0, 0]; z[w ? 0 : 1]++; LS.s('st', st); let tz = null; if (b.tr !== undefined) { const v = LS.g('trn', {}), y = v[b.lg] = v[b.lg] || {}; tz = y[b.tr] = y[b.tr] || [0, 0]; tz[w ? 0 : 1]++; LS.s('trn', v); }
-    const bad = b.rec.map(r => [r, r[5] - r[4]]).filter(x => x[1] > .04).sort((p, q) => q[1] - p[1]).slice(0, 3), nam = (r, x) => { if (r[1] === 'shield') return t(x ? 'kSh' : 'kNoSh'); if (x === 1) return t('kTap'); if (x >= 10) return t('kSw', pn(b.my[x - 10].i)); const m = b.P[0][r[6]].F[0].c[x - 2]; return m ? t('kThrow', mn(m.x)) : '…'; };
-    $('#bc').innerHTML = `<div class="hw endw"><b>${w ? '🏆 ' + E(t('won')) : b.S[3] === 3 ? E(t('tie')) : '💔 ' + E(t('lost'))}</b><p class="mu sm">${E(tz ? t('trnS', nm(b.tr), tz[0], tz[1]) : t('stat', z[0], z[1]))}</p></div>${b.rec.length ? `<div class="rev"><h3>${E(t(bad.length ? 'revT' : 'revOk'))}</h3>${bad.map(([r, d]) => `<div class="rv"><small class="mu">${E(t('revAt', pn(b.my[r[6]].i), pn(b.foe[r[7]].i), num(r[8]) + '%'))}</small><p>${E(t('revYou', nam(r, r[2])))}<br><b>${E(t('revB', nam(r, r[3])))}</b> <span class="tag no">−${pct(d)}</span></p></div>`).join('')}</div>` : ''}<div class="two2"><button type="button" class="pri" data-b="new">⚔️ ${E(t(tz ? 'trnA' : 'newF'))}</button><button type="button" data-b="same">🔁 ${E(t('sameF'))}</button></div><button type="button" data-b="hide">${E(t('close'))}</button>`; b.win = w ? 1 : 0; upd();
+    $('#bc').innerHTML = `<div class="hw endw"><b>${w ? '🏆 ' + E(t('won')) : b.S[3] === 3 ? E(t('tie')) : '💔 ' + E(t('lost'))}</b><p class="mu sm">${E(tz ? t('trnS', nm(b.tr), tz[0], tz[1]) : t('stat', z[0], z[1]))}</p></div>${revH()}<div class="two2"><button type="button" class="pri" data-b="new">⚔️ ${E(t(tz ? 'trnA' : 'newF'))}</button><button type="button" data-b="same">🔁 ${E(t('sameF'))}</button></div><button type="button" data-b="hide">${E(t('close'))}</button>`; b.win = w ? 1 : 0; upd();
   }
   /* ---------- menu ---------- */
   const seg = (k, L3) => `<div class="tb seg">${L3.map(([v, a]) => `<button type="button" data-c="${k}:${v}" class="${String(cfg[k]) === String(v) ? 'on' : ''}">${E(a)}</button>`).join('')}</div>`;
