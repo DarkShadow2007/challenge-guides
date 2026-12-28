@@ -76,6 +76,9 @@ BB2 singles: -0.1 ±0.2, not used. A second round for singles was no better than
 
 28 December 2026, again on 9,000 match-ups from the 500 tournament teams of 2-27 December: doubles +1.0 ±0.5 against the site's network (35,204 battles) and 70.0 -> 70.6% against an AI without networks (38,320), so it is embedded. Singles 49.6 ±0.4%, not used.
 
+28 December 2026, 8,998 new doubles replays (rating from 1300): the lead model from 23 December guessed only 13.0% of the new battles' leads (24.4% on its own time), a new fit 24.1%. The Pokémon people use had changed, so refit it whenever the usage changes. Singles stayed (876 new battles are too few, and the old model still finds 35.4%).
+Doubles network, 8 minutes of self-play on the match-ups of 7,198 of these battles (`FX=norm ALT=0.4`, pull .015, lr 1.5e-3, `HUMAN` = the network on the site), tested on the 1,800 others: +1.4 ±0.9 against the site's network, +1.1 ±0.6 against an AI without networks (70.1 -> 71.2%), 50.3% ±0.7 with the usage teams, so it is embedded. The same with `HUMAN` = what people really choose (pull .03) was clearly worse (-2.4 ±1.0): copying people more closely doesn't make it stronger.
+
 ## Single battles of the main games (`ms` in `NETB`, `NETQ`, `VNB`)
 Big battle's team against big battle's team of about the same point in the story, 20 games, the foe plays by the games' simple rules (no network). `ruby`... = any id of `public/main/list.js`.
 1. `node val_main.js 60 v.jsonl [net.json]`, then `FEW=1 python3 train_val.py vms.json v.jsonl [start.json]` (start = `node val_out.js all.json`, its `s`): who is ahead.
