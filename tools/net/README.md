@@ -9,6 +9,7 @@ For Champions, the main games with practice battles, both card games and Pokémo
 - The battle runs on the phone that opened the room, with the engine that is there already. The other phone sends its choices and gets the whole battle with the sides swapped, without what it must not see. So a new rule in an engine works online too, as long as it lives in the battle object. Both need the same data version; otherwise the page asks to reload.
   - Champions and main games: `pv…` in `public/bb2/sim.js`, `pv: {...}` in `champ.js` and `engine/start.js` turns it on.
   - Cards: `np…` in `public/tcg/tcg-play.js`. GO: `n…` / `NP` in `public/go/go-battle.js`.
+- Best of 3: chosen by the one who opens the room (`net.js`, series in `NET`), with "Find an opponent" only if both chose it. After every battle a review: Champions and main games `pvReview` in `sim.js`, cards in `tcg-coach.js`, GO in `go-battle.js`; each phone works it out itself.
 - No ⭐ hints in these battles, no chat. The name goes to the opponent only and is never kept on the server.
 
 ## Test
@@ -17,5 +18,6 @@ For Champions, the main games with practice battles, both card games and Pokémo
 - `relay.js`: rooms, queue, lost connections.
 - `battle.js champ|emerald|scarlet|... s|d [reloadA|reloadB]`: two pages play to the end; "SAME" = both phones show the same result. `giveup.js ... guA|guB`: somebody gives up.
 - `cards.js pocket|real [reloadA|reloadB|give]`, `go.js [reloadA|back|quick]`.
+- `series.js champ|emerald|pocket|real|go [reload]`: a whole best of 3.
 - `name.js`: the name is needed, typed once, there again after a reload and in the other guides.
 - `H=https://...` runs them on another address, `PIC=1` loads the pictures too.

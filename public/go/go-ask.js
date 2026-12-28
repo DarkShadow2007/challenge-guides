@@ -17,6 +17,7 @@
   const type = x => { const S = D.T.map((_, i) => i).filter(i => GOSIM.ef(x, [i]) > 1.1), L = (RAID.types().get(x) || []).slice(0, 5); return {h:`<p>${ty(x)}</p>${weakH([x])}${S.length ? `<p><b>${E(T('aHits'))}:</b> ${tys(S)}</p>` : ''}${L.length ? `<p>👹 <b>${E(T('aWith'))}</b></p>${row(L.map(r => bt(r.i, r.sh)))}` : ''}`, q:[]}; };
   ASK.set({lang:() => LANG, g:'go', key:() => (window.RAID ? 0 : RAID.rocket().length) + '/' + !!NM[LANG],
     ents() { const L = []; MONS.forEach((m, i) => { if (!m[10].no) L.push(['mon', i, [m[1], pn(i)], pn(i), m[1]]); }); RAID.rocket().forEach((r, i) => { if (/^(Cliff|Arlo|Sierra|Giovanni)$/.test(r.name)) L.push(['boss', i, [r.name, rkName(r)], rkName(r)]); }); MV.forEach((m, i) => L.push(['move', i, [m.n, mn(i)], mn(i)])); D.T.forEach((n, i) => L.push(['type', i, [n, tn(i)], tn(i)])); D.L.forEach(l => { if (!l.ty && !l.nt) L.push(['lg', l.id, [lname(l), l.i || l.id + ' league'], lname(l)]); }); return L; },
+    after:() => fill(),
     chips() { const b = RAID.now()[0], L = LG[lg().id].L, x = L[0][0] >> 1, y = L[1][0] >> 1; return [b ? T('qBeat', pn(b.i)) : T('qBeat', pn(x)), T('qRaid'), T('qRank', pn(x)), T('qSet', pn(y)), box().length ? T('qPow') : team().length ? T('qTeam') : T('qBest')]; }, sub:async () => null,
     async answer(q) {
       const k = q.k, M = q.all('mon'), sh = SH.test(q.raw) && M.length && MONS[M[0]][10].sh ? 1 : 0, l = q.all('lg')[0]; if (l && D.L.some(x => x.id === l)) { await league(l); LS.s('lg', l); if (R[0] === 'start') setTimeout(re, 0); }

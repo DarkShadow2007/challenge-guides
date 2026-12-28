@@ -50,6 +50,8 @@ const C=await catchPlan(bi,vs(bi),cap,F,T,new Set(M.map(m=>m.d)),nM?m=>!nF.has(f
 const DO={dex(k){$('#q').value='#'+k;const m=BYK.get(k);tab='p';show();$('#q').value=m?LP(m.n):k;plist();window.scrollTo(0,0)},boss(bi){bi=+bi;tab='x';show();const d=$(`#xl details.boss[data-bi="${bi}"]`);if(d){for(let p=d.parentElement;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;d.open=true;d.scrollIntoView({block:'start'})}},bat(bi){bi=+bi;tab='s';show();window.scrollTo(0,0);if(SIMX)SIMX.focus(bi,vs(bi))},mine(bi,ks){bsub('team');loadTM(ks.split(','),+bi)}};
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-askdo]');if(!b)return;const [f,...a]=b.dataset.askdo.split(':');if(DO[f])DO[f](...a)});
 const nM=()=>BOSS[nextBoss()],big=()=>{const bi=nextBoss();return bi>=0?bossFoes(bi,vs(bi)).filter(f=>f.m).pop():null};
+/* "the first gym": the number as a word */
+const ORD=['first|erste[nrs]?|premiere?|primer[oa]?|prim[oa]|primeir[oa]|unang|最初ノ','second|zweite[nrs]?|deuxieme|segund[oa]|second[oa]|ikalawang|pangalawang','third|dritte[nrs]?|troisieme|tercer[oa]?|terz[oa]|terceir[oa]|ikatlong|pangatlong','fourth|vierte[nrs]?|quatrieme|cuart[oa]|quart[oa]|ikaapat na','fifth|funfte[nrs]?|cinquieme|quint[oa]|ikalimang','sixth|sechste[nrs]?|sixieme|sext[oa]|sest[oa]|ikaanim na','seventh|siebte[nrs]?|septieme|septim[oa]|settim[oa]|setim[oa]|ikapitong','eighth|achte[nrs]?|huitieme|octav[oa]|ottav[oa]|oitav[oa]|ikawalong'].map(r=>new RegExp('(^| )(?:'+r+') ?(?=gym|arena|arene|gimnasio|palestra|ginasio|capopalestra|ジム)'));
 ASK.set({lang:()=>LANG,g:G.id,key:()=>BOSS.length,
 ents(){const L=[];MONS.forEach(m=>L.push(['mon',m.k,[m.n,LP(m.n)],LP(m.n),m.n]));
 const by=new Map();BOSS.forEach((b,i)=>{for(const [n,c] of [[b.bn,''],[b.bc,'c']]){const s=String(n||'').replace(/[⒆⒇]/g,'').trim();if(!s||c&&/^(Leader|Trainer|Pokémon Trainer|Boss)$/.test(s))continue;const k=c+s;if(!by.has(k))by.set(k,[]);by.get(k).push(i)}});
@@ -60,7 +62,7 @@ Object.keys(AB).forEach(id=>L.push(['ab',id,[AB[id].n,LA(AB[id].n)],LA(AB[id].n)
 uq([].concat(...Object.values(ENC).map(e=>e.map(x=>x[0].split(': ')[0]))).concat(BOSS.map(b=>b.w).filter(Boolean))).forEach(p=>L.push(['place',p,[p,LL(p)],LL(p)]));return L},
 chips(){const b=nM(),f=big(),m=myK()[0]||pool(ST,true,false,new Set()).sort((a,b)=>b.bst-a.bst)[0]||MONS[0];return[b&&t('qBeat',FMN(b.bn)),t('qCatch'),f&&t('qBeat',LP(f.m.n)),t('qSet',LP(m.n)),t('qTeam')].filter(Boolean)},
 sub:async s=>{const [f,a]=s.split(':');return f==='boss'?boss(+a):null},
-async answer(q){const k=q.k,M=q.all('mon').map(x=>BYK.get(x)),B=q.all('boss')[0],n=q.n.match(/(?:^| )(\d)(?:st|nd|rd|th|e|er|eme|o|a)? ?(?:gym|arena|arene|gimnasio|palestra|ginasio|ジム|체육관|道馆|道館)|(?:gym|arena|arene|gimnasio|palestra|ginasio) (\d)(?: |$)/);
+async answer(q){const k=q.k,M=q.all('mon').map(x=>BYK.get(x)),B=q.all('boss')[0],n=ORD.reduce((x,r,i)=>x.replace(r,'$1'+(i+1)+' '),q.n+' ').match(/(?:^| )(\d)(?:st|nd|rd|th|e|er|eme|o|a)? ?(?:gym|arena|arene|gimnasio|palestra|ginasio|ジム|체육관|道馆|道館)|(?:gym|arena|arene|gimnasio|palestra|ginasio) (\d)(?: |$)/);
 if(n){const L=BOSS.map((b,i)=>i).filter(i=>/Leader/.test(BOSS[i].bc)&&!/Pre-/.test(BOSS[i].bn)),i=L[+(n[1]||n[2])-1];if(i!=null)return boss(i)}
 if(B!=null&&!(M.length&&(k.where||k.evolve||k.set))){const bi=pick(B.split(',').map(Number));return M.length?versus(bi,M[0]):boss(bi)}
 if(M.length>1)return two(M[0],M[1],q);
