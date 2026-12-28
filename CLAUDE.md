@@ -30,7 +30,7 @@ A guide site for the ROM hack **Pokémon Boundless Black 2** (challenge mode). I
 - `sim.js`: battle simulator, AI, hints (quick ⭐ + tested play-outs; in Nuzlocke runs of BB2 and main games they aim to keep everyone alive: `SAFE`, `careful`), battle review, comparing two Pokémon (`duelVs`)
 - `engine/*.js`: core, team builder, save file, UI, sets, randomizer
 - `engine/run.js`: "My progress" (beaten bosses, catches per area, Nuzlocke rules, level limit, who could faint, "Who should I bring?" (`rnBring`: safest six from the box), graveyard, "Catch this next", several runs per game (`runs`, `run@<id>`; a new key that belongs to one run goes into `RUK`), the picture to share, drawn on the device), kept in the `run` key on the device; for BB2 and all main games
-- `engine/route.js`: warns before dangerous places (ordinary trainers and wild Pokémon up to the next big battle, tested with the player's own box). Ordinary trainers exist only in BB2's data
+- `engine/route.js`: warns before dangerous places (ordinary trainers and wild Pokémon up to the next big battle, tested with the player's own box). Main games have their ordinary trainers too (`tools/main/route.js`, from Serebii)
 - `data.json`, `fx.json` (move effects), `tested.json` (precomputed boss teams)
 - `i18n*.js`: translations; `game-bb2.js`: game config and news
 - `look.css`: the shared look of all three guides (start page, sub tabs, cards); `i18n-start.js`: start page texts for BB2 and Champions. The home menu is `public/index.html` (a new game = one line in `GAMES`)

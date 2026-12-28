@@ -32,7 +32,7 @@ if(!EVP(q)&&(m=/^[Kk]nowing (.+)$/.exec(q))&&EVP('knowing'))return EVP('knowing'
 if((m=/^Trade for (.+)$/.exec(q))&&EVP('tradeFor'))return EVP('tradeFor').replace('{0}',LP(m[1]));
 if((m=/^Level up: (.+)$/.exec(q))&&EVP('lvAt'))return EVP('lvAt').replace('{0}',LL(m[1]));
 return EVP(q)||LI(q)}).join(', ')}
-const LV=x=>x==='Normal'?tr('dN'):/Challenge/.test(x)?tr('dC'):(/^with (.+)$/.test(x)?tr('withX',x.slice(5).split(', ').map(LP).join(', ')):x);
+const LV=x=>x==='Normal'?tr('dN'):/^Rematch \d/.test(x)?tr('trRm',x.slice(8)):/Challenge/.test(x)?tr('dC'):(/^with (.+)$/.test(x)?tr('withX',x.slice(5).split(', ').map(LP).join(', ')):x);
 const capL=c=>{const m=/^Pre-(.+)$/.exec(c||'');return m?tr('gBeforeS',LTN(m[1])):c==='Post-game'?tr('gAfter'):c};
 /* a trainer's name in the visitor's language; ordinary trainers who share a famous name (G.plainClasses) keep theirs */
 const LTN=(n,c)=>(c&&G.plainClasses&&G.plainClasses.includes(c))?n:(NMS.tn&&NMS.tn[n])||(G.grp&&/ [\/&] /.test(n)?n.split(/( [\/&] )/).map(x=>(NMS.tn&&NMS.tn[x])||x).join(''):n),FMN=n=>{const c=LC(n);return c!==n?c:LTN(n)},FMJ=x=>x.includes(' and ')?tr('fmAnd',...x.split(' and ').map(y=>FMJ(y))):x.includes(' or ')?tr('fmOr',...x.split(' or ').map(FMN)):FMN(x),FMT=t=>{if(!t)return t;const m=/^(Double|Triple|Rotation|Multi) battle(?: with (.+))?$/.exec(t);if(!m)return t;const k={Double:'fmD',Triple:'fmT',Rotation:'fmR',Multi:'fmM'}[m[1]];return m[2]?tr('fmMw',FMJ(m[2])):tr(k)},BT=b=>b.bc==='Pokémon Trainer'?(b.bn==='Rival'?LC('Rival'):LTN(b.bn,b.bc)):LC(b.bc)+' '+LTN(b.bn,b.bc),SNM=n=>{const k='sn_'+norm(n),t=tr(k);return t!==k?t:MVN[norm(n)]?LM(n):n};

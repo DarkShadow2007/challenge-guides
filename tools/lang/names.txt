@@ -357,6 +357,178 @@ Pokémon Wielder|포켓몬 조련사|宝可梦使者
 Legendary Pokémon|전설의 포켓몬|传说的宝可梦
 Promotion Match|승급전|升级赛
 Rogue Mega Evolution|폭주 메가진화|失控超级进化
+Tamer|맹수조련사|驯兽师
+Cooltrainer|엘리트 트레이너|精英训练家
+Jr. Trainer|주니어 트레이너|少年训练家
+Team Rocket Grunt|로켓단 조무래기|火箭队手下
+Team Magma Grunt|마그마단 조무래기|熔岩队手下
+Team Aqua Grunt|아쿠아단 조무래기|海洋队手下
+Team Galactic Grunt|갤럭시단 조무래기|银河队手下
+Team Plasma Grunt|플라스마단 조무래기|等离子队手下
+Team Flare Grunt|플레어단 조무래기|闪焰队手下
+Team Skull Grunt|스컬단 조무래기|骷髅队手下
+Team Yell Grunt|옐단 조무래기|呐喊队手下
+Team Star Grunt|스타단 조무래기|天星队手下
+Aether Foundation Employee|에테르재단 직원|以太基金会职员
+Swimmer|수영선수|泳裤小伙子
+Rocker|전기 마니아|电系爱好者
+Gambler|겜블러|赌徒
+Engineer|전기그룹|电工团队
+Channeler|기도사|祈祷师
+Juggler|저글러|杂技演员
+Cue Ball|스킨헤드족|光头男
+Burglar|도둑|火场小偷
+Team Star|스타단|天星队
+Team Flare Nouveau|플레어단 누보|新生闪焰队
+Team Magma Leader|마그마단 보스|熔岩队老大
+Team Aqua Leader|아쿠아단 보스|海洋队老大
+Poké Fan|애호가클럽|宝可梦迷
+Teacher|선생님|老师
+Gamer|겜블러|赌徒
+Crush Kin|격투 남매|格斗兄妹
+Crush Girl|배틀걸|格斗姑娘
+Sis & Bro|바다의 남매|泳池姐弟
+Cool Couple|엘리트 커플|精英情侣
+Aroma Lady|아로마 아가씨|芳香姐姐
+Tuber|튜브보이·걸|泳圈小孩
+Ruin Maniac|유적 마니아|遗迹迷
+Painter|화가|画家
+Police Officer|경찰관|警察
+Triathlete|트라이애슬리트|铁人三项选手
+Scuba Diver|다이버|潜水员
+Free Diver|다이버|潜水员
+Collector|콜렉터|收藏家
+Ace Duo|엘리트 콤비|精英搭档
+Fairy Tale Girl|메르헨소녀|童话少女
+Rotation Girl|로테이션걸|轮盘女孩
+Street Thug|불량배|街头混混
+Fare Prince|차표 왕자|车票王子
+Teammates|단짝 콤비|好伙伴
+Bug Maniac|곤충 마니아|捕虫迷
+Winstrate|연승 가족|连胜家族
+Interviewers|인터뷰어|采访记者
+Ninja Boy|닌자놀이|忍者小子
+Kindler|모닥불아저씨|篝火大叔
+Dragon Tamer|드래곤 조련사|驯龙师
+Old Couple|노부부|老夫妇
+Expert|격투가|格斗家
+Delinquent|불량소년|不良少年
+Brains & Brawn|두뇌와 근육|头脑与肌肉
+Bolts & Brawn|기계와 근육|机械与肌肉
+Secret Base Expert|비밀기지 마니아|秘密基地专家
+Hex Maniac|오컬트마니아|灵异迷
+Mysterious Sisters|신비한 자매|神秘姐妹
+Sootopolitan|루네 사람|琉璃市居民
+Lorekeeper|전승자|传承者
+Glaceon User|글레이시아 사용자|冰伊布使用者
+Vaporeon User|샤미드 사용자|水伊布使用者
+Umbreon User|블래키 사용자|月亮伊布使用者
+Flareon User|부스터 사용자|火伊布使用者
+Leafeon User|리피아 사용자|叶伊布使用者
+Jolteon User|쥬피썬더 사용자|雷伊布使用者
+Espeon User|에브이 사용자|太阳伊布使用者
+Sylveon User|님피아 사용자|仙子伊布使用者
+Eevee User|이브이 사용자|伊布使用者
+Youth Athlete|스포츠소년|运动少年
+Rising Star|유망주 트레이너|希望之星训练家
+Principal|교장|校长
+Sightseer|관광객|观光客
+Cook|요리사|厨师
+Chef|셰프|主厨
+Madame|마담|贵妇
+Office Worker|회사원|公司职员
+Office Lady|회사원|女职员
+Bellhop|벨보이|行李员
+Trial Guide|시련 안내인|考验引导员
+Golfer|골퍼|高尔夫球手
+Punk Girl|펑크걸|朋克女孩
+Punk Guy|펑크보이|朋克男孩
+Punk Couple|펑크커플|朋克情侣
+Firefighter|소방관|消防员
+Pro Wrestler|프로레슬러|职业摔角手
+Surfer|서퍼|冲浪手
+Actor|배우|演员
+Kantonian Gym|관동 체육관|关都道馆
+Reporter|리포터|记者
+Ultra Forest|울트라포레스트|究极森林
+Coach Trainer|코치 트레이너|教练训练家
+Master Trainer|마스터 트레이너|大师训练家
+Karate Master|가라테대왕|空手道大王
+Café Master|카페 마스터|咖啡店老板
+Gym Trainer|체육관 트레이너|道馆训练家
+Gym Challenger|체육관 챌린저|道馆挑战者
+Schoolgirl|학생|学生
+Schoolboy|학생|学生
+Student|학생|学生
+Grade-Schooler|초등학생|小学生
+Postman|우체부|邮递员
+Poké Kid|포켓몬 놀이꾼|扮装宝可梦的小孩
+Cameraman|카메라맨|摄影师
+Rail Staff|역무원|站务员
+Model|모델|模特
+Cabbie|택시 기사|出租车司机
+Master Dojo|마스터도장|大师道场
+Dojo Master|도장 주인|道场馆主
+Dojo Matron|도장 안주인|道场女主人
+League Staff|리그 스태프|联盟工作人员
+Cowgirl|카우걸|牛仔女孩
+Jogger|조깅맨|慢跑者
+Ranchers|목장 커플|牧场夫妇
+Rancher|목장 아저씨|牧场大叔
+PI|탐정|侦探
+Detective|탐정|侦探
+Courier|배달원|快递员
+Glitterati|셀럽|名流
+Director|교장|校长
+Instructor|교사|教师
+Festival Boy|축제 소년|祭典男孩
+Festival Girl|축제 소녀|祭典女孩
+Kitakami Ogre Clan|도깨비패|鬼面棍棒团
+Grandfather|할아버지|爷爷
+Grandmother|할머니|奶奶
+Ruffian|불량배|不良少年
+Businessman|비즈니스맨|商务人士
+Photographer|사진사|摄影师
+Fist of Justice|저스티스회|正义之会
+Rust Syndicate|사비파|锈组
+Team MZ|MZ단|MZ团
+Master Mimic|흉내 명인|模仿大师
+Sisters in Suffering|고생하는 자매|苦难姐妹
+Pokémon Center Clerk|포켓몬센터 점원|宝可梦中心店员
+Successor|계승자|继承者
+Owner|오너|老板
+Driver|운전기사|司机
+Coffee Aficionados|커피 애호가|咖啡爱好者
+Patissier Pair|파티시에 콤비|甜点师搭档
+Team Captain|팀 주장|队伍队长
+Lumiose Safety Group|미르 안전대|密阿雷安全组
+Furisode Girl|후리소데|振袖
+Gourmet|미식가|美食家
+Unstoppable Forces|멈추지 않는 콤비|势不可挡
+Raichu Duo|라이츄 콤비|雷丘搭档
+Roller Skater|롤러스케이터|轮滑选手
+Sky Trainer|스카이 트레이너|空中训练家
+Tourist|관광객|观光客
+Monsieur|무슈|先生
+Garçon|갸르송|男侍者
+Artist Family|예술가 가족|艺术家族
+Suspicious Child|수상한 아이|可疑的孩子
+Suspicious Lady|수상한 부인|可疑的女士
+Suspicious Woman|수상한 여자|可疑的女人
+Clown|피에로|小丑
+Idol|아이돌|偶像
+Motorist|드라이버|驾驶爱好者
+Belle & Pa|아빠와 딸|父女
+Pokémon Center Lady|포켓몬센터 아가씨|宝可梦中心姐姐
+Butler|집사|管家
+Sr. & Jr.|선배와 후배|前辈与后辈
+Commander|간부|干部
+Gardener|정원사|园丁
+Poké Fan Family|애호가 가족|宝可梦迷家庭
+Honeymooners|신혼부부|新婚夫妇
+Lumiose Gang Member|미르 갱|密阿雷帮派
+Rangers|레인저 콤비|巡护员搭档
+The Riches|부자들|富豪一家
 [me]
 Grass|풀숲|草丛
 Dark grass|짙은 풀숲|深草丛

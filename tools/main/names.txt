@@ -129,6 +129,187 @@ Promotion Match|Aufstiegskampf|Combat de promotion|Combate de ascenso|Lotta di p
 Rogue Mega Evolution|Entfesselte Mega-Entwicklung|Méga-Évolution incontrôlée|Megaevolución descontrolada|Megaevoluzione incontrollata|暴走メガシンカ|Megaevolução descontrolada|Megaevolução descontrolada|Rogue Mega Evolution
 Fist of Justice|Die Gerechten|Dojo de la Justice|Círculo Justiciero|Gruppo Justice|ジャスティスの会|Punho da Justiça|Punho da Justiça|Fist of Justice
 Rust Syndicate|Corrosio-Clan|Clan Dérouillard|Clan Corrosión|Clan Ruggine|サビ組|Clã Ferrugem|Clã Ferrugem|Rust Syndicate
+Tamer|Dompteur|Dompteur|Domador|Domatore|もうじゅうつかい|Domador|Domador|
+Cooltrainer|Ass-Trainer|Topdresseur|Entrenador Guay|Fantallenatore|エリートトレーナー|Treinador Ás|Treinador Ás|
+Jr. Trainer|Nachwuchstrainer|Jeune Dresseur|Entrenador Joven|Allenatore Jr.|ジュニアトレーナー|Treinador Júnior|Treinador Júnior|
+Team Rocket Grunt|Rocket-Rüpel|Sbire de la Team Rocket|Recluta del Team Rocket|Recluta Team Rocket|ロケット団の したっぱ|Recruta da Equipe Rocket|Recruta da Equipa Rocket|
+Team Magma Grunt|Magma-Rüpel|Sbire de la Team Magma|Recluta del Equipo Magma|Recluta Team Magma|マグマ団の したっぱ|Recruta da Equipe Magma|Recruta da Equipa Magma|
+Team Aqua Grunt|Aqua-Rüpel|Sbire de la Team Aqua|Recluta del Equipo Aqua|Recluta Team Idro|アクア団の したっぱ|Recruta da Equipe Aqua|Recruta da Equipa Aqua|
+Team Galactic Grunt|Galaktik-Rüpel|Sbire de la Team Galaxie|Recluta del Equipo Galaxia|Recluta Team Galassia|ギンガ団の したっぱ|Recruta da Equipe Galáctica|Recruta da Equipa Galáctica|
+Team Plasma Grunt|Plasma-Rüpel|Sbire de la Team Plasma|Recluta del Equipo Plasma|Recluta Team Plasma|プラズマ団の したっぱ|Recruta da Equipe Plasma|Recruta da Equipa Plasma|
+Team Flare Grunt|Flare-Rüpel|Sbire de la Team Flare|Recluta del Team Flare|Recluta Team Flare|フレア団の したっぱ|Recruta da Equipe Flare|Recruta da Equipa Flare|
+Team Skull Grunt|Skull-Rüpel|Sbire de la Team Skull|Recluta del Team Skull|Recluta Team Skull|スカル団の したっぱ|Recruta da Equipe Skull|Recruta da Equipa Skull|
+Team Yell Grunt|Yell-Rüpel|Sbire de la Team Yell|Recluta del Team Yell|Recluta Team Yell|エール団の したっぱ|Recruta da Equipe Yell|Recruta da Equipa Yell|
+Team Star Grunt|Star-Rüpel|Sbire de la Team Star|Recluta del Team Star|Recluta Team Star|スター団の したっぱ|Recruta da Equipe Star|Recruta da Equipa Star|
+Aether Foundation Employee|Æther-Mitarbeiter|Employé d'Æther|Empleado de la Fundación Æther|Dipendente della Fondazione Æther|エーテル財団 職員|Funcionário da Fundação Æther|Funcionário da Fundação Æther|
+Swimmer|Schwimmer|Nageur|Nadador|Nuotatore|かいパンやろう|Nadador|Nadador|
+Rocker|Rocker|Rocker|Rockero|Rocker|エレキだいすき|Roqueiro|Roqueiro|
+Gentleman|Gentleman|Gentleman|Caballero|Gentiluomo|ジェントルマン|Cavalheiro|Cavalheiro|
+Gambler|Spieler|Joueur|Jugador|Giocatore|ギャンブラー|Apostador|Apostador|
+Engineer|Techniker|Mécano|Ingeniero|Ingegnere|でんきグループ|Engenheiro|Engenheiro|
+Channeler|Medium|Exorciste|Médium|Medium|きとうし|Médium|Médium|
+Medium|Medium|Médium|Médium|Medium|イタコ|Médium|Médium|
+Juggler|Jongleur|Jongleur|Malabarista|Giocoliere|ジャグラー|Malabarista|Malabarista|
+Biker|Biker|Motard|Motorista|Motociclista|ぼうそうぞく|Motoqueiro|Motoqueiro|
+Cue Ball|Glatzkopf|Loubard|Calvo|Pelatone|スキンヘッズ|Careca|Careca|
+Burglar|Einbrecher|Pilleur|Ladrón|Ladro|かじばどろぼう|Ladrão|Ladrão|
+Team Aqua|Team Aqua|Team Aqua|Equipo Aqua|Team Idro|アクア団|Equipe Aqua|Equipa Aqua|
+Team Star|Team Star|Team Star|Team Star|Team Star|スター団|Equipe Star|Equipa Star|
+Team Flare Nouveau|Team Flare Nouveau|Team Flare Nouveau|Team Flare Nouveau|Team Flare Nouveau|フレア団ヌーヴォ|Equipe Flare Nouveau|Equipa Flare Nouveau|
+Team Magma Leader|Magma-Boss|Leader de la Team Magma|Líder del Equipo Magma|Capo Team Magma|マグマ団リーダー|Líder da Equipe Magma|Líder da Equipa Magma|
+Team Aqua Leader|Aqua-Boss|Leader de la Team Aqua|Líder del Equipo Aqua|Capo Team Idro|アクア団リーダー|Líder da Equipe Aqua|Líder da Equipa Aqua|
+Poké Fan|Pokéfan|Poké Fan|Poké Fan|Pokéfan|だいすきクラブ|Pokéfã|Pokéfã|
+Camper|Camper|Campeur|Campista|Campeggiatore|キャンプボーイ|Campista|Campista|
+Teacher|Lehrerin|Professeur|Profesora|Insegnante|せんせい|Professora|Professora|
+Gamer|Zocker|Joueur|Jugón|Giocatore|ギャンブラー|Jogador|Jogador|
+Crush Kin|Schlägergeschwister|Duo Baston|Dúo Karateka|Duo Lotta|カラテきょうだい|Irmãos Lutadores|Irmãos Lutadores|
+Crush Girl|Kampfgirl|Combattante|Luchadora|Combat Girl|バトルガール|Lutadora|Lutadora|
+Sis & Bro|Geschwister|Sœur et Frère|Hermanos|Sorella e Fratello|うみのきょうだい|Irmãos|Irmãos|
+Cool Couple|Ass-Duo|Couple Topdresseur|Dúo Guay|Fantacoppia|エリートカップル|Casal Ás|Casal Ás|
+Aroma Lady|Duftdame|Aromathérapiste|Aromamujer|Aromamamma|アロマなおねえさん|Moça dos Aromas|Senhora dos Aromas|
+Tuber|Planscher|Flotteur|Flotador|Bagnante|うきわボーイ・ガール|Criança de Boia|Criança de Boia|
+Ruin Maniac|Ruinenfreak|Ruinemaniac|Ruinamaníaco|Archeomania|いせきマニア|Maníaco por Ruínas|Maníaco por Ruínas|
+Lady|Lady|Mademoiselle|Damisela|Lady|おじょうさま|Dama|Dama|
+Painter|Malerin|Peintre|Pintora|Pittrice|えかき|Pintora|Pintora|
+Police Officer|Polizist|Policier|Policía|Poliziotto|おまわりさん|Policial|Polícia|
+Triathlete|Triathlet|Triathlète|Triatleta|Triatleta|トライアスリート|Triatleta|Triatleta|
+Backpacker|Backpacker|Randonneur|Mochilero|Giramondo|バックパッカー|Mochileiro|Mochileiro|
+Scuba Diver|Taucher|Plongeur|Buceador|Sub|ダイバー|Mergulhador|Mergulhador|
+Free Diver|Freitaucherin|Apnéiste|Apneísta|Apneista|ダイバー|Mergulhadora|Mergulhadora|
+Collector|Sammler|Collectionneur|Coleccionista|Collezionista|コレクター|Colecionador|Colecionador|
+Ace Duo|Ass-Duo|Duo de Choc|Dúo Guay|Fantaduo|エリートコンビ|Dupla de Ases|Dupla de Ases|
+Fairy Tale Girl|Märchenmädchen|Conte de Fées|Cuentacuentos|Fiabetta|メルヘンしょうじょ|Garota de Conto de Fadas|Menina dos Contos de Fadas|
+Rotation Girl|Rotationsgirl|Fille Rotation|Chica Rotación|Ragazza Rotazione|ローテーションガール|Garota da Rotação|Rapariga da Rotação|
+Street Thug|Straßenschläger|Racaille|Matón|Teppista|ストリートギャング|Arruaceiro|Rufia|
+Fare Prince|Fahrgeldprinz|Prince du Ticket|Príncipe del Billete|Principe del Biglietto|きっぷのプリンス|Príncipe da Passagem|Príncipe do Bilhete|
+Teammates|Teamkollegen|Coéquipiers|Compañeras|Compagne|なかよしコンビ|Colegas|Colegas|
+Bug Maniac|Käfermaniac|Entomomaniac|Bichomaníaco|Entomaniaco|むしとりマニア|Maníaco por Insetos|Maníaco por Insetos|
+Winstrate|Familie Siegmund|Famille Stratège|Familia Estratega|Famiglia Vinci|かちぬきファミリー|Família Winstrate|Família Winstrate|
+Interviewers|Reporterteam|Reporters|Reporteros|Troupe TV|インタビュアー|Entrevistadores|Entrevistadores|
+Ninja Boy|Ninjajunge|Ninja|Chico Ninja|Ninja|にんじゃごっこ|Garoto Ninja|Rapaz Ninja|
+Kindler|Zündler|Pyromane|Pirómano|Falò|たきびおやじ|Incendiador|Incendiário|
+Dragon Tamer|Drachenprofi|Draconaute|Domadragón|Domadraghi|ドラゴンつかい|Domador de Dragões|Domador de Dragões|
+Old Couple|Altes Ehepaar|Vieux Couple|Pareja Mayor|Nonnini|ろうふうふ|Casal de Idosos|Casal de Idosos|
+Expert|Experte|Expert|Experto|Esperto|かくとうか|Especialista|Especialista|
+Delinquent|Rüpel|Loubard|Delincuente|Teppista|ふりょう|Delinquente|Delinquente|
+Brains & Brawn|Hirn & Muskeln|Tête & Muscles|Cerebro y Músculo|Mente e Muscoli|ずのうときんにく|Cérebro e Músculos|Cérebro e Músculos|
+Bolts & Brawn|Schrauben & Muskeln|Boulons & Muscles|Tuercas y Músculo|Bulloni e Muscoli|メカときんにく|Parafusos e Músculos|Parafusos e Músculos|
+Secret Base Expert|Geheimbasis-Experte|Expert en Base Secrète|Experto en Bases Secretas|Esperto di Basi Segrete|ひみつきちマニア|Especialista em Bases Secretas|Especialista em Bases Secretas|
+Hex Maniac|Hexe|Mystimaniac|Bruja|Streghetta|オカルトマニア|Bruxa|Bruxa|
+Mysterious Sisters|Mysteriöse Schwestern|Sœurs Mystérieuses|Hermanas Misteriosas|Sorelle Misteriose|ふしぎなしまい|Irmãs Misteriosas|Irmãs Misteriosas|
+Sootopolitan|Xeneroviller|Habitant d'Atalanopolis|Habitante de Arrecípolis|Abitante di Ceneride|ルネの たみ|Morador de Sootopolis|Habitante de Sootopolis|
+Lorekeeper|Hüterin der Überlieferung|Gardienne|Transmisora|Custode|でんしょうしゃ|Guardiã das Lendas|Guardiã das Lendas|
+Glaceon User|Glaziola-Trainer|Dresseur de Givrali|Entrenador de Glaceon|Allenatore di Glaceon|グレイシアつかい|Treinador de Glaceon|Treinador de Glaceon|
+Vaporeon User|Aquana-Trainer|Dresseur d'Aquali|Entrenador de Vaporeon|Allenatore di Vaporeon|シャワーズつかい|Treinador de Vaporeon|Treinador de Vaporeon|
+Umbreon User|Nachtara-Trainer|Dresseur de Noctali|Entrenador de Umbreon|Allenatore di Umbreon|ブラッキーつかい|Treinador de Umbreon|Treinador de Umbreon|
+Flareon User|Flamara-Trainer|Dresseur de Pyroli|Entrenador de Flareon|Allenatore di Flareon|ブースターつかい|Treinador de Flareon|Treinador de Flareon|
+Leafeon User|Folipurba-Trainer|Dresseur de Phyllali|Entrenador de Leafeon|Allenatore di Leafeon|リーフィアつかい|Treinador de Leafeon|Treinador de Leafeon|
+Jolteon User|Blitza-Trainer|Dresseur de Voltali|Entrenador de Jolteon|Allenatore di Jolteon|サンダースつかい|Treinador de Jolteon|Treinador de Jolteon|
+Espeon User|Psiana-Trainer|Dresseur de Mentali|Entrenador de Espeon|Allenatore di Espeon|エーフィつかい|Treinador de Espeon|Treinador de Espeon|
+Sylveon User|Feelinara-Trainer|Dresseur de Nymphali|Entrenador de Sylveon|Allenatore di Sylveon|ニンフィアつかい|Treinador de Sylveon|Treinador de Sylveon|
+Eevee User|Evoli-Trainer|Dresseur d'Évoli|Entrenador de Eevee|Allenatore di Eevee|イーブイつかい|Treinador de Eevee|Treinador de Eevee|
+Youth Athlete|Nachwuchssportler|Sportif en Herbe|Deportista Joven|Sportivo Junior|スポーツしょうねん|Atleta Jovem|Atleta Jovem|
+Rising Star|Aufstrebender Star|Dresseur Prometteur|Entrenador Prometedor|Promessa|ホープトレーナー|Treinador Promissor|Treinador Promissor|
+Captain|Captain|Capitaine|Capitán|Capitano|キャプテン|Capitão|Capitão|
+Principal|Schulleiter|Directeur d'école|Director|Preside|こうちょう|Diretor da escola|Diretor da escola|
+Sightseer|Tourist|Touriste|Turista|Turista|かんこうきゃく|Turista|Turista|
+Cook|Koch|Cuisinier|Cocinero|Cuoco|コック|Cozinheiro|Cozinheiro|
+Chef|Chefkoch|Chef|Chef|Chef|シェフ|Chef|Chef|
+Madame|Madame|Madame|Señora|Madame|マダム|Madame|Madame|
+Office Worker|Büroangestellter|Employé de Bureau|Oficinista|Impiegato|かいしゃいん|Funcionário de Escritório|Empregado de Escritório|
+Office Lady|Büroangestellte|Employée de Bureau|Oficinista|Impiegata|オフィスレディ|Funcionária de Escritório|Empregada de Escritório|
+Bellhop|Page|Groom|Botones|Facchino|ベルボーイ|Mensageiro|Paquete|
+Trial Guide|Prüfungsführer|Guide d'Épreuve|Guía de Pruebas|Guida delle Prove|しれんあんないにん|Guia das Provas|Guia das Provas|
+Golfer|Golfer|Golfeur|Golfista|Golfista|ゴルファー|Golfista|Golfista|
+Punk Girl|Punk-Göre|Punkette|Chica Punk|Punk|パンクガール|Garota Punk|Rapariga Punk|
+Punk Guy|Punk|Punk|Chico Punk|Punk|パンクボーイ|Garoto Punk|Rapaz Punk|
+Punk Couple|Punkpärchen|Couple Punk|Pareja Punk|Coppia Punk|パンクカップル|Casal Punk|Casal Punk|
+Veteran|Trainer-Ass|Vétéran|Veterano|Veterano|ベテラントレーナー|Veterano|Veterano|
+Firefighter|Feuerwehrmann|Pompier|Bombero|Pompiere|しょうぼうし|Bombeiro|Bombeiro|
+Pro Wrestler|Profi-Wrestler|Catcheur|Luchador Profesional|Wrestler|プロレスラー|Lutador Profissional|Lutador Profissional|
+Surfer|Surfer|Surfeur|Surfista|Surfista|サーファー|Surfista|Surfista|
+Actor|Schauspieler|Acteur|Actor|Attore|はいゆう|Ator|Ator|
+Kantonian Gym|Kanto-Arena|Arène de Kanto|Gimnasio de Kanto|Palestra di Kanto|カントージム|Ginásio de Kanto|Ginásio de Kanto|
+Reporter|Reporter|Journaliste|Reportera|Reporter|リポーター|Repórter|Repórter|
+Ultra Forest|Ultrawald|Ultra-Forêt|Ultrabosque|Ultraforesta|ウルトラフォレスト|Ultrafloresta|Ultrafloresta|
+Coach Trainer|Coach|Dresseur Coach|Entrenador Instructor|Allenatore Coach|コーチトレーナー|Treinador Instrutor|Treinador Instrutor|
+Master Trainer|Meistertrainer|Dresseur Maître|Entrenador Maestro|Allenatore Maestro|マスタートレーナー|Treinador Mestre|Treinador Mestre|
+Karate Master|Karatemeister|Maître Karaté|Maestro de Kárate|Maestro di Karate|からてだいおう|Mestre de Caratê|Mestre de Karaté|
+Café Master|Cafébesitzer|Patron de Café|Dueño de la Cafetería|Barista|カフェマスター|Dono do Café|Dono do Café|
+Gym Trainer|Arena-Trainer|Dresseur d'Arène|Entrenador de Gimnasio|Allenatore della Palestra|ジムトレーナー|Treinador do Ginásio|Treinador do Ginásio|
+Gym Challenger|Arena-Challenger|Challenger|Aspirante|Sfidante|ジムチャレンジャー|Desafiante dos Ginásios|Desafiante dos Ginásios|
+Schoolgirl|Schülerin|Élève|Alumna|Scolara|がくせい|Aluna|Aluna|
+Schoolboy|Schüler|Élève|Alumno|Scolaro|がくせい|Aluno|Aluno|
+Student|Schüler|Élève|Estudiante|Studente|がくせい|Estudante|Estudante|
+Grade-Schooler|Grundschüler|Écolier|Escolar|Scolaretto|しょうがくせい|Aluno do Primário|Aluno do Primário|
+Postman|Briefträger|Facteur|Cartero|Postino|ゆうびんやさん|Carteiro|Carteiro|
+Poké Kid|Pokémon-Kind|Poké-Gamin|Pokénene|Poké Kid|ポケモンごっこ|Poké-Criança|Poké-Criança|
+Cameraman|Kameramann|Caméraman|Cámara|Cameraman|カメラマン|Cinegrafista|Operador de Câmara|
+Rail Staff|Bahnpersonal|Agent Ferroviaire|Ferroviario|Ferroviere|えきいん|Ferroviário|Ferroviário|
+Model|Model|Mannequin|Modelo|Modella|モデル|Modelo|Modelo|
+Cabbie|Taxifahrer|Chauffeur de Taxi|Taxista|Tassista|タクシードライバー|Taxista|Taxista|
+Master Dojo|Meisterdojo|Dojo Master|Dojo Maestro|Dojo Master|マスターどうじょう|Dojo Mestre|Dojo Mestre|
+Dojo Master|Dojo-Meister|Maître du Dojo|Maestro del Dojo|Maestro del Dojo|どうじょうぬし|Mestre do Dojo|Mestre do Dojo|
+Dojo Matron|Herrin des Dojos|Maîtresse du Dojo|Maestra del Dojo|Signora del Dojo|おかみさん|Senhora do Dojo|Senhora do Dojo|
+League Staff|Liga-Personal|Employé de la Ligue|Personal de la Liga|Staff della Lega|リーグスタッフ|Funcionário da Liga|Funcionário da Liga|
+Cowgirl|Cowgirl|Cowgirl|Vaquera|Cowgirl|カウガール|Vaqueira|Vaqueira|
+Jogger|Jogger|Joggeur|Corredor|Corridore|ジョギングマン|Corredor|Corredor|
+Ranchers|Rancherpaar|Fermiers|Granjeros|Allevatori|ぼくじょうカップル|Fazendeiros|Rancheiros|
+Rancher|Rancher|Fermier|Granjero|Allevatore|ぼくじょうおじさん|Fazendeiro|Rancheiro|
+PI|Detektiv|Détective|Investigador|Investigatore|たんてい|Detetive|Detetive|
+Detective|Detektiv|Détective|Detective|Detective|たんてい|Detetive|Detetive|
+Courier|Kurier|Livreur|Repartidor|Corriere|はいたついん|Entregador|Estafeta|
+Glitterati|Schickeria|Gens Chics|Gente Chic|Gente Chic|セレブ|Ricaços|Ricaços|
+Director|Direktor|Directeur|Director|Direttore|こうちょう|Diretor|Diretor|
+Instructor|Lehrkraft|Enseignant|Docente|Docente|きょうし|Instrutor|Docente|
+Festival Boy|Festjunge|Garçon de la Fête|Chico del Festival|Ragazzo della Festa|おまつりボーイ|Garoto do Festival|Rapaz do Festival|
+Festival Girl|Festmädchen|Fille de la Fête|Chica del Festival|Ragazza della Festa|おまつりガール|Garota do Festival|Rapariga do Festival|
+Kitakami Ogre Clan|Ogerbande|Clan des Ogres|Clan del Ogro|Banda dell'Ogre|おにこんぼう|Clã do Ogro|Clã do Ogro|
+Grandfather|Großvater|Grand-Père|Abuelo|Nonno|おじいさん|Avô|Avô|
+Grandmother|Großmutter|Grand-Mère|Abuela|Nonna|おばあさん|Avó|Avó|
+Ruffian|Rabauke|Voyou|Gamberro|Teppista|ふりょう|Encrenqueiro|Rufião|
+Businessman|Geschäftsmann|Homme d'Affaires|Hombre de Negocios|Uomo d'Affari|ビジネスマン|Homem de Negócios|Homem de Negócios|
+Photographer|Fotografin|Photographe|Fotógrafa|Fotografa|しゃしんか|Fotógrafa|Fotógrafa|
+Team MZ|Team MZ|Team MZ|Equipo MZ|Team MZ|MZ団|Equipe MZ|Equipa MZ|
+Master Mimic|Meister-Imitator|Maître Imitateur|Maestro Imitador|Maestro Imitatore|ものまね名人|Mestre Imitador|Mestre Imitador|
+Sisters in Suffering|Leidensschwestern|Sœurs de Souffrance|Hermanas de Penurias|Sorelle di Sventura|くろうにんしまい|Irmãs no Sofrimento|Irmãs no Sofrimento|
+Pokémon Center Clerk|Pokémon-Center-Angestellte|Employée du Centre Pokémon|Empleada del Centro Pokémon|Commessa del Centro Pokémon|ポケモンセンター店員|Atendente do Centro Pokémon|Funcionária do Centro Pokémon|
+Successor|Nachfolgerin|Héritière|Sucesora|Erede|けいしょうしゃ|Sucessora|Sucessora|
+Owner|Besitzer|Propriétaire|Propietario|Proprietario|オーナー|Proprietário|Proprietário|
+Driver|Fahrer|Chauffeur|Conductor|Autista|ドライバー|Motorista|Motorista|
+Coffee Aficionados|Kaffeeliebhaber|Amateurs de Café|Amantes del Café|Amanti del Caffè|コーヒーずき|Amantes de Café|Amantes de Café|
+Patissier Pair|Konditorenduo|Duo de Pâtissiers|Pareja de Pasteleros|Coppia di Pasticceri|パティシエコンビ|Dupla de Confeiteiros|Dupla de Pasteleiros|
+Team Captain|Teamkapitän|Capitaine d'Équipe|Capitán de Equipo|Capitano di Squadra|チームキャプテン|Capitão da Equipe|Capitão da Equipa|
+Lumiose Safety Group|Illumina-Sicherheitsgruppe|Groupe de Sécurité d'Illumis|Grupo de Seguridad de Luminalia|Gruppo Sicurezza di Luminopoli|ミアレの警備隊|Grupo de Segurança de Lumiose|Grupo de Segurança de Lumiose|
+Furisode Girl|Kimono-Girl|Fille en Kimono|Chica Furisode|Ragazza in Furisode|ふりそで|Garota de Furisode|Rapariga de Furisode|
+Gourmet|Gourmet|Gourmet|Gourmet|Buongustaio|グルメ|Gourmet|Gourmet|
+Unstoppable Forces|Unaufhaltsame Kräfte|Forces Irrésistibles|Fuerzas Imparables|Forze Inarrestabili|とまらないふたり|Forças Imparáveis|Forças Imparáveis|
+Raichu Duo|Raichu-Duo|Duo Raichu|Dúo Raichu|Duo Raichu|ライチュウコンビ|Dupla Raichu|Dupla Raichu|
+Roller Skater|Inlineskater|Roller|Patinador|Pattinatore|ローラースケーター|Patinador|Patinador|
+Sky Trainer|Himmelstrainer|Dresseur Aérien|Entrenador Aéreo|Allenatore dei Cieli|スカイトレーナー|Treinador dos Céus|Treinador dos Céus|
+Tourist|Touristin|Touriste|Turista|Turista|かんこうきゃく|Turista|Turista|
+Monsieur|Monsieur|Monsieur|Monsieur|Monsieur|ムッシュ|Monsieur|Monsieur|
+Garçon|Kellner|Garçon|Camarero|Garçon|ギャルソン|Garçom|Empregado de mesa|
+Artist Family|Künstlerfamilie|Famille d'Artistes|Familia de Artistas|Famiglia di Artisti|げいじゅつかファミリー|Família de Artistas|Família de Artistas|
+Suspicious Child|Verdächtiges Kind|Enfant Louche|Niño Sospechoso|Bimbo Sospetto|あやしいこども|Criança Suspeita|Criança Suspeita|
+Suspicious Lady|Verdächtige Dame|Dame Louche|Señora Sospechosa|Signora Sospetta|あやしいおばさん|Senhora Suspeita|Senhora Suspeita|
+Suspicious Woman|Verdächtige Frau|Femme Louche|Mujer Sospechosa|Donna Sospetta|あやしいおんな|Mulher Suspeita|Mulher Suspeita|
+Clown|Clown|Clown|Payaso|Clown|ピエロ|Palhaço|Palhaço|
+Idol|Idol|Idole|Ídolo|Idol|アイドル|Ídolo|Ídolo|
+Pilot|Pilot|Pilote|Piloto|Pilota|パイロット|Piloto|Piloto|
+Motorist|Autofahrer|Automobiliste|Conductor|Automobilista|ドライブずき|Motorista|Automobilista|
+Policeman|Polizist|Policier|Policía|Poliziotto|おまわりさん|Policial|Polícia|
+Belle & Pa|Vater & Tochter|Père & Fille|Papá e Hija|Papà e Figlia|おとうさんとむすめ|Pai e Filha|Pai e Filha|
+Pokémon Center Lady|Dame vom Pokémon-Center|Dame du Centre Pokémon|Señora del Centro Pokémon|Signora del Centro Pokémon|ポケモンセンターのおねえさん|Moça do Centro Pokémon|Senhora do Centro Pokémon|
+Butler|Butler|Majordome|Mayordomo|Maggiordomo|しつじ|Mordomo|Mordomo|
+Sr. & Jr.|Mentor & Schüler|Dresseurs Tandem|Maestro y Alumno|Maestro e Allievo|せんぱいとこうはい|Veterano e Novato|Veterano e Novato|
+Commander|Commander|Commandant|Comandante|Comandante|かんぶ|Comandante|Comandante|
+Gardener|Gärtner|Jardinier|Jardinero|Giardiniere|ガーデナー|Jardineiro|Jardineiro|
+Poké Fan Family|Pokéfan-Familie|Famille Poké Fan|Familia Poké Fan|Famiglia Pokéfan|だいすきファミリー|Família Pokéfã|Família Pokéfã|
+Honeymooners|Flitterwöchner|Jeunes Mariés|Recién Casados|Sposini|しんこんさん|Recém-Casados|Recém-Casados|
+Lumiose Gang Member|Illumina-Gang|Gang d'Illumis|Banda de Luminalia|Gang di Luminopoli|ミアレギャング|Gangue de Lumiose|Gangue de Lumiose|
+Rangers|Ranger-Duo|Rangers|Dúo Ranger|Ranger|レンジャーズ|Rangers|Rangers|
+The Riches|Die Reichen|Les Riches|Los Ricos|I Ricchi|おかねもち|Os Ricos|Os Ricos|
 [tn]
 Misty|Misty|Ondine|Misty|Misty|カスミ
 Erika|Erika|Erika|Erika|Erika|エリカ

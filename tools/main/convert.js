@@ -260,7 +260,12 @@ function build(G) {
     if (!G.sb) for (const k of own) { const F = FORMAT.find(f => f[0].test(dexNow[k].name)), pl = F && F[1][G.id], b = pl && av[KEY[norm(dexNow[k].baseSpecies)]], w = F && F[2] && F[2](dexNow[k].name); if (!b || av[KEY[k]] || w && !av[KEY[norm(w)]]) continue; av[KEY[k]] = [Math.max(b[0], w ? av[KEY[norm(w)]][0] : 0, stageOf[pl] ?? POST), [pl, 'Form change', 0]]; }
     for (const m of own) if (rows[m][7]) { const b = av[(edges.find(e => e[1] === KEY[m]) || [])[0]]; if (b) av[KEY[m]] = [Math.max(b[0], G.mega ?? POST), ['Mega Evolve ' + rowName(edges.find(e => e[1] === KEY[m])[0]), rows[m][7], 0]]; }
     if (Object.keys(noSt).length) warn.push(V.id + ' places without a stage: ' + Object.keys(noSt).join(', '));
-    vout[V.id] = {caps, bosses, av, enc, stat, tms: vtm, items: vit, itl: Object.entries(vit).map(([n, w]) => [n, w[0], w[1], itCat(n)]), order: order.filter(a => seenA.has(a) || bosses.some(b => b[6] === a)).map(a => [a, (stageOf[a] ?? 0) >= POST ? 'post' : 'pre', stageOf[a] ?? 0])};
+    /* ordinary trainers (route.js) */
+    const FORMS2 = {a: 'alola', g: 'galar', h: 'hisui', p: 'paldea'}, RT = require('./route.js')({G, V, g, POST, caps, leaders, bosses, stageOf, order, rows, KEY, itemName: iName, keyOf: (d, form, nm) => { const b = defKey[d] || own.find(k => dexNow[k].num === d); if (!b) return null; const q = form && b + (FORMS2[form.slice(1)] || '?'); return q && inG.has(q) ? q : b; },
+      moveId: n => { const v = moves[MFIX[norm(n)] || norm(n)]; return v && mvOut[v.num] ? v.num : null; }, abName: (a, m) => g < 3 || (G.no || {}).ab ? '' : a && abils[norm(a)] ? abils[norm(a)].name : (abOut[m[5][0]] || [''])[0] || '',
+      lastMoves: (k, lv) => { const L = rows[k][8], o = []; for (let i = 0; i < L.length; i += 2) if (L[i + 1] <= lv) o.push([L[i + 1], i, L[i]]); return [...new Set(o.sort((a, b) => b[0] - a[0] || b[1] - a[1]).map(x => x[2]))].slice(0, 4).reverse(); }});
+    for (const a of Object.keys(RT.out)) seenA.add(a); if (RT.n || Object.keys(RT.miss).length) console.log(`  ${V.id}: ${RT.n} ordinary trainers in ${Object.keys(RT.out).length} places; places not found: ${Object.entries(RT.miss).map(x => x.join(' ')).join(', ') || 'none'}; ${Object.keys(RT.bad).join(', ')}`);
+    vout[V.id] = {route: RT.out, caps, bosses, av, enc, stat, tms: vtm, items: vit, itl: Object.entries(vit).map(([n, w]) => [n, w[0], w[1], itCat(n)]), order: order.filter(a => seenA.has(a) || bosses.some(b => b[6] === a)).map(a => [a, (stageOf[a] ?? 0) >= POST ? 'post' : 'pre', stageOf[a] ?? 0])};
   }
   function capsOf(bosses, leaders) { const c = leaders.map(l => { const L2 = bosses.filter(x => x[1] === l && x[2] === 'Pre-' + l); return L2.length ? Math.max(...L2.flatMap(b => b[5].flatMap(v => v[1].map(p => p[2])))) : 0; }); for (let i = 0; i < c.length; i++) c[i] = Math.max(c[i], c[i - 1] || 0); c.push(100); return G.caps || c; }
   /* ---------- write ---------- */
@@ -268,7 +273,7 @@ function build(G) {
   const CH = {}; if (g < 6) { CH['Ghost>Steel'] = CH['Dark>Steel'] = .5; } if (g === 1) Object.assign(CH, {'Ghost>Psychic': 0, 'Bug>Poison': 2, 'Poison>Bug': 2, 'Ice>Fire': 1});
   const data = {g: G.id, gen: g, types: TYPES, colours: old.colours, chart: CH, moves: mvOut, abilities: abOut, megastones: stones, places: TUT, items: {}, tms: {}, tmMoves: tms, mons: own.map(k => rows[k]), edges, same: []}; if (fx._g && fx._g.i) data.gim = {i: fx._g.i};
   fs.writeFileSync(out + 'data.json', JSON.stringify(data)); fs.writeFileSync(out + 'fx.json', JSON.stringify(fx));
-  for (const [v, d] of Object.entries(vout)) { fs.writeFileSync(out + 'world-' + v + '.json', JSON.stringify(worldOf(d))); const e = Object.assign({}, d); delete e.stat; delete e.order; delete e.itl; fs.writeFileSync(out + v + '.json', JSON.stringify(e)); }
+  for (const [v, d] of Object.entries(vout)) { fs.writeFileSync(out + 'world-' + v + '.json', JSON.stringify(worldOf(d))); const e = Object.assign({}, d); delete e.stat; delete e.order; delete e.itl; delete e.route; fs.writeFileSync(out + v + '.json', JSON.stringify(e)); }
   for (const {V} of vers) PACKS[V.id] = pack(G, V, vout[V.id]);
   console.log(`${G.id}: ${own.length} Pokémon (${usedVG} with moves), ${usedMv.size} moves, ${abUse.size} abilities, ${Object.keys(tms).length} TMs/HMs`);
   for (const [v, d] of Object.entries(vout)) console.log(`  ${v}: caps ${d.caps.join(' ')}; ${d.bosses.length} bosses, ${Object.keys(d.enc).length} wild, obtainable ${Object.keys(d.av).length}, not: ${own.filter(k => !d.av[KEY[k]]).map(k => rows[k][1]).slice(0, 60).join(', ')}`);
@@ -285,7 +290,7 @@ const itCat = n => /(ite|ite [XY])$/.test(n) && !/^(Eviolite|Bright)/.test(n) ||
 function worldOf(d) {
   const B = {}; for (const b of d.bosses) (B[b[6]] = B[b[6]] || []).push({c: b[0], n: b[1], cap: b[2], tag: b[3], ph: b[4], v: b[5], p: null});
   const S = {}; for (const [k, pl, st, lv, tg] of d.stat) { const id = k + '|' + pl; if (!S[id] || S[id].need > st) S[id] = {k, lv, need: st, where: pl, trigger: tg || undefined}; }
-  return {order: d.order.map(o => [o[0], o[1]]), areas: d.order.map(o => ({n: o[0], ph: o[1], st: o[2], tr: B[o[0]] || []})), legends: Object.values(S), lnote: '', snote: '', secrets: [], venues: [], warp: [], word: d.order.map(o => o[0]), items: d.itl || []};
+  return {order: d.order.map(o => [o[0], o[1]]), areas: d.order.map(o => ({n: o[0], ph: o[1], st: o[2], tr: (B[o[0]] || []).concat(d.route[o[0]] || [])})), legends: Object.values(S), lnote: '', snote: '', secrets: [], venues: [], warp: [], word: d.order.map(o => o[0]), items: d.itl || []};
 }
 /* mb: size of all still pictures of the game, for "use without internet" */
 const mbOf = G => { try { return Math.round(Object.keys(JSON.parse(fs.readFileSync(ENV.out + G.id + '/pics.json')).p).length * .0192 * 10) / 10; } catch (e) { return undefined; } };
