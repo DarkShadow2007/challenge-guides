@@ -74,6 +74,8 @@ With planning on both sides (`THINK=1`, 1,896 match-ups) doubles is +0.1 ±1.8: 
 
 BB2 singles: -0.1 ±0.2, not used. A second round for singles was no better than the first.
 
+28 December 2026, again on 9,000 match-ups from the 500 tournament teams of 2-27 December: doubles +1.0 ±0.5 against the site's network (35,204 battles) and 70.0 -> 70.6% against an AI without networks (38,320), so it is embedded. Singles 49.6 ±0.4%, not used.
+
 ## Single battles of the main games (`ms` in `NETB`, `NETQ`, `VNB`)
 Big battle's team against big battle's team of about the same point in the story, 20 games, the foe plays by the games' simple rules (no network). `ruby`... = any id of `public/main/list.js`.
 1. `node val_main.js 60 v.jsonl [net.json]`, then `FEW=1 python3 train_val.py vms.json v.jsonl [start.json]` (start = `node val_out.js all.json`, its `s`): who is ahead.

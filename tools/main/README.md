@@ -46,5 +46,8 @@ node tools/main/page.js                 # after a change of public/bb2/index.htm
 - New classes need a line in `[cl]` of `names.txt` and `tools/lang/names.txt`: `node names.js cl de` lists what is missing (also run it after a new game, and `node trainers.js` for the pictures of the classes: `c` in `public/main/trainers.js`).
 - Known gaps: Lumiose City in X and Y (its old page is gone), Legends: Arceus (big battles only), Blueberry Academy.
 
+## Prize money
+`prize.js` (called by `convert.js`; `node tools/main/prize.js` alone fills the finished files and lists classes without a number) writes `pz`, one amount per team, into the world files: class number × a factor per generation × level of the last Pokémon. The class numbers come from the public disassemblies (github.com/pret). Covered: Red to HeartGold/SoulSilver without Diamond and Pearl. For the others there is no public source yet, so nothing is shown and nothing is guessed. The "Most money" list (`tMoneyH` in `bb2/world.js`) shows up by itself where there are amounts.
+
 ## Trainer pictures
 `node tools/main/trainers.js`: which picture of play.pokemonshowdown.com/sprites/trainers belongs to which big battle -> `public/main/trainers.js` (names, artists and where the figure stands in the picture; no pictures in the repo). Run it after new games or battles; it lists battles without a picture. Rules of that collection: unedited, and name the artist.

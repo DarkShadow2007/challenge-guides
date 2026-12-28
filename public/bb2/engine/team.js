@@ -78,8 +78,11 @@ h+=`<p class="sm">🤝 ${E(tr('fmAlly',LP(v.m.n),LM(x.n)))}${safe.length?' '+E(t
 else h+=`<p class="sm mu">${E(tr('fmNoP'))}</p>`;
 if(W.length)h+=`<p class="sm">⚠️ <b>${E(tr('fmWatch'))}</b></p><ul class="fmw sm">${W.map(([k,l,M])=>`<li>${E(tr(k,l.slice(0,5).map(v=>M?`${v} (${M.get(v).join(', ')})`:v).join(', '),LA('Intimidate')))}</li>`).join('')}</ul>`;
 return h+`<p class="sm mu">💡 ${E(tr({d:'fmTipD',t:'fmTipT',r:'fmTipR',m:'fmTipM'}[fm],...(fm==='d'?[LM('Protect'),LM('Fake Out'),LA('Intimidate'),LM('Rock Slide'),LM('Heat Wave')]:fm==='t'?[LM('Wide Guard')]:[])))}</p></div>`}
+const custOf=(t,st)=>({title:t.c==='Pokémon Trainer'?t.n:t.c+' '+t.n,bc:t.c,bn:t.n,cap:t.cap||'',tag:t.tag||'',st,v:t.v,dv:0,cust:1,src:t});
+/* a whole place: its trainers one after the other without healing (World tab, gntSetH in sim.js); all at the level limit of this part of the game */
+function gauntlet(name,L,st){if(!SIMX)return;SIMX.gauntlet({t:name,L,mk:i=>{CUST=custOf(L[i].t,st);BV[CI]=L[i].v}});tab='s';show();window.scrollTo(0,0);SIMX.focus(CI,L[0].v)}
 function practiceTr(t,vi,ph){const st=t.cap in CAPST?CAPST[t.cap]:ph==='story'?Math.min(ST,POST-1):POST;
-CUST={title:t.c==='Pokémon Trainer'?t.n:t.c+' '+t.n,bc:t.c,bn:t.n,cap:t.cap||'',tag:t.tag||'',st,v:t.v,dv:0,cust:1,src:t};BV[CI]=vi||0;
+CUST=custOf(t,st);BV[CI]=vi||0;
 tab='s';show();window.scrollTo(0,0);if(SIMX)SIMX.focus(CI,vi||0)}
 /* ---------- multi battles: who is your partner, who are the two opponents (from the ROM's trainer data) ---------- */
 const FRIEND=new Set(G.friends);let MGOF=null;

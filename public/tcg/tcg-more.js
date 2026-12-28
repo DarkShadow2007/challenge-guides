@@ -38,7 +38,7 @@ Object.assign(A, {
   evOpen(e) { const i = +e.dataset.v; B.eo = [R[2], B.eo && B.eo[0] === R[2] && B.eo[1] === i ? -1 : i]; const y = e.getBoundingClientRect().top; draw(); const b = document.querySelector(`[data-a="evOpen"][data-v="${i}"]`); scrollBy(0, b.getBoundingClientRect().top - y); b.focus({preventScroll: true}); },
   evUse(e) { const s = EV[G].s[R[1]], r = s.ev[R[2]][+e.dataset.v]; newDeck(evName(EV[G].dk[r[3]] || '') || t('newD'), Object.fromEntries(evCards(s, r[4]).map(([k, n]) => [X().key[idx(k)], n]))); }
 });
-document.addEventListener('input', e => { if (e.target.id === 'eq') { clearTimeout(it); it = setTimeout(() => { B.eq = e.target.value; B.en = 0; $('#evs').innerHTML = evList(); }, 180); } });
+document.addEventListener('input', e => { if (e.target.id === 'eq') { clearTimeout(it); it = setTimeout(() => { B.eq = e.target.value; B.en = 0; const o = $('#evs'); if (o) o.innerHTML = evList(); }, 180); } });
 document.addEventListener('change', e => { const x = e.target; if (x.id === 'ey') { B.ey = x.value; B.en = 0; $('#evs').innerHTML = evList(); } else if (x.id === 'trd') { LS.s('trd', x.value); draw(); } });
 /* ---------- test hand ---------- */
 const anyDeck = (kind, id) => { if (kind === 'my') { const x = DK.find(d => d.id === +id); return x && {n: x.n, l: sorted(x.c), e: ''}; } const x = X().m.d.find(d => d[0] === id); return x && {n: dn(x), l: x[8], e: x[12] || ''}; };

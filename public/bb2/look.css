@@ -93,3 +93,7 @@ img.tw2,.pic.sp img.tw2,img.mini.tw2{image-rendering:pixelated}img.sof,.pic.sp i
 :lang(ko){word-break:keep-all;overflow-wrap:anywhere}
 /* long links and names never push the page sideways */
 p{overflow-wrap:break-word}
+/* a whole place in a row (gntSetH, sim.js) and the trainer list (world.js) */
+.gnl{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:6px;margin:8px 0}.gnm{display:flex;align-items:center;gap:6px;text-align:left;padding:6px 8px;border-radius:12px;min-width:0}.gnm:disabled{opacity:1;cursor:default}.gnm.on{outline:2px solid var(--ac);background:var(--card);color:inherit}.gnm img{width:38px;height:38px;object-fit:contain;flex:none}.gnm>span:last-child{flex:1;min-width:0;display:block}.gnm b{display:block;font-size:.84rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.gnm small{color:var(--mu)}
+.gnb{display:block;height:6px;border-radius:4px;background:var(--bd);overflow:hidden;margin:3px 0}.gnb i{display:block;height:100%}
+.wleft{display:flex;align-items:center;gap:8px;width:100%;text-align:left;margin:0 0 8px;padding:10px 12px;border-radius:12px}.wleft span{flex:1;min-width:0}.mpl{margin:10px 0 0}#wtcl{width:100%;margin:8px 0}

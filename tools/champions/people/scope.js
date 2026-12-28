@@ -4,6 +4,7 @@ const HX = window.HX = {}; let SLOWOFF = 0; HX.slowOff = v => { SLOWOFF = v; };
 const cl = (x, a, b) => Math.max(a, Math.min(b, x));
 /* the set a Pokémon most likely had: what was seen in the battle, the rest from the common set that fits it best. T = its team: with a Trick Room user, a slow Pokémon without Speed points in mind */
 HX.set = (m, f, T) => {
+  if (m.sp) return {m:X.BYK.get(m.mk || m.k), mv:m.mv.map(n => ({n})), nat:m.nat, ev:m.sp.slice(), ab:{n:m.mk ? X.AB[X.BYK.get(m.mk).a[0]].n : m.ab}, i:m.mk ? X.MS[m.mk] : m.it, lv:50}; // whole set known (tournament team sheets)
   const S = HX.sets[m.mk || m.k] || HX.sets[m.k], L = S && (S[f] || S[f === 'd' ? 's' : 'd']) || []; if (!L.length) return null;
   const fit = (q, i) => (m.it && !m.mk && q.it === m.it ? 2 : 0) + m.mv.filter(n => q.mv.includes(n)).length * .7 + (m.ab && !m.mk && q.ab === m.ab ? .5 : 0) - i * .4, q = L.reduce((b, x, i) => fit(x, i) > fit(L[b], b) ? i : b, 0), z = L[q];
   const mm = X.BYK.get(m.mk || m.k), ab = m.mk ? X.AB[mm.a[0]].n : m.ab || z.ab; let nat = z.nat, ev = z.sp.slice();
