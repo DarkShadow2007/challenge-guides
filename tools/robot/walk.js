@@ -7,7 +7,7 @@ const SU={dex:`(()=>{if(typeof HAVE==='undefined')return;if(!HAVE.size){HAVE.add
 run:`(()=>{if(typeof RNS==='undefined'||typeof BOSS==='undefined'||!BOSS.length)return;if(!RNS.c||RNS.c.length<4){setStage(Math.min(4,POST));RNS.nz=1;let n=0;for(const x of rnAreas().filter(x=>x.st<=ST)){const L=rnMons(x).L.filter(y=>!y.have);if(L.length&&n++%2===0)rnCatch(L[(n*7)%L.length].k,x.n)}}tab='b';show();bsub('box');rnR();const r=document.querySelector('#run');if(r)r.scrollIntoView();if(typeof rtRun!=='undefined'&&!RT&&rtOn())rtRun()})()`,
 chb:`(()=>{const b=[...document.querySelectorAll('[data-c]')].find(x=>x.dataset.c==='tab:battle');if(b)b.click()})()`,
 gob:`location.hash='#play'`,tcb:`location.hash='#pocket/play'`,tcr:`location.hash='#real/play'`,tcp:`location.hash='#pocket/packs'`,tcq:`location.hash='#real/packs'`};
-const IGN=/ERR_FAILED|ERR_BLOCKED|Failed to load resource|net::/;
+const IGN=/ERR_FAILED|ERR_BLOCKED|Failed to load resource|net::|WebSocket connection to/; /* the robot's own server has no relay for battles between players */
 (async()=>{const b=await chromium.launch({args:['--mute-audio']});const per=+SEC/JOBS.length;
 for(const J of JOBS){const [path,lang,setup]=J.split('|');const c=await b.newContext({viewport:{width:360,height:740},hasTouch:true,isMobile:true});const E=new Map(),B=new Map();const add=(M,k,x)=>{if(!M.has(k))M.set(k,{n:0,x});M.get(k).n++};let last=[];const CN={};
 await c.route('**/*',r=>new RegExp('^(http://localhost:'+PORT+'|data:|blob:)').test(r.request().url())?r.continue():r.abort());

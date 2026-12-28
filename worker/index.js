@@ -1,4 +1,4 @@
-/* Battles between two players: this Worker only passes messages from one phone to the other. It knows no rules, no names and no accounts, and keeps nothing but
+/* Battles between two players: this Worker only passes messages from one phone to the other. It knows no rules, no accounts (a name somebody typed only passes through, it is never kept), and keeps nothing but
    "which two seats belong to this room" (a random number per phone and room), which is thrown away after some hours. The site itself is static (../public) and never comes through here.
    Runs on Cloudflare's free plan: rooms sleep while nobody writes. Over the daily limit, connecting fails and the guides show "try again later"; nothing is ever charged. */
 import { DurableObject } from 'cloudflare:workers';
