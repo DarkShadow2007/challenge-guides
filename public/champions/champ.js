@@ -221,6 +221,8 @@ const X = {
   real:() => [], hasMine:() => false, boxN:() => 0, defBoss:() => 0, capFor:() => G.level, pool:() => [], availPool:() => [], ttReady() {}, avWarn:() => '', loadTM() {}, ldWhy:() => '',
   styCh() { if (TAB === 'team') rerender(); }, aniSpeed() {}, cry:(k, r) => cryPlay(k, r), cryOn:() => true, aniOn:() => PICS && !calm.matches ? 2 : 0,
   oppH, pickH,
+  /* battles against another person: the whole team, both see it and pick 4 (doubles) or 3 (singles) */
+  pv:{g:'champ', lv:G.level, name:() => 'Pokémon Champions', f:() => FMT, fm:() => ['d', 's'], n:f => f === 'd' ? 4 : 3, team:() => TEAM.map(simSet), no:'chNoTeam', get go() { return `<button class="on" data-c="go:team:my">${E(tr('chGoTeam'))}</button>`; }},
   onEnd(e) { const o = oppList()[e.opp], p = preview(); if (o && !o.rpl) LASTB = {opp:e.opp, me:bringIx().map(i => TEAM[i]), fo:(p.foe.length ? p.foe : o.mons.map((x, i) => i).slice(0, N())).map(i => o.mons[i])}; ladEnd(e); dailyEnd(e); wkEnd(e); logEnd(e); }, endH(opp, win) { return endH(opp, win); }
 };
 
@@ -1778,7 +1780,9 @@ async function boot() {
   /* nothing may use the simulator before the move effects are in: matchups would count multi-hit and similar moves wrong, and be kept */
   if (window.SIM) { const S = window.SIM(X); await S.load(); SIMX = window.SIMX = S; }
   const tro = $('#tour'); if (tro) { tro.addEventListener('click', e => { const b = e.target.closest('[data-tu]'); if (!b) return; const k = b.dataset.tu; if (k === 'x') tourEnd(); else if (k === 'n') tourGo(TOURI + 1); else if (k === 'b') tourGo(TOURI - 1); }); addEventListener('resize', () => requestAnimationFrame(tourPos)); addEventListener('scroll', () => requestAnimationFrame(tourPos), {passive:true}); }
-  document.body.classList.add("ready"); const st = $("#st"); if (st) st.hidden = true; show();
+  document.body.classList.add("ready"); const st = $("#st"); if (st) st.hidden = true;
+  /* an invitation (?room=ABCDE), or the page was loaded again during a battle against another person */
+  const sv = window.NET && NET.saved(), rm = window.NET && NET.inv(), pv = SIMX && (rm || sv && sv.g.split("_")[0] === "champ"); if (pv) TAB = "battle"; show(); if (pv) SIMX.pvp(rm);
 }
 boot().catch(e => { console.error(e); const el = $('#st'); if (el) el.textContent = 'Error: ' + e.message; });
 })();
