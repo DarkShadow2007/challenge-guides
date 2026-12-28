@@ -73,3 +73,13 @@ Results, 23 December 2026 (15,532 match-ups never seen in training, plan's side 
 With planning on both sides (`THINK=1`, 1,896 match-ups) doubles is +0.1 ±1.8: no harm, no measurable gain. `THINK=1` leaves the planning its own network (`NETQ`), as on the site; before that fix the numbers were wrong.
 
 BB2 singles: -0.1 ±0.2, not used. A second round for singles was no better than the first.
+
+## Single battles of the main games (`ms` in `NETB`, `NETQ`, `VNB`)
+Big battle's team against big battle's team of about the same point in the story, 20 games, the foe plays by the games' simple rules (no network). `ruby`... = any id of `public/main/list.js`.
+1. `node val_main.js 60 v.jsonl [net.json]`, then `FEW=1 python3 train_val.py vms.json v.jsonl [start.json]` (start = `node val_out.js all.json`, its `s`): who is ahead.
+2. `VAL=vms_file node rl_main.js 780 start.json net.json .002 3e-3` with `{"ms": ...}` in the VAL file: learns to choose. With the learned judge as teacher much better than with the formula; the small network (2,177 numbers) gets as good as the big one did without it.
+3. `tools/main/ai_main.js` (quick choice), `node ab_plan_main.js 900 '[{"vk":""},{"net":1}]' vals.json nets.json` (planning, the real hint). `embed_ms.py NETB=... NETQ=... VNB=...` puts them in.
+
+Results, December 2026: judge right 81.2 -> 87.4%, logloss .413 -> .293 (31,317 battles, positions never seen); quick choice against the games' rules 54.5 -> 57.4% (7,074 battles, none of the four groups of games worse).
+- With planning (`ab_plan_main.js`, 1,453 battles, the same for all): 65.9% before, 67.0% with network and judge, 68.3% also looking 7 turns ahead instead of 4. Looking 1 or 2 turns ahead with more tries: worse.
+- The same in BB2 (`ab_plan_bb2.js`, teams cut short): singles 7 turns +1.9 points (2,247 battles), doubles 4 turns instead of 2 +1.5 (2,235). Champions singles: 50.4%, so it keeps 4 turns there (`PLP` in `sim.js`).

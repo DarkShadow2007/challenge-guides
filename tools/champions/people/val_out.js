@@ -1,0 +1,2 @@
+// val_out.js <out.json>: the "who is ahead" networks that are on the site now, as {d, s}
+const {open} = require('./page.js'); (async () => { const {b, p} = await open('champions'); const n = await p.evaluate(() => { const o = {}; for (const f in SDBG('VNET')) { const N = SDBG('VNET')[f]; o[f] = {d:N.d, h:N.h, w:N.w.map(a => Array.from(a))}; } return o; }); require('fs').writeFileSync(process.argv[2], JSON.stringify(n)); console.log(Object.entries(n).map(([k, v]) => k + ' ' + v.w.map(a => a.length))); await b.close(); })();

@@ -1,0 +1,13 @@
+// ab_plan_main.js <seconds> '<[{}, {"vk":"m"}]>' [val nets.json {ms:…}] [move net.json]: does planning (the real ⭐ hint) get better in the main games? Big battle against big battle of about the same point, the hint against the boss AI; every setting gets the same teams and dice
+// a setting is a change of PLN in sim.js; "net":1 = also with the move network given, "off":1 = without planning. GAMES=red,gold… for some games only
+const {open} = require('./page.js'), fs = require('fs'); const [,, secs, vars, nets, mnet] = process.argv, V = JSON.parse(vars), rd = f => f && f !== '-' ? JSON.parse(fs.readFileSync(f)) : null, VN = rd(nets), MN = rd(mnet);
+const GS = (process.env.GAMES || 'red,yellow,gold,crystal,ruby,emerald,firered,diamond,platinum,heartgold,black,black2,x,omega-ruby,sun,ultra-sun,lets-go-eevee,sword,shining-pearl,violet').split(',');
+(async () => { const Q = GS.slice(), R = {}, PG = 4;
+  await Promise.all(Array.from({length:PG}, async () => { while (Q.length) { const g = Q.shift(), {b, p} = await open('main:' + g); await p.evaluate(([v, m]) => { if (v) SIMX._test.setVal(v); window.MNET = m; }, [VN, MN]);
+    R[g] = await p.evaluate(([secs, V]) => SDBG(`(async () => { const V = ${JSON.stringify(V)}, G = HX.mainList(), end = performance.now() + ${secs} * 1000, out = V.map(() => [0, 0, 0]), k0 = PLN, own = NET; SIMX._test.poolOff();
+      while (performance.now() < end) { const g0 = G[Math.random() * G.length | 0], g = Object.assign({}, g0, {sets:g0.sets.slice().sort(() => Math.random() - .5)}), sd = Math.random() * 1e9 | 0;
+        for (let i = 0; i < V.length; i++) { const o = V[i]; NET = o.net ? Object.assign({}, own, window.MNET) : own; AIV = [o.off ? 3839 - 1024 : 3839, 255]; PLN = Object.assign({}, k0, o, o.off ? {} : {all:1}); const t0 = performance.now();
+          try { RNG = mulberry(sd); const T = SIMX._test; T.setOpp(g.b, g.v); T.setFmt('s'); await T.newBattle(1, 1, g.sets); let t = 0; while (!B.over && t++ < 90) await doTurn(o.off ? chooseAI(0) : await think(0)); out[i][0] += B.win ? 1 : 0; out[i][1]++; } catch (e) { out[i][3] = e.message; } out[i][2] += performance.now() - t0; } }
+      PLN = k0; NET = own; return out; })()`), [secs * PG / GS.length, V]); await b.close(); } }));
+  V.forEach((v, i) => { const s = k => GS.reduce((t, g) => t + R[g][i][k], 0), n = s(1), q = s(0) / n; console.log(JSON.stringify(v), (q * 100).toFixed(1) + '%', '±' + (196 * Math.sqrt(q * (1 - q) / n)).toFixed(1), n, 'battles', (s(2) / n).toFixed(0), 'ms', GS.map(g => g + ' ' + (R[g][i][0] / R[g][i][1] * 100).toFixed(0)).join(' '), GS.map(g => R[g][i][3]).filter(Boolean)[0] || ''); });
+  if (process.env.OUT) fs.writeFileSync(process.env.OUT, JSON.stringify(R)); })();

@@ -1,9 +1,10 @@
 // rl_main.js <seconds> <start net.json (key s)> <out.json> [pull] [lr]: the network for single battles learns in all main games at once: big battles' teams against each other, the foe plays by the games' simple rules
 const {open} = require('./page.js'), fs = require('fs'); const [,, secs, start, out, pull = '.01', lr0 = '2e-3'] = process.argv;
+const VL = process.env.VAL ? JSON.parse(fs.readFileSync(process.env.VAL)) : null; // VAL=file {ms:…}: who is ahead (train_val.py), a much better teacher than the formula
 const GS = ['red', 'yellow', 'gold', 'crystal', 'ruby', 'emerald', 'firered', 'diamond', 'platinum', 'heartgold', 'black', 'black2', 'x', 'omega-ruby', 'sun', 'ultra-sun', 'lets-go-eevee', 'sword', 'shining-pearl', 'violet'];
 (async () => {
   const J = JSON.parse(fs.readFileSync(start)), N = J.s || J, w = N.w.map(a => Float64Array.from(a)), wh = N.w, M = w.map(a => new Float64Array(a.length)), V = w.map(a => new Float64Array(a.length)), avg = w.map(a => Float64Array.from(a));
-  const P = []; for (let i = 0; i < GS.length; i += 4) P.push(...await Promise.all(GS.slice(i, i + 4).map(async g => { const o = await open('main:' + g); o.g = g; o.n = await o.p.evaluate(wh => { window.RG = HX.mainList(); window.WH = wh; SIMX._test.poolOff(); return RG.length; }, wh); return o; }))); console.log(P.map(o => o.g + ' ' + o.n).join(', '));
+  const P = []; for (let i = 0; i < GS.length; i += 4) P.push(...await Promise.all(GS.slice(i, i + 4).map(async g => { const o = await open('main:' + g); o.g = g; o.n = await o.p.evaluate(([wh, VL]) => { window.RG = HX.mainList(); window.WH = wh; if (VL) { SIMX._test.setVal(VL); SDBG("PLN.vn = 1, PLN.vk = 'm'"); } SIMX._test.poolOff(); return RG.length; }, [wh, VL]); return o; }))); console.log(P.map(o => o.g + ' ' + o.n).join(', '));
   let k = 1, step = 0, t0 = Date.now(), ac = {}; const save = () => fs.writeFileSync(out, JSON.stringify({s: {d: N.d, h: N.h, w: avg.map(a => Array.from(a, v => Math.round(v * 1000) / 1000)), it: step}}));
   while (Date.now() - t0 < secs * 1000) {
     const Q = [0, 1, 2, 3].map(j => P[(step * 4 + j) % P.length]), R = await Promise.all(Q.map(({p}) => p.evaluate(([w, k, pull]) => HX.rl(w, WH, Array.from({length: 110}, () => RG[Math.random() * RG.length | 0]), {F: 's', k, pull, old: 1, bb2: 1}), [w.map(a => Array.from(a)), k, +pull])));
