@@ -12,4 +12,6 @@ for (const [g, F] of [['BB2', B], ['main games', [...B, 'main/i18n-main.js']], [
 }
 const w = {}; w.window = w; vm.createContext(w); vm.runInContext(fs.readFileSync(P + 'tcg/i18n-tcg.js', 'utf8').replace(/^\s*(const|let) /gm, 'var '), w);
 for (const k in w.T) { const a = w.T[k]; if (!Array.isArray(a)) continue; if (a.length !== 9 || a.some(x => x == null || x === '')) say('cards missing:', k); a.forEach((x, i) => { if (ph(x) !== ph(a[0])) say('cards', L9[i], 'places differ:', k); }); }
+/* online battles: 12 languages in one line */
+vm.runInContext(fs.readFileSync(P + 'i18n-net.js', 'utf8'), w); for (const k in w.NETT) { const a = w.NETT[k]; if (a.length !== 12 || a.some(x => !x)) say('online battles missing:', k); a.forEach((x, i) => { if (ph(x) !== ph(a[0])) say('online battles', i, 'places differ:', k); }); }
 console.log(bad ? bad + ' problems' : 'OK');

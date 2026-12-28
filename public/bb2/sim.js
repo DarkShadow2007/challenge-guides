@@ -2682,7 +2682,7 @@ function tok(x) {
     if (x.ty) return LT(x.ty);
     if (x.st != null) return statN(x.st);
     if (x.sd != null) return tr(x.sd ? 'sideF' : 'sideP');
-    if (x.bt != null) return x.bt === 'pv' ? window.NET.t('foe') : X.BT(X.BOSS[x.bt]);
+    if (x.bt != null) return x.bt === 'pv' ? window.NET.foe() : X.BT(X.BOSS[x.bt]);
     if (x.pr) return x.pr[1] <= 0 ? tr('rvImmP') : nf(x.pr[0]) + '–' + nf(x.pr[1]) + '%';
     if (x.rs) return tr(x.rs[0], ...x.rs.slice(1).map(tok));
     return '';
@@ -3918,7 +3918,7 @@ let FCH = 0;
 /* during a battle the screen belongs to the battle (no page around it); once it is over: the result, the review and what to try next */
 const FS = () => !!(B && !B.quiet && (!B.over || VIEW));
 function battleH() {
-  const nm = B.pvp ? window.NET.t('foe') : X.BT(X.BOSS[B.opp]), pic = B.pvp ? '👤 ' : X.trPicH ? X.trPicH(X.BOSS[B.opp] && X.BOSS[B.opp].p, 'trb') : '';
+  const nm = B.pvp ? window.NET.foe() : X.BT(X.BOSS[B.opp]), pic = B.pvp ? '👤 ' : X.trPicH ? X.trPicH(X.BOSS[B.opp] && X.BOSS[B.opp].p, 'trb') : '';
   if (!FS()) return `<section class="c bt" id="sbt"><h3>${pic}${E(tr('sVs', nm))}</h3>${overH()}${B.pvp ? '' : B.fmt && B.fmt !== 's' ? reviewHm() : reviewH()}${B.pvp || gntOn() || RU.noNext && (!B.fmt || B.fmt === 's') ? '' : nextH()}${dmgH()}${hpgH()}<details class="lgd"><summary>📜 ${E(tr('sLog'))}</summary>${logUl(LGL())}</details>${B.pvp ? '' : bugH()}</section>`;
   const c = ctlF(), tn = VIEW ? B.log[VIEW.n - 1][0] || 1 : B.over || NEED ? B.turn || 1 : B.turn + 1, d = !VIEW && !(HC && HC.safe) && !NEED && HP0 && HINTS() ? thrOf(HP0, multi() ? adjFoes(HP0) : [act(1)]) : null;
   const wc = wcH();
@@ -4304,7 +4304,7 @@ function pvClick(q, v) {
 }
 function pvOverH() {
   const T = PN().t, st = PN().st, off = st === 'off' || st === 'bad';
-  return `<div class="res ${B.win ? 'w' : 'l'}"><b>${E(B.brk ? T('b' + (B.brk === 'again' ? 'again' : 'net')) : B.draw ? T('draw') : tr(B.win ? 'sWin' : 'sLose'))}</b> ${B.gu ? E(T('gu')) : E(tr('sLeftNow', alive(B.sides[0]).length, B.turn))}</div>${off && !B.brk ? `<p class="mu">${E(T('bbye'))}</p>` : PVP.re ? `<p class="mu" role="status">⏳ ${E(T('turn'))}</p>` : ''}${PN().recH(X.pv.g)}<div class="bar">${off || PVP.re ? '' : `<button class="on" data-q="pvre">🔁 ${E(T('again'))}${PVP.fre ? ' ✓' : ''}</button>`}<button data-q="rw">🎬 ${E(tr('rwBtn'))}</button><button data-q="pvoff">${E(T('leave'))}</button></div>`;
+  return `<div class="res ${B.win ? 'w' : 'l'}"><b>${E(B.brk ? T('b' + (B.brk === 'again' ? 'again' : 'net')) : B.draw ? T('draw') : tr(B.win ? 'sWin' : 'sLose'))}</b> ${B.gu ? E(T('gu')) : E(tr('sLeftNow', alive(B.sides[0]).length, B.turn))}</div>${off && !B.brk ? `<p class="mu">${E(T('bbye'))}</p>` : PVP.re ? `<p class="mu" role="status">⏳ ${E(T('turn'))}</p>` : ''}${PN().card(X.pv.g)}<div class="bar">${off || PVP.re ? '' : `<button class="on" data-q="pvre">🔁 ${E(T('again'))}${PVP.fre ? ' ✓' : ''}</button>`}<button data-q="rw">🎬 ${E(tr('rwBtn'))}</button><button data-q="pvoff">${E(T('leave'))}</button></div>`;
 }
 function pvH() {
   const T = PN().t, team = pvTeam(), P = PVP; let h;
