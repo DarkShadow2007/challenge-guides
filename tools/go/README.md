@@ -18,7 +18,7 @@ Saved teams on the players' phones hold positions in the lists of Pokémon and a
 
 New or changed texts: `tools/go/i18n.txt` (nine languages per line), then `node tools/go/i18n.js`.
 
-`node tools/go/ab.js 1 60 48 6 0` measures the hint after a change of `ai.js`.
+`node tools/go/ab.js 1 60 48 6 0` measures the hint after a change of `ai.js`. The numbers in the rules of thumb (`KN`) come from `node tools/go/tune.js 80 great,ultra,master` (battles rules against rules; 58-60% against the hand-written ones, `KO`). The hint and the hard computer expect both kinds of player, half of the tries each: against the tuned computer 77.5% instead of 70.8%, against the old one 81% as before (400 battles each; expecting only the tuned kind was worse there: 68%). Spending more tries on the closest choices gave nothing.
 
 ## Where the numbers come from
 
