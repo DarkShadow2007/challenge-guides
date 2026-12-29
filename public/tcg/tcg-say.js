@@ -22,7 +22,7 @@ const SAY = window.SAY = (() => {
     switch (a.t) {
       case 'atk': { const d = x.est(a), g = x.target(a), y = g && g[0] === 1 ? O.m[g[1]] : o; if (!y || !d) return ''; const l = E.left(S, y); if (d >= l) return (Z && Z.win === 0 ? t('wWin') + ' ' : '') + t('whyKo', x.name(y.f)); return t('wDmg', d, x.name(y.f), l - d); }
       case 'evo': case 'candy': { const c = x.f(a.t === 'candy' ? a.g : a.f), d = bestD(c); return d ? t('wEvo', c[3], d) : t('wEvoH', c[3]); }
-      case 'bench': case 'set': { if (a.t === 'bench' && P.m.length === 1) return t('whyBench'); const nx = i => { const n = x.f(i)[0]; return x.D2()[0].l.find(j => x.f(j)[5] === n && !x.f(j)[1]); }; let c = nx(a.f); if (c != null) { const c2 = nx(c); if (c2 != null) c = c2; } return c != null ? t('wLater', x.name(c)) : ''; }
+      case 'bench': case 'set': { if (a.t === 'bench' && P.m.length === 1) return t('whyBench'); const nx = i => { const n = x.f(i)[0]; return (x.D2() ? x.D2()[0].l : P.hand /* a puzzle has no deck list */).find(j => x.f(j)[5] === n && !x.f(j)[1]); }; let c = nx(a.f); if (c != null) { const c2 = nx(c); if (c2 != null) c = c2; } return c != null ? t('wLater', x.name(c)) : ''; }
       case 'ene': { const y = Z && Z.P[0].m.find(z => z && z.id === m.id) || (() => { const T = E.clone(S); E.play(T, a); return T.P[0].m[a.m]; })(), go = (T, z) => E.ats(T, z).map(q => q.a || q).filter(q => E.can(T, z, q)).length, T = Z || S; let k = 0; try { k = y && y.f === m.f && go(T, y) > go(S, m); } catch (e) {} return t(k ? 'whyEne' : 'wCh', x.name(m.f)); }
       case 'end': return P.hand.length ? t(E.legal(S).length > 1 ? 'wEndS' : 'wEnd') : t('wEnd');
     }

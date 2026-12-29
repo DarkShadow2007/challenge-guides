@@ -2316,11 +2316,11 @@ function ttLoad() { if (TT) return; TT = {}; if (RU.noTested) return; try { fetc
 /* games without tested.json: the guide builds and tests the team right here when a boss is looked at (40 battles, once per visit), one boss after the other */
 const LTT = new Map(); let LTB = 0;
 function liveFor(bi, vi) {
-  const k = bi + ':' + (vi || 0), e = LTT.get(k); if (e) return e; if (e === 0 || !X.BOSS[bi]) return null;
+  const k = bi + ':' + (vi || 0) + (X.mono ? X.mono() : ''), e = LTT.get(k); if (e) return e; if (e === 0 || !X.BOSS[bi]) return null;
   LTT.set(k, 0); setTimeout(() => liveRun(bi, vi || 0, k), 400); return null;
 }
 async function liveRun(bi, vi, k) {
-  const busy = () => LTB || BG || BUSY || PROG || B && !B.quiet && !B.over; if (busy()) { setTimeout(() => liveRun(bi, vi, k), 1500); return; } LTB = 1;
+  const busy = () => LTB || BG || BUSY || PROG || B && !B.quiet && !B.over; if (busy()) { setTimeout(() => liveRun(bi, vi, k), 1500); return; } if (X.mono && !k.endsWith(X.mono())) { LTT.delete(k); return; } LTB = 1;
   try {
     const q = await quick(X.availPool(bi), bi, vi, X.capFor(bi)); if (!q || !q.sets.length) return;
     const r = await faints(bi, vi, q.sets, q.lead, 40, 8123, () => B && !B.quiet && !B.over); if (!r) { LTT.delete(k); return; }
@@ -2329,7 +2329,7 @@ async function liveRun(bi, vi, k) {
   } catch (e) { console.warn(e); } finally { LTB = 0; }
 }
 function testedFor(bi, vi) {
-  if (RU.live) return liveFor(bi, vi);
+  if (RU.live || X.mono && X.mono()) return liveFor(bi, vi); /* a mono-type run: tested.json's teams have every type */
   ttLoad(); const e = TT && TT[bi + ':' + (vi || 0)], b = X.BOSS[bi]; if (!e || !b || e.bn !== b.bn) return null;
   if (!e.S) e.S = e.sets.map(v => { const m = X.BYK.get(v.k); return m ? {m, mv:v.mv.map(n => ({n})), nat:v.nat, ev:v.ev, ab:{n:v.ab}, i:v.i, iv:v.iv, lv:v.lv, r:v.r, role:v.role, tested:1} : null; });
   if (e.S.some(x => !x)) return null;
