@@ -124,7 +124,7 @@ window.TUT = (() => {
   /* on to step i, or the first one after it that is needed */
   /* only one Pokémon on the other side: one move may end the battle, so the settings come before it */
   const early = i => { const c = q('.ff') && q('.tl'), n = R.st.findIndex(s => s.k === 'seM'); if (c && c.children.length === 2 && n > i) R.st.splice(i, 0, ...R.st.splice(n, SET.length)); };
-  function go(i) { if (R.st[i] && R.st[i].k === 'tip') early(i); while (i < R.st.length - 1 && (R.st[i].nw && !R.nw || R.st[i].skip && R.st[i].skip())) i++; if (i >= R.st.length) return W === 'home' || W === 'list' ? phase('home') : stop(1); hush(); R.i = i; R.ph = 'st'; R.wait = 1; R.pause = 0; R.scr = R.saw = 0; R.t = Date.now(); keep(); show(0); tick(); }
+  function go(i) { if (R.st[i] && R.st[i].k === 'tip') early(i); while (i < R.st.length - 1 && (R.st[i].nw && !R.nw || R.st[i].skip && R.st[i].skip())) i++; if (i >= R.st.length) return W === 'home' || W === 'list' ? phase('home') : stop(1); hush(); R.i = i; R.ph = 'st'; R.wait = 1; R.pause = 0; R.scr = R.sct = R.saw = 0; R.t = Date.now(); keep(); show(0); tick(); }
   const next = () => R && R.ph === 'st' && go(R.i + 1), show = v => { box.style.visibility = v ? '' : 'hidden'; ring.style.display = v ? '' : 'none'; };
 
   /* the place that lights up: from `at` to `to` */
@@ -156,7 +156,7 @@ window.TUT = (() => {
       for (let j = R.i - 1; j >= 0; j--) { const z = R.st[j]; if (z.act && target(z) && (w > 15000 || j < R.i - 1)) return go(j); }
       if (w > (R.saw ? 7000 : 20000)) { show(1); phase('lost'); } return; }
     if (R.todo) { if (R.todo !== s) R.todo = null; else if (!dead(s)) return doIt(); }
-    if (R.wait) { if (e && dead(s) && w < 20000) return; if (e) { if (!R.scr && !shown2(e) && (!fixed(e) || e.closest('.sht'))) { R.scr = 1; const z = s.to && s.to(); e.scrollIntoView({block: 'center'}); if (z) { z.scrollIntoView({block: 'nearest'}); e.scrollIntoView({block: 'nearest'}); } return; } if (!free(e)) return; } /* let it come to rest first */ if (e && !still(e)) return; R.wait = 0; R.saw = 1; R.hid = 0; R.t = Date.now(); if (/^end/.test(key(s))) award(); draw(); show(1); place(); talk(); try { box.focus({preventScroll: true}); } catch (x) {} return; }
+    if (R.wait) { if (e && dead(s) && w < 20000) return; if (e) { /* again if a redraw moved it away, five times at most */ if (R.scr < 5 && Date.now() - R.sct > 700 && !shown2(e) && (!fixed(e) || e.closest('.sht'))) { R.scr++; R.sct = Date.now(); const z = s.to && s.to(); e.scrollIntoView({block: 'center'}); if (z) { z.scrollIntoView({block: 'nearest'}); e.scrollIntoView({block: 'nearest'}); } return; } if (!free(e)) return; } /* let it come to rest first */ if (e && !still(e)) return; R.wait = 0; R.saw = 1; R.hid = 0; R.t = Date.now(); if (/^end/.test(key(s))) award(); draw(); show(1); place(); talk(); try { box.focus({preventScroll: true}); } catch (x) {} return; }
     if (e) { const f = free(e) || !shown(e); if (!f && !R.hid) { R.hid = 1; hush(); show(0); } else if (f && R.hid) { R.hid = 0; if (!s.act) return next(); show(1); draw(); talk(); } }
     /* the page got longer or shorter and pushed it away (not when the reader scrolls) */ if (e && !fixed(e) && (!shown(e) || (R.hid || e.getBoundingClientRect().top > innerHeight - 170) && !shown2(e)) && Date.now() - TCH > 1800) e.scrollIntoView({block: 'center'});
     place();
