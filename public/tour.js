@@ -1,7 +1,7 @@
 /* The tutorial: the engine shows new players around (window.TUT). It lights up one thing, explains it (out loud too) and moves on by itself as soon as the player has done it.
    Languages come first; until one is chosen it speaks English, and it follows every later change of the language, in the middle of a sentence too. Texts: i18n-tour.js.
-   Load it right after icons.js: it has to see whether this visitor is new (nothing saved yet). It starts on the home menu (🎓 next to "What do you want to play?"): language, the menu itself, "pick your game"; the guide picked there goes on by itself (`tut-go` in sessionStorage, also through the list of the main games). Offered by itself to new visitors only, never to automated ones; everybody else has 🎓 on the home menu and next to the chat of every guide.
-   A step = {k: text, at: what lights up (selector or function), act: 1 = the player has to tap it (hit = the button in it), done: another sign that it is done, skip: not needed now, nw: only for people who are new to battles, do: "Do it for me", over: 1 = still fine when the battle is over, wait: how long it may take to appear (the tip needs a moment), opt: 1 = left out if it isn't there at the start, hold: 1 = waits when the player taps something in it}
+   Load it right after icons.js: it has to see whether this visitor is new (nothing saved yet). The first bubble has the voice on top (female, male, none: the same choice as in the chat) and the languages under it. It starts on the home menu (🎓 next to "What do you want to play?"): language, the menu itself, "pick your game"; the guide picked there goes on by itself (`tut-go` in sessionStorage, also through the list of the main games). Offered by itself to new visitors only, never to automated ones; everybody else has 🎓 on the home menu and next to the chat of every guide.
+   A step = {k: text, at: what lights up (selector or function), act: 1 = the player has to tap it (hit = the button in it), done: another sign that it is done, skip: not needed now, nw: only for people who are new to battles, do: "Do it for me", over: 1 = still fine when the battle is over, wait: how long it may take to appear (the tip needs a moment), opt: 1 = left out if it isn't there at the start, hold: 1 = waits when the player taps something in it, to: the last one if several things below each other light up}
    Two more tours start with their own button (data-tour="nz" on the progress page, "pk" on the packs page) or at the end of the first one. Reaching the end gives a medal (`md` in the `tut` key, row on the home menu), in the card games tickets too (once) */
 window.TUT = (() => {
   const LS12 = ['en', 'de', 'fr', 'es', 'it', 'pt', 'pt-PT', 'fil', 'ja', 'ko', 'zh', 'zh-TW'], KEYS = ['b2:lang', 'ch:lang', 'tcg:lang', 'mg:lang', 'go:lang', 'dx:lang'];
@@ -19,9 +19,15 @@ window.TUT = (() => {
   const over = () => all('[data-ask=bt]').some(b => b.textContent.trim().length > 2);
   /* a battle is running: its header has the chat as a small round button */
   const fight = () => all('[data-ask=bt]').some(b => b.textContent.trim().length <= 2);
+  /* the settings behind ☰ in a battle: open them, go through the switches in groups (at = first row, to = last row), close them */
+  const shut = () => !q('.sht .bset'), row = (...k) => () => { for (const x of k) { const e = q(`.sht ${x}`); if (e) return e.closest('.spdw') || e.parentElement; } }, above = f => () => { const e = f(); return e && e.previousElementSibling; }, last = (...k) => () => k.map(x => row(x)()).filter(Boolean).pop();
+  const SET = [{k: 'seM', act: 1, at: '[data-q="sheet:menu"]', done: () => !shut(), skip: () => !shut()}, {k: 'seH', hold: 1, at: row('[data-q^="hint:"]'), skip: shut},
+    {k: 'seL', hold: 1, at: row('.bset [data-pst]', '[data-q^="spd:"]'), to: last('[data-q^="spd:"]', '[data-q^="move:"]', '[data-q^="snd:"]'), skip: shut}, {k: 'seN', hold: 1, at: row('[data-q^="wc:"]'), to: row('[data-q^="det:"]'), skip: shut}, {k: 'seA', hold: 1, at: () => q('.sht [data-q=ai]') && q('.sht .fmn'), skip: () => shut() || !q('.sht [data-q=ai]')}, {k: 'seC', act: 1, at: '.sht .shh button', done: shut, skip: shut}];
+  const SEG = [{k: 'seM', act: 1, at: '[data-b=menu]', done: () => !shut(), skip: () => !shut()}, {k: 'seG', hold: 1, at: above(row('[data-c^="mode:"]')), to: last('[data-c^="mode:"]', '[data-c^="sp:"]'), skip: shut}, {k: 'seH', hold: 1, at: above(row('[data-c^="hint:"]')), to: row('[data-c^="hint:"]'), skip: shut},
+    {k: 'seS', hold: 1, at: above(row('[data-c^="snd:"]')), to: row('[data-pst]'), skip: shut}, {k: 'seC', act: 1, at: '.sht .wide[data-b=close]', done: shut, skip: shut}];
   const BAT = [
     {k: 'foe', nw: 1, at: nth('.ff .frow', 0)}, {k: 'me', nw: 1, at: nth('.ff .frow', 1)}, {k: 'wc', wait: 16000, at: () => { const e = q('.wcb'); return e && /\d/.test(e.textContent) ? e : null; }}, {k: 'tip', act: 1, wait: 16000, at: () => q('.hwb [data-q=do]') && q('.hw.adv'), hit: '.hwb [data-q=do]'}, {k: 'mv', act: 1, at: '.mvg', do: () => (q('.mvb.best') || q('.mvb')).click()},
-    {k: 'tg', act: 1, at: () => q('[data-q^="tg:"]') && q('.fb'), hit: '.fb', skip: () => !q('[data-q^="tg:"]'), do: () => (q('[data-q^="tg:"].best') || q('[data-q^="tg:"]')).click()}, {k: 'sw', at: () => q('.fb [data-q^="sw:"]') && q('.fb')}, {k: 'ask', over: 1, at: '[data-ask=bt]'}, {k: 'end', over: 1}];
+    {k: 'tg', act: 1, at: () => q('[data-q^="tg:"]') && q('.fb'), hit: '.fb', skip: () => !q('[data-q^="tg:"]'), do: () => (q('[data-q^="tg:"].best') || q('[data-q^="tg:"]')).click()}, {k: 'sw', at: () => q('.fb [data-q^="sw:"]') && q('.fb')}, ...SET, {k: 'ask', over: 1, at: '[data-ask=bt]'}, {k: 'end', over: 1}];
   const PROG = [{k: 'pr', act: 1, at: '#hdc', skip: prog, done: prog}, {k: 'pr2', at: '.prog', act: 1, any: 1, done: () => !prog(), do: () => $('#hdc').click()}];
   const K = {
     ch: {nav: '#nav', home: () => { const b = q('[data-q=home]'); if (b) b.click(); const n = $('#nav [data-c="tab:start"]'); if (n) n.click(); }, st: [
@@ -30,14 +36,14 @@ window.TUT = (() => {
       {k: 'nav', at: '#nav'}, ...PROG, {k: 'boss', act: 1, at: '.nbt'}, {k: 'team', at: '[data-tcd]'}, {k: 'try', act: 1, at: () => all('[data-t=s].on').find(b => !b.closest('nav')) || all('main [data-t=s]')[0]}, {k: 'go', act: 1, at: '[data-q=start]'}, ...BAT]},
     go: {nav: 'nav', home: () => { const b = q('[data-b=hide]'); if (b) b.click(); location.hash = '#start'; }, st: [
       {k: 'nav', at: 'nav'}, {k: 'lg', at: '[data-lg]'}, {k: 'goB', act: 1, at: '.lkb[href="#play"]'}, {k: 'lend', act: 1, at: '[data-a=lend]', skip: () => q('[data-a=fight]') && !q('[data-a=lend]')}, {k: 'go', act: 1, at: '[data-a=fight]'},
-      {k: 'foe', nw: 1, at: '#foM'}, {k: 'me', nw: 1, at: '#meM'}, {k: 'tip', act: 1, wait: 16000, at: () => q('.hwb .on[data-x]') && q('.hw'), hit: '.hwb .on[data-x]'}, {k: 'gmv', at: up('.gmv')}, {k: 'shd', nw: 1, at: '#meT'}, {k: 'sw', at: '.gsw'}, {k: 'ask', over: 1, at: '[data-ask=bt]'}, {k: 'end', over: 1}]}
+      {k: 'foe', nw: 1, at: '#foM'}, {k: 'me', nw: 1, at: '#meM'}, {k: 'tip', act: 1, wait: 16000, at: () => q('.hwb .on[data-x]') && q('.hw'), hit: '.hwb .on[data-x]'}, {k: 'gmv', at: up('.gmv')}, {k: 'shd', nw: 1, at: '#meT'}, {k: 'sw', at: '.gsw'}, ...SEG, {k: 'ask', over: 1, at: '[data-ask=bt]'}, {k: 'end', over: 1}]}
   };
   K.main = K.bb2;
   /* the home menu and the list of the main games end with "pick your game" */
   K.home = {home: () => scrollTo(0, 0), st: [{k: 'hCo', opt: 1, at: '#co .co'}, {k: 'hFl', at: '#ft'}, {k: 'hSr', at: '#sb'}]}; K.list = {home: () => {}, st: []};
   K.dex = {home: () => { const d = $('#dlg'); if (d && d.open) d.close(); scrollTo(0, 0); }, st: [{k: 'dxA', at: '#gr .dxg'}, {k: 'dxB', at: '[data-a=quick]'}, {k: 'dxC', at: '#dt details'}, {k: 'dxD', at: '[data-a="f:mis"]'}, {k: 'endD'}]};
   K.real = K.pocket = {nav: 'nav', home: () => { const b = q('[data-a=plQuit]'); if (b) b.click(); location.hash = `#${g()}/start`; }, st: [
-    {k: 'nav', at: () => all('nav').pop()}, {k: 'kB', act: 1, at: '.lkb[href$="/play"]'}, {k: 'go', act: 1, at: '[data-a=plGo]'},
+    {k: 'nav', at: () => all('nav').pop()}, {k: 'kB', act: 1, at: '.lkb[href$="/play"]'}, {k: 'kOp', hold: 1, at: up('[data-a=plLvl]'), to: up('[data-a=plBo]'), skip: () => !q('[data-a=plGo]') && fight()}, {k: 'go', act: 1, at: '[data-a=plGo]'},
     {k: 'kSt', act: 1, any: 1, at: '[data-a=plDo]', skip: () => q('[data-a=plMine]')}, {k: 'kRd', act: 1, at: () => all('[data-a=plDo]').pop(), skip: () => q('[data-a=plFoe]')},
     {k: 'kHd', nw: 1, at: '.hd'}, {k: 'kAc', nw: 1, at: '[data-a=plMine][data-v="0"]'}, {k: () => g() === 'pocket' ? 'kWp' : 'kWr', nw: 1, at: '[data-a=plFoe][data-v="0"]'},
     {k: 'kQ', act: 1, at: '[data-a=plHint]', skip: () => q('[data-a=plTip]')}, {k: 'tip', act: 1, at: () => { const e = q('[data-a=plTip]'); return e && e.parentElement; }, hit: '[data-a=plTip]'}, {k: 'kAu', at: '[data-a=plAuto]'}, {k: 'ask', over: 1, at: '[data-ask=bt]'}, {k: 'end', over: 1}]};
@@ -76,7 +82,8 @@ window.TUT = (() => {
 @keyframes tutp{50%{box-shadow:0 0 0 7px #ffc93c99,0 0 0 200vmax rgba(6,8,14,.5)}}.tutb{position:fixed;pointer-events:auto;box-sizing:border-box;width:min(calc(100vw - 16px),380px);max-height:calc(100dvh - 16px);overflow:auto;overscroll-behavior:contain;background:var(--card,#fff);color:var(--tx,inherit);border:1px solid var(--bd,#8884);border-radius:18px;padding:12px 14px;box-shadow:0 14px 40px rgba(0,0,0,.4);font-size:1rem;line-height:1.42;text-align:start}
 .tutb:focus{outline:none}.tuth{display:flex;align-items:center;gap:2px;margin:0}.tuth b{flex:1;min-width:0;font-size:1.05rem;line-height:1.25}.tutb p{margin:4px 0 0}.tutb .tutk{flex:none;width:38px;height:38px;min-height:0;min-width:0;padding:0;border:0;background:none;color:var(--mu,inherit);font:inherit;font-size:1.05rem;cursor:pointer;border-radius:50%}
 .tutf{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px}.tutf small{color:var(--mu,inherit);flex:1;min-width:0}.tutf button,.tutl button{position:relative;overflow:hidden;min-height:44px;padding:8px 14px;border:1px solid var(--bd,#8884);border-radius:14px;background:var(--chip,transparent);color:var(--tx,inherit);font:inherit;font-weight:600;cursor:pointer}.tutf button.p{background:var(--tuta);border-color:var(--tuta);color:var(--on,#fff)}.tutf button.w{flex:1 1 100%}
-.tutf .p i{position:absolute;inset:0;background:#fff3;transform-origin:0 50%;transform:scaleX(0);pointer-events:none}.tutf .p i.go{animation:tutg linear forwards}@keyframes tutg{to{transform:scaleX(1)}}.tutl{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px}.tutl button{padding:6px 8px;text-align:start;font-weight:500;white-space:nowrap;text-overflow:ellipsis}.tutl button.s{border-color:var(--tuta);box-shadow:0 0 0 1px var(--tuta)}
+.tutf .p i{position:absolute;inset:0;background:#fff3;transform-origin:0 50%;transform:scaleX(0);pointer-events:none}.tutf .p i.go{animation:tutg linear forwards}@keyframes tutg{to{transform:scaleX(1)}}.tutv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:10px}.tutv button,.tutn{min-height:44px;padding:6px;border:1px solid var(--bd,#8884);border-radius:14px;background:var(--chip,transparent);color:var(--tx,inherit);font:inherit;font-weight:600;cursor:pointer;overflow-wrap:anywhere}.tutv button.s{border-color:var(--tuta);box-shadow:0 0 0 1px var(--tuta)}.tutn{width:100%;margin-top:6px;font-size:.86rem;font-weight:500}.tutb .tutq{font-size:.78rem;opacity:.8;margin:6px 0 0}
+.tutl{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px}.tutl button{padding:6px 8px;text-align:start;font-weight:500;white-space:nowrap;text-overflow:ellipsis}.tutl button.s{border-color:var(--tuta);box-shadow:0 0 0 1px var(--tuta)}
 #tut{--tuta:var(--ac,#2b59c3)}@media (prefers-reduced-motion:reduce){.tutr{transition:none}.tutr.a{animation:none}}
 .tutm{display:flex;align-items:center;gap:10px;margin-top:10px;padding:8px 12px;border-radius:14px;background:#ffc93c2b}.tutm span{flex:none;font-size:2rem;line-height:1}.tutm b,.tutm small{display:block}.tutm.nw span{animation:tutn .9s cubic-bezier(.2,1.6,.4,1) both}@keyframes tutn{0%{transform:scale(0) rotate(-160deg)}60%{transform:scale(1.35) rotate(12deg)}}@media (prefers-reduced-motion:reduce){.tutm.nw span{animation:none}}
 .tutw{display:flex;gap:8px;margin:0 0 11px}.tutw>button{align-self:stretch;box-sizing:border-box;margin:0!important}.tutw .askb{flex:1;min-width:0;width:auto}.askt{flex:none;min-height:48px;padding:0 14px;border:1px solid var(--bd,#8884);border-radius:24px;background:var(--card,#fff);color:inherit;font:inherit;font-weight:600;cursor:pointer}`;
@@ -90,7 +97,7 @@ window.TUT = (() => {
     if (!R) return; const [h, x] = parts(), l = L(), s = R.ph === 'st' ? cur() : null, vo = V() && V().can(l), pl = R.st.filter(z => (!z.nw || R.nw) && (R.u !== 'nz' || z === s || !z.skip || !z.skip())), n = pl.indexOf(s) + 1, last = s && /^end/.test(key(s)), B = (k, w, c) => `<button type="button" data-tut="${k}" class="${c || ''}">${E(w)}${c === 'p' && k === 'ok' && !last ? '<i></i>' : ''}</button>`;
     const ic = (k, e, a) => `<button type="button" class="tutk" data-tut="${k}" aria-label="${E(t(a))}">${e}</button>`; box.lang = l; box.setAttribute('aria-label', t('lbl'));
     box.innerHTML = `<div class="tuth"><b>${E(h)}</b>${vo ? ic('vo', M.v === 0 ? '🔇' : '🔊', 'voi') : ''}${s && !s.act && !last ? ic('ps', `<svg viewBox="0 0 20 20" width="17" height="17" fill="currentColor" aria-hidden="true"><path d="${R.pause ? 'M5 3l12 7-12 7z' : 'M4 3h4v14H4zM12 3h4v14h-4z'}"/></svg>`, 'ps') : ''}${ic('x', '✕', 'stop')}</div><p>${E(x)}</p>${last ? awH() : ''}`
-      + (R.ph === 'lang' ? `<div class="tutl">${LS12.map(k => `<button type="button" lang="${k}" data-tutl="${k}" class="${k === lang() ? 's' : ''}">${NAMES[k]}</button>`).join('')}</div>`
+      + (R.ph === 'lang' ? `${voH()}<div class="tutl">${LS12.map(k => `<button type="button" lang="${k}" data-tutl="${k}" class="${k === lang() ? 's' : ''}">${NAMES[k]}</button>`).join('')}</div>`
         : `<div class="tutf">${R.ph === 'hi' ? B('new', t('yes'), 'p w') + B('old', t('no'), 'w') : R.ph === 'home' ? '' : R.ph === 'lost' ? B('back', t('back'), 'p w') + B('x', t('stop'), 'w') : `${last && THEN[R.u] && !has(THEN[R.u]) ? B('nx', t('nxt', t('nm_' + THEN[R.u])), 'w') : ''}<small>${n} / ${pl.length}</small>${s.act ? B('do', t('do')) : B('ok', t(last ? 'fin' : 'ok'), 'p')}`}</div>`);
   }
   /* reading time: a bit slower than most people read */
@@ -100,20 +107,33 @@ window.TUT = (() => {
     const run = ms => { if (!R || R.tk !== id || !auto || R.pause) return; const i = box.querySelector('.tutf .p i'); if (i) { i.style.animationDuration = ms + 'ms'; i.classList.add('go'); } TM = setTimeout(() => { if (R && R.tk === id && !R.pause) (R.hid ? talk() : next()); }, ms); };
     if (V() && V().can(l) && M.v !== 0 && !document.hidden) { let done = 0; const f = () => { if (done) return; done = 1; clearTimeout(TM); run(1600); }; V().say(w, l, f); /* a voice that never answers */ TM = setTimeout(f, 7000 + slow(w) * 1.6); } else run(Math.max(4000, 2200 + slow(w)));
   }
+  /* the first bubble: the voice on top, the languages under it */
+  const ta = k => ((window.ASKT || {})[k] || [])[LS12.indexOf(L())] || '', vI = () => V() ? V().info(L()) : null, vK = () => { const i = vI(); return i ? [i.nat, i.get, i.err, i.p < 0 ? '' : Math.floor(i.p * 100)].join() : ''; };
+  function voH() {
+    const i = vI(); if (!i || !window.ASKT) return ''; const s = M.v === 0 ? 'x' : V().g, b = (k, e, n) => `<button type="button" data-tutv="${k}" class="${k === s ? 's' : ''}" aria-pressed="${k === s}">${e} ${E(n)}</button>`;
+    return `<div class="tutv" role="group">${b('f', '👩', ta('zF'))}${b('m', '👨', ta('zM'))}${b('x', '🔇', t('vNo'))}</div>` + (i.p >= 0 ? `<p class="tutq">${E(ta('zL'))} ${Math.floor(i.p * 100)} %</p>` : i.nat ? '' : i.get && s !== 'x' ? `<button type="button" class="tutn" data-tutv="get">✨ ${E(ta(i.err ? 'zE' : 'zG'))}</button>` : '') + (i.p >= 0 || i.nat ? `<p class="tutq">Supertonic 3 · © Supertone · <a href="https://huggingface.co/Supertone/supertonic-3/blob/main/LICENSE" target="_blank" rel="noopener">OpenRAIL-M</a> · ${E(ta('zK'))}</p>` : '');
+  }
+  function voDo(k) {
+    if (k === 'get') { M.v === 0 && mem({v: 1}); V().load(); draw(); place(); return; } hush(); if (k === 'x') mem({v: 0}); else { mem({v: 1}); V().set(k); } draw(); place(); if (k !== 'x') { V().wake(); if (V().can(L())) V().say(t('vHi'), L(), () => {}); }
+  }
   const hush = () => { clearTimeout(TM); if (V()) V().stop(); if (R) R.tk++; };
   function phase(p) { hush(); if (p !== 'home') pad(0); R.ph = p; R.pause = 0; R.hid = 0; R.t = Date.now(); draw(); place(); talk(); try { box.focus({preventScroll: true}); } catch (e) {} }
   /* "pick your game" stays at the bottom of the screen: leave room to scroll the last tiles above it */
   const pad = n => { const v = n ? n + 'px' : ''; if (document.body.style.paddingBottom !== v) document.body.style.paddingBottom = v; };
   const keep = () => { try { if (R && R.ph === 'st') sessionStorage.setItem('tut-run', JSON.stringify([g(), R.i, R.nw, R.u])); else sessionStorage.removeItem('tut-run'); } catch (e) {} };
   /* on to step i, or the first one after it that is needed */
-  function go(i) { while (i < R.st.length - 1 && (R.st[i].nw && !R.nw || R.st[i].skip && R.st[i].skip())) i++; if (i >= R.st.length) return W === 'home' || W === 'list' ? phase('home') : stop(1); hush(); R.i = i; R.ph = 'st'; R.wait = 1; R.pause = 0; R.scr = R.saw = 0; R.t = Date.now(); keep(); show(0); tick(); }
+  /* only one Pokémon on the other side: one move may end the battle, so the settings come before it */
+  const early = i => { const c = q('.ff') && q('.tl'), n = R.st.findIndex(s => s.k === 'seM'); if (c && c.children.length === 2 && n > i) R.st.splice(i, 0, ...R.st.splice(n, SET.length)); };
+  function go(i) { if (R.st[i] && R.st[i].k === 'tip') early(i); while (i < R.st.length - 1 && (R.st[i].nw && !R.nw || R.st[i].skip && R.st[i].skip())) i++; if (i >= R.st.length) return W === 'home' || W === 'list' ? phase('home') : stop(1); hush(); R.i = i; R.ph = 'st'; R.wait = 1; R.pause = 0; R.scr = R.saw = 0; R.t = Date.now(); keep(); show(0); tick(); }
   const next = () => R && R.ph === 'st' && go(R.i + 1), show = v => { box.style.visibility = v ? '' : 'hidden'; ring.style.display = v ? '' : 'none'; };
 
+  /* the place that lights up: from `at` to `to` */
+  const area = (s, e) => { const r = e.getBoundingClientRect(), z = s.to && s.to(), y = z ? z.getBoundingClientRect() : r, o = {left: Math.min(r.left, y.left), top: Math.min(r.top, y.top), right: Math.max(r.right, y.right), bottom: Math.max(r.bottom, y.bottom)}; o.width = o.right - o.left; o.height = o.bottom - o.top; return o; };
   /* where the bubble goes: under or over the thing that lights up, never on it */
   function place() {
     if (!R) return; const s = R.ph === 'st' ? cur() : null, e = s && target(s), m = 8, vw = document.documentElement.clientWidth, vh = innerHeight, bw = box.offsetWidth, bh = box.offsetHeight, cl = (v, a, b) => Math.min(Math.max(v, a), Math.max(a, b));
     if (!e) { if (R.ph === 'home') pad(bh + 24); ring.style.display = 'none'; box.style.left = cl((vw - bw) / 2, m, vw) + 'px'; box.style.top = (R.ph === 'home' ? vh - bh - 14 : R.ph === 'lang' || R.ph === 'hi' ? cl(vh - bh - 90, m, vh) : cl((vh - bh) / 2, m, vh)) + 'px'; return; }
-    const r = e.getBoundingClientRect(), p = 5, l = Math.max(4, r.left - p), T = Math.max(4, r.top - p), rt = Math.min(vw - 4, r.right + p), b = Math.min(vh - 4, r.bottom + p); ring.style.display = R.wait || r.bottom < 0 || r.top > vh ? 'none' : ''; ring.classList.toggle('a', !!s.act);
+    const r = area(s, e), p = 5, l = Math.max(4, r.left - p), T = Math.max(4, r.top - p), rt = Math.min(vw - 4, r.right + p), b = Math.min(vh - 4, r.bottom + p); ring.style.display = R.wait || r.bottom < 0 || r.top > vh ? 'none' : ''; ring.classList.toggle('a', !!s.act);
     Object.assign(ring.style, {left: l + 'px', top: T + 'px', width: Math.max(0, rt - l) + 'px', height: Math.max(0, b - T) + 'px'});
     const low = b + 12 + bh <= vh - m, up = T - 12 - bh >= m; box.style.left = cl((l + rt) / 2 - bw / 2, m, vw - bw - m) + 'px'; box.style.top = (up && (T > vh / 2 || !low) ? T - 12 - bh : low ? b + 12 : (T + b) / 2 > vh / 2 ? m : vh - bh - m) + 'px';
   }
@@ -125,6 +145,7 @@ window.TUT = (() => {
   function doIt() { const s = cur(), x = btn(s); if (dead(s)) { R.todo = s; return; } R.todo = null; if (s.do) s.do(); else if (x) x.click(); if (R && cur() === s && s.do && !s.done) next(); }
   function tick() {
     if (!R) return; if (R.lg !== L()) { R.lg = L(); if (!R.wait) { R.pause = 0; draw(); place(); talk(); } }
+    if (R.ph === 'lang' && R.vk !== vK()) { const n = R.vk; R.vk = vK(); draw(); place(); if (n && /^true/.test(R.vk) && M.v !== 0) voDo(V().g); }
     if (R.ph !== 'st') { if (R.ph === 'home' || R.ph === 'lang' || R.ph === 'hi') place(); return; } if (R.g !== g()) return stop();
     const s = cur(); if (s.done && !R.wait && s.done()) return next(); /* over sooner than expected: the last steps still fit */ if (!s.over && !SUB.test(R.u) && over()) return go(R.st.findIndex(z => z.over));
     const e = target(s), w = Date.now() - R.t; if (!e && s.at) {
@@ -135,13 +156,13 @@ window.TUT = (() => {
       for (let j = R.i - 1; j >= 0; j--) { const z = R.st[j]; if (z.act && target(z) && (w > 15000 || j < R.i - 1)) return go(j); }
       if (w > (R.saw ? 7000 : 20000)) { show(1); phase('lost'); } return; }
     if (R.todo) { if (R.todo !== s) R.todo = null; else if (!dead(s)) return doIt(); }
-    if (R.wait) { if (e && dead(s) && w < 20000) return; if (e) { if (!R.scr && !shown2(e) && !fixed(e)) { R.scr = 1; e.scrollIntoView({block: 'center'}); return; } if (!free(e)) return; } /* let it come to rest first */ if (e && !still(e)) return; R.wait = 0; R.saw = 1; R.hid = 0; R.t = Date.now(); if (/^end/.test(key(s))) award(); draw(); show(1); place(); talk(); try { box.focus({preventScroll: true}); } catch (x) {} return; }
+    if (R.wait) { if (e && dead(s) && w < 20000) return; if (e) { if (!R.scr && !shown2(e) && (!fixed(e) || e.closest('.sht'))) { R.scr = 1; const z = s.to && s.to(); e.scrollIntoView({block: 'center'}); if (z) { z.scrollIntoView({block: 'nearest'}); e.scrollIntoView({block: 'nearest'}); } return; } if (!free(e)) return; } /* let it come to rest first */ if (e && !still(e)) return; R.wait = 0; R.saw = 1; R.hid = 0; R.t = Date.now(); if (/^end/.test(key(s))) award(); draw(); show(1); place(); talk(); try { box.focus({preventScroll: true}); } catch (x) {} return; }
     if (e) { const f = free(e) || !shown(e); if (!f && !R.hid) { R.hid = 1; hush(); show(0); } else if (f && R.hid) { R.hid = 0; if (!s.act) return next(); show(1); draw(); talk(); } }
-    /* the page got longer or shorter and pushed it away (not when the reader scrolls) */ if (e && !R.hid && !fixed(e) && (!shown(e) || e.getBoundingClientRect().top > innerHeight - 170 && !shown2(e)) && Date.now() - TCH > 1800) e.scrollIntoView({block: 'center'});
+    /* the page got longer or shorter and pushed it away (not when the reader scrolls) */ if (e && !fixed(e) && (!shown(e) || (R.hid || e.getBoundingClientRect().top > innerHeight - 170) && !shown2(e)) && Date.now() - TCH > 1800) e.scrollIntoView({block: 'center'});
     place();
   }
   let TCH = 0; for (const x of ['touchstart', 'touchmove', 'wheel', 'keydown']) addEventListener(x, () => { TCH = Date.now(); }, {passive: true, capture: true});
-  const shown2 = e => { const r = e.getBoundingClientRect(), n = K[R.u].nav && $(K[R.u].nav), b = innerHeight - (n && on(n) && getComputedStyle(n).position === 'fixed' && n.getBoundingClientRect().top > innerHeight / 2 ? n.offsetHeight : 0); return r.top >= 56 && r.bottom <= b - 8; };
+  const shown2 = e => { const r = area(cur(), e), n = K[R.u].nav && $(K[R.u].nav), b = innerHeight - (n && on(n) && getComputedStyle(n).position === 'fixed' && n.getBoundingClientRect().top > innerHeight / 2 ? n.offsetHeight : 0); return r.top >= 56 && r.bottom <= b - 8; };
   const still = e => { const r = e.getBoundingClientRect(), k = [r.left, r.top, r.width].map(Math.round).join(); const s = R.sk === k; R.sk = k; return s; };
 
   /* ---------- start and stop ---------- */
@@ -149,6 +170,7 @@ window.TUT = (() => {
     if (box) return; const d = document.createElement('div'); d.id = 'tut'; d.innerHTML = '<div class="tutr" style="display:none"></div><div class="tutb" role="dialog" tabindex="-1"></div>'; document.body.append(d); ring = d.firstChild; box = d.lastChild;
     box.addEventListener('click', e => {
       const b = e.target.closest('button'); if (!b) { if (R && R.ph === 'st' && !cur().act && !R.pause) { R.pause = 1; hush(); draw(); place(); } return; } e.stopPropagation(); if (V()) V().wake();
+      if (b.dataset.tutv) return voDo(b.dataset.tutv);
       if (b.dataset.tutl) { const l = b.dataset.tutl; setLang(l); if (W === 'home') mem({home: 1}); if (SUB.test(R.u)) K[R.u].home(); return HI.test(R.u) ? phase('hi') : R.st.length ? go(0) : phase('home'); }
       const k = b.dataset.tut; if (k === 'x') return stop(); if (k === 'new' || k === 'old') { R.nw = k === 'new' ? 1 : 0; K[R.u].home(); return go(0); } if (k === 'nx') { const n = THEN[R.u]; stop(1); return start('st', 0, 0, n); } if (k === 'ok') return next(); if (k === 'back') { K[R.u].home(); return go(0); }
       if (k === 'vo') { mem({v: M.v === 0 ? 1 : 0}); draw(); if (M.v === 0) { hush(); if (!R.pause) talk(); } else talk(); return; } if (k === 'ps') { R.pause = R.pause ? 0 : 1; draw(); if (R.pause) hush(); else next(); return; }
@@ -164,7 +186,7 @@ window.TUT = (() => {
   /* how: 1 = to the end, 2 = starts again, nothing = the reader closed it */
   function stop(how) { if (!R) return; hush(); pad(0); clearInterval(R.iv); const w = R.u; R = null; keep(); document.getElementById('tut').hidden = true; if (how === 2) return; const n = how || SUB.test(w) ? M.no || 0 : (M.no || 0) + 1; mem({[w]: 1, no: n, ...(n > 1 ? {n: 0} : {})}); }
   /* the player tries something in what lights up: wait until they are done with it */
-  document.addEventListener('click', e => { if (!R || R.ph !== 'st' || R.wait || R.pause || !cur().hold) return; const x = target(cur()); if (x && x.contains(e.target)) { R.pause = 1; hush(); draw(); place(); } }, true);
+  document.addEventListener('click', e => { if (!R || R.ph !== 'st' || R.wait || R.pause || !cur().hold) return; const x = target(cur()), r = x && area(cur(), x), y = e.target.closest && !e.target.closest('#tut') && e.target.getBoundingClientRect(); if (r && y && y.left >= r.left - 2 && y.right <= r.right + 2 && y.top >= r.top - 2 && y.bottom <= r.bottom + 2) { R.pause = 1; hush(); draw(); place(); } }, true);
   /* the player did it: on to the next one */
   document.addEventListener('click', e => { if (!R || R.ph !== 'st' || R.wait || !e.target.closest || e.target.closest('#tut')) return; const s = cur(), x = btn(s); if (s.act && !s.done && x && (x.contains(e.target) || s.any && e.target.closest(s.at))) { if (s.k === 'mv' && !e.target.closest('.mvb') || s.k === 'tg' && !e.target.closest('[data-q^="tg:"]')) return; const n = R; setTimeout(() => { if (R === n && cur() === s) next(); }, 0); } }, true);
   document.addEventListener('click', e => { if (e.target.closest && e.target.closest('[data-tour]')) { if (V()) V().wake(); const u = e.target.closest('[data-tour]').dataset.tour; SUB.test(u) && M.l ? start('st', 0, 0, u) : start('lang', 0, 0, u); } });
