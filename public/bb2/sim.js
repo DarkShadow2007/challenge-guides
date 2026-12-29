@@ -4453,7 +4453,7 @@ const pvWait = () => !B.over && !NEED && (PVP.wait || PVP.sent || BUSY);
 function pvAgain() { PVP.re = PVP.fre = 0; PVP.ph = 'pick'; PVP.rd = 0; PVP.fix = null; PVP.ix = []; PVP.sent = 0; if (PVP.mo && !PN().series) { PVP.mc = 0; PVP.foe = []; pvMSes(); } B = null; NEED = null; VIEW = null; pvHello(); render(); }
 function pvClick(q, v) {
   if (q === 'pvopen') { readSetup(); pvOpen(''); window.scrollTo(0, 0); return; } if (!PVP) return;
-  if (q === 'pvmo') { if (PVP.mo) PVP.mo = 0; else pvMoSet(); X.LS.s('pvmo', PVP.mo); } else if (q === 'pvmy') pvMoSet({own:v || ''}); else if (q === 'pvmw') { typeWheel(pvMx().types().map(i => ({v:i, n:X.LT(i), c:X.TC[i]})), tr, y => { if (PVP && !(PVP.ph !== 'lobby' && PVP.mc)) { pvMoSet({y, own:''}); render(); } }); return; }
+  if (q === 'pvmo') { if (PVP.mo) PVP.mo = 0; else pvMoSet(); X.LS.s('pvmo', PVP.mo); } else if (q === 'pvmy') pvMoSet({own:v || ''}); else if (q === 'pvmw') { typeWheel(pvMx().types().map(i => ({v:i, n:X.LT(i), c:X.TC[i], y:i})), tr, y => { if (PVP && !(PVP.ph !== 'lobby' && PVP.mc)) { pvMoSet({y, own:''}); render(); } }); return; }
   else if (q === 'pvmk') { if (!pvTeam().length) return; PVP.mc = 1; PVP.lk = null; pvMSes(); }
   else if (q === 'pvf') { PVP.f = v; PVP.ix = []; } else if (q === 'pvl') PVP.lv = +v; else if (q === 'pvoff') { pvLeave(); }
   else if (q === 'pvs') PVSRC = v; else if (q === 'pvi') { const i = +v, p = PVP.ix.indexOf(i); if (p >= 0) PVP.ix.splice(p, 1); else { if (PVP.ix.length >= pvCap()) PVP.ix.pop(); PVP.ix.push(i); } }

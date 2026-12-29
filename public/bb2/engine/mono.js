@@ -33,7 +33,7 @@ return h+moGo()+`<p class="sm">${tb([t])} ${E(tr('moC',nf(now),nf(moFam(t,POST).
 let MOO=0;
 /* the wheel (typeWheel in icons.js): w = 'run' for this run, 'new' for the form of a new one */
 const moWh=w=>`<button type="button" class="sm" data-mowh="${w}">🎡 ${E(tr('whB'))}</button>`;
-document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-mowh]');if(!b)return;const w=b.dataset.mowh;typeWheel(TY.map((n,i)=>({v:n,n:LT(i),c:TC[i]})).filter((x,i)=>moFam(i,POST).size),tr,v=>{if(w==='new'){const s=$('#rsty');if(s)s.value=v}else{RNS.ty=v;moChg()}})});
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-mowh]');if(!b)return;const w=b.dataset.mowh;typeWheel(TY.map((n,i)=>({v:n,n:LT(i),c:TC[i],y:i})).filter((x,i)=>moFam(i,POST).size),tr,v=>{if(w==='new'){const s=$('#rsty');if(s)s.value=v}else{RNS.ty=v;moChg()}})});
 /* "Which type should I pick?": how often a team of each type won the test battles of every big battle (mono-rank.json, tools/bb2/mono_rank.js); e = a game without a simulator, only an order from the type chart */
 let MOK=null,MOKO=0;const moLv=(p,h,n,e,L)=>e?Math.min(3,Math.floor(L*4)):p>=95&&h<=n*.05?0:p>=88?1:p>=75?2:3;
 function moRk(){return `<details class="mol mork" id="mork"${MOKO?' open':''}><summary>🏅 ${E(tr('moRk'))}</summary><div>${MOKO?moRkIn():''}</div></details>`}

@@ -137,7 +137,7 @@ function click(q, v) {
   if (q === 'mnstop') { if (RUN) RUN.stop = 1; return 1; } if (!D) { load(); return 1; }
   const sx = K.simReady(), live = sx && sx.live; MSG = '';
   if (q === 'mny') { Y = +v; LS.s('monoy', Y); VAR = 0; Q = ''; ALL = 0; OP.clear(); K.go('mono'); return 1; }
-  if (q === 'mnwh') { typeWheel(Array.from({length:18}, (x, i) => ({v:i, n:LT(i), c:K.TC[i]})), tr, y => click('mny', y)); return 1; }
+  if (q === 'mnwh') { typeWheel(Array.from({length:18}, (x, i) => ({v:i, n:LT(i), c:K.TC[i], y:i})), tr, y => click('mny', y)); return 1; }
   if (q === 'mnoff') { K.MNY = -1; redo(); return 1; }
   if (q === 'mnnx') { VAR++; redo(); return 1; }
   if (q === 'mnall') { ALL = 1; redo(); return 1; }
