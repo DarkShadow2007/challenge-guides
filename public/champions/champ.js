@@ -44,7 +44,7 @@ const evs = x => Array.isArray(x) ? x : (() => { const e = [0,0,0,0,0,0]; String
 let TY = [], TC = [], TI = {}, EF = [], MV = {}, MVN = {}, AB = {}, ABN = {}, MONS = [], MS = {}, ITEMS = {}, SETS = {}, ARCH = {d:[], s:[]}, USE = {d:{n:0, top:[]}, s:{n:0, top:[]}}, USRC = {};
 const BYK = new Map();
 const dm = (a, ts, ab) => { const k = norm(ab || ''); if (IMM[k] === TY[a]) return 0; let x = ts.reduce((p, t) => p * EF[a][t], 1); if (HALF[k] && HALF[k].includes(TY[a])) x /= 2; return x; };
-const tb0 = (ts, g) => ts.map(t => `<span class="ty" style="background:${TC[t]};color:${TW.has(TY[t]) ? '#fff' : '#1b1b1f'}">${g ? typeImg(t) : ''}${E(LT(t))}</span>`).join(''), tb = ts => tb0(ts, 1);
+const tb0 = (ts, g) => ts.map(t => `<span class="ty" data-ty="${t}" style="background:${TC[t]};color:${TW.has(TY[t]) ? '#fff' : '#1b1b1f'}">${g ? typeImg(t) : ''}${E(LT(t))}</span>`).join(''), tb = ts => tb0(ts, 1);
 const pid = k => { const m = BYK.get(k); return m && m.pid; };
 /* pictures: the game's own (every Pokémon); in battle Showdown's moving 3D models, yours from behind. pics.json says which file is which (tools/champions/pics.js).
    If one can't be loaded, the next one in the list is tried: game picture, then the old small sprite */
@@ -850,7 +850,7 @@ function dexCard(m) {
   const bars = m.s.map((v, i) => `<div class="sb${LS6(4) === STN[4] ? '' : ' w'}"><span>${E(LS6(i))}</span><b>${v}</b><i style="width:${Math.min(100, v / mx * 100)}%"></i></div>`).join('');
   const abl = abOf(m.tag ? m : b).map(a => `<li><b>${E(LA(a.n))}</b> <span class="mu">${E(LAdd(a))}</span></li>`).join('');
   const setL = f => (S[f] || []).map((s, j) => `<div class="set"><p><b>${E(roleL(s.r))}${s.u ? ' · ' + s.u + '%' : ''}</b> <small class="mu">${E(LI(s.it))} · ${E(LA(s.ab))} · ${E(LN(s.nat))} · ${E(spLine(s.sp))}</small></p><p class="sm">${s.mv.map(n => E(LM(n))).join(' · ')}</p>${TEAM.length < 6 ? `<button data-c="addset:${m.k}:${f}:${j}" class="sm">➕ ${E(tr('chAddSet'))}</button>` : ''}</div>`).join('') || `<p class="mu sm">${E(tr('chNoSet'))}</p>`;
-  return `<div class="c dexc">${bigH(m)}<div class="sbs">${bars}<p class="mu sm">${E(tr('chBst', m.bst))}${MS[m.k] ? ' · 🧬 ' + E(LI(MS[m.k])) : ''}</p></div>
+  return `<div class="c dexc">${bigH(m)}<p>${tb(m.t)}</p><div class="sbs">${bars}<p class="mu sm">${E(tr('chBst', m.bst))}${MS[m.k] ? ' · 🧬 ' + E(LI(MS[m.k])) : ''}</p></div>
 ${['d', 's'].map(f => { const u = useOf(m.k, f); return u ? `<p class="sm">📈 ${E(u[2] == null ? tr(f === 'd' ? 'chUseDn' : 'chUseSn', u[1] + '%', srcOf(f).reg) : tr(f === 'd' ? 'chUseD' : 'chUseS', u[1] + '%', u[2] + '%') + (srcOf(f).reg ? ' (' + srcOf(f).reg + ')' : ''))}${chgL(u, f)}</p>${wrL(m.k, f)}${pplL(m.k, f)}` : ''; }).join('')}${srcOf('d').src === 'lim' && useOf(m.k, 'd') ? `<div class="bar"><button data-c="wngo:${m.k}" class="sm">🏅 ${E(tr('chWnGo'))}</button></div>${wdH(m.k)}` : ''}${hisH(m.k)}
 ${bf ? `<p class="sm">ℹ️ ${E(tr('chBtlForm', LP(BYK.get(teamK(m.k)).n)))}</p>` : ''}${ctrLine(dexCtr(m.k))}<h3>${E(tr('chAbilities'))}</h3><ul class="abl">${abl}</ul>
 <h3>${E(tr('chSetsD'))}</h3>${setL('d')}<h3>${E(tr('chSetsS'))}</h3>${setL('s')}

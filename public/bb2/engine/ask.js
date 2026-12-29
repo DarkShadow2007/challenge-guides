@@ -5,7 +5,7 @@ if(!window.ASK)return;const t=ASK.t,vs=bi=>BV[bi]||0,uq=L=>[...new Set(L)];
 const mb=(m,x)=>`<button type="button" data-askdo="dex:${E(m.k)}">${mini(m.k)}<span>${E(LP(m.n))}${x?`<br><small>${E(x)}</small>`:''}</span></button>`,row=L=>`<div class="askm">${L.join('')}</div>`,btn=(at,s,c)=>`<button type="button" ${at}${c?` class="${c}"`:''}>${E(s)}</button>`,head=(img,h,s)=>`<div class="askt">${img}<div><h3>${E(h)}</h3>${s?`<p class="mu sm">${s}</p>`:''}</div></div>`;
 const monH=(m,s)=>head(mini(m.k),LP(m.n),(s||'')+tb(m.t)),dexB=m=>btn(`data-askdo="dex:${E(m.k)}"`,t('aDex'),'two');
 /* what the types take: weak, resists, no effect */
-const weakH=(T,ab)=>{const g={w:[],r:[],i:[]};TY.forEach((_,a)=>{if(G.grp&&G.noTypes&&G.noTypes.includes(TY[a]))return;const e=dm(a,T,ab);if(e>1)g.w.push([a,e]);else if(!e)g.i.push([a,0]);else if(e<1)g.r.push([a,e])});g.w.sort((a,b)=>b[1]-a[1]);const L=(k,h)=>g[k].length?`<p><b>${E(t(h))}:</b> ${g[k].map(([a,e])=>tb([a])+(e>2?' <b>×4</b>':'')).join(' ')}</p>`:'';return L('w','aWeak')+L('r','aRes')+L('i','aImm')};
+const weakH=(T,ab)=>{const g={w:[],r:[],i:[]};TY.forEach((_,a)=>{if(!tyOk(a))return;const e=dm(a,T,ab);if(e>1)g.w.push([a,e]);else if(!e)g.i.push([a,0]);else if(e<1)g.r.push([a,e])});g.w.sort((a,b)=>b[1]-a[1]);const L=(k,h)=>g[k].length?`<p><b>${E(t(h))}:</b> ${g[k].map(([a,e])=>tb([a])+(e>2?' <b>×4</b>':'')).join(' ')}</p>`:'';return L('w','aWeak')+L('r','aRes')+L('i','aImm')};
 const setOf=(m,cap,s,foes)=>{const v=genSet(m,autoRole(m),{cap,egg:!!($('#eg')||{}).checked,foes,s});v.lv=cap;return v};
 const lvL=v=>`<div class="sm">${v.mv.map(x=>`• <b>${E(LM(x.n))}</b> <span class="mu">${E(getMvS(x,v.lv))}</span>`).join('<br>')}</div>`;
 /* one row per foe: who of the team answers it best */
@@ -39,7 +39,8 @@ function versus(bi,m){const v=setOf(m,capFor(bi),Math.min(BOSS[bi].st,POST),boss
 const move=id=>{const m=MV[id],s=m.c?TY.map((_,a)=>a).filter(a=>dm(m.t,[a])>1):[],T=Object.keys(TMS).filter(k=>norm(TMS[k][0])===norm(m.n));return{h:`<h3>${E(LM(m.n))}</h3><p>${tb([m.t])} ${m.p>1?E(t('aPow',m.p,m.a>100?'–':m.a+'%')):m.a<=100&&m.a>0?E(m.a+'%'):''}</p>${s.length?`<p><b>${E(t('aHits'))}:</b> ${tb(s)}</p>`:''}${T.map(k=>`<p>💿 ${E(k)}: ${E(LOs(TMS[k][1]))} (${E(stW(TMS[k][2]))})</p>`).join('')}`,q:[]}};
 const abil=id=>({h:`<h3>${E(LA(AB[id].n))}</h3><p>${E(LAd(AB[id].n,AB[id].d))}</p>`,q:[]});
 const item=n=>{const w=itWhereTxt(n);return{h:`<h3>🎒 ${E(LI(n))}</h3><p>${w?'📍 '+E(w):E(t('none'))}</p>`,q:[]}};
-const type=a=>({h:`<p>${tb([a])}</p>`+weakH([a])+(s=>s.length?`<p><b>${E(t('aHits'))}:</b> ${tb(s)}</p>`:'')(TY.map((_,i)=>i).filter(i=>dm(a,[i])>1)),q:[]});
+window.TYI={get T(){return TY.map((_,i)=>i).filter(tyOk)},n:i=>E(LT(i)),ef:(a,d)=>dm(a,[d]),tb:i=>tb([i]),t:k=>E(t(k))};
+const type=a=>({h:`<p>${tb([a])}</p>`+typeTab(a),q:[]});
 function town(p){const L=MONS.map(m=>[m,(ENC[m.k]||[]).filter(x=>x[0]===p||x[0].startsWith(p+': '))]).filter(x=>x[1].length).sort((a,b)=>b[0].bst-a[0].bst),B=BOSS.map((b,i)=>i).filter(i=>BOSS[i].w===p);return L.length||B.length?{h:`<h3>📍 ${E(LL(p))}</h3>${L.length?row(L.slice(0,24).map(([m,e])=>mb(m,LMe(e[0][1])+(e[0][2]&&e[0][2]!=='100%'?' '+e[0][2]:'')))):''}${B.length?`<div class="askc">${B.map(i=>`<button type="button" data-asks="boss:${i}">👑 ${E(BT(BOSS[i]))}</button>`).join('')}</div>`:''}`,q:[]}:null}
 const myK=()=>{const x=stTeam().ks;return uq(x).map(k=>BYK.get(k)).filter(Boolean)};
 async function team(){let M=myK();if(!M.length)M=[...BOX].map(k=>BYK.get(k)).filter(Boolean).slice(0,6);if(!M.length)return{h:`<p>${E(t('aNoT'))}</p>`+ASK.go([btn('data-stgo="team"',tr('lkBossT'))]),q:[t('qNext')]};

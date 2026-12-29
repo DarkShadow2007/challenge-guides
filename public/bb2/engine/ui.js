@@ -53,15 +53,19 @@ function shinyH(m){if(sprHas(m.k))return bigMon(m.k,{a:TC[m.t[0]],b:TC[m.t[1]??m
 return `<p class="stat">✨ <a href="https://pokemondb.net/sprites/${slug(m)}" target="_blank" rel="noopener">${E(tr('shinyL'))}</a> · ${E(tr('shinyOdds'))}</p>`}
 /* Pokédex filter: only Pokémon your save's Pokédex hasn't caught */
 let PNC=LS.g('pnc',0);
-function pvfR(){const el=$('#pvf');if(!el)return;const C=MONS.length&&dexC();el.innerHTML=C?`<button type="button" data-pnc="1" aria-pressed="${!!PNC}" class="${PNC?'on':''}">🔎 ${E(tr('pNc'))}</button>`:''}
+let PTY=-1;window.tyrSet=y=>{PTY=y;plist()};
+/* a type chosen and nothing typed: everybody of that type, first who you can already get, the strongest on top */
+function ptyList(){const L=MONS.filter(m=>!m.tag&&m.av>=0&&m.t.includes(PTY)&&!(PNC&&dexC()&&!uncaught(m))).sort((a,b)=>a.av-b.av||b.bst-a.bst),now=L.filter(m=>m.av<=ST).sort((a,b)=>b.bst-a.bst),li=m=>`<li><button type="button" data-pq="${E(LP(m.n))}">${mini(m.k)}${E(LP(m.n))}</button><span class="mu">${where(m)}</span></li>`,l=L.slice(now.length);
+return `<p><b>${E(tr('pTyN',now.length))}</b></p><ul class="pnl">${now.map(li).join('')}</ul>${l.length?`<details class="ptl"><summary>${E(tr('pTyL',l.length))}</summary><ul class="pnl">${l.map(li).join('')}</ul></details>`:''}`}
+function pvfR(){const el=$('#pvf');if(!el)return;const y=$('#ptyf');if(y&&MONS.length&&y.dataset.l!==LANG){y.dataset.l=LANG;y.innerHTML=typeRow(TY.map((_,i)=>i).filter(tyOk).map(i=>[i,E(LT(i)),TC[i]]),PTY,E(tr('tyAll')))}const C=MONS.length&&dexC();el.innerHTML=C?`<button type="button" data-pnc="1" aria-pressed="${!!PNC}" class="${PNC?'on':''}">🔎 ${E(tr('pNc'))}</button>`:''}
 const uncaught=m=>{const C=dexC();return !!C&&!C.has(parseInt(m.k,10))};
 /* with the filter on and nothing typed: what you can still catch by now, then how many come later */
 function pncList(){const L=MONS.filter(m=>m.k.endsWith('-0')&&uncaught(m)&&m.av>=0),now=L.filter(m=>m.av<=ST).sort((a,b)=>a.av-b.av||a.d-b.d),later=L.length-now.length;
 return `<p><b>${E(tr(now.length?'pNcH':'pNcAll',now.length))}</b></p><ul class="pnl">${now.slice(0,80).map(m=>`<li><button type="button" data-pq="${E(LP(m.n))}">${mini(m.k)}${E(LP(m.n))}</button><span class="mu">${where(m)}</span></li>`).join('')}</ul>${now.length>80?`<p class="mu sm">${E(tr('more',now.length-80))}</p>`:''}${later?`<p class="mu sm">${E(tr('pNcL',later))}</p>`:''}`}
-function plist(){pvfR();const q=KF($('#q').value.trim());if(q.length<2){$('#list').innerHTML=PNC&&dexC()?pncList():`<p class="mu">${E(tr('q2'))}</p>`;return}
-const hit=MONS.filter(m=>(mq(m,q)||m.t.some(x=>KF(TY[x])==q||KF(LT(x))==q)||[...m.a,m.h].some(id=>AB[id]&&(KF(AB[id].n).includes(q)||KF(LA(AB[id].n)).includes(q))))&&!(PNC&&dexC()&&!uncaught(m)));
+function plist(){pvfR();const q=KF($('#q').value.trim());if(q.length<2){$('#list').innerHTML=PTY>=0?ptyList():PNC&&dexC()?pncList():`<p class="mu">${E(tr('q2'))}</p>`;return}
+const hit=MONS.filter(m=>(mq(m,q)||m.t.some(x=>KF(TY[x])==q||KF(LT(x))==q)||[...m.a,m.h].some(id=>AB[id]&&(KF(AB[id].n).includes(q)||KF(LA(AB[id].n)).includes(q))))&&(PTY<0||m.t.includes(PTY))&&!(PNC&&dexC()&&!uncaught(m)));
 hit.sort((a,b)=>(mp(b,q)-mp(a,q))||(!!pre(b.n)-!!pre(a.n))||b.bst-a.bst);
-if(!hit.length){const fz=fuzzy(q,6);if(fz.length){$('#list').innerHTML=`<p class="mu">${E(tr('dym'))}</p>`+fz.map(pcard).join('');return}}
+if(!hit.length&&PTY<0){const fz=fuzzy(q,6);if(fz.length){$('#list').innerHTML=`<p class="mu">${E(tr('dym'))}</p>`+fz.map(pcard).join('');return}}
 $('#list').innerHTML=hit.slice(0,15).map(pcard).join('')+(hit.length>15?`<p class="mu">${E(tr('more',hit.length-15))}</p>`:'')||`<p class="mu">${E(tr('noMatch'))}</p>`}
 /* compare two Pokémon side by side */
 let CMP=[null,null];

@@ -1,7 +1,9 @@
 /* Sets: damage multipliers, Pokémon cards, learnsets, set generation (genSet, presetSet), the "why" explanations, and what you can get at your progress (TMs, items, tutors). */
 const pre=n=>PRE.find(p=>p[0]==n);
 const dm=(a,ts,ab)=>{const k=norm(ab||'');if(IMM[k]===TY[a])return 0;let x=ts.reduce((p,t)=>p*EF[a][t],1);if(HALF[k]&&HALF[k].includes(TY[a]))x/=2;return x};
-const tb0=(ts,g)=>ts.map(t=>`<span class="ty" style="background:${TC[t]};color:${TW.has(TY[t])?'#fff':'#1b1b1f'}">${g?typeImg(t):''}${LT(t)}</span>`).join(''),tb=ts=>tb0(ts,1);
+/* which types there are in this game */
+const tyOk=i=>!(G.gen<6&&TY[i]==='Fairy'||G.gen<2&&/^(Dark|Steel)$/.test(TY[i]));
+const tb0=(ts,g)=>ts.map(t=>`<span class="ty" data-ty="${t}" style="background:${TC[t]};color:${TW.has(TY[t])?'#fff':'#1b1b1f'}">${g?typeImg(t):''}${LT(t)}</span>`).join(''),tb=ts=>tb0(ts,1);
 const slug=m=>{const b=BASE.get(m.d)||m;return encodeURIComponent(b.n.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[.'’:]/g,'').replace(/♀/g,'-f').replace(/♂/g,'-m').trim().replace(/\s+/g,'-'))};
 /* the Pokémon's picture (engine/pics.js, engine/webpics.js), else its type colours and Pokédex number */
 const pic=(m,o)=>{const a=TC[m.t[0]],b=TC[m.t[1]??m.t[0]],sh=o&&o.sh?1:0,at=`data-pk="${E(m.k)}"${sh?' data-sh="1"':''} href="${G.links.dex}${slug(m)}" aria-label="${E(tr('picAria',LP(m.n)))}"`;
@@ -66,8 +68,8 @@ const evL=e=>String(e).replace(/\b(HP|Atk|Def|SpA|SpD|Spe)\b/g,k=>tr('s'+EVK[k])
 const chgH=v=>v.chg&&v.chg.length?`<p class="chg sm">⏳ ${E(tr('chgP',v.chg.map(([k,a,b])=>{const L=k==='a'?LA:k==='i'?LI:LM;return b?L(a)+' → '+L(b):tr('chgDrop',L(a))}).join(', ')))}</p>`:'',ABW={truant:'awTru',defeatist:'awDef',slowstart:'awSlow',klutz:'awKlutz',stall:'awStall',wimpout:'awWimp',emergencyexit:'awWimp'},abwK=v=>v&&v.ab&&ABW[norm(v.ab.n)],abwB=v=>abwK(v)?` <button type="button" class="abw" data-abw aria-expanded="false" aria-label="${E(tr('awL'))}">⚠️</button>`:'',abwN=v=>abwK(v)?`<small class="abwn" hidden>💡 ${E(tr(abwK(v)))}</small>`:'',setH=v=>`<div class="g">${NOx.ab?'':`<div><i>${E(tr('lAb'))}</i>${E(LA(v.ab.n))}${abwB(v)}<small>${E(LAd(v.ab.n,v.ab.d))}</small>${abwN(v)}${abTag(v)?`<small class="abt">${E(abTag(v))}</small>`:''}</div>`}${NOx.nat?'':`<div><i>${E(tr('lNat'))}</i>${E(LN(v.nat))}</div>`}${NOx.it===1||NOx.it&&!v.i?'':`<div><i>${E(tr('lIt'))}</i>${itemTag(v.i)}${E(v.i?LI(v.i):tr('hwNoI'))}</div>`}${NOx.ev?'':`<div><i>${E(tr('lEv'))}</i>${E(evL(v.ev))}</div>`}</div>${mvH(v)}${chgH(v)}`;
 const FIXED=new Set('seismictoss nightshade superfang naturesmadness ruination finalgambit endeavor dragonrage sonicboom psywave'.split(' '));
 const mult=x=>x>=4?'×4':x>=2?'×2':x===0?'':x<=.25?'¼':'½';
-const badge=(i,s)=>`<span class="ty" style="background:${TC[i]};color:${TW.has(TY[i])?'#fff':'#1b1b1f'}">${LT(i)}${s?' '+s:''}</span>`;
-function tmH(v){const m=v.m,ab=v.ab&&v.ab.n,D=TY.map((x,i)=>dm(i,m.t,ab)),abx=TY.some((x,i)=>D[i]!==dm(i,m.t)),idx=f=>TY.map((x,i)=>i).filter(i=>f(i)&&!(G.gen<6&&TY[i]==='Fairy'||G.gen<2&&/^(Dark|Steel)$/.test(TY[i])));
+const badge=(i,s)=>`<span class="ty" data-ty="${i}" style="background:${TC[i]};color:${TW.has(TY[i])?'#fff':'#1b1b1f'}">${LT(i)}${s?' '+s:''}</span>`;
+function tmH(v){const m=v.m,ab=v.ab&&v.ab.n,D=TY.map((x,i)=>dm(i,m.t,ab)),abx=TY.some((x,i)=>D[i]!==dm(i,m.t)),idx=f=>TY.map((x,i)=>i).filter(i=>f(i)&&tyOk(i));
 const atk=v.mv.map(x=>MV[MVN[norm(x.n)]]).filter(x=>x&&x.c),O=TY.map((x,i)=>atk.length?Math.max(...atk.map(y=>FIXED.has(y.k)?(EF[y.t][i]===0?0:1):EF[y.t][i])):0);
 const row=(k,l,none)=>l.length||none?`<div><i>${E(tr(k))}</i>${l.length?l.map(([i,s])=>badge(i,s)).join(''):`<span class="mu">${E(tr('none'))}</span>`}</div>`:'';
 return `<div class="tm">${row('wk',idx(i=>D[i]>1).sort((a,b)=>D[b]-D[a]).map(i=>[i,mult(D[i])]),1)}${row('rs',idx(i=>D[i]>0&&D[i]<1).sort((a,b)=>D[a]-D[b]).map(i=>[i,mult(D[i])]))}${row('im',idx(i=>D[i]===0).map(i=>[i,'']))}${atk.length?row('hitSE',idx(i=>O[i]>1).map(i=>[i,'']),1)+row('resBy',idx(i=>O[i]>0&&O[i]<1).map(i=>[i,'']))+row('cant',idx(i=>O[i]===0).map(i=>[i,''])):`<div><i>${E(tr('atk'))}</i><span class="mu">${E(tr('noAtk'))}</span></div>`}${abx?`<p class="stat">${E(tr('inclAb',LA(ab)))}</p>`:''}</div>`}
