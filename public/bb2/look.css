@@ -133,3 +133,4 @@ body>#nv a:hover,body>#nav button:hover{background:var(--chip);color:var(--tx)}
 .rvpb{height:8px;border-radius:9px;background:rgba(128,128,128,.25);overflow:hidden}.rvpb i{display:block;height:100%;background:var(--ac,#e8452c);transition:width .3s}#pvrv,#nrv{display:grid;gap:8px;text-align:left}
 /* type logos in the type labels (typeImg in icons.js) */
 .ty>.tyl{width:1.6em;height:1.6em;margin:-1px 5px -1px -8px;border-radius:6px 0 0 6px;vertical-align:top;object-fit:cover;box-sizing:content-box;padding:1px 0}
+.mvb .mvn{align-self:stretch;hyphens:auto;hyphenate-limit-chars:12 4 4}.tym{width:18px;height:18px;border-radius:5px}.mvb .tym{float:right;width:17px;height:17px;margin:0 -3px 0 2px}.fc .mvb{padding-left:12px}.gmv .tym{vertical-align:-4px;margin-right:4px}.tyf{width:18px;height:18px;border-radius:5px;vertical-align:-4px;margin:0 5px 0 -4px}
