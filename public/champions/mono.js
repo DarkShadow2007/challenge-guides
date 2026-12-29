@@ -39,7 +39,7 @@ const back = () => `<button data-c="mny:-1" class="sm">‹ ${E(tr('mnAll'))}</bu
 function html() {
   load(); if (!D) return `<h1 class="lkh">${E(tr('mnTab'))}</h1><p class="mu">${LD === 2 ? E(tr('mnErr')) : '⏳'}</p>`;
   if (Y < 0) return `<h1 class="lkh">🎨 ${E(tr('mnT'))}</h1><p class="mu">${E(tr('mnP'))}</p>${CUP ? cupH() : ''}
-<h2>${E(tr('mnPick'))}</h2><p class="mnh"><button data-c="mnwh">🎡 ${E(tr('whB'))}</button> ${window.TUT ? TUT.btn('cup') : ''}</p><div class="mng">${order().map((y, i) => `<button data-c="mny:${y}" style="--tc:${K.TC[y]}"><b>${E(LT(y))}</b><span>${str(y)}%</span></button>`).join('')}</div><p class="mu sm">${E(tr('mnS'))}</p>
+<h2>${E(tr('mnPick'))}</h2><p class="mnh"><button data-c="mnwh">🎡 ${E(tr('whB'))}</button> ${window.TUT ? TUT.btn('cup') : ''}</p><div class="mng">${order().map((y, i) => `<button data-c="mny:${y}" style="--tc:${K.TC[y]}"><b>${E(LT(y))}</b><span>${str(y)}%</span>${typeImg(y, 'mngl')}</button>`).join('')}</div><p class="mu sm">${E(tr('mnS'))}</p>
 ${CUP ? '' : cupH()}${vidH()}<p class="mu sm">${E(tr('mnSrc', D.ev.length, nf(D.ev.reduce((s, e) => s + (e[3] || 0), 0))))} <a href="https://limitlesstcg.com/" target="_blank" rel="noopener">Limitless</a></p>`;
   const y = Y, T = teams(y), t = T[VAR % T.length], [n, a, b] = D.w[y], S = D.sim && D.sim[y][1], O = S ? S.map((v, i) => [i, v]).filter(x => x[1] != null).sort((p, q) => q[1] - p[1]) : [], mine = isMono(K.TEAM, y);
   return `<div class="bar mnb">${back()}</div><h1 class="lkh">${typ(y)} ${E(tr(mine ? 'mnMine' : VAR % T.length ? 'mnNx' : 'mnTm', LT(y)))}</h1>${MSG ? `<p class="adv" role="status">✅ ${E(MSG)}</p>` : ''}

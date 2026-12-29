@@ -1,7 +1,7 @@
 /* Sets: damage multipliers, Pokémon cards, learnsets, set generation (genSet, presetSet), the "why" explanations, and what you can get at your progress (TMs, items, tutors). */
 const pre=n=>PRE.find(p=>p[0]==n);
 const dm=(a,ts,ab)=>{const k=norm(ab||'');if(IMM[k]===TY[a])return 0;let x=ts.reduce((p,t)=>p*EF[a][t],1);if(HALF[k]&&HALF[k].includes(TY[a]))x/=2;return x};
-const tb=ts=>ts.map(t=>`<span class="ty" style="background:${TC[t]};color:${TW.has(TY[t])?'#fff':'#1b1b1f'}">${LT(t)}</span>`).join('');
+const tb0=(ts,g)=>ts.map(t=>`<span class="ty" style="background:${TC[t]};color:${TW.has(TY[t])?'#fff':'#1b1b1f'}">${g?typeImg(t):''}${LT(t)}</span>`).join(''),tb=ts=>tb0(ts,1);
 const slug=m=>{const b=BASE.get(m.d)||m;return encodeURIComponent(b.n.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[.'’:]/g,'').replace(/♀/g,'-f').replace(/♂/g,'-m').trim().replace(/\s+/g,'-'))};
 /* the Pokémon's picture (engine/pics.js, engine/webpics.js), else its type colours and Pokédex number */
 const pic=(m,o)=>{const a=TC[m.t[0]],b=TC[m.t[1]??m.t[0]],sh=o&&o.sh?1:0,at=`data-pk="${E(m.k)}"${sh?' data-sh="1"':''} href="${G.links.dex}${slug(m)}" aria-label="${E(tr('picAria',LP(m.n)))}"`;

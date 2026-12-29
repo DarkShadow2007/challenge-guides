@@ -131,3 +131,5 @@ body>#nv a:hover,body>#nav button:hover{background:var(--chip);color:var(--tx)}
 }
 /* progress bar of the review after an online battle */
 .rvpb{height:8px;border-radius:9px;background:rgba(128,128,128,.25);overflow:hidden}.rvpb i{display:block;height:100%;background:var(--ac,#e8452c);transition:width .3s}#pvrv,#nrv{display:grid;gap:8px;text-align:left}
+/* type logos in the type labels (typeImg in icons.js) */
+.ty>.tyl{width:1.6em;height:1.6em;margin:-1px 5px -1px -8px;border-radius:6px 0 0 6px;vertical-align:top;object-fit:cover;box-sizing:content-box;padding:1px 0}

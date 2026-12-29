@@ -44,7 +44,7 @@ const evs = x => Array.isArray(x) ? x : (() => { const e = [0,0,0,0,0,0]; String
 let TY = [], TC = [], TI = {}, EF = [], MV = {}, MVN = {}, AB = {}, ABN = {}, MONS = [], MS = {}, ITEMS = {}, SETS = {}, ARCH = {d:[], s:[]}, USE = {d:{n:0, top:[]}, s:{n:0, top:[]}}, USRC = {};
 const BYK = new Map();
 const dm = (a, ts, ab) => { const k = norm(ab || ''); if (IMM[k] === TY[a]) return 0; let x = ts.reduce((p, t) => p * EF[a][t], 1); if (HALF[k] && HALF[k].includes(TY[a])) x /= 2; return x; };
-const tb = ts => ts.map(t => `<span class="ty" style="background:${TC[t]};color:${TW.has(TY[t]) ? '#fff' : '#1b1b1f'}">${E(LT(t))}</span>`).join('');
+const tb0 = (ts, g) => ts.map(t => `<span class="ty" style="background:${TC[t]};color:${TW.has(TY[t]) ? '#fff' : '#1b1b1f'}">${g ? typeImg(t) : ''}${E(LT(t))}</span>`).join(''), tb = ts => tb0(ts, 1);
 const pid = k => { const m = BYK.get(k); return m && m.pid; };
 /* pictures: the game's own (every Pokémon); in battle Showdown's moving 3D models, yours from behind. pics.json says which file is which (tools/champions/pics.js).
    If one can't be loaded, the next one in the list is tried: game picture, then the old small sprite */
@@ -213,7 +213,7 @@ function pushTeam() {
   SIMX.setFmt(FMT); SIMX.setTeam(sets, G.level, OPP, 0); SIMX.setFmt(FMT);
 }
 const X = {
-  spr, bspr, picBtn, tb, tr, E, LP, LM, LI, LA, LT, nf, norm, stats, evs, dm, LS,
+  spr, bspr, picBtn, tb:tb0, tr, E, LP, LM, LI, LA, LT, nf, norm, stats, evs, dm, LS,
   get TI() { return TI; }, get TY() { return TY; }, get TC() { return TC; }, get MV() { return MV; }, get MVN() { return MVN; }, get MS() { return MS; }, get BYK() { return BYK; }, get AB() { return AB; },
   BOSS:new Proxy({}, {get:(t, p) => { const o = oppAt(p); return o ? {title:o.n, bc:'', bn:o.n, tag:FMT === 'd' ? 'Double battle' : '', v:[['', []]], st:0} : undefined; }}),
   CI:9999, BV:{}, LTN:n => n, multiOf:() => null, fmtOf:t => /^Double/.test(t || '') ? 'd' : '', FMT:t => t, vLab:() => '', LV:x => x, BT:b => b ? (b.title || b.bn || '') : '',

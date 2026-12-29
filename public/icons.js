@@ -67,7 +67,7 @@ if ('serviceWorker' in navigator && !navigator.webdriver && /^https?:$/.test(loc
   }).catch(() => {}));
 }
 /* ---------- "Use without internet": what is kept on the device, saving a whole guide at once, deleting it again ----------
-   A guide sets window.offSet = {g: short name, tr: its text function, num: writes a number, and for the button: mb, files: () => site files it only loads when needed, pics: async () => addresses of all still pictures, wheel: 1 = has the type wheel (its logos), alt: address => a second one to try}
+   A guide sets window.offSet = {g: short name, tr: its text function, num: writes a number, and for the button: mb, files: () => site files it only loads when needed, pics: async () => addresses of all still pictures, wheel: 1 = shows type logos, alt: address => a second one to try}
    and puts offBox() where the box belongs (or an element with data-off, which gets the same content). A guide with only {g, tr, num, kept} shows what was kept and the delete button. */
 (() => {
   const F = {on:0, n:0, all:0, bad:0, open:0, html:'', miss:null}, O = () => window.offSet, can = () => !!(O() && window.caches && navigator.serviceWorker && navigator.serviceWorker.controller), pack = () => 'pack-' + O().g, stores = () => O().kept || ['pics-1', pack()];
@@ -103,6 +103,8 @@ if ('serviceWorker' in navigator && !navigator.webdriver && /^https?:$/.test(loc
 /* The wheel that picks a type for a mono-type run or team (BB2, main games, Champions): typeWheel([{v, n: name, c: colour, y: 0-17 = number of the type}], tr, v => …). Every slice is the same size and the pick is drawn first, the wheel only turns to it */
 /* the type logos of Scarlet and Violet (PokéAPI's collection), in the order of the types in every data.json */
 window.typeLogo = y => `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/types/generation-ix/scarlet-violet/small/${y + 1}.png`;
+/* the logo in front of a type label; the battle screen has the labels without it (little room). Without internet only the name stays */
+window.typeImg = (y, c) => `<img class="${c || 'tyl'}" src="${typeLogo(y)}" alt="" loading="lazy" onerror="this.remove()">`;
 window.typeWheel = (L, tr, done) => {
   const x = s => String(s).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`), n = L.length, a = 360 / n, P = (r, d) => `${(r * Math.sin(d * Math.PI / 180)).toFixed(2)} ${(-r * Math.cos(d * Math.PI / 180)).toFixed(2)}`; if (!n) return;
   if (!document.getElementById('whlc')) { const s = document.createElement('style'); s.id = 'whlc'; s.textContent = '.whl{border:0;border-radius:20px;padding:16px;width:min(380px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;background:var(--card,#fff);color:inherit;text-align:center;box-sizing:border-box}.whl::backdrop{background:rgba(0,0,0,.55)}.whl h2{margin:0 0 4px}.whl p{margin:0 0 8px}.whlw{position:relative;width:min(100%,320px,calc(100dvh - 300px));min-width:210px;margin:12px auto 10px}.whlw svg{display:block;width:100%;height:auto}.whl .whlx{position:absolute;right:8px;top:8px;margin:0;padding:0;width:40px;min-height:40px}.whl h2{padding:0 34px}.whlp{position:absolute;left:50%;top:-10px;margin-left:-13px;border:13px solid transparent;border-top:22px solid currentColor;border-bottom:0;z-index:1}.whlr img{width:1.5em;height:1.5em;border-radius:6px;vertical-align:-.35em;margin-right:8px}.whlr{min-height:1.5em;font-size:1.25rem;font-weight:700}.whlb{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}'; document.head.appendChild(s); }

@@ -23,7 +23,7 @@ const lcp = l => l.cp >= 10000 ? t('noCap') : t('maxCp', num(l.cp));
 const pn = i => { const n = MONS[i][1]; return ((NM[LANG] || {}).p || {})[n] || n; };
 const nm = x => { const sh = typeof x === 'number' ? x & 1 : x.sh, i = typeof x === 'number' ? x >> 1 : x.i; return pn(i) + (sh ? ` (${t('shadow')})` : ''); };
 const mn = x => ((NM[LANG] || {}).m || {})[x] || MV[x].n, tn = i => ((NM[LANG] || {}).t || {})[i] || D.T[i][0].toUpperCase() + D.T[i].slice(1);
-const ty = i => `<i class="ty" style="--t:${T18[i]}">${E(tn(i))}</i>`, tys = L => L.map(ty).join('');
+const ty = i => `<i class="ty" style="--t:${T18[i]}">${typeImg(i)}${E(tn(i))}</i>`, tys = L => L.map(ty).join('');
 const tok = m => `<img src="${teamTok(m)}" alt="">`, tokOf = i => ({n:pn(i), a:T18[MONS[i][3][0]], b:T18[MONS[i][3][1] ?? MONS[i][3][0]]});
 /* pictures: <img data-spr>, filled after drawing */
 const im = (i, c = '') => urls(i).length ? `<img class="ms ${c}" crossorigin="anonymous" data-spr="${MONS[i][0]}" alt="" loading="lazy" width="48" height="48">` : `<img class="ms ${c}" src="${teamTok(tokOf(i))}" alt="" width="48" height="48">`;
@@ -78,7 +78,7 @@ P.start = () => {
   return `<h1 class="lkh">${E(t('lkQ'))}</h1>${lgSel()}${window.ASK ? ASK.bar() : ''}${b && b.S ? `<a class="lkc" href="#play/go"><span><small>${E(t('lkCont'))}</small><b>⚔️ ${E(b.my.map(x => pn(x.i)).join(', '))}</b></span><i aria-hidden="true">▶</i></a>` : ''}<div class="lkg">${big('play', '⚔️', 'lkBat', t('lkBatP2'))}${big('team', '🧩', 'lkTeam', t('teamP'), 'two')}</div>${teamRow(T.map(x => ({...tokOf(x.i), u:urls(x.i)})), t('lkMy'), T.map(x => pn(x.i)).join(', '), 'data-go="my"', 3)}<div class="lkg">${sm('raid', '👹', 'raids', rb[0] ? nm(rb[0]) : '')}${sm('rocket', '🚀', 'rocket')}${sm('rank', '📊', 'best', nm(top[0]))}${sm('iv', '🔎', 'iv')}</div><div class="lkt"><h2>${E(t('lkToday'))}</h2>${today.join('')}</div>${offBox()}<div class="lkpic"><span>${E(t('picL'))}</span>${picBtn()}</div>`;
 };
 P.start.after = () => { if (!RAID.fresh) RAID.load().then(ok => { if (ok && R[0] === 'start') re(); }); };
-const NEWS = [['2026-12-29', 'nw159'], ['2026-12-29', 'nw158'], ['2026-12-29', 'nw157'], ['2026-12-29', 'nw156'], ['2026-12-29', 'nw155'], ['2026-12-29', 'nw154'], ['2026-12-29', 'nw153'], ['2026-12-29', 'nw145'], ['2026-12-28', 'nw142'], ['2026-12-28', 'nw140'], ['2026-12-28', 'nw141'], ['2026-12-28', 'nw138'], ['2026-12-28', 'nw137'], ['2026-12-28', 'nw135'], ['2026-12-28', 'nw133'], ['2026-12-28', 'gw7'], ['2026-12-27', 'nw120'], ['2026-12-26', 'nw119'], ['2026-12-26', 'nw118'], ['2026-12-26', 'gw6'], ['2026-12-26', 'gw5'], ['2026-12-26', 'gw4'], ['2026-12-25', 'gw3'], ['2026-12-25', 'gw2'], ['2026-12-25', 'gw1']];
+const NEWS = [['2026-12-29', 'nw161'], ['2026-12-29', 'nw159'], ['2026-12-29', 'nw158'], ['2026-12-29', 'nw157'], ['2026-12-29', 'nw156'], ['2026-12-29', 'nw155'], ['2026-12-29', 'nw154'], ['2026-12-29', 'nw153'], ['2026-12-29', 'nw145'], ['2026-12-28', 'nw142'], ['2026-12-28', 'nw140'], ['2026-12-28', 'nw141'], ['2026-12-28', 'nw138'], ['2026-12-28', 'nw137'], ['2026-12-28', 'nw135'], ['2026-12-28', 'nw133'], ['2026-12-28', 'gw7'], ['2026-12-27', 'nw120'], ['2026-12-26', 'nw119'], ['2026-12-26', 'nw118'], ['2026-12-26', 'gw6'], ['2026-12-26', 'gw5'], ['2026-12-26', 'gw4'], ['2026-12-25', 'gw3'], ['2026-12-25', 'gw2'], ['2026-12-25', 'gw1']];
 P.news = () => `<h1>${E(t('lkNews'))}</h1>${NEWS.filter(x => LX.has(LANG, x[1] + 'T')).map(([d, k]) => `<div class="c"><h2>${E(t(k + 'T'))}</h2><p class="mu sm">${new Date(d).toLocaleDateString(LOC())}</p><p>${E(t(k + 'P'))}</p></div>`).join('')}`;
 /* ---------- best Pokémon of a league ---------- */
 let q = '', qt = -1, qn = 40;
@@ -134,6 +134,6 @@ document.addEventListener('input', e => { const x = e.target; if (x.id === 'q') 
 addEventListener('DOMContentLoaded', async () => {
   try { [D] = await Promise.all([get('data.json'), webBoot()]); } catch (e) { $('#m').innerHTML = `<p>${E(t('offline'))}</p>`; return; }
   GOSIM.init(D); MONS = D.mons; MV = D.mv; MONS.forEach((m, i) => BYK.set(m[0], {n:m[1], i}));
-  window.offSet = {g:'go', get mb() { return picSrc() === '2' ? 5.5 : 15; }, tr:(k, ...a) => E(t(k, ...a)), num:n => num(n, 1), files:() => ['../', './', 'data.json', 'pics.json', ...D.L.map(l => `l/${l.id}.json`), ...(LANG === 'en' ? [] : [`names-${LANG}.json`]), ...LX.files(LANG)], pics:async () => { if (!WP.d) throw 0; const K = Object.keys(WP.d.p); return K.map(k => webURLs(k, 0, 0, 0, picSrc() === '2')[0]); }};
+  window.offSet = {g:'go', wheel:1, get mb() { return picSrc() === '2' ? 5.5 : 15; }, tr:(k, ...a) => E(t(k, ...a)), num:n => num(n, 1), files:() => ['../', './', 'data.json', 'pics.json', ...D.L.map(l => `l/${l.id}.json`), ...(LANG === 'en' ? [] : [`names-${LANG}.json`]), ...LX.files(LANG)], pics:async () => { if (!WP.d) throw 0; const K = Object.keys(WP.d.p); return K.map(k => webURLs(k, 0, 0, 0, picSrc() === '2')[0]); }};
   keep(); draw();
 });
