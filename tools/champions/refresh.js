@@ -10,7 +10,7 @@ const ROOT = path.join(__dirname, '../..'), OUT = path.join(ROOT, 'public/champi
 const RG = JSON.parse(fs.readFileSync(__dirname + '/reg.json')), today = new Date().toISOString().slice(0, 10);
 const read = f => JSON.parse(fs.readFileSync(path.join(OUT, f))), run = (f, a, env) => execFileSync('node', [path.join(__dirname, f), ...a], {env:{...process.env, ...env}, maxBuffer:1e9}).toString();
 const curl = (u, f) => execFileSync('curl', ['-sSf', '--retry', '3', '--max-time', '120', '-o', f, u]);
-const keep = {}; for (const f of ['sets.json', 'totm.json', 'winners.json']) keep[f] = fs.readFileSync(path.join(OUT, f));
+const keep = {}; for (const f of ['sets.json', 'totm.json', 'winners.json', 'mono.json']) keep[f] = fs.readFileSync(path.join(OUT, f));
 const stop = (msg, code) => { for (const f in keep) fs.writeFileSync(path.join(OUT, f), keep[f]); console.error('STOPPED, nothing changed: ' + msg); process.exit(code); };
 const RAW = 'https://raw.githubusercontent.com/';
 (async () => {
