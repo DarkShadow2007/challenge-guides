@@ -9,7 +9,7 @@ const LS = {g(k, d) { try { const v = localStorage.getItem(G.storage + k); retur
 const snorm = s => String(s).normalize('NFKC').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').normalize('NFC').replace(/[\u3041-\u3096]/g, c => String.fromCharCode(c.charCodeAt(0) + 96)).replace(/[^a-z0-9\u30a1-\u30fa\u30fc\u4e00-\u9fff\uac00-\ud7a3]/g, '');
 const NMC = new Map(), norm = s => { let r = NMC.get(s); if (r === undefined) { r = String(s).toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, ''); if (NMC.size > 20000) NMC.clear(); NMC.set(s, r); } return r; };
 /* the home menu can open a page directly (#go=calc) and remembers where you were last */
-const GO = (m => { if (!m) return ''; try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} return m[1]; })(/^#go=(start|team|dex|battle|calc|news)$/.exec(location.hash));
+const GO = (m => { if (!m) return ''; try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} return m[1]; })(/^#go=(start|team|dex|battle|calc|news|mono)$/.exec(location.hash));
 /* a reload stays where you were, a fresh visit begins on the start page */
 const KEEP = (() => { try { return performance.getEntriesByType('navigation')[0].type !== 'navigate'; } catch (e) { return false; } })();
 const LANGS = ['en', 'de', 'fr', 'es', 'it', 'pt', 'pt-PT', 'fil', 'ja', ...LX.keys];
@@ -88,6 +88,8 @@ function loadTeam(L) { if (TSUB === 'best') { tsub('my'); TOTOP = 1; } const kep
 /* forms that only appear during a battle (weather Castform, Blade Aegislash): they can't be on a team, their sets are the normal form's */
 const battleForm = m => /^(Sunny|Rainy|Snowy) Castform$|^Blade Aegislash$/.test(m.n), teamK = k => { const m = BYK.get(k); return m && battleForm(m) ? k.replace(/-\d+$/, '-0') : k; };
 const setOf = (k, fmt, j) => { const S = SETS[k]; if (!S) return null; const L = S[fmt] || S[fmt === 'd' ? 's' : 'd'] || []; return L[j || 0] || L[0] || null; };
+/* mono-type teams (mono.js): MNY = the type the team builder keeps to, -1 = every type. A Mega needs the type before and after */
+let MNY = LS.g('mono', -1); let MNX = null; const mnF = m => MNY < 0 || (m.t.includes(MNY) && baseOf(m).t.includes(MNY));
 function fromSet(k, st) {
   const m = BYK.get(k), sp = st ? st.sp.slice() : [0,0,0,0,0,0];
   return {k, mv:st ? st.mv.slice(0, 4) : learn(m).slice(0, 4).map(x => x.n), ab:st ? st.ab : (abOf(baseOf(m))[0] || {n:''}).n, it:st ? st.it : (MS[k] || ''), nat:st ? st.nat : 'Hardy', sp, r:st ? st.r : ''};
@@ -104,13 +106,13 @@ const core = L => { const mg = L.find(t => BYK.get(t.k).tag), P = mg && mg !== L
 /* XO: an opponent that isn't in the list (the tournament teams test); the simulator gets it under the number XI */
 let XO = null;
 const XI = 9000, oppAt = i => +i === XI ? XO : oppList()[+i];
-const oppList = () => ARCH[FMT].map(t => ({id:t.id, g:t.g || 'a', n:t.g === 'u' ? tr('chMetaU', core(t.mons)) : t.g === 'x' ? (t.n || core(t.mons)) : tr('chA_' + t.id), a:t.a, tag:t.tag, t:t.t, mons:t.mons})).concat(OPPS.filter(o => o.f === FMT).map(o => ({id:'own', g:'own', n:o.n, mons:o.mons, own:1, w:o.w, a:o.a, t:o.t}))).concat(LAD && LAD.hard && LAD.f === FMT && LAD.cx ? LAD.cx.map((m, j) => ({id:'hc' + j, g:'hc', n:tr('chHcN', j + 1, core(m)), mons:m})) : []).concat(RPL ? [{id:'rpl', g:'rpl', n:'📺 ' + RPL.n, mons:RPL.fo, own:1, rpl:1}] : []);
+const oppList = () => ARCH[FMT].map(t => ({id:t.id, g:t.g || 'a', n:t.g === 'u' ? tr('chMetaU', core(t.mons)) : t.g === 'x' ? (t.n || core(t.mons)) : tr('chA_' + t.id), a:t.a, tag:t.tag, t:t.t, mons:t.mons})).concat(OPPS.filter(o => o.f === FMT).map(o => ({id:'own', g:'own', n:o.n, mons:o.mons, own:1, w:o.w, a:o.a, t:o.t, mc:o.mc}))).concat(LAD && LAD.hard && LAD.f === FMT && LAD.cx ? LAD.cx.map((m, j) => ({id:'hc' + j, g:'hc', n:tr('chHcN', j + 1, core(m)), mons:m})) : []).concat(RPL ? [{id:'rpl', g:'rpl', n:'📺 ' + RPL.n, mons:RPL.fo, own:1, rpl:1}] : []);
 /* where a format's usage data comes from: {src, reg, ...}; reg is the regulation it was played in */
 const srcOf = f => USRC[f] || {}, dayL = d => new Date(d + 'T12:00').toLocaleDateString(LOC(), {day:'numeric', month:'short'});
 const grpL = (l, f) => l === 'chGrpU' ? tr(l, srcOf(f).reg || '') : l === 'chGrpX' && srcOf(f).src === 'lim' ? tr('chGrpXT', srcOf(f).reg) : tr(l);
 /* usage data from before the current regulation: say so (its new Pokémon can't be in there) */
 const oldReg = f => srcOf(f).reg && srcOf(f).reg !== G.version ? `<p class="warnb sm">⚠️ ${E(tr('chOldReg', srcOf(f).reg, G.version))}</p>` : '';
-const oppDesc = o => o.own && !o.t ? tr('chOwnT') : o.g === 'u' ? srcOf(FMT).src === 'lim' ? tr('chMetaUL', nf(srcOf(FMT).teams), srcOf(FMT).tours, srcOf(FMT).reg) : tr('chMetaUD', nf(USE[FMT].n), srcOf(FMT).reg || '') : o.g === 'x' || o.t ? o.t ? tr('chMetaXT', o.a, o.t[3], o.t[0], o.t[1], dayL(o.t[2]), o.t[4]) : (o.a ? tr('chMetaXDa', o.a, o.tag) : tr('chMetaXD', o.tag)) : tr('chAD_' + o.id);
+const oppDesc = o => o.mc && !o.t ? tr('mnOpp', LT(o.mc - 1)) : o.own && !o.t ? tr('chOwnT') : o.g === 'u' ? srcOf(FMT).src === 'lim' ? tr('chMetaUL', nf(srcOf(FMT).teams), srcOf(FMT).tours, srcOf(FMT).reg) : tr('chMetaUD', nf(USE[FMT].n), srcOf(FMT).reg || '') : o.g === 'x' || o.t ? o.t ? tr('chMetaXT', o.a, o.t[3], o.t[0], o.t[1], dayL(o.t[2]), o.t[4]) : (o.a ? tr('chMetaXDa', o.a, o.tag) : tr('chMetaXD', o.tag)) : tr('chAD_' + o.id);
 const oppSel = (L, id, cur) => { const G2 = [['u', 'chGrpU'], ['x', 'chGrpX'], ['a', 'chGrpA'], ['own', 'chGrpOwn'], ['hc', 'chLadHard'], ['rpl', 'chRpT']]; return `<select id="${id}">${G2.map(([g, l]) => { const o = L.map((x, i) => [x, i]).filter(([x]) => x.g === g); return o.length ? `<optgroup label="${E(grpL(l, FMT))}">${o.map(([x, i]) => `<option value="${i}"${i === cur ? ' selected' : ''}>${x.own ? '📋 ' : ''}${rateOf(i) != null ? rateIc(rateOf(i)) + ' ' : ''}${E(x.n)}${rateOf(i) != null ? ' · ' + rateOf(i) + '%' : ''}</option>`).join('')}</optgroup>` : ''; }).join('')}</select>`; };
 const MULTI_N = {s:1, d:2};
 /* team preview: each side brings its best N against the other side's six (by the simulator's one-on-one matchup score); one Mega at most */
@@ -223,7 +225,7 @@ const X = {
   oppH, pickH,
   /* battles against another person: the whole team, both see it and pick 4 (doubles) or 3 (singles) */
   pv:{g:'champ', lv:G.level, name:() => 'Pokémon Champions', f:() => FMT, fm:() => ['d', 's'], n:f => f === 'd' ? 4 : 3, team:() => TEAM.map(simSet), no:'chNoTeam', get go() { return `<button class="on" data-c="go:team:my">${E(tr('chGoTeam'))}</button>`; }},
-  onEnd(e) { const o = oppList()[e.opp], p = preview(); if (o && !o.rpl) LASTB = {opp:e.opp, me:bringIx().map(i => TEAM[i]), fo:(p.foe.length ? p.foe : o.mons.map((x, i) => i).slice(0, N())).map(i => o.mons[i])}; ladEnd(e); dailyEnd(e); wkEnd(e); logEnd(e); }, endH(opp, win) { return endH(opp, win); }
+  onEnd(e) { const o = oppList()[e.opp], p = preview(); if (o && !o.rpl) LASTB = {opp:e.opp, me:bringIx().map(i => TEAM[i]), fo:(p.foe.length ? p.foe : o.mons.map((x, i) => i).slice(0, N())).map(i => o.mons[i])}; ladEnd(e); dailyEnd(e); wkEnd(e); if (MNX) MNX.end(e, o); logEnd(e); }, endH(opp, win) { return endH(opp, win); }
 };
 
 /* ---------- battle tab: the simulator's setup with Champions' opponent choice and team preview ---------- */
@@ -318,7 +320,7 @@ function parseText(txt) {
 const spLine = sp => sp.map((v, i) => v ? `${v} ${LS6(i)}` : '').filter(Boolean).join(' / ') || '—';
 /* team cards are folded: which ones are open; the popular picks on an empty team */
 const OPEN = new Set(); let TMO = false;
-const quickPk = () => { const o = [], T = new Set(); for (const [k] of USE[FMT].top) { const m = BYK.get(k); if (o.length > 5) break; if (!m || m.tag || !SETS[k] || T.has(m.t[0])) continue; T.add(m.t[0]); o.push(k); } return o; };
+const quickPk = () => { const o = [], T = new Set(); for (const [k] of USE[FMT].top) { const m = BYK.get(k); if (o.length > 5) break; if (!m || m.tag || !SETS[k] || !mnF(m) || (MNY < 0 && T.has(m.t[0]))) continue; T.add(m.t[0]); o.push(k); } return o; };
 function teamH() {
   const dup = new Set(), seen = new Set(); TEAM.forEach(t => { if (t.it && seen.has(t.it)) dup.add(t.it); seen.add(t.it); });
   const megas = TEAM.filter(t => BYK.get(t.k).tag).length;
@@ -341,7 +343,7 @@ function teamH() {
 ${L ? '' : `<div id="qpk"><p class="mu sm">${E(tr('hwQu'))}</p><div class="tb">${quickPk().map(k => `<button data-c="add:${k}:q">${spr(k, 0, 'ps', '')}${E(LP(BYK.get(k).n))}</button>`).join('')}</div></div>`}
 <button data-c="mk" class="on tbgo">✨ ${E(tr(L ? 'hwMk' : 'hwMk0'))}</button></section>` : '';
   const top = L ? `<section class="c"><h2>${E(tr('chTeamT'))}</h2>${msg}<p class="mu sm">${E(tr('hwRd'))}</p><div class="bar"><button data-c="tfight" class="on">⚔️ ${E(tr('lkBat'))}</button><button data-c="share" class="sm">🔗 ${E(tr('chShare'))}</button></div><p class="mu sm" id="cshm" role="status">${E(SHMSG)}</p>${megas > 1 ? `<p class="mu sm">🧬 ${E(tr('chMegaOne'))}</p>` : ''}</section>` : msg;
-  return part('my', `${sharedH()}${L ? top + upH() + cards + build : msg + build}${myH()}
+  return part('my', `${sharedH()}${MNX ? MNX.bar() : ''}${L ? top + upH() + cards + build : msg + build}${myH()}
 <details class="tmo"${TMO ? ' open' : ''} id="ctmo"><summary><b>${E(tr('hwOpt'))}</b></summary><p class="mu sm">${E(tr('chTeamP', G.level, G.sp.total, G.sp.max))}</p><details class="c"><summary><b>📤 ${E(tr('chIO'))}</b></summary><p class="mu sm">${E(tr('chIOP'))}</p><textarea id="cio" rows="10" spellcheck="false">${E(toText(TEAM))}</textarea><div class="bar"><button data-c="imp">${E(tr('chImport'))}</button><button data-c="copy">${E(tr('chCopy'))}</button></div><p class="mu sm" id="ciom" role="status"></p></details>${L ? `<div class="bar"><button data-c="clear">${E(tr('chClear'))}</button></div>` : ''}</details>`) + part('best', totmH() + winH() + metaH() + (window.VIDC ? window.VIDC.html() : '')) + part('chk', TEAM.length > 3 ? `<h1 class="lkh">${E(tr('lkChk'))}</h1><p class="mu">${E(tr('lkChkP'))}</p>${ttH()}${tpH()}${swH()}${repH()}` : `<h1 class="lkh">${E(tr('lkChk'))}</h1><p>${E(tr('lkChkNo'))}</p><button data-c="go:team:my" class="on">🧩 ${E(tr('lkMy'))}</button>`);
 }
 /* two of my teams side by side: 80 battles against each other (each plays the first half as "me"), then both against the same most used teams. CMT: {a, b, run, p, h, L} · a / b: 'cur' (the team in the builder) or the place in SAVED */
@@ -677,7 +679,7 @@ const swKey = () => FMT + ttKey(), swMine = () => SWO && SWO.key === swKey() ? S
 function swCands() {
   const L = [], EB = USE[FMT].eb || (PPL && PPL[FMT] && PPL[FMT].eb);
   for (const [k] of USE[FMT].top.slice(0, 60)) {
-    const m = BYK.get(k), S = (SETS[k] || {})[FMT] || []; if (!m || !S.length || (EB && EB[k] == null)) continue;
+    const m = BYK.get(k), S = (SETS[k] || {})[FMT] || []; if (!m || !mnF(m) || !S.length || (EB && EB[k] == null)) continue;
     for (let i = 0; i < TEAM.length; i++) {
       const rest = TEAM.filter((t, x) => x !== i), items = new Set(rest.map(t => t.it).filter(Boolean));
       if (TEAM[i].k === k || rest.some(t => BYK.get(t.k).d === m.d) || (m.tag && rest.filter(t => BYK.get(t.k).tag).length > 1)) continue;
@@ -734,7 +736,7 @@ function editH(i) {
 function addResults(q) {
   const v = snorm(q), el = $('#caddr'); if (!el) return;
   if (!v) { el.innerHTML = ''; return; }
-  const R = MONS.filter(m => !battleForm(m) && (norm(m.n).includes(v) || snorm(LP(m.n)).includes(v) || NAMES.hit(m.n, v))).slice(0, 10);
+  const R = MONS.filter(m => !battleForm(m) && mnF(m) && (norm(m.n).includes(v) || snorm(LP(m.n)).includes(v) || NAMES.hit(m.n, v))).slice(0, 10);
   el.innerHTML = R.map(m => `<button data-c="add:${m.k}" class="rr">${spr(m.k, 0, 'ps', '')}<span>${E(LP(m.n))}</span> ${tb(m.t)}</button>`).join('') || `<p class="mu sm">${E(tr('chNone'))}</p>`;
 }
 
@@ -921,9 +923,9 @@ const newsH = () => `<section class="c"><div class="bar"><button data-c="tour" c
 <p class="mu sm">${E(tr('chSrc', G.version))}</p>${USE.d.n ? `<p class="mu sm">${E(tr('chUseSrc2', nf(srcOf('d').teams || 0), srcOf('d').tours || 0, srcOf('d').reg || '', nf(USE.s.n), srcOf('s').reg || '', USRC.date || ''))}</p>` : ''}</section>`;
 
 /* ---------- page ---------- */
-const TABS = [['start', '⭐', 'lkTab'], ['battle', '⚔️', 'chTabBattle'], ['team', '🧩', 'lkTeams'], ['dex', '📖', 'chTabDex']], INTAB = {calc:'dex', news:'start'};
+const TABS = [['start', '⭐', 'lkTab'], ['battle', '⚔️', 'chTabBattle'], ['team', '🧩', 'lkTeams'], ['dex', '📖', 'chTabDex']], INTAB = {calc:'dex', news:'start', mono:'team'};
 /* the pages inside a tab: [tab, part of the team page, icon, text] */
-const SUBS = {team:[['team', 'my', '🧩', 'lkMy'], ['team', 'best', '🏆', 'lkBest'], ['team', 'chk', '🎯', 'lkChk']], dex:[['dex', '', '📖', 'chDexT'], ['calc', '', '🧮', 'chCalcT']]};
+const SUBS = {team:[['team', 'my', '🧩', 'lkMy'], ['team', 'best', '🏆', 'lkBest'], ['team', 'chk', '🎯', 'lkChk'], ['mono', '', '🎨', 'mnTab']], dex:[['dex', '', '📖', 'chDexT'], ['calc', '', '🧮', 'chCalcT']]};
 const subH = () => { const L = SUBS[INTAB[TAB] || TAB]; return L ? L.map(([k, z, ic, l]) => { const on = k === TAB && (!z || z === TSUB); return `<button data-c="go:${k}:${z}" class="${on ? 'on' : ''}"${on ? ' aria-current="page"' : ''}>${ic} ${E(tr(l))}</button>`; }).join('') : ''; };
 /* ---------- start page: what do you want to do? ---------- */
 function startH() {
@@ -931,7 +933,7 @@ function startH() {
   const big = (g, e, a, b, c = '') => `<button class="lkb ${c}" data-c="go:${g}"><em aria-hidden="true">${e}</em><span><b>${E(tr(a))}</b><small>${E(b)}</small></span></button>`, sm = (g, e, a, b) => `<button class="lks" data-c="go:${g}"><em aria-hidden="true">${e}</em><span>${E(tr(a))}${b ? `<small>${E(b)}</small>` : ''}</span></button>`, row = (g, e, a, b) => `<button class="lkr" data-c="go:${g}"><em aria-hidden="true">${e}</em><span>${E(a)}<small>${E(b)}</small></span></button>`;
   return `<h1 class="lkh">${E(tr('lkQ'))}</h1>${window.ASK ? ASK.bar() : ''}${live ? `<button class="lkc" data-c="go:battle:"><span><b>⚔️ ${E(tr('lkCont'))}</b></span><i aria-hidden="true">▶</i></button>` : ''}<div class="lkg">${big('battle:', '⚔️', 'lkBat', tr('lkBatP'))}${big('team:best', '🏆', 'lkTeam', o1 && o1.n ? tr('lkTeamP', o1.n) : tr('lkTeamP2'), 'two')}</div>
 ${teamRow(teamT(), tr('lkMy'), tr('lkMyN', TEAM.length), 'data-c="go:team:my"')}
-<div class="lkg">${TEAM.length ? '' : sm('team:my', '🧩', 'lkMy', '')}${sm('team:chk', '🎯', 'lkChk')}${sm('dex:', '📖', 'chDexT')}${sm('calc:', '🧮', 'chCalcT')}${TEAM.length ? sm('news:', '📰', 'lkNews', dayL(G.news[0][0])) : ''}</div>
+<div class="lkg">${TEAM.length ? '' : sm('team:my', '🧩', 'lkMy', '')}${sm('team:chk', '🎯', 'lkChk')}${sm('dex:', '📖', 'chDexT')}${sm('calc:', '🧮', 'chCalcT')}${TEAM.length ? sm('news:', '📰', 'lkNews', dayL(G.news[0][0])) : ''}${big('mono:', '🎨', 'mnTab', MNX && MNX.cupTx() || tr('mnTile'), 'two mnt')}</div>
 <div class="lkt"><h2>${E(tr('lkToday'))}</h2>${uw ? row('team:my', '⚠️', tr('chUpT', LP(BYK.get(uw.k).n)), upTx(uw)) : ''}${TEAM.length ? '' : row('team:my', '🌱', tr('lkTry'), tr('lkTryP'))}${di >= 0 ? row('battle:', d && d.w ? '✅' : '📅', tr('chDayT'), d && d.w ? tr('lkDone') : tr('lkOpp', oppList()[di].n)) : ''}${up && !uw ? row('dex:' + up, '📈', tr('lkUp', LP(BYK.get(up).n)), tr('lkUpP')) : ''}${TEAM.length ? '' : row('news:', '📰', tr('lkNews'), dayL(G.news[0][0]))}</div>${picBtn() ? `<div class="lkpic"><span>🖼️ ${E(tr('picL'))}</span>${picBtn()}</div>` : ''}${offBox()}`;
 }
 /* ---------- meta threats: the 40 most used Pokémon on their most used set, 1-on-1 against yours (+ = good for you) ---------- */
@@ -982,7 +984,7 @@ function fixTeam(slot, keys) {
   const base = score(M), cache = {};
   let top = null;
   for (const [k] of keys ? keys.map(k => [k]) : USE[FMT].top.slice(0, 60)) {
-    const m = BYK.get(k), S = (SETS[k] || {})[FMT] || []; if (!m || !S.length || TEAM.some(t => BYK.get(t.k).d === m.d && t.k === k)) continue;
+    const m = BYK.get(k), S = (SETS[k] || {})[FMT] || []; if (!m || !mnF(m) || !S.length || TEAM.some(t => BYK.get(t.k).d === m.d && t.k === k)) continue;
     for (let i = 0; i < TEAM.length; i++) {
       if (slot != null && i !== slot) continue;
       const rest = TEAM.filter((t, x) => x !== i);
@@ -1046,8 +1048,8 @@ const WXA = {drought:'s', drizzle:'r', sandstream:'a', snowwarning:'h', orichalc
 function buildAround(k0, seed) {
   const f = FMT, TM = USE[f].tm || {}, team = seed ? clone(seed) : [], items = new Set(team.map(t => t.it).filter(Boolean));
   const tryAdd = k => {
-    const m = BYK.get(k); if (!m || team.some(t => BYK.get(t.k).d === m.d) || (m.tag && team.some(t => BYK.get(t.k).tag))) return false;
-    const S = SETS[k] || {}, L = (S[f] || []).concat(S[f === 'd' ? 's' : 'd'] || []); if (!L.length) return false;
+    const m = BYK.get(k); if (!m || (seed && !mnF(m)) || team.some(t => BYK.get(t.k).d === m.d) || (m.tag && team.some(t => BYK.get(t.k).tag))) return false;
+    const S = SETS[k] || {}, L = (S[f] || []).concat(S[f === 'd' ? 's' : 'd'] || [], seed && MNY >= 0 && MNX ? MNX.setsOf(k) : []); if (!L.length) return false;
     const wx = new Set(team.map(t => WXA[norm(t.ab)]).filter(Boolean));
     const st = L.find(s => !(s.it && items.has(s.it)) && !(WXA[norm(s.ab)] && wx.size && !wx.has(WXA[norm(s.ab)]))); if (!st) return false;
     team.push(fromSet(k, st)); if (st.it) items.add(st.it); return true;
@@ -1055,7 +1057,7 @@ function buildAround(k0, seed) {
   if (!seed && !tryAdd(k0)) team.push(fromSet(k0, null));
   while (team.length < 6) {
     const sc = {}; team.forEach(t => (TM[t.k] || []).forEach(([c, v]) => { sc[c] = (sc[c] || 0) + v; }));
-    const C = Object.entries(sc).sort((a, b) => b[1] - a[1]).map(x => x[0]).concat(USE[f].top.map(x => x[0]));
+    const C = Object.entries(sc).sort((a, b) => b[1] - a[1]).map(x => x[0]).concat(seed && MNY >= 0 && MNX ? MNX.order() : [], USE[f].top.map(x => x[0]));
     if (!C.some(tryAdd)) break;
   }
   return team;
@@ -1427,7 +1429,8 @@ async function ttCal(n) {
   return o;
 }
 /* what the replay review (replay.js) and the video check (video.js) use of this page */
-window.CHK = {pplOf, E, tr, LP, LM, LI, LA, LN, norm, snorm, nf, spr, abOf, fromSet, simSet, parseText, winLoad, loadTeam, wrOf, wrL, playT, each, rerender, spread:mv => SPREAD.has(mv.tg), oppList,
+window.CHK = {pplOf, E, tr, LP, LM, LI, LA, LN, norm, snorm, nf, spr, abOf, fromSet, simSet, parseText, winLoad, loadTeam, wrOf, wrL, playT, each, rerender, vsOne, swRace, baseOf, battleForm, tb, LT, setOf, spLine, roleL, LS, keepTeam, tsub, show, nm6:core, dayL, dm, simReady:() => SIMX, set mono(o) { MNX = o; }, get mono() { return MNX; }, fillSp, fillTeam() { TEAM = buildAround(null, TEAM); BRING = {s:[], d:[]}; save(); }, get MNY() { return MNY; }, set MNY(v) { MNY = v; LS.s('mono', v); }, get EF() { return EF; }, get TY() { return TY; }, get TC() { return TC; }, get TW() { return TW; },
+  learn, go(t) { TAB = t; LS.s('tab', t); show(); window.scrollTo(0, 0); }, setTeam(L) { TEAM = L; BRING = {s:[], d:[]}; EDIT = -1; save(); }, foe(o) { FMT = 'd'; OPPS = OPPS.filter(x => !x.w); OPPS.push(Object.assign({f:'d', w:1}, o)); OPP = oppList().findIndex(x => x.w); save(); }, dbl() { if (FMT !== 'd') { FMT = 'd'; OPP = 0; save(); } }, spread:mv => SPREAD.has(mv.tg), oppList,
   job(on) { if (on == null) return JOB; JOB = on; }, msg(t) { TOPMSG = t; save(); rerender(); TOPMSG = ''; window.scrollTo(0, 0); }, restore() { pushTeam(); },
   get BYK() { return BYK; }, get MONS() { return MONS; }, get MS() { return MS; }, get MV() { return MV; }, get MVN() { return MVN; }, get SETS() { return SETS; }, get USE() { return USE; }, get TEAM() { return TEAM; }, get FMT() { return FMT; }, get PPL() { return PPL; }, get WIN() { return WIN; }, get LANG() { return LANG; }};
 /* what the chat (ask-champ.js) uses of this page */
@@ -1495,7 +1498,7 @@ function rplInH() {
 function endH(opp, win) {
   if (SIMX.rpl || RPL) return `<div class="adv"><p class="sm">📺 ${E(tr('chRpWatch'))}</p><div class="bar"><button data-c="rplx" class="on">✖ ${E(tr('chRpExit'))}</button></div></div>`;
   const dl = opp === dailyOpp() && DLY[dKey()] ? `<div class="adv"><p class="sm">📅 <b>${E(tr('chDayRec', DLY[dKey()].w, DLY[dKey()].n))}</b>${DLY[dKey()].best ? ' · 🏆 ' + E(dailyTx(DLY[dKey()])) : ''}</p></div>` : '';
-  return `${newAchH()}${ladEndH(opp)}${dl}${!win && oppList()[opp] && !oppList()[opp].own ? `<div class="adv"><p class="sm">${E(tr('chLostCtr'))}</p>${ctrH(opp, 1)}</div>` : ''}<div class="bar"><button data-c="rpshare" class="sm">🔗 ${E(tr('chRpShare'))}</button></div><p class="mu sm" id="crpm" role="status"></p>`;
+  return `${newAchH()}${MNX ? MNX.endH(oppList()[opp], win) : ''}${ladEndH(opp)}${dl}${!win && oppList()[opp] && !oppList()[opp].own ? `<div class="adv"><p class="sm">${E(tr('chLostCtr'))}</p>${ctrH(opp, 1)}</div>` : ''}<div class="bar"><button data-c="rpshare" class="sm">🔗 ${E(tr('chRpShare'))}</button></div><p class="mu sm" id="crpm" role="status"></p>`;
 }
 /* ---------- your battles (live ones you played), for stats and achievements ---------- */
 let BLOG = LS.g('blog', []), BEAT = LS.g('beat', {d:[], s:[]}), ACH = LS.g('ach', {}), NEWACH = [];
@@ -1625,13 +1628,14 @@ function show() {
   document.title = tr('chTitle'); $('#sub').textContent = G.version; $('#foot').innerHTML = credH(tr, 1, 1); $('#nsub').innerHTML = subH(); $('#nsub').hidden = !$('#nsub').innerHTML; { const x = $('#nsub .on'); if (x) $('#nsub').scrollLeft = Math.max(0, x.offsetLeft - 60); }
   $('#nav').innerHTML = TABS.map(([k, ic, l]) => `<button data-c="tab:${k}" class="${(INTAB[TAB] || TAB) === k ? 'on' : ''}" aria-current="${(INTAB[TAB] || TAB) === k ? 'page' : 'false'}"><i aria-hidden="true">${ic}</i><span>${E(tr(l))}</span></button>`).join('');
   $('#lang').value = LANG; $('#fl').textContent = $('#lang').selectedOptions[0].textContent.split(' ')[0];
-  for (const k of ['start', 'team', 'dex', 'calc', 'news']) { const el = $('#p-' + k); el.hidden = TAB !== k; }
+  for (const k of ['start', 'team', 'dex', 'calc', 'news', 'mono']) { const el = $('#p-' + k); el.hidden = TAB !== k; }
   $('#sv').hidden = TAB !== 'battle'; $('#p-rv').hidden = TAB !== 'battle'; if (TAB === 'battle' && window.RPLV) $('#p-rv').innerHTML = window.RPLV.html();
   if (TAB === 'start') $('#p-start').innerHTML = startH();
   if (TAB === 'team') $('#p-team').innerHTML = teamH();
   if (TAB === 'dex') $('#p-dex').innerHTML = dexH();
   if (TAB === 'calc') $('#p-calc').innerHTML = calcH();
   if (TAB === 'news') $('#p-news').innerHTML = newsH();
+  if (TAB === 'mono') $('#p-mono').innerHTML = MNX ? MNX.html() : '';
   if (TAB === 'battle' && SIMX && !SIMX.live) { pushTeam(); SIMX.render(); }
   if (SIMX && TEAM.length) setTimeout(rateAll, 300);
   if (SIMX && TEAM.length > 3 && (TAB === 'start' || TAB === 'team')) setTimeout(upRun, 600);
@@ -1648,6 +1652,7 @@ document.addEventListener('click', e => {
   const [q, v, w, x] = b.dataset.c.split(':');
   if ((JOB || (MT && MT.run)) && ['fmt', 'br', 'brbest', 'padd', 'pdel', 'add', 'addset', 'set', 'up', 'del', 'clear', 'imp', 'tload', 'tmeta', 'useopp', 'tmuse', 'tmvs', 'tmct', 'ba', 'mtest', 'tvs', 'mopp', 'edit', 'fixok', 'wiok', 'shload', 'ctr', 'ctgo', 'fix', 'share', 'tsave', 'mrate', 'lnew', 'lgo', 'tload', 'tdel', 'dgo', 'rpgo', 'wgo', 'wnuse', 'wnvs', 'btgo', 'btuse', 'rise', 'riseok', 'ttgo', 'ttuse', 'tpgo', 'tpvs', 'mxgo', 'mxok', 'mk', 'upfix', 'upok'].includes(q)) return;
   if (q.startsWith('rv') && window.RPLV && window.RPLV.click(q, v)) return;
+  if (q.startsWith('mn') && MNX && MNX.click(q, v, w)) return;
   if (q.startsWith('vc') && window.VIDC && window.VIDC.click(q, v, w)) return;
   if (q === 'fix') { b.disabled = true; b.textContent = '…'; setTimeout(() => { FIX = fixTeam(); rerender(); }, 30); return; }
   if (q === 'rise') { b.disabled = true; b.textContent = '…'; setTimeout(() => { RISE = fixTeam(+v, risers()); rerender(); }, 30); return; }
@@ -1689,6 +1694,7 @@ document.addEventListener('click', e => {
   if (q === 'addset') { addMon(v, (SETS[v][w] || [])[+x]); rerender(); return; }
   if (q === 'set') { const t = TEAM[+v], st = (SETS[t.k][FMT] || [])[+w]; if (st) { TEAM[+v] = fromSet(t.k, st); save(); rerender(); } return; }
   if (q === 'tcd') { OPEN.has(v) ? OPEN.delete(v) : OPEN.add(v); if (!OPEN.has(v) && EDIT >= 0 && TEAM[EDIT] && TEAM[EDIT].k === v) EDIT = -1; rerender(); return; }
+  if (q === 'mk' && MNY >= 0 && MNX && !TEAM.length && MNX.best()) { OPEN.clear(); rerender(); window.scrollTo(0, 0); return; }
   if (q === 'mk') { const had = TEAM.length; if (had) { TEAM = buildAround(null, TEAM); BRING = {s:[], d:[]}; save(); } else { const w = TOTM && TOTM[FMT] && (TOTM[FMT].top3 || [TOTM[FMT].top])[0], o = w && oppList().find(x => x.id === w.id); loadTeam(o ? o.mons : buildAround(USE[FMT].top[0][0])); }
     OPEN.clear(); rerender(); window.scrollTo(0, 0); return; }
   if (q === 'tfight') { TAB = 'battle'; LS.s('tab', TAB); show(); window.scrollTo(0, 0); return; }

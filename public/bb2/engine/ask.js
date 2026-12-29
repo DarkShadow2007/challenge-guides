@@ -17,7 +17,7 @@ const chipsB=(bi,F)=>{const hard=F[F.length-1];return[hard&&t('qBeat',LP(hard.m.
 async function boss(bi,mine){const b=BOSS[bi],vi=vs(bi),cap=capFor(bi),F=bossFoes(bi,vi).filter(f=>f.m),oth=BOSS.map((x,i)=>i).filter(i=>i!==bi&&BOSS[i].bn===b.bn);
 let h=head(trPicH(b.p,'')||'',BT(b),[b.w?'📍 '+E(LL(b.w)):'',E(tr('capOpt',cap).replace(/^[\s·・]+/,''))].filter(Boolean).join(' · '))+`<p><b>${E(t('aTeam'))}</b></p>`+row(F.map(f=>mb(f.m,tr('srcLv',f.lv))));let T=null,take='';
 if(BOX.size>2&&SIMX){const P=boxPool(bi,!!MINE),q=P.length?await SIMX.quick(P,bi,vi,cap):null;if(q&&q.sets.length){T=q.sets;h+=`<p><b>${E(t('aMine'))}</b></p>`;take=`data-askdo="mine:${bi}:${q.sets.map((v,i)=>[i===q.lead?0:1,v.m.k]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]).join(',')}"`}}
-if(!T&&SIMX&&!NOS){let x=SIMX.testedFor(bi,vi);for(let i=G.grp||moT()>=0?50:10;!x&&i&&!SIMX.live;i--){await new Promise(r=>setTimeout(r,300));x=SIMX.testedFor(bi,vi)}if(x){T=x.sets;h+=`<p>🏆 ${E(t('aTest',nf(Math.round(x.wr*100)),LP(x.sets[x.lead].m.n)))}</p>`;take=`data-ttload="${bi}"`}}
+if(!T&&SIMX&&!NOS){let x=SIMX.testedFor(bi,vi);for(let i=G.grp||moOn()?50:10;!x&&i&&!SIMX.live;i--){await new Promise(r=>setTimeout(r,300));x=SIMX.testedFor(bi,vi)}if(x){T=x.sets;h+=`<p>🏆 ${E(t('aTest',nf(Math.round(x.wr*100)),LP(x.sets[x.lead].m.n)))}</p>`;take=`data-ttload="${bi}"`}}
 if(!T){T=cover(availPool(bi),F.map(foeB));if(T.length){h+=`<p><b>${E(t('aPool'))}</b></p>`;take=`data-askdo="mine:${bi}:${T.map(v=>v.m.k).join(',')}"`}}
 if(T&&T.length)h+=row(T.map(v=>mb(v.m)))+eachH(each(bi,T));
 h+=ASK.go([take&&btn(take,t('aTake')),SIMX&&!NOS?btn(`data-askdo="bat:${bi}"`,t('aBat'),'two'):'',btn(`data-askdo="boss:${bi}"`,t('aOpen'),'two')]);

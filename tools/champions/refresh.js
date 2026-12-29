@@ -4,7 +4,7 @@
 //  3. usage, sets, meta teams, rising/falling (usage.js); singles moves to the current regulation by itself once its stats are out
 //  4. check the result; anything odd: put the old files back and stop (exit code 1)
 //  5. what an average tournament team scores in the page's "your team against the tournament teams" test (usage.d.tt), then team of the month for the formats whose teams changed (totm.js), then open the page and look for errors
-// It changes only public/champions/sets.json, winners.json and totm.json. The page shows a "weekly refresh" news entry by itself.
+// It changes only sets.json, winners.json, totm.json, history.json and mono.json in public/champions/. The page shows a "weekly refresh" news entry by itself.
 const fs = require('fs'), path = require('path'), {execFileSync, spawn} = require('child_process');
 const ROOT = path.join(__dirname, '../..'), OUT = path.join(ROOT, 'public/champions'), DL = path.resolve(process.argv[2] || path.join(require('os').tmpdir(), 'champions-dl'));
 const RG = JSON.parse(fs.readFileSync(__dirname + '/reg.json')), today = new Date().toISOString().slice(0, 10);
@@ -21,6 +21,7 @@ const RAW = 'https://raw.githubusercontent.com/';
   if (newest > RG.reg || today > RG.to) stop(`the regulation changed (guide: ${RG.reg} until ${RG.to}, Showdown: ${newest}). Update the guide first, see README "New regulation".`, 3);
   for (const f of ['stats/gen9championsvgc2026', 'stats/gen9championsbattlestadiumsingles', 'teams/gen9championsou']) curl(`${RAW}pkmn/smogon/main/data/${f}.json`, `${DL}/${f.replace('/', '_')}.json`);
   console.log(run('limitless.js', [OUT, DL]).split('\n').filter(l => /tournaments|left out/.test(l)).join('\n'));
+  try { console.log(run('mono.js', [OUT, DL]).trim().split('\n').pop()); } catch (e) { console.log('mono.json not updated: ' + String(e.message).split('\n')[0]); } // mono-type tournaments; keeps the tested teams (mono_rate.js)
   const old = JSON.parse(keep['sets.json']); run('usage.js', [OUT, DL], {UDATE:today});
   try { console.log(run('history.js', [DL]).trim().split('\n').pop()); } catch (e) { console.log('history.json not updated: ' + String(e.message).split('\n')[0]); } // the usage charts; not worth stopping for
   const J = read('sets.json'), D = read('data.json'), M = new Map(D.mons.map(m => [m[0], m])), src = J.usageSrc, bad = [];
@@ -62,7 +63,7 @@ const RAW = 'https://raw.githubusercontent.com/';
     if (errs.length || cards !== 2) throw new Error('page check: ' + (errs.join('; ') || cards + ' of 2 team of the month cards'));
     const N = k => M.get(k)[1];
     for (const f of ['d', 's']) { const u = J.usage[f], c = u.ch; console.log(`${f === 'd' ? 'DOUBLES' : 'SINGLES'} ${src[f].reg}${old.usageSrc[f].reg !== src[f].reg ? ' (NEW, was ' + old.usageSrc[f].reg + ')' : ''}: top ${u.top.slice(0, 5).map(x => N(x[0]) + ' ' + x[1] + '%').join(', ')}${c ? ' | up: ' + c.up.slice(0, 3).map(r => `${N(r[0])} ${r[2]}>${r[1]}`).join(', ') + ' | down: ' + c.dn.slice(0, 3).map(r => `${N(r[0])} ${r[2]}>${r[1]}`).join(', ') : ''} | team of the month: ${tm[f].top.mons.map(N).join(', ')} (${tm[f].top.w}%)`); }
-    console.log('DONE, ready to commit: public/champions/sets.json, winners.json, totm.json, history.json');
+    console.log('DONE, ready to commit: public/champions/sets.json, winners.json, totm.json, history.json, mono.json');
   } catch (e) { end(); stop(e.message, 1); }
   end();
 })();

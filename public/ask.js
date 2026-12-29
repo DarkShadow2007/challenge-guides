@@ -27,6 +27,7 @@ window.ASK = (() => {
     lead: ['lead! leads! anfang zuerst premier! primer! primo! primeiro! start!', '先発|先頭|선봉|선발|首发|首發'],
     pop: ['popular usage! used! beliebt haufig haeufig gespielt populair popolar frequen kasikat sikat', '人気|使用率|인기|사용률|热门|熱門'],
     part: ['partner parten pair! pairs! together! passt! passen! coequip companer compagn parceir combin bagay! fit! fits! teammate', '組ム|組ン|相方|파트너|搭档|搭檔|搭配'],
+    mono: ['mono! monotype monotyp monotipo monotyping one~type! single~type! only~one~type! ein~typ! einem~typ! nur~ein~typ! nur~einem~typ! solo~tipo! seul~type! un~seul~type! un~solo~tipo! um~so~tipo!', 'タイプ統一|統一パ|単タイプ|1タイプ|모노|단일 타입|单属性|單屬性|单系|單系'],
     rise: ['rising! trend rise! kommen! montent! monte! subiendo crescita alta! umaangat falling', '上ガッテ|뜨는|상승|上升|急上昇'],
     what: ['what! was! que! quoi! cosa! che! ano! effect does! macht! hace! faz! fait! fa! ginagawa how! explain', '効果|何|뭐|무엇|효과|什么|什麼|效果'],
     deck: ['deck! decks! baraja mazzo! mazzi! baralho', 'デッキ|덱|卡组|牌組|牌组|卡組'],
