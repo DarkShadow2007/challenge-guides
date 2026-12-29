@@ -264,7 +264,7 @@ el.innerHTML=`<details class="c nx"${LS.g('nxo',1)?' open':''}><summary>${trPicH
 ${STARTER==null?stH(bi):''}${wTeamH(foes)}<div id="nxq">${BOX.size?'':`<p class="mu sm">${E(tr('nxNoBox'))}</p>`}</div><div id="nxl"></div><div id="nxd"></div><div id="nxc"></div>${bkTeamH(BNOTE[bi])}
 <div class="tb"><button class="on" data-nx="practice">⚔️ ${E(tr('nxPr'))}</button>${BOX.size>=3?`<button data-nx="opt">🏆 ${E(tr('nxOpt'))}</button>`:''}<button data-counter="${bi}">🧩 ${E(tr('nxBuild'))}</button><button data-nx="beat">✅ ${E(tr('nxBeat'))}</button></div></details>`;
 show();if(!SIMX)return;
-let qsets=null;try{if(BOX.size){const pool=boxPool(bi,!!MINE);const q=pool.length?await SIMX.quick(pool,bi,vi,cap):null;if(tok!==NXT)return;
+let qsets=null;try{if(moBox()){const pool=boxPool(bi,!!MINE);const q=pool.length?await SIMX.quick(pool,bi,vi,cap):null;if(tok!==NXT)return;
 if(q&&q.sets.length){qsets=q.sets;NXQ={bi,keys:q.sets.map(v=>v.m.k)};$('#nxq').innerHTML=`<p class="mu sm"><b>${E(tr('nxQ'))}</b></p><div class="tb">${q.sets.map((v,i)=>`<span class="pill">${i===q.lead?'★ ':''}<i class="dt" style="background:${TC[v.m.t[0]]}"></i>${E(LP(v.m.n))}${v.real?' · '+E(String(v.lv)):''}</span>`).join('')}</div><div class="tb"><button data-nx="qload">${E(tr('nxQLoad'))}</button></div>`;NXQ.keys=[q.sets[q.lead].m.k,...q.sets.filter((v,i)=>i!==q.lead).map(v=>v.m.k)]}}
 const S=dgSets(bi);if(S){const rep=await SIMX.danger(S.sets,bi,vi,cap);if(tok!==NXT)return;if(rep)$('#nxd').innerHTML=`<p>⚠️ ${E(dgSum(rep))}</p><details class="dgd"><summary>${E(tr('dgBtn'))}</summary>${dangerH(rep,S.src,foes.filter(f=>f.m))}</details>`}
 const mp=MINE?mineSets('party'):[],src=mp.length>1?{sets:mp,k:'nxLP'}:qsets&&qsets.length>1?{sets:qsets,k:'nxLQ'}:LASTT&&LASTT.all.length>1?{sets:LASTT.all,k:'nxLT'}:null;
@@ -322,8 +322,9 @@ const GRP=['x','w','p'];
 function nsubR(){const el=$('#nsub');if(!el)return;const on=GRP.includes(tab);el.hidden=!on;if(!on)return;LS.s('gtab',tab);el.innerHTML=[['x','👑','navX'],['w','🗺️','lkMap'],['p','📖','navP']].map(([k,ic,l])=>`<button type="button" data-t="${k}">${ic} ${E(tr(l))}</button>`).join('')}
 /* one tap: a team for the next boss. From your box if you have one, else the team tested against this boss, else the guide picks */
 async function nbTeam(b){const bi=nextBoss();if(bi<0||b.disabled)return;let keys=null,x=null;const vi=BV[bi]||0;
-if(BOX.size&&SIMX){if(NXQ&&NXQ.bi===bi)keys=NXQ.keys;else{b.disabled=true;const i=b.querySelector('i');if(i)i.textContent='⏳';try{const p=boxPool(bi,!!MINE),q=p.length?await SIMX.quick(p,bi,vi,capFor(bi)):null;if(q&&q.sets.length)keys=[q.sets[q.lead],...q.sets.filter((v,j)=>j!==q.lead)].map(v=>v.m.k)}catch(e){console.warn(e)}b.disabled=false;if(i)i.textContent='▶'}}
-if(!keys&&SIMX){const t=SIMX.testedFor(bi,vi);if(t){keys=t.sets.map(v=>v.m.k);x={sets:t.sets,lead:t.lead,vi}}}
+if(moBox()&&SIMX){if(NXQ&&NXQ.bi===bi)keys=NXQ.keys;else{b.disabled=true;const i=b.querySelector('i');if(i)i.textContent='⏳';try{const p=boxPool(bi,!!MINE),q=p.length?await SIMX.quick(p,bi,vi,capFor(bi)):null;if(q&&q.sets.length)keys=[q.sets[q.lead],...q.sets.filter((v,j)=>j!==q.lead)].map(v=>v.m.k)}catch(e){console.warn(e)}b.disabled=false;if(i)i.textContent='▶'}}
+if(!keys&&SIMX){let t=SIMX.testedFor(bi,vi);/* built live (main games, mono-type runs) and not ready yet: the same search without its test battles */if(!t&&(G.grp||moOn())){b.disabled=true;const i=b.querySelector('i');if(i)i.textContent='⏳';try{t=await SIMX.quick(availPool(bi),bi,vi,capFor(bi))}catch(e){console.warn(e)}b.disabled=false;if(i)i.textContent='▶'}if(t&&t.sets&&t.sets.length){keys=t.sets.map(v=>v.m.k);x={sets:t.sets,lead:t.lead,vi}}}
+if(tab!=='b'){tab='b';show()}
 bsub('team');loadTM(keys||[],bi,x)}
 /* start page: what do you want to do? Shared look: look.css */
 let NXA=0;

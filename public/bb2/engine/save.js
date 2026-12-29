@@ -110,7 +110,7 @@ function itRen(a){const R=G.save.itemRename||{};return Array.isArray(a)?a.map(x=
 function mineFix(M){if(!M)return M;if(M.bag){M.bag.tm=itRen(M.bag.tm);M.bag.it=itRen(M.bag.it)}const D=M.diff;if(D&&D.it){const it=itRen(D.it),tmv=it.filter(x=>/^(TM|HM)\d+$/.test(x));D.it=it.filter(x=>!tmv.includes(x));D.tm=[...new Set(itRen(D.tm||[]).concat(tmv))]}return M}
 function mineLoad(){const x=LS.g('mine',null);MINE=x&&x.party?mineFix(x):null;try{if(MINE&&!RUN.length)runAdd(MINE)}catch(e){}}
 /* is your own one of this Pokémon (party first, then box) a shiny? for its picture in the team builder */
-let MYSH=null;function mySh(k){if(!MINE)return false;if(!MYSH||MYSH.at!==MINE.at){const s=new Map();for(const w of ['box','party'])for(const c of MINE[w]||[]){const v=toSet(c);if(v)s.set(v.m.k,!!c.sh)}MYSH={at:MINE.at,s}}return !!MYSH.s.get(k)}
+let MYSH=null;function mySh(k){if(RNS.c.some(c=>c.s&&c.k===k&&!c.d))return true;if(!MINE)return false;if(!MYSH||MYSH.at!==MINE.at){const s=new Map();for(const w of ['box','party'])for(const c of MINE[w]||[]){const v=toSet(c);if(v)s.set(v.m.k,!!c.sh)}MYSH={at:MINE.at,s}}return !!MYSH.s.get(k)}
 function mineSets(which){if(!MINE)return[];return(MINE[which]||[]).map(toSet).filter(Boolean)}
 /* does the save look like this game? (Gen 5 trainer data keeps the game number at 0x1941F: 20 White, 21 Black, 22 White 2, 23 Black 2) */
 function svWarn(S){const ok=G.save.games||[];if(S.badges==null)return tr('svWLayout',G.name);if(S.game==null||!ok.length||ok.includes(S.game))return '';

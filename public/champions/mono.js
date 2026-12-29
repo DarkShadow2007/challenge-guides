@@ -47,7 +47,7 @@ ${mine ? mineH(y) + (t ? `<details class="c"${OP.has('best') ? ' open' : ''} dat
 <div class="bar"><button data-c="mnuse" class="on">✨ ${E(tr('mnUse'))}</button>${T.length > 1 ? `<button data-c="mnnx" class="sm">🔄 ${E(tr('mnNx'))} ${VAR % T.length + 1}/${T.length}</button>` : ''}</div>
 <details${OP.has('set') ? ' open' : ''} data-mn="set"><summary><b>${E(tr('mnSets'))}</b></summary>${t.mons.map(monL).join('')}</details></section>${mine ? '</details>' : ''}` : ''}
 <section class="c"><p class="sm">🏟️ ${E(tr('mnReal', n, a + b ? pc(a / (a + b)) : '—'))}${n < 20 ? ' ' + E(tr('mnFew')) : ''}</p>${O.length ? `<p class="sm">👍 ${E(tr('mnGood'))}: ${O.slice(0, 4).map(([i, v]) => typ(i) + ' ' + v + '%').join(' ')}</p><p class="sm">⚠️ ${E(tr('mnBad'))}: ${O.slice(-4).reverse().map(([i, v]) => typ(i) + ' ' + v + '%').join(' ')}</p>` : ''}</section>
-${weakH(y)}${cupH(y)}${poolH(y)}`;
+${window.NETT ? `<div class="bar"><button data-c="mnnet">👥 ${E(NET.t('moB'))}: ${E(NET.t('btn'))}</button></div>` : ''}${weakH(y)}${cupH(y)}${poolH(y)}`;
 }
 /* your own team, when it fits the type: test it, look for a better Pokémon */
 function mineH(y) {
@@ -153,6 +153,7 @@ function click(q, v) {
   if (q === 'mncupn') { const y = Y >= 0 ? Y : CUP ? CUP.y : -1; if (y < 0) return 1; if (!(isMono(K.TEAM, y) && K.TEAM.length === 6)) use(y, teams(y)[0]); cupNew(y); redo(); return 1; }
   if (q === 'mncupt') { use(CUP.y, teams(CUP.y)[0]); redo(); return 1; }
   if (q === 'mncup') { fight(); return 1; }
+  if (q === 'mnnet') { if (sx) { K.go('battle'); sx.pvp('', Y); window.scrollTo(0, 0); } return 1; }
   return 1;
 }
 document.addEventListener('input', e => { if (e.target.id === 'mnq') { Q = e.target.value; K.rerender(1); } });

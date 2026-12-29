@@ -4359,26 +4359,39 @@ const pvSrcs = () => [['all', PVALL], ['gen', TEAM && TEAM.all], ['real', X.real
 async function pvAll() {
   if (X.pv.team || PVALL) return; try { await loadFx(); let bi = 0; X.BOSS.forEach((b, i) => { if (X.capFor(i) >= X.capFor(bi)) bi = i; }); const q = await quick(X.availPool(bi), bi, 0, X.capFor(bi)); PVALL = q ? q.sets.slice(0, 6) : []; } catch (e) { console.warn(e); PVALL = []; } if (PVP) render();
 }
-const pvTeam = () => PVP && PVP.lk && PN().series ? PVP.lk : X.pv.team ? X.pv.team() : ((pvSrc() || [])[1] || []).slice(0, 6), pvCap = () => Math.min(pvTeam().length, X.pv.n ? X.pv.n(PVP.f) : PVP.f === 'd' ? 2 : 1), pvKey = () => JSON.stringify(pvTeam().map(pvEnc));
+/* mono-type battles (X.pv.mono = {types(), has(v, y), team(y)}): both teams have one type. The one who opens the room decides that it is one (PVP.mo); for "Find an opponent" they wait in a line of their own.
+   PVP.own = the own team (my / gen / real / opt) if it has one type, '' = a strong ready team of type PVP.y (PVMT keeps them). Nobody sees the other team before both have chosen (PVP.mc = my choice is made),
+   otherwise the last one would just take the type that beats it. Both phones check the other team (pvFoeT) */
+const PVMT = new Map(), pvMx = () => X.pv && X.pv.mono, pvTy = L => { const M = pvMx(); return M && L && L.length ? X.TY.findIndex((n, y) => L.every(v => M.has(v, y))) : -1; };
+const pvOwn = () => (X.pv.team ? [['my', X.pv.team()]] : pvSrcs().filter(x => x[0] !== 'all')).map(x => [x[0], x[1].slice(0, 6)]).filter(x => pvTy(x[1]) >= 0);
+const pvMT = () => { const L = pvOwn(), o = PVP.own && (L.find(x => x[0] === PVP.own) || L[0]); return o ? o[1] : PVMT.get(PVP.y) || []; };
+const pvFoeT = L => { const T = pvDecT(L); return PVP.mo && pvTy(T) < 0 ? [] : T; }, pvRK = () => X.pv.g + (PVP && PVP.mo ? '-m' : '');
+const pvMSes = () => { try { sessionStorage.setItem('pvm', JSON.stringify({c:PN().code, mo:PVP.mo ? 1 : 0, mc:PVP.mc ? 1 : 0})); } catch (e) {} };
+function pvMoSet(o) {
+  const M = pvMx(); if (!M) return; const s = X.LS.g('pvmt', null) || {}, T = M.types(); PVP.mo = 1; if (PVP.y == null) PVP.y = T.includes(s.y) ? s.y : T[Math.floor(Math.random() * T.length)]; if (PVP.own == null) PVP.own = s.own != null ? s.own : (pvOwn()[0] || [''])[0];
+  if (o) { Object.assign(PVP, o); X.LS.s('pvmt', {y:PVP.y, own:PVP.own}); } if (!pvOwn().length || !PVP.own) pvMoLoad(PVP.y);
+}
+function pvMoLoad(y) { if (PVMT.has(y)) return; PVMT.set(y, []); pvMx().team(y).then(L => { PVMT.set(y, (L || []).slice(0, 6)); if (!L || !L.length) throw Error('no team'); }).catch(e => { console.warn(e); setTimeout(() => PVMT.delete(y), 3000); }).then(() => { if (PVP && !(B && B.pvp)) render(); }); }
+const pvTeam = () => PVP && PVP.lk && PVP.lk.length && PN().series && (!PVP.mo || PVP.mc) ? PVP.lk : PVP && PVP.mo ? pvMT() : X.pv.team ? X.pv.team() : ((pvSrc() || [])[1] || []).slice(0, 6), pvCap = () => Math.min(pvTeam().length, X.pv.n ? X.pv.n(PVP.f) : PVP.f === 'd' ? 2 : 1), pvKey = () => JSON.stringify(PVP.mo && !PVP.mc ? [] : pvTeam().map(pvEnc));
 const pvOK = () => !!(X.pv && PN() && window.NETT), pvBtn = () => pvOK() && !WORKER ? `<div class="bar pvb"><button data-q="pvopen">👥 ${E(PN().t('btn'))}</button></div>` : '';
-function pvOpen(room) {
-  if (!pvOK() || PVP) return; loadFx(); PVP = {ph:'lobby', room:room || '', f:X.pv.f ? X.pv.f() : 's', lv:X.pv.lv || 50, ix:[]}; B = null; NEED = null; VIEW = null; RES = null; SHEET = ''; pvAll();
+function pvOpen(room, y) {
+  if (!pvOK() || PVP) return; loadFx(); PVP = {ph:'lobby', room:room || '', f:X.pv.f ? X.pv.f() : 's', lv:X.pv.lv || 50, ix:[]}; B = null; NEED = null; VIEW = null; RES = null; SHEET = ''; pvAll(); if (pvMx() && (y != null || (room ? PN().inv(1) : X.LS.g('pvmo', 0)))) pvMoSet(y != null ? {y, own:pvOwn().some(x => pvTy(x[1]) === y) ? 'my' : ''} : null);
   PN().on({state:pvState, msg:pvMsg, fast:null, left:null, busy:() => !!(PVP && B && B.pvp && !B.over), again() { if (!PVP) return; if (PVP.host && B && B.pvp) pvSync(PVP.cur, 1); else { pvHello(); if (PVP.rd) PN().send({t:'rd', ix:PVP.ix}); } }});
   /* the page was loaded again in the middle (phones do that when you go to another app) */
-  const s = PN().saved(); if (s && s.g.split('_')[0] === X.pv.g && (!room || room === s.c)) { PVP.back = 1; try { const h = JSON.parse(sessionStorage.getItem('pvh') || 'null'); if (h && h.c === s.c) PVP.H = h.H; } catch (e) {} let k = null; try { k = JSON.parse(sessionStorage.getItem(PVK) || 'null'); } catch (e) {} if (k && k.c === s.c) Object.assign(PVP, k.p); PN().join(s.g, s.c); if (k && k.c === s.c && k.st) loadFx().then(() => { if (!PVP) return; const b = unwire(pvUnpack(k.st.B), new Set()); b.log = k.st.L; b.pl = b.log.length; PVP.ph = 'fight'; PVP.lg = b.log.length; B = b; fabSet(); if (PN().st === 'on') pvSync({}, 1); render(); }); }
+  const s = PN().saved(); if (s && s.g.split('_')[0] === X.pv.g && (!room || room === s.c)) { PVP.back = 1; try { const h = JSON.parse(sessionStorage.getItem('pvh') || 'null'); if (h && h.c === s.c) PVP.H = h.H; } catch (e) {} let k = null; try { k = JSON.parse(sessionStorage.getItem(PVK) || 'null'); } catch (e) {} if (k && k.c === s.c) Object.assign(PVP, k.p); let mk = null; try { mk = JSON.parse(sessionStorage.getItem('pvm') || 'null'); } catch (e) {} PVP.mo = 0; if (mk && mk.c === s.c && mk.mo) { pvMoSet(); PVP.mc = mk.mc; } PN().join(s.g, s.c); if (k && k.c === s.c && k.st) loadFx().then(() => { if (!PVP) return; const b = unwire(pvUnpack(k.st.B), new Set()); b.log = k.st.L; b.pl = b.log.length; PVP.ph = 'fight'; PVP.lg = b.log.length; B = b; fabSet(); if (PN().st === 'on') pvSync({}, 1); render(); }); }
   render();
 }
 const pvSave = () => { if (!PVP.host) return; try { const {f, lv, mine, fs, cnt} = PVP; sessionStorage.setItem(PVK, JSON.stringify({c:PN().code, p:{f, lv, cnt}, st:B && B.pvp && !B.over ? {B:pvPack(wireB().B), L:B.log} : null})); } catch (e) {} };
 function pvLeave(q) { if (!PVP) return; if (PN().st === 'on') PN().send({t:'by'}); PVP = null; if (B && B.pvp) { B = null; NEED = null; VIEW = null; BUSY = 0; SKIP = 1; } try { sessionStorage.removeItem(PVK); } catch (e) {} PN().leave(1); PN().clean(); }
 function pvState(st) {
-  if (!PVP) return; if (st === 'on') { PVP.host = PN().seat === 0; if (!PVP.met) { PVP.met = 1; if (PVP.host && B && B.pvp) pvSync({}, 1); else pvHello(); } }
+  if (!PVP) return; if (st === 'on') { PVP.host = PN().seat === 0; if (!PVP.met) { if (PVP.mo && (PVP.host || PN().line)) PVP.mc = 1; pvMSes(); PVP.met = 1; if (PVP.host && B && B.pvp) pvSync({}, 1); else pvHello(); } }
   if (st === 'bad' && B && B.pvp && !B.over && PN().why !== 'bye') { B.over = 1; B.win = 0; B.brk = PN().why; setTimeout(() => pvReview().catch(e => console.error(e)), 900); NEED = null; BUSY = 0; VIEW = null; }
   if (!VIEW) render();
 }
-const pvHello = () => { const T0 = pvTeam(); PVP.lk = T0; PVP.tk = pvKey(); PN().send(Object.assign({t:'hi', T:pvTeam().map(pvEnc)}, PVP.host ? {f:PVP.f, lv:PVP.lv} : {})); };
+const pvHello = () => { const T0 = pvTeam(); PVP.lk = T0; PVP.tk = pvKey(); PN().send(Object.assign({t:'hi', T:JSON.parse(PVP.tk)}, PVP.host ? {f:PVP.f, lv:PVP.lv, mo:PVP.mo ? 1 : 0} : {})); };
 function pvMsg(d) {
   if (!PVP || !d) return; const fight = B && B.pvp && !B.over;
-  if (d.t === 'hi') { if (fight) return; PVP.foe = pvDecT(d.T); if (d.f && !PVP.host) { const c = PVP.f + PVP.lv; PVP.f = d.f === 'd' ? 'd' : 's'; PVP.lv = Math.max(1, Math.min(100, +d.lv || 50)); if (c !== PVP.f + PVP.lv) { PVP.ix = []; PVP.rd = 0; } } PVP.fix = null; if (PVP.ph === 'lobby') PVP.ph = 'pick'; render(); }
+  if (d.t === 'hi') { if (fight) return; if (!PVP.host && !!d.mo !== !!PVP.mo) { PVP.mo = PVP.mc = 0; PVP.ix = []; PVP.rd = 0; if (d.mo) pvMoSet(); pvMSes(); } PVP.foe = pvFoeT(d.T); if (d.f && !PVP.host) { const c = PVP.f + PVP.lv; PVP.f = d.f === 'd' ? 'd' : 's'; PVP.lv = Math.max(1, Math.min(100, +d.lv || 50)); if (c !== PVP.f + PVP.lv) { PVP.ix = []; PVP.rd = 0; } } PVP.fix = null; if (PVP.ph === 'lobby') PVP.ph = 'pick'; render(); }
   else if (d.t === 'rd') { PVP.fix = Array.isArray(d.ix) ? d.ix.map(Number) : []; pvTry(); }
   else if (d.t === 'st' && !PVP.host) PVP.qp = (PVP.qp || Promise.resolve()).then(() => pvApply(d)).catch(e => console.error(e));
   else if (d.t === 'ac' && PVP.host) { PVP.ga = d; if (PVP.wa) PVP.wa(); }
@@ -4397,7 +4410,7 @@ function pvTry() {
 function pvSync(o, full) {
   o = o || {}; PVP.cur = o; const from = full ? 0 : PVP.lg || 0; PN().send(Object.assign({t:'st', from, full:full ? 1 : 0, L:B.log.slice(from), B:pvPack(wireB().B), w:B.over ? B.draw ? 2 : B.win ? 1 : 0 : null}, o)); PVP.lg = B.log.length; if (!o.mid && o.need == null) pvSave(); if (B.over) pvDone();
 }
-const pvDone = () => { if (PVP.cnt) return; PVP.cnt = 1; if (B.over && !B.draw) PN().rec(X.pv.g, B.win ? 1 : 0); setTimeout(() => pvReview().catch(e => console.error(e)), 900); };
+const pvDone = () => { if (PVP.cnt) return; PVP.cnt = 1; if (B.over && !B.draw) PN().rec(pvRK(), B.win ? 1 : 0); setTimeout(() => pvReview().catch(e => console.error(e)), 900); };
 async function pvApply(d) {
   if (!PVP) return; await loadFx(); const old = B && B.pvp ? B : null; if (d.from && (!old || old.log.length !== d.from)) { PN().send({t:'sy'}); return; }
   const b = pvFlip(unwire(pvUnpack(d.B), new Set())), L = d.L.map(pvLog); b.log = (d.from ? old.log : []).concat(L); b.pl = d.from ? old.pl : PVP.ph === 'fight' || d.B.length && b.turn > 0 ? b.log.length : 0; b.pvp = 1;
@@ -4437,12 +4450,14 @@ async function pvReplace() {
 /* somebody gave up or left */
 function pvEnd(win, gu) { if (!B || !B.pvp || B.over) return; B.over = 1; B.win = win; B.gu = gu && win ? 1 : 0; NEED = null; PSEL = null; VIEW = null; BUSY = 0; SKIP = 1; PVP.wa = PVP.pk = null; PVP.wait = PVP.sent = 0; pvDone(); try { sessionStorage.removeItem(PVK); } catch (e) {} render(); }
 const pvWait = () => !B.over && !NEED && (PVP.wait || PVP.sent || BUSY);
-function pvAgain() { PVP.re = PVP.fre = 0; PVP.ph = 'pick'; PVP.rd = 0; PVP.fix = null; PVP.ix = []; PVP.sent = 0; B = null; NEED = null; VIEW = null; pvHello(); render(); }
+function pvAgain() { PVP.re = PVP.fre = 0; PVP.ph = 'pick'; PVP.rd = 0; PVP.fix = null; PVP.ix = []; PVP.sent = 0; if (PVP.mo && !PN().series) { PVP.mc = 0; PVP.foe = []; pvMSes(); } B = null; NEED = null; VIEW = null; pvHello(); render(); }
 function pvClick(q, v) {
   if (q === 'pvopen') { readSetup(); pvOpen(''); window.scrollTo(0, 0); return; } if (!PVP) return;
-  if (q === 'pvf') { PVP.f = v; PVP.ix = []; } else if (q === 'pvl') PVP.lv = +v; else if (q === 'pvoff') { pvLeave(); }
+  if (q === 'pvmo') { if (PVP.mo) PVP.mo = 0; else pvMoSet(); X.LS.s('pvmo', PVP.mo); } else if (q === 'pvmy') pvMoSet({own:v || ''}); else if (q === 'pvmw') { typeWheel(pvMx().types().map(i => ({v:i, n:X.LT(i), c:X.TC[i]})), tr, y => { if (PVP && !(PVP.ph !== 'lobby' && PVP.mc)) { pvMoSet({y, own:''}); render(); } }); return; }
+  else if (q === 'pvmk') { if (!pvTeam().length) return; PVP.mc = 1; PVP.lk = null; pvMSes(); }
+  else if (q === 'pvf') { PVP.f = v; PVP.ix = []; } else if (q === 'pvl') PVP.lv = +v; else if (q === 'pvoff') { pvLeave(); }
   else if (q === 'pvs') PVSRC = v; else if (q === 'pvi') { const i = +v, p = PVP.ix.indexOf(i); if (p >= 0) PVP.ix.splice(p, 1); else { if (PVP.ix.length >= pvCap()) PVP.ix.pop(); PVP.ix.push(i); } }
-  else if (q === 'pvrd') { if (PVP.ix.length < pvCap()) return; PVP.rd = 1; PN().send({t:'rd', ix:PVP.ix}); pvTry(); } else if (q === 'pvgu') { SHEET = ''; PN().send({t:'gu'}); pvEnd(0); return; }
+  else if (q === 'pvrd') { if (PVP.ix.length < pvCap() || !PVP.foe || !PVP.foe.length) return; PVP.rd = 1; PN().send({t:'rd', ix:PVP.ix}); pvTry(); } else if (q === 'pvgu') { SHEET = ''; PN().send({t:'gu'}); pvEnd(0); return; }
   else if (q === 'pvre') { PVP.re = 1; PN().send({t:'re'}); if (PVP.fre) { pvAgain(); return; } } render();
 }
 /* ---------- after a battle against a person: which of your turns cost the most ----------
@@ -4473,18 +4488,22 @@ function pvRevH() {
 const fbBtn = () => window.ASK && ASK.btnE ? ASK.btnE() : '';
 function pvOverH() {
   const T = PN().t, st = PN().st, off = st === 'off' || st === 'bad';
-  return `<div class="res ${B.win ? 'w' : 'l'}"><b>${E(B.brk ? T('b' + (B.brk === 'again' ? 'again' : 'net')) : B.draw ? T('draw') : tr(B.win ? 'sWin' : 'sLose'))}</b> ${B.gu ? E(T('gu')) : E(tr('sLeftNow', alive(B.sides[0]).length, B.turn))}</div>${off && !B.brk ? `<p class="mu">${E(T('bbye'))}</p>` : PVP.re ? `<p class="mu" role="status">⏳ ${E(T('turn'))}</p>` : ''}${PN().card(X.pv.g)}<div class="bar">${off || PVP.re ? '' : `<button class="on" data-q="pvre">🔁 ${E(PN().nextT())}${PVP.fre ? ' ✓' : ''}</button>`}${fbBtn()}<button data-q="rw">🎬 ${E(tr('rwBtn'))}</button><button data-q="pvoff">${E(T('leave'))}</button></div><div id="pvrv">${pvRevH()}</div>`;
+  return `<div class="res ${B.win ? 'w' : 'l'}"><b>${E(B.brk ? T('b' + (B.brk === 'again' ? 'again' : 'net')) : B.draw ? T('draw') : tr(B.win ? 'sWin' : 'sLose'))}</b> ${B.gu ? E(T('gu')) : E(tr('sLeftNow', alive(B.sides[0]).length, B.turn))}</div>${off && !B.brk ? `<p class="mu">${E(T('bbye'))}</p>` : PVP.re ? `<p class="mu" role="status">⏳ ${E(T('turn'))}</p>` : ''}${PN().card(pvRK())}<div class="bar">${off || PVP.re ? '' : `<button class="on" data-q="pvre">🔁 ${E(PN().nextT())}${PVP.fre ? ' ✓' : ''}</button>`}${fbBtn()}<button data-q="rw">🎬 ${E(tr('rwBtn'))}</button><button data-q="pvoff">${E(T('leave'))}</button></div><div id="pvrv">${pvRevH()}</div>`;
 }
 function pvH() {
-  const T = PN().t, team = pvTeam(), P = PVP, pic = v => X.spr(v.m.k, v.sh, X.pv.cls || 'bsp', LP(v.m.n)), NM = {all:'💪 ' + T('all'), gen:tr('sSrcGen'), real:tr('sSrcReal'), opt:tr('sSrcOpt')}, sl = X.pv.team || P.rd || PN().series ? [] : pvSrcs(), sb = sl.length > 1 ? `<div class="tb">${sl.map(([k]) => `<button data-q="pvs:${k}" class="${pvSrc()[0] === k ? 'on' : ''}" aria-pressed="${pvSrc()[0] === k}">${E(NM[k])}</button>`).join('')}</div>` : ''; let h;
+  const T = PN().t, team = pvTeam(), P = PVP, pic = v => X.spr(v.m.k, v.sh, X.pv.cls || 'bsp', LP(v.m.n)), NM = {all:'💪 ' + T('all'), gen:tr('sSrcGen'), real:tr('sSrcReal'), opt:tr('sSrcOpt')}, sl = P.mo && (team.length || pvMoLoad(P.y), 1) || X.pv.team || P.rd || PN().series ? [] : pvSrcs(), sb = sl.length > 1 ? `<div class="tb">${sl.map(([k]) => `<button data-q="pvs:${k}" class="${pvSrc()[0] === k ? 'on' : ''}" aria-pressed="${pvSrc()[0] === k}">${E(NM[k])}</button>`).join('')}</div>` : '', tyT = L => { const y = P.mo ? pvTy(L) : -1; return y < 0 ? '' : ' ' + X.tb([y]); }, row = L => `<div class="pvt pvf">${L.map(v => `<span class="pvm">${pic(v)}<small>${E(LP(v.m.n))}</small></span>`).join('')}</div>`; let h;
+  /* which team for a mono-type battle: the own one if it has one type, or a strong one of a chosen type (list or wheel) */
+  const moH = () => { const O = pvOwn(), own = P.own && O.length ? (O.find(x => x[0] === P.own) || O[0])[0] : ''; return `${O.length ? `<div class="tb">${O.map(([k]) => `<button data-q="pvmy:${k}" class="${own === k ? 'on' : ''}" aria-pressed="${own === k}">${E(NM[k] || T('myT'))}</button>`).join('')}<button data-q="pvmy:" class="${own ? '' : 'on'}" aria-pressed="${!own}">💪 ${E(T('all'))}</button></div>` : ''}${own ? '' : `<div class="pvy"><label><b>${E(T('moY'))}</b><select data-pvy>${pvMx().types().map(i => [i, X.LT(i)]).sort((a, b) => a[1].localeCompare(b[1])).map(([i, n]) => `<option value="${i}"${i === P.y ? ' selected' : ''}>${E(n)}</option>`).join('')}</select></label><button data-q="pvmw">🎡 ${E(tr('whB'))}</button></div>`}<p class="mu sm"><b>${E(T('myT'))}</b>${tyT(team)}</p>${team.length ? row(team) : `<p role="status">⏳</p>`}`; };
   if (P.ph === 'lobby' || !P.foe || PN().st === 'off' || PN().st === 'bad') {
-    const F = X.pv.fm ? X.pv.fm() : ['s'], opt = `${F.length > 1 ? `<div class="tb">${F.map(f => `<button data-q="pvf:${f}" class="${P.f === f ? 'on' : ''}" aria-pressed="${P.f === f}">${E(fmtLbl(f))}</button>`).join('')}</div>` : ''}${X.pv.lv ? '' : `<p class="mu sm"><b>${E(T('lv'))}</b></p><div class="tb">${[50, 100].map(n => `<button data-q="pvl:${n}" class="${P.lv === n ? 'on' : ''}" aria-pressed="${P.lv === n}">${E(tr('srcLv', n))}</button>`).join('')}</div>`}${team.length ? `<p class="mu sm"><b>${E(T('myT'))}</b></p>${sb}<div class="pvt pvf">${team.map(v => `<span class="pvm">${pic(v)}<small>${E(LP(v.m.n))}</small></span>`).join('')}</div>` : ''}`;
-    h = PN().html({g:X.pv.g, q:X.pv.g + '_' + P.f + P.lv, n:X.pv.name(), opt, room:P.room, can:team.length ? 1 : 0, no:!X.pv.team && !PVALL ? `<p role="status">⏳</p>` : `<p>${E(tr(X.pv.no || 'sNoTeam'))}</p>${X.pv.go || ''}`, rk:X.pv.g, draw:render, off() { PVP = null; B = null; render(); }});
+    const F = X.pv.fm ? X.pv.fm() : ['s'], moBt = pvMx() ? `<div class="tb"><button data-q="pvmo" class="${P.mo ? 'on' : ''}" aria-pressed="${!!P.mo}">🎨 ${E(T('moB'))}</button></div>` : '', opt = `${F.length > 1 ? `<div class="tb">${F.map(f => `<button data-q="pvf:${f}" class="${P.f === f ? 'on' : ''}" aria-pressed="${P.f === f}">${E(fmtLbl(f))}</button>`).join('')}</div>` : ''}${X.pv.lv ? '' : `<p class="mu sm"><b>${E(T('lv'))}</b></p><div class="tb">${[50, 100].map(n => `<button data-q="pvl:${n}" class="${P.lv === n ? 'on' : ''}" aria-pressed="${P.lv === n}">${E(tr('srcLv', n))}</button>`).join('')}</div>`}${pvMx() ? `${moBt}${P.mo ? `<p class="mu sm">${E(T('moP'))}</p>` : ''}` : ''}${P.mo ? moH() : team.length ? `<p class="mu sm"><b>${E(T('myT'))}</b></p>${sb}${row(team)}` : ''}`;
+    h = PN().html({g:X.pv.g, q:X.pv.g + '_' + P.f + P.lv + (P.mo ? 'm' : ''), mo:P.mo ? 1 : 0, n:X.pv.name(), opt, room:P.room, can:P.mo || team.length ? 1 : 0, no:!X.pv.team && !PVALL ? `<p role="status">⏳</p>` : `<p>${E(tr(X.pv.no || 'sNoTeam'))}</p>${X.pv.go || ''}${P.room ? '' : moBt}`, rk:pvRK(), draw:render, off() { PVP = null; B = null; render(); }});
+  } else if (P.mo && !P.mc) {
+    if (P.tk !== pvKey()) pvHello(); h = `<div class="net"><p>🎨 <b>${E(T('moB'))}</b></p><p>${E(T('moIn'))}</p>${moH()}<button class="on" data-q="pvmk"${team.length ? '' : ' disabled'}>✓ ${E(T('moOk'))}</button><button data-q="pvoff">${E(T('leave'))}</button></div>`;
   } else {
     const cap = pvCap(); if (!P.rd && P.tk !== pvKey()) { P.ix = []; pvHello(); }
-    h = `${PN().serH()}<p class="mu sm">${E(fmtLbl(P.f))} · ${E(tr('srcLv', P.lv))}</p><p><b>${E(T('foeT'))}</b></p><div class="pvt pvf">${P.foe.map(v => `<span class="pvm">${pic(v)}<small>${E(LP(v.m.n))}</small></span>`).join('')}</div><p><b>${E(T('myT'))}</b></p>${sb}<p>${E(X.pv.n || cap > 1 ? T('pick', cap) : T('first'))}</p>
+    h = `${PN().serH()}<p class="mu sm">${E(fmtLbl(P.f))} · ${E(tr('srcLv', P.lv))}${P.mo ? ' · 🎨 ' + E(T('moB')) : ''}</p><p><b>${E(T('foeT'))}</b>${tyT(P.foe)}</p>${P.foe.length ? row(P.foe) : `<p role="status">⏳ ${E(T(P.mo ? 'moW' : 'turn'))}</p>`}<p><b>${E(T('myT'))}</b>${tyT(team)}</p>${sb}<p>${E(X.pv.n || cap > 1 ? T('pick', cap) : T('first'))}</p>
 <div class="pvt">${team.map((v, i) => { const p = P.ix.indexOf(i); return `<button data-q="pvi:${i}" class="pvm${p >= 0 ? ' on' : ''}" aria-pressed="${p >= 0}"${P.rd ? ' disabled' : ''}>${p >= 0 ? `<b class="pvn">${p + 1}</b>` : ''}${pic(v)}<small>${E(LP(v.m.n))}</small></button>`; }).join('')}</div>
-${P.rd ? `<p role="status">⏳ ${E(T('turn'))}</p>` : `<div class="bar"><button class="on" data-q="pvrd"${P.ix.length < cap ? ' disabled' : ''}>✓ ${E(T('ready'))}</button></div>`}<p class="mu sm">${E(T('fair'))}</p><div class="bar"><button data-q="pvoff">${E(T('leave'))}</button></div>`;
+${P.rd ? `<p role="status">⏳ ${E(T('turn'))}</p>` : `<div class="bar"><button class="on" data-q="pvrd"${P.ix.length < cap || !P.foe.length ? ' disabled' : ''}>✓ ${E(T('ready'))}</button></div>`}<p class="mu sm">${E(T('fair'))}</p><div class="bar"><button data-q="pvoff">${E(T('leave'))}</button></div>`;
   }
   return `<section class="c">${PN().bar()}<h3>👥 ${E(T('btn'))}</h3>${h}</section>`;
 }
@@ -4605,6 +4624,7 @@ document.addEventListener('click', e => {
   else if (q === 'ai' || q === 'go') { const a = q === 'ai' ? actBest() : pickAI(0); run(a ? doTurn(Object.assign(a, {ai:q === 'ai'})) : aiActs().then(doTurn)); }
 });
 document.addEventListener('change', e => {
+  if (e.target.dataset && e.target.dataset.pvy != null && PVP) { pvMoSet({y:+e.target.value, own:''}); render(); return; }
   if (e.target.id === 'repmy') { if (REP) REP.my = e.target.value === '' ? null : +e.target.value; return; }
   if (e.target.id === 'reptn') { if (REP) REP.t = +e.target.value || 0; return; }
   if (e.target.id === 'sbo') { readSetup(); WI = null; bgEdit(() => { OPP = +e.target.value; VAR = X.BV[OPP] || 0; SFMT = ''; if (SRC === 'gen' && !X.oppH) LVL = X.capFor(OPP); }); render(); }
@@ -4943,7 +4963,7 @@ return {
   useReal() { bgEdit(() => { if (X.real().length) { SRC = 'real'; LEAD = 0; if (!(B && B.pvp)) { B = null; NEED = null; } RES = null; loadFx(); } }); render(); },
   setLead(i) { bgEdit(() => { if (!TEAM) return; TEAM.lead = i; if (SRC === 'gen') LEAD = i; }); },
   setTeam(all, PL, bi, lead, def, keep) { bgEdit(() => { const N = {all, PL, bi, lead, st:X.oppH ? null : bi >= 0 ? stgOf(bi) : X.st(), own:all.some(v => !v._g) ? 1 : 0}; TEAM0 = N; FITK = ''; if (keep && TEAM) { if (!TEAM.fit) TEAM = N; return; } TEAM = N; SRC = 'gen'; OPP = bi >= 0 ? bi : def; VAR = X.BV[OPP] || 0; LVL = Math.max(1, Math.min(100, PL)); LEAD = lead; if (!(B && B.pvp)) { B = null; NEED = null; } RES = null; loadFx(); }); },
-  pvp(room) { pvOpen(room); }, get pv() { return PVP; },
+  pvp(room, y) { pvOpen(room, y); }, get pv() { return PVP; },
   get bg() { return !!BG; },
   redraw() { if (B) render(); },
   teamSc, sty:STY, styH, styRes, _test: {STW, canGim, gimPrev, gimMv, gimF, fx, setSty(s) { STYT = s || null; }, boost, turnM:turnMulti, net:() => NET, setNet(n) { NET = n; }, setVal(n) { Object.assign(VNET, n); }, setPNP(o) { Object.assign(PNP, o); }, polRate, hintReset() { ACTSIM = null; REPSIM = null; CBM = null; CBRo = null; }, batMany, wireB, newBattleS, batRes, doTurn, chooseAI, unwire, mulberry, rng(f) { if (f) RNG = f; return RNG; }, pool:() => POOL, poolOff, rollMany, evalSeq(...a) { const p = POOL, x = POOLX; POOL = null; POOLX = 1; return evalTeam(...a).finally(() => { POOL = p; POOLX = x; }); }, think, masked, entry, sendIn, hurt, fabSet, setPLN(o) { Object.assign(PLN, o); }, get PLN() { return PLN; }, posVal, simCopy, score, usable, actOpts, rollAct, simRank, simPick, optAct, careful, SFK, sfp(v) { SFP = v; }, seed(n) { RNG = n == null ? Math.random : mulberry(n); }, get B() { return B; }, setAI(a, b) { AIV = [a, b]; }, mist(on) { MIST = on ? {c:{}, act:[0, 0]} : null; return MIST; }, setEK(o) { EK = Object.assign({sash:1, berry:1, spread:1}, o || {}); }, X, getMv, trapped, speed, effOf, mtype, accOf, mon, megaCheck, side, setB(b) { B = b; }, setDSW(o) { DSW = Object.assign({take:.5, hit:.3, hp:.6}, o || {}); }, setK(o) { AIK = Object.assign({tw:0, tr:0, pr:0, p2:0, su:0, hh:0}, o || {}); }, evalTeam, optimize, teamSets, review, coach, coachRep2, pickSwitch, foeLikely, est, calc, critChance, newBattle, doTurn, chooseAI, autoRun, act, field, adjFoes, allies, pickTargets, setFmt(f) { SFMT = f; }, setOpp(i, v) { OPP = i; VAR = v; SFMT = ''; LVL = X.capFor(i); }}
