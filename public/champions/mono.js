@@ -39,14 +39,14 @@ const back = () => `<button data-c="mny:-1" class="sm">‹ ${E(tr('mnAll'))}</bu
 function html() {
   load(); if (!D) return `<h1 class="lkh">${E(tr('mnTab'))}</h1><p class="mu">${LD === 2 ? E(tr('mnErr')) : '⏳'}</p>`;
   if (Y < 0) return `<h1 class="lkh">🎨 ${E(tr('mnT'))}</h1><p class="mu">${E(tr('mnP'))}</p>${CUP ? cupH() : ''}
-<h2>${E(tr('mnPick'))}</h2><p><button data-c="mnwh">🎡 ${E(tr('whB'))}</button></p><div class="mng">${order().map((y, i) => `<button data-c="mny:${y}" style="--tc:${K.TC[y]}"><b>${E(LT(y))}</b><span>${str(y)}%</span></button>`).join('')}</div><p class="mu sm">${E(tr('mnS'))}</p>
+<h2>${E(tr('mnPick'))}</h2><p class="mnh"><button data-c="mnwh">🎡 ${E(tr('whB'))}</button> ${window.TUT ? TUT.btn('cup') : ''}</p><div class="mng">${order().map((y, i) => `<button data-c="mny:${y}" style="--tc:${K.TC[y]}"><b>${E(LT(y))}</b><span>${str(y)}%</span></button>`).join('')}</div><p class="mu sm">${E(tr('mnS'))}</p>
 ${CUP ? '' : cupH()}${vidH()}<p class="mu sm">${E(tr('mnSrc', D.ev.length, nf(D.ev.reduce((s, e) => s + (e[3] || 0), 0))))} <a href="https://limitlesstcg.com/" target="_blank" rel="noopener">Limitless</a></p>`;
   const y = Y, T = teams(y), t = T[VAR % T.length], [n, a, b] = D.w[y], S = D.sim && D.sim[y][1], O = S ? S.map((v, i) => [i, v]).filter(x => x[1] != null).sort((p, q) => q[1] - p[1]) : [], mine = isMono(K.TEAM, y);
   return `<div class="bar mnb">${back()}</div><h1 class="lkh">${typ(y)} ${E(tr(mine ? 'mnMine' : VAR % T.length ? 'mnNx' : 'mnTm', LT(y)))}</h1>${MSG ? `<p class="adv" role="status">✅ ${E(MSG)}</p>` : ''}
 ${mine ? mineH(y) + (t ? `<details class="c"${OP.has('best') ? ' open' : ''} data-mn="best"><summary><b>🏅 ${E(tr('mnTm', LT(y)))}</b></summary>` : '') : ''}${t ? `<section class="${mine ? '' : 'c'}">${row6(t.mons)}<p class="sm">${t.v ? `🏅 <b>${E(tr('mnTmW', t.v + '%'))}</b> ` : ''}${E(t.t ? tr('mnBy', t.t[6], t.t[5], w(t.t[4])) : tr('mnFnd'))}</p>
 <div class="bar"><button data-c="mnuse" class="on">✨ ${E(tr('mnUse'))}</button>${T.length > 1 ? `<button data-c="mnnx" class="sm">🔄 ${E(tr('mnNx'))} ${VAR % T.length + 1}/${T.length}</button>` : ''}</div>
 <details${OP.has('set') ? ' open' : ''} data-mn="set"><summary><b>${E(tr('mnSets'))}</b></summary>${t.mons.map(monL).join('')}</details></section>${mine ? '</details>' : ''}` : ''}
-<section class="c"><p class="sm">🏟️ ${E(tr('mnReal', n, a + b ? pc(a / (a + b)) : '—'))}${n < 20 ? ' ' + E(tr('mnFew')) : ''}</p>${O.length ? `<p class="sm">👍 ${E(tr('mnGood'))}: ${O.slice(0, 4).map(([i, v]) => typ(i) + ' ' + v + '%').join(' ')}</p><p class="sm">⚠️ ${E(tr('mnBad'))}: ${O.slice(-4).reverse().map(([i, v]) => typ(i) + ' ' + v + '%').join(' ')}</p>` : ''}</section>
+<section class="c"><p class="sm">🏟️ ${E(tr('mnReal', n, a + b ? pc(a / (a + b)) : '—'))}${n < 20 ? ' ' + E(tr('mnFew')) : ''}</p>${O.length ? `<div class="mngb"><p class="sm">👍 ${E(tr('mnGood'))}: ${O.slice(0, 4).map(([i, v]) => typ(i) + ' ' + v + '%').join(' ')}</p><p class="sm">⚠️ ${E(tr('mnBad'))}: ${O.slice(-4).reverse().map(([i, v]) => typ(i) + ' ' + v + '%').join(' ')}</p></div>` : ''}</section>
 ${window.NETT ? `<div class="bar"><button data-c="mnnet">👥 ${E(NET.t('moB'))}: ${E(NET.t('btn'))}</button></div>` : ''}${weakH(y)}${cupH(y)}${poolH(y)}`;
 }
 /* your own team, when it fits the type: test it, look for a better Pokémon */
@@ -158,7 +158,7 @@ function click(q, v) {
 }
 document.addEventListener('input', e => { if (e.target.id === 'mnq') { Q = e.target.value; K.rerender(1); } });
 document.addEventListener('toggle', e => { const k = e.target.dataset && e.target.dataset.mn; if (k) e.target.open ? OP.add(k) : OP.delete(k); }, true);
-K.mono = {html, click, end, endH, setsOf, order:() => D && K.MNY >= 0 ? pool(K.MNY).map(x => x[0].k) : [],
+K.mono = {html, click, end, endH, setsOf, open(y) { Y = y; LS.s('monoy', Y); VAR = 0; Q = ''; ALL = 0; OP.clear(); K.go('mono'); }, order:() => D && K.MNY >= 0 ? pool(K.MNY).map(x => x[0].k) : [],
   best() { if (!D) { load(); return 0; } use(K.MNY, teams(K.MNY)[0]); return 1; },
   bar() { if (K.MNY < 0) return ''; load(); return `<p class="mnbar">${typ(K.MNY)} <span>${E(tr('mnOn', LT(K.MNY)))}</span><button data-c="mnoff" class="sm">✖ ${E(tr('mnOff'))}</button></p>`; },
   cupTx:() => CUP && !CUP.done ? `🏆 ${cupMsg(CUP)}` : '', get D() { return D; }, load, teams, str, order18:order, pool, setFor, isMono};

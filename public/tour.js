@@ -1,8 +1,8 @@
 /* The tutorial: the engine shows new players around (window.TUT). It lights up one thing, explains it (out loud too) and moves on by itself as soon as the player has done it.
    Languages come first; until one is chosen it speaks English, and it follows every later change of the language, in the middle of a sentence too. Texts: i18n-tour.js.
    Load it right after icons.js: it has to see whether this visitor is new (nothing saved yet). The first bubble has the voice on top (female, male, none: the same choice as in the chat) and the languages under it. It starts on the home menu (🎓 next to "What do you want to play?"): language, the menu itself, "pick your game"; the guide picked there goes on by itself (`tut-go` in sessionStorage, also through the list of the main games). Offered by itself to new visitors only, never to automated ones; everybody else has 🎓 on the home menu and next to the chat of every guide.
-   A step = {k: text, at: what lights up (selector or function), act: 1 = the player has to tap it (hit = the button in it), done: another sign that it is done, skip: not needed now, nw: only for people who are new to battles, do: "Do it for me", over: 1 = still fine when the battle is over, wait: how long it may take to appear (the tip needs a moment), opt: 1 = left out if it isn't there at the start, hold: 1 = waits when the player taps something in it, to: the last one if several things below each other light up}
-   Two more tours start with their own button (data-tour="nz" on the progress page, "pk" on the packs page) or at the end of the first one. Reaching the end gives a medal (`md` in the `tut` key, row on the home menu), in the card games tickets too (once) */
+   A step = {k: text, at: what lights up (selector or function), act: 1 = the player has to tap it (hit = the button in it), done: another sign that it is done, skip: not needed now, nw: only for people who are new to battles, do: "Do it for me", over: 1 = still fine when the battle is over, wait: how long it may take to appear (the tip needs a moment), opt: 1 = left out if it isn't there at the start, no: left out if this is true at the start, hid: 1 = extra step that isn't counted, hold: 1 = waits when the player taps something in it, to: the last one if several things below each other light up}
+   Short tours start with their own button (data-tour="nz" on the progress page, "pk" on the packs page, "net" on the page for battles against other people, "cup" on the mono-type page of Champions) or at the end of another one (SUBS). Reaching the end gives a medal (`md` in the `tut` key, row on the home menu), in the card games tickets too (once) */
 window.TUT = (() => {
   const LS12 = ['en', 'de', 'fr', 'es', 'it', 'pt', 'pt-PT', 'fil', 'ja', 'ko', 'zh', 'zh-TW'], KEYS = ['b2:lang', 'ch:lang', 'tcg:lang', 'mg:lang', 'go:lang', 'dx:lang'];
   const get = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }, put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
@@ -57,8 +57,21 @@ window.TUT = (() => {
   K.pk = {nav: 'nav', home: () => { try { A.bxOne(); } catch (e) {} location.hash = `#${g()}/packs`; }, st: [
     {k: 'pkA', act: 1, any: 1, wait: 16000, at: '.bxg a'}, {k: 'pkB', act: 1, wait: 12000, at: '.rgp:not(.tk)', done: () => q('.bxo'), skip: () => q('.bxo') || q('.bxn') || pulled()}, {k: 'pkC', act: 1, at: '.bxo:not(.go)', done: () => q('.bxn') || pulled(), skip: () => q('.bxn') || pulled()},
     {k: 'pkD', act: 1, at: '.bxn', done: pulled, skip: pulled, do: () => tap('[data-a=bxSkip]')}, {k: 'pkF', at: '.cg.b .bxc'}, {k: 'pkG', act: 1, at: '.bxb a[href*="/album/"]'}, {k: 'pkH', wait: 12000, at: card(() => q('.gol'))}, {k: 'endP'}]};
-  /* which tours ask how much the player knows, what comes after a tour, and the medals */
-  const HI = /^(ch|bb2|main|go|real|pocket)$/, SUB = /^(nz|pk)$/, MD = ['bb2', 'ch', 'go', 'real', 'pocket', 'main', 'dex', 'nz', 'pk'], TIX = 30, THEN = {bb2: 'nz', main: 'nz', real: 'pk', pocket: 'pk'};
+  /* battles against other people (Champions, main games, GO, cards): only shown, nobody is searched for unless the player taps it. */
+  const live = () => !!window.NET && NET.st !== 'off', net = o => ({...o, hold: 1, skip: live}), team0 = () => W !== 'ch' || CHK.TEAM.length, par = s => { const e = q(s); return e && e.parentElement; };
+  K.net = {nav: /^(ch|main)$/.test(W) ? '#nav' : 'nav', home: () => { if (live() || q('[data-net=make]')) return scrollTo(0, 0); if (W === 'ch') return team0() ? (tap('[data-q=home]'), tap('#nav [data-c="tab:battle"]')) : K.ch.home(); if (W === 'main') { tap('[data-q=home]'); return tap('#nav [data-t=s]'); } if (W === 'go') { tap('[data-b=hide]'); location.hash = '#play'; return; } tap('[data-a=plQuit]'); location.hash = `#${g()}/play`; }, st: [
+    {k: 'best', act: 1, no: team0, at: '[data-c="go:team:best"]'}, {k: 'use', act: 1, no: team0, at: '[data-c^="tmuse:d"]'}, {k: 'nBt', act: 1, no: team0, at: '#nav [data-c="tab:battle"]'},
+    {k: 'nA', act: 1, no: () => live() || q('[data-net=make]'), at: '[data-q=pvopen],[data-a=nopen],[data-a=npOpen]'}, net({k: 'nB', at: () => q('.net .nwho') || q('.net .nme')}),
+    net({k: () => ({ch: 'nCc', main: 'nCm', go: 'nCg'})[W] || 'nCk', at: () => par('[data-q^="pvf:"]') || par('[data-q^="pvl:"]') || q('.net .lgs') || par('.net #plm'), to: () => par('[data-q=pvmo]') || par('[data-q^="pvl:"]')}), net({k: 'nBo', at: () => par('[data-net=bo1]')}),
+    {...net({k: 'nI', at: '[data-net=make]'}), done: live}, {k: 'nR', hid: 1, hold: 1, at: '.ncode', to: () => q('[data-net=copy]'), skip: () => !q('.ncode')}, {...net({k: 'nQ', at: '[data-net=quick]'}), done: live}, net({k: 'nJ', at: () => par('.net #netc')}), net({k: 'nF', at: () => { const e = par('.net #netc'); return e && e.nextElementSibling; }}), {k: 'endO'}]};
+  /* the Mono-type Cup in Champions, up to the first battle. A cup that is running stays */
+  const cupOn = () => { const c = get('ch:mcup'); return !!c && !c.done; };
+  K.cup = {nav: '#nav', home: () => { tap('[data-q=home]'); MONOX.open(cupOn() ? get('ch:mcup').y : -1); scrollTo(0, 0); }, st: [
+    {k: 'cA', act: 1, no: cupOn, wait: 16000, at: '[data-c=mnwh]', to: nth('.mng button', 8), done: () => !q('.mng'), do: () => q('.mng button').click()}, {k: 'cB', hold: 1, wait: 12000, at: () => { const e = q('#p-mono .mn6'); return e && e.closest('section'); }}, {k: 'cC', hold: 1, at: '#p-mono .mngb'},
+    {k: 'cD', hold: 1, no: cupOn, at: () => par('[data-c^="mnb3:"]'), skip: () => !q('[data-c^="mnb3:"]')}, {k: 'cE', act: 1, no: cupOn, at: '#p-mono [data-c=mncupn]'}, {k: 'use', hid: 1, act: 1, at: '#p-mono [data-c=mncupt]', skip: () => !q('[data-c=mncupt]')}, {k: 'cF', hold: 1, at: '#p-mono .mnc'}, {k: 'cG', act: 1, at: '#p-mono [data-c=mncup]'}, {k: 'go', act: 1, at: '[data-q=start]'}, {k: 'endC'}]};
+  /* which tours ask how much the player knows, the short tours of a guide (offered one after the other), and the medals */
+  const HI = /^(ch|bb2|main|go|real|pocket)$/, SUB = /^(nz|pk|net|cup)$/, MD = ['bb2', 'ch', 'go', 'real', 'pocket', 'main', 'dex', 'nz', 'pk', 'net', 'cup'], TIX = 30, SUBS = {bb2: ['nz'], main: ['nz', 'net'], ch: ['cup', 'net'], go: ['net'], real: ['pk', 'net'], pocket: ['pk', 'net']};
+  const subs = () => (SUBS[g()] || []).filter(k => k !== 'net' || window.NETT && !(window.GAME && GAME.no && GAME.no.sim)), then = u => subs().find(k => k !== u && !has(k));
   const has = k => !!(M.md || {})[k], cnt = () => MD.filter(has).length;
   function award() {
     if (R.aw) return; const u = R.u, o = {nw: !has(u), tk: 0}; if (!MD.includes(u)) return; const md = {...M.md, [u]: 1}, mt = {...M.mt}, G1 = g(), k = u + ':' + G1;
@@ -94,11 +107,11 @@ window.TUT = (() => {
   const target = s => s.at ? typeof s.at === 'function' ? s.at() : q(s.at) : null;
 
   function draw() {
-    if (!R) return; const [h, x] = parts(), l = L(), s = R.ph === 'st' ? cur() : null, vo = V() && V().can(l), pl = R.st.filter(z => (!z.nw || R.nw) && (R.u !== 'nz' || z === s || !z.skip || !z.skip())), n = pl.indexOf(s) + 1, last = s && /^end/.test(key(s)), B = (k, w, c) => `<button type="button" data-tut="${k}" class="${c || ''}">${E(w)}${c === 'p' && k === 'ok' && !last ? '<i></i>' : ''}</button>`;
+    if (!R) return; const [h, x] = parts(), l = L(), s = R.ph === 'st' ? cur() : null, vo = V() && V().can(l), pl = R.st.filter(z => (!z.nw || R.nw) && (!z.hid || z === s) && (R.u !== 'nz' || z === s || !z.skip || !z.skip())), n = pl.indexOf(s) + 1, last = s && /^end/.test(key(s)), B = (k, w, c) => `<button type="button" data-tut="${k}" class="${c || ''}">${E(w)}${c === 'p' && k === 'ok' && !last ? '<i></i>' : ''}</button>`;
     const ic = (k, e, a) => `<button type="button" class="tutk" data-tut="${k}" aria-label="${E(t(a))}">${e}</button>`; box.lang = l; box.setAttribute('aria-label', t('lbl'));
     box.innerHTML = `<div class="tuth"><b>${E(h)}</b>${vo ? ic('vo', M.v === 0 ? '🔇' : '🔊', 'voi') : ''}${s && !s.act && !last ? ic('ps', `<svg viewBox="0 0 20 20" width="17" height="17" fill="currentColor" aria-hidden="true"><path d="${R.pause ? 'M5 3l12 7-12 7z' : 'M4 3h4v14H4zM12 3h4v14h-4z'}"/></svg>`, 'ps') : ''}${ic('x', '✕', 'stop')}</div><p>${E(x)}</p>${last ? awH() : ''}`
       + (R.ph === 'lang' ? `${voH()}<div class="tutl">${LS12.map(k => `<button type="button" lang="${k}" data-tutl="${k}" class="${k === lang() ? 's' : ''}">${NAMES[k]}</button>`).join('')}</div>`
-        : `<div class="tutf">${R.ph === 'hi' ? B('new', t('yes'), 'p w') + B('old', t('no'), 'w') : R.ph === 'home' ? '' : R.ph === 'lost' ? B('back', t('back'), 'p w') + B('x', t('stop'), 'w') : `${last && THEN[R.u] && !has(THEN[R.u]) ? B('nx', t('nxt', t('nm_' + THEN[R.u])), 'w') : ''}<small>${n} / ${pl.length}</small>${s.act ? B('do', t('do')) : B('ok', t(last ? 'fin' : 'ok'), 'p')}`}</div>`);
+        : `<div class="tutf">${R.ph === 'hi' ? B('new', t('yes'), 'p w') + B('old', t('no'), 'w') : R.ph === 'home' ? '' : R.ph === 'lost' ? B('back', t('back'), 'p w') + B('x', t('stop'), 'w') : `${last && then(R.u) ? B('nx', t('nxt', t('nm_' + then(R.u))), 'w') : ''}<small>${n} / ${pl.length}</small>${s.act ? B('do', t('do')) : B('ok', t(last ? 'fin' : 'ok'), 'p')}`}</div>`);
   }
   /* reading time: a bit slower than most people read */
   const slow = x => /^(ja|ko|zh)/.test(L()) ? x.length * 170 : x.length * 62;
@@ -120,7 +133,8 @@ window.TUT = (() => {
   function phase(p) { hush(); if (p !== 'home') pad(0); R.ph = p; R.pause = 0; R.hid = 0; R.t = Date.now(); draw(); place(); talk(); try { box.focus({preventScroll: true}); } catch (e) {} }
   /* "pick your game" stays at the bottom of the screen: leave room to scroll the last tiles above it */
   const pad = n => { const v = n ? n + 'px' : ''; if (document.body.style.paddingBottom !== v) document.body.style.paddingBottom = v; };
-  const keep = () => { try { if (R && R.ph === 'st') sessionStorage.setItem('tut-run', JSON.stringify([g(), R.i, R.nw, R.u])); else sessionStorage.removeItem('tut-run'); } catch (e) {} };
+  /* these two start over after a reload: what is done already falls away by itself */ const AG = /^(net|cup)$/;
+  const keep = () => { try { if (R && R.ph === 'st' && !(AG.test(R.u) && /^(go|end)/.test(key(cur())))) sessionStorage.setItem('tut-run', JSON.stringify([g(), R.i, R.nw, R.u])); else sessionStorage.removeItem('tut-run'); } catch (e) {} };
   /* on to step i, or the first one after it that is needed */
   /* only one Pokémon on the other side: one move may end the battle, so the settings come before it */
   const early = i => { const c = q('.ff') && q('.tl'), n = R.st.findIndex(s => s.k === 'seM'); if (c && c.children.length === 2 && n > i) R.st.splice(i, 0, ...R.st.splice(n, SET.length)); };
@@ -146,7 +160,7 @@ window.TUT = (() => {
   function tick() {
     if (!R) return; if (R.lg !== L()) { R.lg = L(); if (!R.wait) { R.pause = 0; draw(); place(); talk(); } }
     if (R.ph === 'lang' && R.vk !== vK()) { const n = R.vk; R.vk = vK(); draw(); place(); if (n && /^true/.test(R.vk) && M.v !== 0) voDo(V().g); }
-    if (R.ph !== 'st') { if (R.ph === 'home' || R.ph === 'lang' || R.ph === 'hi') place(); return; } if (R.g !== g()) return stop();
+    if (R.ph !== 'st') { if (R.ph === 'home' || R.ph === 'lang' || R.ph === 'hi') place(); return; } if (R.g !== g()) return stop(); /* somebody came into the room: the battle comes first */ if (R.u === 'net' && NET.met) { award(); return stop(1); }
     const s = cur(); if (s.done && !R.wait && s.done()) return next(); /* over sooner than expected: the last steps still fit */ if (!s.over && !SUB.test(R.u) && over()) return go(R.st.findIndex(z => z.over));
     const e = target(s), w = Date.now() - R.t; if (!e && s.at) {
       if (s.skip && s.skip()) return next(); if (!R.wait) { hush(); R.wait = 1; R.t = Date.now(); show(0); return; } if (w < (s.wait || 6000)) return;
@@ -172,7 +186,7 @@ window.TUT = (() => {
       const b = e.target.closest('button'); if (!b) { if (R && R.ph === 'st' && !cur().act && !R.pause) { R.pause = 1; hush(); draw(); place(); } return; } e.stopPropagation(); if (V()) V().wake();
       if (b.dataset.tutv) return voDo(b.dataset.tutv);
       if (b.dataset.tutl) { const l = b.dataset.tutl; setLang(l); if (W === 'home') mem({home: 1}); if (SUB.test(R.u)) K[R.u].home(); return HI.test(R.u) ? phase('hi') : R.st.length ? go(0) : phase('home'); }
-      const k = b.dataset.tut; if (k === 'x') return stop(); if (k === 'new' || k === 'old') { R.nw = k === 'new' ? 1 : 0; K[R.u].home(); return go(0); } if (k === 'nx') { const n = THEN[R.u]; stop(1); return start('st', 0, 0, n); } if (k === 'ok') return next(); if (k === 'back') { K[R.u].home(); return go(0); }
+      const k = b.dataset.tut; if (k === 'x') return stop(); if (k === 'new' || k === 'old') { R.nw = k === 'new' ? 1 : 0; K[R.u].home(); return go(0); } if (k === 'nx') { const n = then(R.u); stop(1); return start('st', 0, 0, n); } if (k === 'ok') return next(); if (k === 'back') { K[R.u].home(); return go(0); }
       if (k === 'vo') { mem({v: M.v === 0 ? 1 : 0}); draw(); if (M.v === 0) { hush(); if (!R.pause) talk(); } else talk(); return; } if (k === 'ps') { R.pause = R.pause ? 0 : 1; draw(); if (R.pause) hush(); else next(); return; }
       if (k === 'do') doIt();
     });
@@ -180,7 +194,7 @@ window.TUT = (() => {
   /* the voice comes with the chat; pages without the chat get it when the tutorial needs it */
   function voice() { if (window.ASK || voice.on) return; voice.on = 1; for (const u of ['i18n-ask.js', 'ask.js']) { const s = document.createElement('script'); s.src = new URL(u, SRC).href; s.async = false; if (u === 'ask.js') s.onload = () => { if (R && !R.wait && !R.hid && V()) { draw(); place(); talk(); } }; document.head.append(s); } }
   function start(p, i, nw, u) {
-    if (!K[g()]) return; if (!SUB.test(u || '') || (u === 'pk') !== (W === 'tcg') || u === 'nz' && !/^(bb2|main)$/.test(W)) u = g(); make(); voice(); if (R) stop(2); if (window.ASK && ASK.shut) ASK.shut(); R = {g: g(), u, st: K[u].st.filter(s => !s.opt || target(s)), i: 0, ph: '', tk: 0, nw: nw ? 1 : 0, lg: ''}; if (u === 'main' && window.GAME && GAME.no && GAME.no.sim) R.st = R.st.filter(s => /^(nav|pr2?|boss|team)$/.test(s.k)).concat({k: 'endL'});
+    if (!K[g()]) return; if (!subs().includes(u)) u = g(); make(); voice(); if (R) stop(2); if (window.ASK && ASK.shut) ASK.shut(); R = {g: g(), u, st: K[u].st.filter(s => (!s.opt || target(s)) && !(s.no && s.no())), i: 0, ph: '', tk: 0, nw: nw ? 1 : 0, lg: ''}; if (u === 'main' && window.GAME && GAME.no && GAME.no.sim) R.st = R.st.filter(s => /^(nav|pr2?|boss|team)$/.test(s.k)).concat({k: 'endL'});
     R.lg = L(); document.getElementById('tut').hidden = false; R.iv = setInterval(tick, 180); if (p === 'st') { if (!i && SUB.test(u)) K[u].home(); go(i || 0); } else { show(1); phase(p || 'lang'); }
   }
   /* how: 1 = to the end, 2 = starts again, nothing = the reader closed it */
@@ -202,9 +216,9 @@ window.TUT = (() => {
   addEventListener('load', () => { let n = 0, r = null, c = null; try { r = JSON.parse(sessionStorage.getItem('tut-run') || 'null'); c = JSON.parse(sessionStorage.getItem(GO) || 'null'); sessionStorage.removeItem(GO); } catch (e) {} if (c && Date.now() - c[1] > 9e5) c = null; if (W === 'list' && !c) return;
     const f = setInterval(() => { if (++n > 60) return clearInterval(f); if (R) return clearInterval(f); if (W === 'home' || W === 'list' ? !q('#ls a') : !q('.askt')) return; clearInterval(f);
       if (c) return start(c[0] === 'lang' ? 'lang' : W === 'home' || W === 'list' ? 'home' : W === 'dex' || SUB.test(c[2]) ? 'st' : 'hi', 0, 0, c[2]);
-      if (r && r[0] === g()) return start('st', r[1], r[2], r[3]); if (navigator.webdriver || !M.n || M[g()] || W === 'home' && M.home) return; setTimeout(() => { if (!R) start(!M.l ? 'lang' : W === 'dex' || W === 'home' ? 'st' : 'hi'); }, 500); }, 250); });
+      if (r && r[0] === g()) return start('st', AG.test(r[3]) ? 0 : r[1], r[2], r[3]); if (navigator.webdriver || !M.n || M[g()] || W === 'home' && M.home) return; setTimeout(() => { if (!R) start(!M.l ? 'lang' : W === 'dex' || W === 'home' ? 'st' : 'hi'); }, 500); }, 250); });
   if (W === 'home' && M.n && !M.home) voice();
   /* the chat knows it too: "How does this work?" */
   const TQ = /tutorial|\btuto\b|show me (around|everything)|how does (this|it|the (app|site|guide))( \w+)? ?work|how do i use (this|the)|i.?m new\b|(zeig|erkl[äa]r) mir alles|f[üu]hr mich|ich bin neu|wie (geht|funktioniert) (das|die (app|seite)|der guide)( hier)?\W*$|comment ([çc]a|le guide) (marche|fonctionne)|je d[ée]bute|fais.moi visiter|c[óo]mo funciona (esto|la gu[íi]a)|soy nuev|come funziona( questo| la guida)?\W*$|sono nuov|como funciona (isso|isto|o guia)|sou nov[oa]|paano (ito )?(gamitin|gumagana)|bago (lang )?ako|使い方|案内して|初心者|사용법|튜토리얼|처음이에요|안내해|教程|教學|怎么用|怎麼用|新手/i;
-  return {asks: s => TQ.test(s), reply: () => `<p>${E(t('tq'))}</p><div class="askg"><button type="button" data-tour="1">🎓 ${E(t('lbl'))}</button>${THEN[g()] ? `<button type="button" data-tour="${THEN[g()]}">🎓 ${E(t('nm_' + THEN[g()]))}</button>` : ''}</div>`, medals: () => cnt() ? {n: cnt(), of: MD.length, has, t: t('mdH'), nm: k => t('nm_' + k)} : null, start, stop, get on() { return R ? R.ph + (R.ph === 'st' ? ':' + key(cur()) + (R.wait ? '?' : '') : '') : ''; }, btn: u => `<button type="button" class="askt" data-tour="${u || 1}">🎓 ${E(t('lbl'))}</button>`};
+  return {asks: s => TQ.test(s), reply: () => `<p>${E(t('tq'))}</p><div class="askg"><button type="button" data-tour="1">🎓 ${E(t('lbl'))}</button>${subs().map(k => `<button type="button" data-tour="${k}">🎓 ${E(t('nm_' + k))}</button>`).join('')}</div>`, medals: () => cnt() ? {n: cnt(), of: MD.length, has, t: t('mdH'), nm: k => t('nm_' + k)} : null, start, stop, get on() { return R ? R.ph + (R.ph === 'st' ? ':' + key(cur()) + (R.wait ? '?' : '') : '') : ''; }, btn: u => `<button type="button" class="askt" data-tour="${u || 1}">🎓 ${E(t('lbl'))}</button>`};
 })();
