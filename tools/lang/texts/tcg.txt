@@ -1,4 +1,4 @@
-title|포켓몬 카드 · 덱·컬렉션 가이드|宝可梦卡牌 · 卡组与收藏攻略
+title|Pokémon TCG · 덱·컬렉션 가이드|Pokémon TCG · 卡组与收藏攻略
 real|실물 카드|实体卡牌
 home|모든 가이드|所有攻略
 decks|덱|卡组

@@ -13,7 +13,7 @@ all|전체|全部
 hack|개조 롬|改版ROM
 main|본편 게임|正作游戏
 comp|배틀·카드|对战与卡牌
-cards|포켓몬 카드|宝可梦卡牌
+cards|Pokémon TCG|Pokémon TCG
 real|실물 카드|实体卡牌
 pock|카드 앱|卡牌App
 nextM|더 많은 본편 게임|更多正作游戏
