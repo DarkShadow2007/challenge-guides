@@ -16,4 +16,6 @@ for (const k in w.T) { const a = w.T[k]; if (!Array.isArray(a)) continue; if (a.
 vm.runInContext(fs.readFileSync(P + 'i18n-net.js', 'utf8'), w); for (const k in w.NETT) { const a = w.NETT[k]; if (a.length !== 12 || a.some(x => !x)) say('online battles missing:', k); a.forEach((x, i) => { if (ph(x) !== ph(a[0])) say('online battles', i, 'places differ:', k); }); }
 /* the chat, the same way */
 vm.runInContext(fs.readFileSync(P + 'i18n-ask.js', 'utf8'), w); for (const k in w.ASKT) { const a = w.ASKT[k]; if (a.length !== 12 || a.some(x => !x)) say('chat missing:', k); a.forEach((x, i) => { if (ph(x) !== ph(a[0])) say('chat', i, 'places differ:', k); }); }
+/* the tutorial: title and text in every language */
+vm.runInContext(fs.readFileSync(P + 'i18n-tour.js', 'utf8'), w); for (const k in w.TOURT) { const a = w.TOURT[k]; if (a.length !== 12 || a.some(x => !x) || new Set(a.map(x => x.split('|').length)).size > 1) say('tutorial missing:', k); }
 console.log(bad ? bad + ' problems' : 'OK');

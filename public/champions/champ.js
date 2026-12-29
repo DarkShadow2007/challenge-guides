@@ -919,7 +919,7 @@ function calcResults(q) {
 /* the weekly data refresh writes no news text: when the data is newer than the newest entry, one entry is made from the data itself */
 const newsI = (d, ic, t, p) => `<div class="nw"><p class="mu sm">${E(new Date(d).toLocaleDateString(LOC(), {day:'numeric', month:'long', year:'numeric'}))}</p><p><b>${ic} ${E(t)}</b></p><p>${E(p)}</p></div>`;
 const wkNews = () => { const x = srcOf('d'), c = USE.d.ch, s = srcOf('s'), nm = L => L.slice(0, 3).filter(r => BYK.has(r[0])).map(r => LP(BYK.get(r[0]).n)).join(', '); return x.src === 'lim' && USRC.date > G.news[0][0] ? newsI(USRC.date, '🔄', tr('chNwWT'), tr('chNwWP', nf(x.teams), x.reg, dayL(x.from), dayL(x.to)).replace(/\.\.$/, '.') + (c && c.up.length ? ' ' + tr('chNwWU', c.reg, nm(c.up), nm(c.dn)) : '') + (USE.s.ch ? ' ' + tr('chNwWS', s.reg) : '')) : ''; };
-const newsH = () => `<section class="c"><div class="bar"><button data-c="tour" class="sm">🧭 ${E(tr('chTourGo'))}</button></div><h2>${E(tr('chNewsT'))}</h2>${wkNews()}${G.news.map(([d, L]) => L.filter(x => LX.has(LANG, x[1] + 'T')).map(([ic, k]) => `<div class="nw"><p class="mu sm">${E(new Date(d).toLocaleDateString(LOC(), {day:'numeric', month:'long', year:'numeric'}))}</p><p><b>${ic} ${E(tr(k + 'T'))}</b></p><p>${E(tr(k + 'P'))}</p></div>`).join('')).join('')}
+const newsH = () => `<section class="c"><div class="bar"><button data-tour="1" class="sm">🎓 ${E(tr('chTourGo'))}</button></div><h2>${E(tr('chNewsT'))}</h2>${wkNews()}${G.news.map(([d, L]) => L.filter(x => LX.has(LANG, x[1] + 'T')).map(([ic, k]) => `<div class="nw"><p class="mu sm">${E(new Date(d).toLocaleDateString(LOC(), {day:'numeric', month:'long', year:'numeric'}))}</p><p><b>${ic} ${E(tr(k + 'T'))}</b></p><p>${E(tr(k + 'P'))}</p></div>`).join('')).join('')}
 <p class="mu sm">${E(tr('chSrc', G.version))}</p>${USE.d.n ? `<p class="mu sm">${E(tr('chUseSrc2', nf(srcOf('d').teams || 0), srcOf('d').tours || 0, srcOf('d').reg || '', nf(USE.s.n), srcOf('s').reg || '', USRC.date || ''))}</p>` : ''}</section>`;
 
 /* ---------- page ---------- */
@@ -1597,31 +1597,6 @@ function statsH() {
 <div class="bar"><button data-c="stclr" class="sm">✖ ${E(tr('chStClr'))}</button></div></details>`;
 }
 
-/* ---------- guided tour: a few steps over the tabs, once on the first visit, again from News ---------- */
-let TOURI = -1;
-const TSTEPS = [
-  {k:'hi'}, {k:'team', tab:'team', sub:'my', el:() => $('#nav [data-c="tab:team"]')}, {k:'meta', tab:'team', sub:'best', el:() => $('#nsub [data-c="go:team:best"]')},
-  {k:'dex', tab:'dex', el:() => $('#nav [data-c="tab:dex"]')}, {k:'bat', tab:'battle', el:() => $('#nav [data-c="tab:battle"]')}, {k:'calc', tab:'calc', el:() => $('#nsub [data-c="go:calc:"]')}, {k:'end'}
-];
-function tourGo(i) {
-  if (i < 0 || i >= TSTEPS.length) return tourEnd();
-  TOURI = i; const s = TSTEPS[i], root = $('#tour');
-  if (s.sub) tsub(s.sub); if (s.tab && (TAB !== s.tab || s.sub)) { TAB = s.tab; LS.s('tab', TAB); show(); }
-  root.hidden = false; root.classList.toggle('tw', !s.el);
-  const bb = root.querySelector('.tbub'), last = i === TSTEPS.length - 1;
-  bb.innerHTML = `<button type="button" class="tx" data-tu="x" aria-label="${E(tr('tuSkip'))}">✕</button><h2>${E(tr('chTu_' + s.k + 'T'))}</h2><p>${E(tr('chTu_' + s.k + 'P'))}</p><div class="tnav"><span class="tdots">${TSTEPS.map((x, j) => `<i class="${j === i ? 'on' : ''}"></i>`).join('')}</span><span class="sp"></span>${i ? `<button type="button" data-tu="b">${E(tr('tuBack'))}</button>` : `<button type="button" class="tsk" data-tu="x">${E(tr('tuSkip'))}</button>`}<button type="button" class="on" data-tu="n">${E(tr(last ? 'tuEnd' : i ? 'tuNext' : 'tuGo'))}</button></div>`;
-  const t = s.el && s.el(); if (t && getComputedStyle(t).position !== 'fixed') t.scrollIntoView({block:'center'});
-  requestAnimationFrame(tourPos);
-}
-function tourPos() {
-  if (TOURI < 0) return; const s = TSTEPS[TOURI], root = $('#tour'), sp = root.querySelector('.tsp'), bb = root.querySelector('.tbub'), vw = document.documentElement.clientWidth, vh = innerHeight, m = 8, t = s.el && s.el();
-  bb.style.maxHeight = (vh - 2 * m) + 'px'; const bw = bb.offsetWidth, bh = bb.offsetHeight;
-  if (!t) { sp.style.display = 'none'; bb.style.left = Math.max(m, (vw - bw) / 2) + 'px'; bb.style.top = Math.max(m, (vh - bh) / 2) + 'px'; return; }
-  const r = t.getBoundingClientRect(), p = 6, R = {l:Math.max(3, r.left - p), t:Math.max(3, r.top - p), r:Math.min(vw - 3, r.right + p), b:Math.min(vh - 3, r.bottom + p)};
-  sp.style.display = ''; Object.assign(sp.style, {left:R.l + 'px', top:R.t + 'px', width:(R.r - R.l) + 'px', height:(R.b - R.t) + 'px'});
-  const below = R.b + 12 + bh <= vh - m; bb.style.left = Math.min(Math.max(m, (R.l + R.r) / 2 - bw / 2), vw - bw - m) + 'px'; bb.style.top = (below ? R.b + 12 : Math.max(m, R.t - 12 - bh)) + 'px';
-}
-function tourEnd() { TOURI = -1; LS.s('tour', 1); const root = $('#tour'); if (root) root.hidden = true; }
 function show() {
   try { localStorage.setItem('home:last', JSON.stringify({g: 'ch', p: TAB})); } catch (e) {} homeP();
   document.documentElement.lang = LANG;
@@ -1674,7 +1649,6 @@ document.addEventListener('click', e => {
   if (q === 'rpno') { RPLIN = null; clearHash(); SIMX.render(); return; }
   if (q === 'rplx') { rplExit(); return; }
   if (q === 'stclr') { if (b.dataset.sure) { BLOG = BLOG.filter(r => r.f !== FMT); LS.s('blog', BLOG); SIMX.render(); } else { b.dataset.sure = 1; b.textContent = tr('chSure'); } return; }
-  if (q === 'tour') { tourGo(0); return; }
   if (q === 'mrate') { rateMine(); return; }
   if (q === 'mrstop') { if (MR) MR.stop = 1; return; }
   if (q === 'lnew') { if (SIMX.live) return; if (v) { b.disabled = true; b.textContent = '…'; } setTimeout(() => { ladStart(!!v); pushTeam(); SIMX.render(); }, 20); return; }
@@ -1788,7 +1762,6 @@ async function boot() {
   TEAM = TEAM.filter(t => BYK.has(t.k)); readShare(); readReplay();
   /* nothing may use the simulator before the move effects are in: matchups would count multi-hit and similar moves wrong, and be kept */
   if (window.SIM) { const S = window.SIM(X); await S.load(); SIMX = window.SIMX = S; }
-  const tro = $('#tour'); if (tro) { tro.addEventListener('click', e => { const b = e.target.closest('[data-tu]'); if (!b) return; const k = b.dataset.tu; if (k === 'x') tourEnd(); else if (k === 'n') tourGo(TOURI + 1); else if (k === 'b') tourGo(TOURI - 1); }); addEventListener('resize', () => requestAnimationFrame(tourPos)); addEventListener('scroll', () => requestAnimationFrame(tourPos), {passive:true}); }
   document.body.classList.add("ready"); const st = $("#st"); if (st) st.hidden = true;
   /* an invitation (?room=ABCDE), or the page was loaded again during a battle against another person */
   const sv = window.NET && NET.saved(), rm = window.NET && NET.inv(), pv = SIMX && (rm || sv && sv.g.split("_")[0] === "champ"); if (pv) TAB = "battle"; show(); if (pv) SIMX.pvp(rm);

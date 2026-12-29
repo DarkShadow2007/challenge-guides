@@ -1,0 +1,155 @@
+/* The tutorial: the engine shows new players around (window.TUT). It lights up one thing, explains it (out loud too) and moves on by itself as soon as the player has done it.
+   Languages come first; until one is chosen it speaks English, and it follows every later change of the language, in the middle of a sentence too. Texts: i18n-tour.js.
+   Load it right after icons.js: it has to see whether this visitor is new (nothing saved yet). Offered by itself to new visitors only, never to automated ones; everybody else has the 🎓 button next to the chat.
+   A step = {k: text, at: what lights up (selector or function), act: 1 = the player has to tap it (hit = the button in it), done: another sign that it is done, skip: not needed now, nw: only for people who are new to battles, do: "Do it for me", over: 1 = still fine when the battle is over, wait: how long it may take to appear (the tip needs a moment)} */
+window.TUT = (() => {
+  const LS12 = ['en', 'de', 'fr', 'es', 'it', 'pt', 'pt-PT', 'fil', 'ja', 'ko', 'zh', 'zh-TW'], KEYS = ['b2:lang', 'ch:lang', 'tcg:lang', 'mg:lang', 'go:lang', 'dx:lang'];
+  const get = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }, put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+  const E = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+  let M = get('tut'); if (!M || typeof M !== 'object') { let n = 0; try { n = localStorage.length ? 0 : 1; } catch (e) {} put('tut', M = {n}); }
+  const mem = o => { M = Object.assign(get('tut') || {}, o); put('tut', M); };
+  const P = location.pathname, W = /\/champions\//.test(P) ? 'ch' : /\/bb2\//.test(P) ? 'bb2' : /\/main\/play\//.test(P) ? 'main' : /\/go\//.test(P) ? 'go' : /\/tcg\//.test(P) ? 'tcg' : /\/(main|dex)\//.test(P) ? '' : 'home';
+  const g = () => W === 'tcg' ? (/^#pocket/.test(location.hash) ? 'pocket' : 'real') : W;
+
+  /* ---------- the steps ---------- */
+  const on = e => !!e && !e.closest('[hidden]') && e.getClientRects().length > 0, all = s => [...document.querySelectorAll(s)].filter(on), q = s => all(s)[0], nth = (s, i) => () => all(s)[i], up = s => () => { const e = q(s); return e && e.parentElement; }, $ = s => document.querySelector(s);
+  const prog = () => { const b = $('#hdc'); return b && b.getAttribute('aria-expanded') === 'true'; };
+  /* the end of a battle shows the chat as a button with words */
+  const over = () => all('[data-ask=bt]').some(b => b.textContent.trim().length > 2);
+  /* a battle is running: its header has the chat as a small round button */
+  const fight = () => all('[data-ask=bt]').some(b => b.textContent.trim().length <= 2);
+  const BAT = [
+    {k: 'foe', nw: 1, at: nth('.ff .frow', 0)}, {k: 'me', nw: 1, at: nth('.ff .frow', 1)}, {k: 'wc', wait: 16000, at: () => { const e = q('.wcb'); return e && /\d/.test(e.textContent) ? e : null; }}, {k: 'tip', act: 1, wait: 16000, at: () => q('.hwb [data-q=do]') && q('.hw.adv'), hit: '.hwb [data-q=do]'}, {k: 'mv', act: 1, at: '.mvg', do: () => (q('.mvb.best') || q('.mvb')).click()},
+    {k: 'tg', act: 1, at: () => q('[data-q^="tg:"]') && q('.fb'), hit: '.fb', skip: () => !q('[data-q^="tg:"]'), do: () => (q('[data-q^="tg:"].best') || q('[data-q^="tg:"]')).click()}, {k: 'sw', at: () => q('.fb [data-q^="sw:"]') && q('.fb')}, {k: 'ask', over: 1, at: '[data-ask=bt]'}, {k: 'end', over: 1}];
+  const PROG = [{k: 'pr', act: 1, at: '#hdc', skip: prog, done: prog}, {k: 'pr2', at: '.prog', act: 1, any: 1, done: () => !prog(), do: () => $('#hdc').click()}];
+  const K = {
+    ch: {nav: '#nav', home: () => { const b = q('[data-q=home]'); if (b) b.click(); const n = $('#nav [data-c="tab:start"]'); if (n) n.click(); }, st: [
+      {k: 'nav', at: '#nav'}, {k: 'best', act: 1, at: '[data-c="go:team:best"]'}, {k: 'use', act: 1, at: '[data-c^="tmuse:d"]'}, {k: 'team', at: '.tcd'}, {k: 'try', act: 1, at: '[data-c=tfight]'}, {k: 'go', act: 1, at: '[data-q=start]'}, ...BAT]},
+    bb2: {nav: '#nav', home: () => { const b = q('[data-q=home]'); if (b) b.click(); const n = $('#nav [data-t=h]'); if (n) n.click(); }, st: [
+      {k: 'nav', at: '#nav'}, ...PROG, {k: 'boss', act: 1, at: '.nbt'}, {k: 'team', at: '[data-tcd]'}, {k: 'try', act: 1, at: () => all('[data-t=s].on').find(b => !b.closest('nav')) || all('main [data-t=s]')[0]}, {k: 'go', act: 1, at: '[data-q=start]'}, ...BAT]},
+    go: {nav: 'nav', home: () => { const b = q('[data-b=hide]'); if (b) b.click(); location.hash = '#start'; }, st: [
+      {k: 'nav', at: 'nav'}, {k: 'lg', at: '[data-lg]'}, {k: 'goB', act: 1, at: '.lkb[href="#play"]'}, {k: 'lend', act: 1, at: '[data-a=lend]', skip: () => q('[data-a=fight]') && !q('[data-a=lend]')}, {k: 'go', act: 1, at: '[data-a=fight]'},
+      {k: 'foe', nw: 1, at: '#foM'}, {k: 'me', nw: 1, at: '#meM'}, {k: 'tip', act: 1, wait: 16000, at: () => q('.hwb .on[data-x]') && q('.hw'), hit: '.hwb .on[data-x]'}, {k: 'gmv', at: up('.gmv')}, {k: 'shd', nw: 1, at: '#meT'}, {k: 'sw', at: '.gsw'}, {k: 'ask', over: 1, at: '[data-ask=bt]'}, {k: 'end', over: 1}]}
+  };
+  K.main = K.bb2;
+  K.real = K.pocket = {nav: 'nav', home: () => { const b = q('[data-a=plQuit]'); if (b) b.click(); location.hash = `#${g()}/start`; }, st: [
+    {k: 'nav', at: () => all('nav').pop()}, {k: 'kB', act: 1, at: '.lkb[href$="/play"]'}, {k: 'go', act: 1, at: '[data-a=plGo]'},
+    {k: 'kSt', act: 1, any: 1, at: '[data-a=plDo]', skip: () => q('[data-a=plMine]')}, {k: 'kRd', act: 1, at: () => all('[data-a=plDo]').pop(), skip: () => q('[data-a=plFoe]')},
+    {k: 'kHd', nw: 1, at: '.hd'}, {k: 'kAc', nw: 1, at: '[data-a=plMine][data-v="0"]'}, {k: () => g() === 'pocket' ? 'kWp' : 'kWr', nw: 1, at: '[data-a=plFoe][data-v="0"]'},
+    {k: 'kQ', act: 1, at: '[data-a=plHint]', skip: () => q('[data-a=plTip]')}, {k: 'tip', act: 1, at: () => { const e = q('[data-a=plTip]'); return e && e.parentElement; }, hit: '[data-a=plTip]'}, {k: 'kAu', at: '[data-a=plAuto]'}, {k: 'ask', over: 1, at: '[data-ask=bt]'}, {k: 'end', over: 1}]};
+
+  /* ---------- language ---------- */
+  const sel = () => [...document.querySelectorAll('select')].find(s => [...s.options].some(o => o.value === 'pt-PT') && [...s.options].some(o => o.value === 'fil'));
+  const lang = () => { const s = sel(), v = s && s.value; return LS12.includes(v) ? v : LS12.includes(document.documentElement.lang) ? document.documentElement.lang : 'en'; };
+  /* on the language question: English, until a language has been chosen once */
+  const L = () => R && R.ph === 'lang' && !M.l ? 'en' : lang();
+  const t = (k, ...a) => { const r = (window.TOURT || {})[k]; let s = r ? r[LS12.indexOf(L())] || r[0] : k; a.forEach((x, i) => { s = s.split('{' + i + '}').join(x); }); return s; };
+  function setLang(l) { mem({l: 1}); for (const k of KEYS) if (get(k) == null) put(k, l); const s = sel(); if (s && s.value !== l) { s.value = l; s.dispatchEvent(new Event('change', {bubbles: true})); } }
+  const NAMES = {en: '🇬🇧 English', de: '🇩🇪 Deutsch', fr: '🇫🇷 Français', es: '🇪🇸 Español', it: '🇮🇹 Italiano', pt: '🇧🇷 Português', 'pt-PT': '🇵🇹 Português', fil: '🇵🇭 Filipino', ja: '🇯🇵 日本語', ko: '🇰🇷 한국어', zh: '🇨🇳 简体中文', 'zh-TW': '🇹🇼 繁體中文'};
+
+  /* ---------- the bubble ---------- */
+  let R = null, box = null, ring = null, TM = 0, RF = 0;
+  const css = `#tut{position:fixed;inset:0;z-index:1000;pointer-events:none}#tut[hidden]{display:none}.tutr{position:fixed;border-radius:14px;box-shadow:0 0 0 3px #ffc93c,0 0 0 200vmax rgba(6,8,14,.5);transition:left .25s ease,top .25s ease,width .25s ease,height .25s ease}.tutr.a{animation:tutp 1.4s ease-in-out infinite}
+@keyframes tutp{50%{box-shadow:0 0 0 7px #ffc93c99,0 0 0 200vmax rgba(6,8,14,.5)}}.tutb{position:fixed;pointer-events:auto;box-sizing:border-box;width:min(calc(100vw - 16px),380px);max-height:calc(100dvh - 16px);overflow:auto;overscroll-behavior:contain;background:var(--card,#fff);color:var(--tx,inherit);border:1px solid var(--bd,#8884);border-radius:18px;padding:12px 14px;box-shadow:0 14px 40px rgba(0,0,0,.4);font-size:1rem;line-height:1.42;text-align:start}
+.tutb:focus{outline:none}.tuth{display:flex;align-items:center;gap:2px;margin:0}.tuth b{flex:1;min-width:0;font-size:1.05rem;line-height:1.25}.tutb p{margin:4px 0 0}.tutb .tutk{flex:none;width:38px;height:38px;min-height:0;min-width:0;padding:0;border:0;background:none;color:var(--mu,inherit);font:inherit;font-size:1.05rem;cursor:pointer;border-radius:50%}
+.tutf{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px}.tutf small{color:var(--mu,inherit);flex:1;min-width:0}.tutf button,.tutl button{position:relative;overflow:hidden;min-height:44px;padding:8px 14px;border:1px solid var(--bd,#8884);border-radius:14px;background:var(--chip,transparent);color:var(--tx,inherit);font:inherit;font-weight:600;cursor:pointer}.tutf button.p{background:var(--tuta);border-color:var(--tuta);color:var(--on,#fff)}.tutf button.w{flex:1 1 100%}
+.tutf .p i{position:absolute;inset:0;background:#fff3;transform-origin:0 50%;transform:scaleX(0);pointer-events:none}.tutf .p i.go{animation:tutg linear forwards}@keyframes tutg{to{transform:scaleX(1)}}.tutl{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px}.tutl button{padding:6px 8px;text-align:start;font-weight:500;white-space:nowrap;text-overflow:ellipsis}.tutl button.s{border-color:var(--tuta);box-shadow:0 0 0 1px var(--tuta)}
+#tut{--tuta:var(--ac,#2b59c3)}@media (prefers-reduced-motion:reduce){.tutr{transition:none}.tutr.a{animation:none}}
+.tutw{display:flex;gap:8px;margin:0 0 11px}.tutw>button{align-self:stretch;box-sizing:border-box;margin:0!important}.tutw .askb{flex:1;min-width:0;width:auto}.askt{flex:none;min-height:48px;padding:0 14px;border:1px solid var(--bd,#8884);border-radius:24px;background:var(--card,#fff);color:inherit;font:inherit;font-weight:600;cursor:pointer}`;
+  { const s = document.createElement('style'); s.textContent = css; document.head.append(s); }
+  const V = () => window.ASK && ASK.voice, cur = () => R && R.st[R.i], key = s => typeof s.k === 'function' ? s.k() : s.k;
+  const parts = () => { const k = R.ph === 'st' ? key(cur()) : R.ph, a = t(k).split('|'); return a.length > 1 ? a : ['', a[0]]; };
+  const plain = s => s.replace(/[\p{Extended_Pictographic}\u{1F1E6}-\u{1F1FF}\uFE0F\u200D]/gu, '').replace(/\s+/g, ' ').trim();
+  const target = s => s.at ? typeof s.at === 'function' ? s.at() : q(s.at) : null;
+
+  function draw() {
+    if (!R) return; const [h, x] = parts(), l = L(), s = R.ph === 'st' ? cur() : null, vo = V() && V().can(l), pl = R.st.filter(z => !z.nw || R.nw), n = pl.indexOf(s) + 1, last = s && s.k === 'end', B = (k, w, c) => `<button type="button" data-tut="${k}" class="${c || ''}">${E(w)}${c === 'p' && k === 'ok' && !last ? '<i></i>' : ''}</button>`;
+    const ic = (k, e, a) => `<button type="button" class="tutk" data-tut="${k}" aria-label="${E(t(a))}">${e}</button>`; box.lang = l; box.setAttribute('aria-label', t('lbl'));
+    box.innerHTML = `<div class="tuth"><b>${E(h)}</b>${vo ? ic('vo', M.v === 0 ? '🔇' : '🔊', 'voi') : ''}${s && !s.act && !last ? ic('ps', `<svg viewBox="0 0 20 20" width="17" height="17" fill="currentColor" aria-hidden="true"><path d="${R.pause ? 'M5 3l12 7-12 7z' : 'M4 3h4v14H4zM12 3h4v14h-4z'}"/></svg>`, 'ps') : ''}${ic('x', '✕', 'stop')}</div><p>${E(x)}</p>`
+      + (R.ph === 'lang' ? `<div class="tutl">${LS12.map(k => `<button type="button" lang="${k}" data-tutl="${k}" class="${k === lang() ? 's' : ''}">${NAMES[k]}</button>`).join('')}</div>`
+        : `<div class="tutf">${R.ph === 'hi' ? B('new', t('yes'), 'p w') + B('old', t('no'), 'w') : R.ph === 'home' ? '' : R.ph === 'lost' ? B('back', t('back'), 'p w') + B('x', t('stop'), 'w') : `<small>${n} / ${pl.length}</small>${s.act ? B('do', t('do')) : B('ok', t(last ? 'fin' : 'ok'), 'p')}`}</div>`);
+  }
+  /* reading time: a bit slower than most people read */
+  const slow = x => /^(ja|ko|zh)/.test(L()) ? x.length * 170 : x.length * 62;
+  function talk() {
+    if (!R) return; clearTimeout(TM); R.lg = L(); const [h, x] = parts(), a = plain(h), l = L(), w = (a ? a + (/[.!?…。！？]$/.test(a) ? ' ' : /^(ja|zh)/.test(l) ? '。' : '. ') : '') + plain(x), id = ++R.tk, s = R.ph === 'st' ? cur() : null, auto = s && !s.act && s.k !== 'end';
+    const run = ms => { if (!R || R.tk !== id || !auto || R.pause) return; const i = box.querySelector('.tutf .p i'); if (i) { i.style.animationDuration = ms + 'ms'; i.classList.add('go'); } TM = setTimeout(() => { if (R && R.tk === id && !R.pause) (R.hid ? talk() : next()); }, ms); };
+    if (V() && V().can(l) && M.v !== 0 && !document.hidden) { let done = 0; const f = () => { if (done) return; done = 1; clearTimeout(TM); run(1600); }; V().say(w, l, f); /* a voice that never answers */ TM = setTimeout(f, 7000 + slow(w) * 1.6); } else run(Math.max(4000, 2200 + slow(w)));
+  }
+  const hush = () => { clearTimeout(TM); if (V()) V().stop(); if (R) R.tk++; };
+  function phase(p) { hush(); R.ph = p; R.pause = 0; R.hid = 0; R.t = Date.now(); draw(); place(); talk(); try { box.focus({preventScroll: true}); } catch (e) {} }
+  const keep = () => { try { if (R && R.ph === 'st') sessionStorage.setItem('tut-run', JSON.stringify([g(), R.i, R.nw])); else sessionStorage.removeItem('tut-run'); } catch (e) {} };
+  /* on to step i, or the first one after it that is needed */
+  function go(i) { while (i < R.st.length - 1 && (R.st[i].nw && !R.nw || R.st[i].skip && R.st[i].skip())) i++; if (i >= R.st.length) return stop(1); hush(); R.i = i; R.ph = 'st'; R.wait = 1; R.pause = 0; R.scr = R.saw = 0; R.t = Date.now(); keep(); show(0); tick(); }
+  const next = () => R && R.ph === 'st' && go(R.i + 1), show = v => { box.style.visibility = v ? '' : 'hidden'; ring.style.display = v ? '' : 'none'; };
+
+  /* where the bubble goes: under or over the thing that lights up, never on it */
+  function place() {
+    if (!R) return; const s = R.ph === 'st' ? cur() : null, e = s && target(s), m = 8, vw = document.documentElement.clientWidth, vh = innerHeight, bw = box.offsetWidth, bh = box.offsetHeight, cl = (v, a, b) => Math.min(Math.max(v, a), Math.max(a, b));
+    if (!e) { ring.style.display = 'none'; box.style.left = cl((vw - bw) / 2, m, vw) + 'px'; box.style.top = (R.ph === 'home' ? vh - bh - 14 : R.ph === 'lang' || R.ph === 'hi' ? cl(vh - bh - 90, m, vh) : cl((vh - bh) / 2, m, vh)) + 'px'; return; }
+    const r = e.getBoundingClientRect(), p = 5, l = Math.max(4, r.left - p), T = Math.max(4, r.top - p), rt = Math.min(vw - 4, r.right + p), b = Math.min(vh - 4, r.bottom + p); ring.style.display = R.wait || r.bottom < 0 || r.top > vh ? 'none' : ''; ring.classList.toggle('a', !!s.act);
+    Object.assign(ring.style, {left: l + 'px', top: T + 'px', width: Math.max(0, rt - l) + 'px', height: Math.max(0, b - T) + 'px'});
+    const low = b + 12 + bh <= vh - m, up = T - 12 - bh >= m; box.style.left = cl((l + rt) / 2 - bw / 2, m, vw - bw - m) + 'px'; box.style.top = (up && (T > vh / 2 || !low) ? T - 12 - bh : low ? b + 12 : (T + b) / 2 > vh / 2 ? m : vh - bh - m) + 'px';
+  }
+  /* can the player see it right now? Not if a window, the chat or an animation is in front of it */
+  function free(e) { const r = e.getBoundingClientRect(); for (const [x, y] of [[.5, .5], [.2, .3], [.8, .7]]) { const z = document.elementFromPoint(r.left + r.width * x, r.top + r.height * y); if (z && (e.contains(z) || z.contains(e) && z !== document.body && z !== document.documentElement && z.offsetHeight < r.height * 3 || box.contains(z))) return 1; } return 0; }
+  const shown = e => { const r = e.getBoundingClientRect(); return r.bottom > 30 && r.top < innerHeight - 30; }, fixed = e => { for (; e && e !== document.body; e = e.parentElement) if (getComputedStyle(e).position === 'fixed') return 1; return 0; };
+  /* "Do it for me"; a button that is still loading gets its tap as soon as it is ready */
+  const btn = s => s.hit ? q(s.hit) : target(s), dead = s => { const x = s.act && btn(s); return !!x && x.disabled; };
+  function doIt() { const s = cur(), x = btn(s); if (dead(s)) { R.todo = s; return; } R.todo = null; if (s.do) s.do(); else if (x) x.click(); if (R && cur() === s && s.do && !s.done) next(); }
+  function tick() {
+    if (!R) return; if (R.lg !== L()) { R.lg = L(); if (!R.wait) { R.pause = 0; draw(); place(); talk(); } }
+    if (R.ph !== 'st') { if (R.ph === 'home' || R.ph === 'lang' || R.ph === 'hi') place(); return; } if (R.g !== g()) return stop();
+    const s = cur(); if (s.done && !R.wait && s.done()) return next(); /* over sooner than expected: the last steps still fit */ if (!s.over && over()) return go(R.st.findIndex(z => z.over));
+    const e = target(s), w = Date.now() - R.t; if (!e && s.at) {
+      if (s.skip && s.skip()) return next(); if (!R.wait) { hush(); R.wait = 1; R.t = Date.now(); show(0); return; } if (w < (s.wait || 6000)) return;
+      /* not where it should be: go on from the step that is here, else offer the way back. During a battle never to a step from before it */
+      const bi = R.st.findIndex(z => z.k === 'go') + 1, bat = bi && fight(); if (bat && R.i < bi) return go(bi);
+      for (let j = R.i + 1; j < R.st.length - 1; j++) { const z = R.st[j], x = (z.act || bat && w > 25000) && !(z.nw && !R.nw) && target(z); if (x && shown(x) && free(x)) return go(j); } if (bat) return;
+      for (let j = R.i - 1; j >= 0; j--) { const z = R.st[j]; if (z.act && target(z) && (w > 15000 || j < R.i - 1)) return go(j); }
+      if (w > (R.saw ? 7000 : 20000)) { show(1); phase('lost'); } return; }
+    if (R.todo) { if (R.todo !== s) R.todo = null; else if (!dead(s)) return doIt(); }
+    if (R.wait) { if (e && dead(s) && w < 20000) return; if (e) { if (!R.scr && !shown2(e) && !fixed(e)) { R.scr = 1; e.scrollIntoView({block: 'center'}); return; } if (!free(e)) return; } /* let it come to rest first */ if (e && !still(e)) return; R.wait = 0; R.saw = 1; R.hid = 0; R.t = Date.now(); draw(); show(1); place(); talk(); try { box.focus({preventScroll: true}); } catch (x) {} return; }
+    if (e) { const f = free(e) || !shown(e); if (!f && !R.hid) { R.hid = 1; hush(); show(0); } else if (f && R.hid) { R.hid = 0; if (!s.act) return next(); show(1); draw(); talk(); } }
+    /* the page got longer or shorter and pushed it away (not when the reader scrolls) */ if (e && !R.hid && !fixed(e) && !shown(e) && Date.now() - TCH > 1800) e.scrollIntoView({block: 'center'});
+    place();
+  }
+  let TCH = 0; for (const x of ['touchstart', 'touchmove', 'wheel', 'keydown']) addEventListener(x, () => { TCH = Date.now(); }, {passive: true, capture: true});
+  const shown2 = e => { const r = e.getBoundingClientRect(), n = $(K[R.g].nav), b = innerHeight - (n && on(n) && getComputedStyle(n).position === 'fixed' && n.getBoundingClientRect().top > innerHeight / 2 ? n.offsetHeight : 0); return r.top >= 56 && r.bottom <= b - 8; };
+  const still = e => { const r = e.getBoundingClientRect(), k = [r.left, r.top, r.width].map(Math.round).join(); const s = R.sk === k; R.sk = k; return s; };
+
+  /* ---------- start and stop ---------- */
+  function make() {
+    if (box) return; const d = document.createElement('div'); d.id = 'tut'; d.innerHTML = '<div class="tutr" style="display:none"></div><div class="tutb" role="dialog" tabindex="-1"></div>'; document.body.append(d); ring = d.firstChild; box = d.lastChild;
+    box.addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b) { if (R && R.ph === 'st' && !cur().act && !R.pause) { R.pause = 1; hush(); draw(); place(); } return; } e.stopPropagation(); if (V()) V().wake();
+      if (b.dataset.tutl) { const l = b.dataset.tutl; setLang(l); return W === 'home' ? later('home') : later('hi'); }
+      const k = b.dataset.tut; if (k === 'x') return stop(); if (k === 'new' || k === 'old') { R.nw = k === 'new' ? 1 : 0; K[g()].home(); return go(0); } if (k === 'ok') return next(); if (k === 'back') { K[g()].home(); return go(0); }
+      if (k === 'vo') { mem({v: M.v === 0 ? 1 : 0}); draw(); if (M.v === 0) { hush(); if (!R.pause) talk(); } else talk(); return; } if (k === 'ps') { R.pause = R.pause ? 0 : 1; draw(); if (R.pause) hush(); else next(); return; }
+      if (k === 'do') doIt();
+    });
+  }
+  /* the new language needs a moment (Korean and Chinese load their own texts) */
+  function later(p) { const n = R; if (W === 'home' && p === 'home') mem({home: 1}); phase(p); let i = 0; const f = setInterval(() => { if (R !== n || ++i > 20) clearInterval(f); }, 200); }
+  function start(p, i, nw) {
+    if (!W || W !== 'home' && !K[g()]) return; make(); if (R) stop(2); if (window.ASK && ASK.shut) ASK.shut(); R = {g: g(), st: W === 'home' ? [] : K[g()].st.slice(), i: 0, ph: '', tk: 0, nw: nw ? 1 : 0, lg: ''}; if (W === 'main' && window.GAME && GAME.no && GAME.no.sim) R.st = R.st.filter(s => /^(nav|pr2?|boss|team)$/.test(s.k)).concat({k: 'endL'});
+    R.lg = L(); document.getElementById('tut').hidden = false; R.iv = setInterval(tick, 180); if (p === 'st') go(i || 0); else { show(1); phase(p || 'lang'); }
+  }
+  /* how: 1 = to the end, 2 = starts again, nothing = the reader closed it */
+  function stop(how) { if (!R) return; hush(); clearInterval(R.iv); const w = R.g; R = null; keep(); document.getElementById('tut').hidden = true; if (how === 2) return; const n = how ? 0 : (M.no || 0) + 1; mem({[w]: 1, no: n, ...(n > 1 ? {n: 0} : {})}); }
+  /* the player did it: on to the next one */
+  document.addEventListener('click', e => { if (!R || R.ph !== 'st' || R.wait || !e.target.closest || e.target.closest('#tut')) return; const s = cur(), x = btn(s); if (s.act && !s.done && x && (x.contains(e.target) || s.any && e.target.closest(s.at))) { if (s.k === 'mv' && !e.target.closest('.mvb') || s.k === 'tg' && !e.target.closest('[data-q^="tg:"]')) return; const n = R; setTimeout(() => { if (R === n && cur() === s) next(); }, 0); } }, true);
+  document.addEventListener('click', e => { if (e.target.closest && e.target.closest('[data-tour]')) { if (V()) V().wake(); start('lang'); } });
+  document.addEventListener('keydown', e => { if (!R) return; if (e.key === 'Escape') { e.stopPropagation(); stop(); } else if (box.contains(document.activeElement) && e.target === box && (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowRight')) { const b = box.querySelector('.p'); if (b) { e.preventDefault(); e.stopPropagation(); b.click(); } } }, true);
+  document.addEventListener('visibilitychange', () => { if (!R) return; if (document.hidden) hush(); else if (!R.wait && !R.hid && !R.pause) { draw(); talk(); } });
+  addEventListener('scroll', () => { if (R && !RF) RF = requestAnimationFrame(() => { RF = 0; if (R && !R.wait && !R.hid) place(); }); }, {passive: true, capture: true}); addEventListener('resize', () => { if (R && !R.wait) place(); });
+
+  /* by itself: after a reload where it was, and for new visitors */
+  addEventListener('load', () => { if (!W) return; let n = 0, r = null; try { r = JSON.parse(sessionStorage.getItem('tut-run') || 'null'); } catch (e) {}
+    const f = setInterval(() => { if (++n > 60) return clearInterval(f); if (R) return clearInterval(f); if (W === 'home' ? !q('#ls a') : !q('.askt')) return; clearInterval(f);
+      if (r && r[0] === g()) return start('st', r[1], r[2]); if (navigator.webdriver || !M.n || M[g()] || W === 'home' && M.home) return; setTimeout(() => { if (!R) start(M.l ? 'hi' : 'lang'); }, 500); }, 250); });
+  if (W === 'home' && M.n && !M.home && !window.ASK) for (const u of ['i18n-ask.js', 'ask.js']) { const s = document.createElement('script'); s.src = u; s.async = false; document.head.append(s); }
+  /* the chat knows it too: "How does this work?" */
+  const TQ = /tutorial|\btuto\b|show me (around|everything)|how does (this|it|the (app|site|guide))( \w+)? ?work|how do i use (this|the)|i.?m new\b|(zeig|erkl[äa]r) mir alles|f[üu]hr mich|ich bin neu|wie (geht|funktioniert) (das|die (app|seite)|der guide)( hier)?\W*$|comment ([çc]a|le guide) (marche|fonctionne)|je d[ée]bute|fais.moi visiter|c[óo]mo funciona (esto|la gu[íi]a)|soy nuev|come funziona( questo| la guida)?\W*$|sono nuov|como funciona (isso|isto|o guia)|sou nov[oa]|paano (ito )?(gamitin|gumagana)|bago (lang )?ako|使い方|案内して|初心者|사용법|튜토리얼|처음이에요|안내해|教程|教學|怎么用|怎麼用|新手/i;
+  return {asks: s => TQ.test(s), reply: () => `<p>${E(t('tq'))}</p><div class="askg"><button type="button" data-tour="1">🎓 ${E(t('lbl'))}</button></div>`, start, stop, get on() { return R ? R.ph + (R.ph === 'st' ? ':' + key(cur()) + (R.wait ? '?' : '') : '') : ''; }, btn: () => `<button type="button" class="askt" data-tour="1">🎓 ${E(t('lbl'))}</button>`};
+})();

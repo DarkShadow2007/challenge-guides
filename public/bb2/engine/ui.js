@@ -163,7 +163,7 @@ const WNA=G.news,WNV=WNA[0][0]+(WNA[0][2]||''),WNP={nw10P:()=>[LM('Tailwind')],n
 function wnR(){const WNG=WNA.map(([d,L,v])=>[d,L.filter(x=>LX.has(LANG,x[1]+'T')),v]).filter(x=>x[1].length);if(!WNG.length)WNG.push(WNA[0]);const sh=$('#wns');if(!sh)return;const dd=v=>{try{return new Date(v+'T12:00:00').toLocaleDateString(LOC(),{day:'numeric',month:'long'})}catch(e){return v}},ds=dd(WNG[0][0]),row=([ic,k,go])=>`<div class="wnr"><span class="wni" aria-hidden="true">${ic}</span><div><b>${E(tr(k+'T'))}</b><br><span class="sm mu">${E(tr(k+'P',...(WNP[k+'P']?WNP[k+'P']():[])))}</span>${go?`<br><button type="button" class="wngo" data-wn="go:${go}">${E(tr('wnwGo'))} ›</button>`:''}</div></div>`;
 sh.innerHTML=`<div class="fxin"><div class="rph"><b id="wnh">🆕 ${E(tr('wnwT'))} <span class="mu sm">· ${E(ds)}</span></b><button type="button" class="fxx" data-wn="close" aria-label="${E(tr('rpClose'))}">✕</button></div>${WNG[0][1].map(row).join('')}${WNG.slice(1).map(([v,L])=>`<details class="wnold"><summary class="sm">${E(tr('wnwOld'))} · ${E(dd(v))}</summary>${L.map(row).join('')}</details>`).join('')}<div class="tb"><button type="button" class="on" data-wn="close">${E(tr('wnwOk'))}</button><button type="button" data-wn="fb">📣 ${E(tr('wnwFb'))}</button></div></div>`}
 function wnOpen(){GEAR=0;gearR();LS.s('wn',WNV);const p=$('#wnp');if(p)p.hidden=true;const r=$('#rps');if(r)r.hidden=true;const sh=$('#wns');sh.hidden=false;wnR();const b=sh.querySelector('.tb [data-wn=close]');if(b)b.focus({preventScroll:true})}
-function wnAuto(){const seen=LS.g('wn','');if(!seen)LS.s('wn',WNV);if(!seen||seen===WNV||navigator.webdriver)return;const p=$('#wnp');if(p)setTimeout(()=>{if(!TOUR)p.hidden=false},900)}
+function wnAuto(){const seen=LS.g('wn','');if(!seen)LS.s('wn',WNV);if(!seen||seen===WNV||navigator.webdriver)return;const p=$('#wnp');if(p)setTimeout(()=>{if(!(window.TUT&&TUT.on))p.hidden=false},900)}
 function wnClick(k){const sh=$('#wns');
 if(k==='open'){wnOpen();return}
 if(k==='x'){LS.s('wn',WNV);$('#wnp').hidden=true;return}
@@ -413,56 +413,4 @@ $('#svf2').addEventListener('change',e=>{const f=e.target.files[0];e.target.valu
 $('#lng').addEventListener('change',async e=>{LANG=e.target.value;LS.s('lang',LANG);await LX.load(LANG);applyStatic();await loadNames(LANG);if(!MONS.length)return;const v=$('#tgt').value;$('#stg').innerHTML=stgOpts();tgtOpts();$('#tgt').value=v;tgv();fmtcR();capline();bosses();presets();slots();boxR();sugg();bxs();if(tab=='p')plist();if(BUILT&&LASTT){const y=window.scrollY;toTM(LASTT.all);fillTeam(1,{keep:1,swap:1});window.scrollTo(0,y)}else if(BUILT)fillTeam(1);if(tab=='s'&&SIMX)SIMX.render();if(tab=='w'&&WORLDX)WORLDX.render();shotR();svRen();mineR();nxtR();hdR();buR();fxR();buHint();thApply();thR();$('#st').textContent=tr('status',MONS.length,BOSS.length);$('#st2').textContent=$('#st').textContent});
 applyStatic();thApply();
 {const p=$('.prog');if(p&&HDMIN){p.classList.add('min');document.body.classList.add('hmin');$('#hdc').textContent=tr('loading')}}
-/* ---------- guided tour ---------- */
-const LSOK=(()=>{try{localStorage.setItem(G.storage+'_t','1');localStorage.removeItem(G.storage+'_t');return 1}catch(e){return 0}})();
-const vis=x=>!!(x&&!x.hidden&&x.getClientRects().length);
-let TOUR=null;
-const TSTEPS=[{k:'hi'},{k:'sv'},
-{k:'pr',live:1,el:()=>{const p=$('.prog');return vis(p)&&!p.classList.contains('min')?p:$('#hdc')}},
-{k:'nav',el:()=>$('#nav')},
-{k:'bs',el:()=>$('#bv .bsub')},
-{k:'nx',el:()=>[$('#nxs'),$('#nxt')].find(x=>vis(x)&&x.innerHTML)||null},
-{k:'gear',el:()=>$('#gear')}];
-const tTile=(ic,a,b)=>`<div><b><i aria-hidden="true">${ic}</i> ${E(a)}</b><span>${E(b)}</span></div>`;
-const DLURL=G.links.download;
-function tBody(k){const h=x=>`<h2 id="tuh">${E(tr(x))}</h2>`;
-if(k==='hi')return `${h('tuHiT')}<p>${E(tr('tuHiP'))}</p><p class="mu">${E(tr('tuHiQ'))}</p><label class="tlng"><span class="mu sm">🌐 ${E(tr('langL'))}</span><select id="tlng">${$('#lng').innerHTML}</select></label>`;
-if(k==='sv'){const T=TOUR,st=T.sv||(MINE?'have':''),pick=(cls,lab)=>`<label class="filebtn ${cls}"><input type="file" id="tsvf"><span>${E(lab)}</span></label>`;
-if(st==='busy')return `${h('tuSvT')}<p class="mu">⏳ ${E(tr('svRead'))}</p>`;
-if(st==='ok'||st==='have'){const R=MINE||{};return `${h('tuSvOkT')}<p>${E(R.name?tr('svOf',R.name,R.hours?R.hours[0]:'?',R.hours?R.hours[1]:'?',R.badges==null?'?':R.badges):tr('svT'))}</p><p class="mu sm">${E(tr('tuSvOkP',tr('bsP')))}</p>${st==='have'?pick('alt tsm',tr('tuSvNew')):''}`}
-if(st==='no')return `${h('tuGetT')}<p>${E(tr('tuGetP'))}</p><a class="tdl" href="${DLURL}" target="_blank" rel="noopener">${E(tr('tuGetB'))} ↗</a><p class="mu sm">${E(tr('tuGetL'))}</p>`;
-return `${h('tuSvT')}<p>${E(tr('tuSvP'))}</p>${st==='err'?`<p class="bad sm">${E(tr(T.svErr||'svErr'))}</p>`:''}<div class="tcol">${pick('',tr('tuSvY'))}<button type="button" data-tu="no">🎮 ${E(tr('tuSvN'))}</button></div><p class="mu sm">${E(tr('svWhere'))}</p><button type="button" class="tsk tlink" data-tu="n">${E(tr('tuSvC'))} →</button>`}
-if(k==='pr')return `${h('tu1T')}<p>${E(tr(MINE?'tu1Pm':'tu1P'))}</p>`;
-if(k==='nav')return `${h('tu2T')}<div class="tgrid">${[['🧩','navB','tu2B'],['👑','navX','tu2X'],['📖','navP','tu2P'],['⚔️','navS','tu2S'],['🗺️','navW','tu2W']].map(([i,a,b])=>tTile(i,tr(a),tr(b))).join('')}</div>`;
-if(k==='bs')return `${h('tu3T')}<p>${E(tr('tu3P',tr('hwMk')))}</p><div class="tgrid">${[['📂','bsP','tu3S'],['📦','bsB','tu3B'],['⭐','tabT','tu3R'],['🛒','bsS','tu3H']].filter(x=>!G.grp||!/^bs[PS]$/.test(x[1])).map(([i,a,b])=>tTile(i,tr(a),tr(b))).join('')}</div>`;
-if(k==='nx')return `${h('tu4T')}<p>${E(tr('tu4P'))}</p>`;
-return `<h2 id="tuh">⚙️ ${E(tr('gearA'))}</h2><p>${E(tr('tu5P'))}</p><p class="mu">📣 ${E(tr('tu5R',tr('rpBtn')))}</p>`}
-function tourR(){const T=TOUR;if(!T)return;const s=T.st[T.i],n=T.st.length-1,root=$('#tour'),bb=root.querySelector('.tbub'),last=T.i===n;
-root.classList.toggle('tw',!s.el);
-const sp=T.st.filter(x=>x.el),si=sp.indexOf(s)+1,dots=`<span class="tdots" role="img" aria-label="${E(tr('tuOf',si,sp.length))}">${sp.map((x,j)=>`<i class="${j+1===si?'on':''}"></i>`).join('')}</span>`;
-const svs=s.k==='sv'?(T.sv||(MINE?'have':'')):null,nav=s.k==='hi'?`<button type="button" class="tsk" data-tu="x">${E(tr('tuSkip'))}</button><span class="sp"></span><button type="button" class="on" data-tu="n">${E(tr('tuGo'))}</button>`:s.k==='sv'?(['ok','have','no'].includes(svs)?`<span class="sp"></span><button type="button" class="on" data-tu="n">${E(tr('tuNext'))}</button>`:''):`${dots}<span class="sp"></span>${T.i>1?`<button type="button" data-tu="b">${E(tr('tuBack'))}</button>`:''}<button type="button" class="on" data-tu="n">${E(tr(last?'tuEnd':'tuNext'))}</button>`;
-bb.innerHTML=`${s.k!=='hi'?`<button type="button" class="tx" data-tu="x" aria-label="${E(tr('tuSkip'))}">✕</button>`:''}${tBody(s.k)}${nav?`<div class="tnav">${nav}</div>`:''}`;
-const tl=$('#tlng');if(tl)tl.value=LANG}
-function tPos(){const T=TOUR;if(!T)return;const s=T.st[T.i],root=$('#tour'),sp=root.querySelector('.tsp'),bb=root.querySelector('.tbub'),bk=root.querySelectorAll('.tbk'),vw=document.documentElement.clientWidth,vh=innerHeight,g=12,m=8;
-bb.style.maxHeight=(vh-2*m)+'px';const bw=bb.offsetWidth,bh=bb.offsetHeight,cl=(v,a,b)=>Math.min(Math.max(v,a),Math.max(a,b));
-const t=s.el&&s.el();
-if(!t){bb.style.left=cl((vw-bw)/2,m,vw)+'px';bb.style.top=cl((vh-bh)/2,m,vh)+'px';return}
-const r=t.getBoundingClientRect(),p=6,R={l:Math.max(3,r.left-p),t:Math.max(3,r.top-p),r:Math.min(vw-3,r.right+p),b:Math.min(vh-3,r.bottom+p)};
-const box=(e,l,tp,w,h)=>Object.assign(e.style,{left:l+'px',top:tp+'px',width:Math.max(0,w)+'px',height:Math.max(0,h)+'px'});
-box(sp,R.l,R.t,R.r-R.l,R.b-R.t);box(bk[0],0,0,vw,R.t);box(bk[1],0,R.b,vw,vh-R.b);box(bk[2],0,R.t,R.l,R.b-R.t);box(bk[3],R.r,R.t,vw-R.r,R.b-R.t);box(bk[4],R.l,R.t,R.r-R.l,R.b-R.t);bk[4].hidden=!!s.live;
-const fit={b:R.b+g+bh<=vh-m,a:R.t-g-bh>=m,r:R.r+g+bw<=vw-m,l:R.l-g-bw>=m},o=((R.b-R.t)>(R.r-R.l)?['r','l','b','a']:['b','a','r','l']).find(k=>fit[k]),cx=(R.l+R.r)/2,cy=(R.t+R.b)/2;let x,y;
-if(o==='b'||o==='a'){x=cl(cx-bw/2,m,vw-bw-m);y=o==='b'?R.b+g:R.t-g-bh}else if(o){x=o==='r'?R.r+g:R.l-g-bw;y=cl(cy-bh/2,m,vh-bh-m)}else{x=cl(cx-bw/2,m,vw-bw-m);y=cy<vh/2?vh-bh-m:m}
-bb.style.left=x+'px';bb.style.top=y+'px'}
-let TPF=0;const tPosSoon=()=>{if(TOUR&&!TPF)TPF=requestAnimationFrame(()=>{TPF=0;tPos()})};
-function tourGo(i){const T=TOUR;if(!T)return;if(i<0)i=0;if(i>=T.st.length){tourEnd();return}T.i=i;const s=T.st[i];
-if(s.el){if(tab!=='b'){tab='b';show()}const t=s.el();if(t){const st=getComputedStyle(t).position;if(s.k==='pr')window.scrollTo(0,0);else if(st!=='fixed'){const r=t.getBoundingClientRect();if(r.top<60||r.bottom>innerHeight-110)t.scrollIntoView({block:'center'})}}}
-tourR();tPos();requestAnimationFrame(()=>{tPos();const f=$('#tour .tbub');if(f&&!f.contains(document.activeElement))try{f.focus({preventScroll:true})}catch(e){}})}
-function tourStart(i){GEAR=0;gearR();tab='b';show();bsub('team');window.scrollTo(0,0);TOUR={st:TSTEPS.filter(s=>!(G.grp&&s.k==='sv')&&(!s.el||s.el())),i:0};$('#tour').hidden=false;document.body.classList.add('touring');tourGo(i||0)}
-function tourEnd(){if(!TOUR)return;TOUR=null;LS.s('tour',1);LS.s('wn',WNV);$('#tour').hidden=true;document.body.classList.remove('touring');tab='h';show();window.scrollTo(0,0)}
-$('#tour').addEventListener('click',e=>{const b=e.target.closest('[data-tu]');if(!b||!TOUR)return;const k=b.dataset.tu;if(k==='no'){TOUR.sv='no';tourR();tPos();return}if(k==='x')tourEnd();else if(k==='b')tourGo(TOUR.i-1);else tourGo(TOUR.i+1)});
-$('#tour').addEventListener('change',async e=>{if(e.target.id==='tsvf'){const f=e.target.files[0];e.target.value='';if(!f||!TOUR)return;TOUR.sv='busy';tourR();tPos();await svLoad(f);if(!TOUR)return;if(SVR&&SVR.err){TOUR.sv='err';TOUR.svErr=SVR.err}else TOUR.sv='ok';tourR();tPos();return}if(e.target.id!=='tlng')return;const l=$('#lng');l.value=e.target.value;l.dispatchEvent(new Event('change'));tourR();tPos()});
-$('#tourb').addEventListener('click',()=>tourStart(1));
-document.addEventListener('keydown',e=>{if(!TOUR)return;if(e.key==='Escape'){tourEnd();return}if(e.target.closest&&e.target.closest('select,input,textarea'))return;if(e.key==='ArrowRight'||(e.key==='Enter'&&e.target.classList&&e.target.classList.contains('tbub')))tourGo(TOUR.i+1);else if(e.key==='ArrowLeft'&&TOUR.i>1)tourGo(TOUR.i-1)});
-addEventListener('resize',tPosSoon);addEventListener('scroll',tPosSoon,{passive:true});document.addEventListener('change',()=>setTimeout(tPosSoon,30));document.addEventListener('click',()=>setTimeout(tPosSoon,30));
-if(window.ResizeObserver)new ResizeObserver(tPosSoon).observe(document.body);
 window.__bb2={boss:()=>BOSS,multiOf,ptTeam,ptSet,fmtH,fmtLead,fmtSwap,bossFoes,genSet,megaOk,ownSet,abPen,abAdj,fit,capOf,availAt,canIt,learn,MVN,MV,norm,ok,PTK,AB,TM,lastT:()=>LASTT,BYN,bossSt:i=>BOSS[i].st};

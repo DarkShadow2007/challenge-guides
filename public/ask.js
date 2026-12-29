@@ -170,6 +170,7 @@ window.ASK = (() => {
   async function reply(raw, sub) {
     try {
       if (sub) { const r = await C.sub(sub); return r ? r.h + chips(r.q) : `<p>${E(t('none'))}</p>`; }
+      if (!BM && window.TUT && TUT.asks(raw)) return TUT.reply();
       if (C.raw && BM !== 1) { const r = await C.raw(raw); if (r) return r.h + chips(r.q); }
       const q = await parse(raw); if (q.k.thx && !q.spans.length) return `<p>${E(t('thx'))}</p>`; const X = BX(); if (X) { const h = await X.answer(q); if (h) { const c = X.chips().filter(x => nz(x) !== q.n); return h + chips(X.end ? c.filter(x => !blog.some(m => nz(m.q) === nz(x))).slice(0, 3) : c.slice(0, 3)); } }
       const r = await C.answer(q); if (q.spans.length && !q.prev) last = q.spans;
@@ -199,7 +200,7 @@ window.ASK = (() => {
   const SY = window.speechSynthesis && window.SpeechSynthesisUtterance ? window.speechSynthesis : null, HERE = document.currentScript ? document.currentScript.src : location.href;
   const NATL = {en: 'en', de: 'de', fr: 'fr', es: 'es', it: 'it', pt: 'pt', 'pt-PT': 'pt', ja: 'ja', ko: 'ko'}, NATOK = !!(window.Worker && window.caches && window.isSecureContext && window.WebAssembly && window.AudioContext && !(navigator.deviceMemory < 3));
   let SAY = 0, VO = {g: 'f', i: 0, n: 0, r: 0}; try { SAY = (SY || NATOK) && localStorage.getItem('askSay') === '1' ? 1 : 0; Object.assign(VO, JSON.parse(localStorage.getItem('askVoice') || '{}')); /* the page went down while the voice was starting: too much for this device */ if (localStorage.getItem('askVoice0')) { VO.n = 0; localStorage.removeItem('askVoice0'); } } catch (e) {}
-  const voSave = () => { try { localStorage.setItem('askVoice', JSON.stringify(VO)); } catch (e) {} }, nat = () => VO.n && NATOK && NATL[C.lang()];
+  const voSave = () => { try { localStorage.setItem('askVoice', JSON.stringify(VO)); } catch (e) {} }, /* language of the voice: the reader's, or the one the tutorial asks for */ vl = () => FL || (C ? C.lang() : 'en'), nat = () => VO.n && NATOK && NATL[vl()]; let FL = '', FIN = null; const said = id => { if (FIN && FIN.id === id) { const f = FIN.f; FIN = null; f(); } };
   const VN = {w: null, up: null, id: 0, cb: null, got: null, p: -1, err: 0, idle: 0}; let AC = null, PL = [], sayId = 0;
   const quiet = () => { sayId++; if (SY) try { SY.cancel(); } catch (e) {} if (VN.w) VN.w.postMessage({do: 'stop'}); for (const x of PL) try { x.stop(); } catch (e) {} PL = []; if (VN.cb) { VN.cb(null); VN.cb = null; } busyV(0); };
   /* phones only allow sound that starts with a tap: called at every question and every tap in the voice panel */
@@ -240,7 +241,7 @@ window.ASK = (() => {
   /* pieces of whole sentences, at most m characters */
   const cut = (x, m, m1) => { const L = []; for (const s of x.match(/[^.!?。！？]+[.!?。！？]*(?:\d+[.!?]*)*/g) || []) { const l = L[L.length - 1]; if (l && (l + s).length < (L.length === 1 && m1 || m)) L[L.length - 1] = l + s; else L.push(s.trim()); } return L.filter(s => /[\p{L}\p{N}]/u.test(s)); };
   async function sayNat(x) {
-    const id = sayId, l = NATL[C.lang()], L = cut(x.replace(/\s*[|\/~]\s*/g, ' ').replace(/\s+/g, ' '), /ja|ko/.test(l) ? 38 : 72, /ja|ko/.test(l) ? 16 : 32); if (!L.length) return; busyV(1); wake();
+    const id = sayId, l = NATL[vl()], L = cut(x.replace(/\s*[|\/~]\s*/g, ' ').replace(/\s+/g, ' '), /ja|ko/.test(l) ? 38 : 72, /ja|ko/.test(l) ? 16 : 32); if (!L.length) return; busyV(1); wake();
     if (!await vUp()) { if (id === sayId) { busyV(0); zDraw(); sayDev(x); } return; } if (id !== sayId) return; let at = 0, len = 0, chars = 0; const wait0 = []; const all = L.join('').length, out = w => { const b = AC.createBuffer(1, w.length, 44100); b.copyToChannel(w, 0); const s = AC.createBufferSource(); s.buffer = b; s.connect(AC.destination); at = Math.max(AC.currentTime + .05, at); s.start(at); at += w.length / 44100 + .22; PL.push(s); PL.at = at; };
     for (let i = 0; i < L.length; i++) {
       const steps = VO.r > .75 ? 4 : 5, d = await new Promise(r => { VN.cb = r; VN.w.postMessage({do: 'say', id: ++VN.id, text: L[i], lang: l, v: (VO.g === 'm' ? 5 : 0) + VO.i % 5, steps}); }); if (id !== sayId) return; if (!d) { busyV(0); if (!at && !wait0.length) sayDev(x); return; }
@@ -248,13 +249,13 @@ window.ASK = (() => {
       /* a slow device starts a little later, so that there are no holes between the sentences */
       const q = VO.r * steps / 5 * 1.1, left = (all - chars) * len / chars, need = Math.max(0, q - 1) * left + (L[i + 1] || '').length * len / chars * Math.min(1, q) - .7; if (at) out(d.w); else { wait0.push(d.w); if (len >= need || i === L.length - 1) { wait0.splice(0).forEach(out); busyV(0); } }
     }
-    voSave(); vIdle();
+    voSave(); vIdle(); setTimeout(said, Math.max(0, at - AC.currentTime) * 1e3, id);
   }
   function sayDev(x) {
-    if (!SY) return; const V = voiceOf(C.lang()); if (V.n && !V.v) { noteV(E(t('sayN'))); return; } /* short pieces: long ones break off in some browsers */
-    for (const s of cut(x, 160)) { const u = new SpeechSynthesisUtterance(s); u.lang = V.v ? V.v.lang.replace('_', '-') : SL[C.lang()] || 'en-US'; if (V.v) u.voice = V.v; try { SY.speak(u); } catch (e) {} }
+    if (!SY) return; const V = voiceOf(vl()), id = sayId, P = cut(x, 160); if (V.n && !V.v) { if (C) noteV(E(t('sayN'))); return; } /* short pieces: long ones break off in some browsers */
+    for (const s of P) { const u = new SpeechSynthesisUtterance(s); u.lang = V.v ? V.v.lang.replace('_', '-') : SL[vl()] || 'en-US'; if (V.v) u.voice = V.v; if (s === P[P.length - 1]) u.onend = u.onerror = () => said(id); try { SY.speak(u); } catch (e) {} }
   }
-  function say(h, raw) { if (!SAY) return; quiet(); const x = raw ? h : spoken(h); if (nat()) sayNat(x); else sayDev(x); }
+  function say(h, raw) { if (!SAY) return; FL = ''; quiet(); const x = raw ? h : spoken(h); if (nat()) sayNat(x); else sayDev(x); }
   /* the voice panel under the title: 🔈 opens it */
   function zDraw() {
     const z = el && el.querySelector('.askz'); if (!z || z.hidden) return; const l = C.lang(), V = voiceOf(l), N = nat(), can = NATOK && NATL[l], b = (k, x, on) => `<button type="button" data-z="${k}"${on === undefined ? '' : ` aria-pressed="${!!on}"`}>${x}</button>`;
@@ -304,5 +305,5 @@ window.ASK = (() => {
   document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-ask],[data-asks]'); if (!b) return; if (b.dataset.asks) return ask(b.textContent, b.dataset.asks); if (['1', 'bt', 'rp'].includes(b.dataset.ask)) return open(b.dataset.ask); ask(b.dataset.ask); });
   return {set(c) { C = c; const s = document.createElement('style'); s.textContent = css; document.head.append(s); }, get on() { return !!C; }, t, E, nz, key, parse, reply, ask, open, shut, KW, chips, near, bars, verdict, cap1,
     /* the button for a battle's header ('' where there is no chat) */ btn: c => C && window.ASKB && ASKB.on() ? `<button type="button" class="${c || ''}" data-ask="bt" aria-label="${E(t('bT'))}">💬</button>` : '', /* the same after it: a button with text */ btnE: c => C && E0() ? `<button type="button" class="${c || ''}" data-ask="bt">💬 ${E(t('bT'))}</button>` : '', kindE, get inB() { return !!(BM && el && !el.hidden); }, _bt(v) { BM = v; blog = []; },
-    bar: () => C ? `<button type="button" class="askb" data-ask="1"><i aria-hidden="true" style="font-style:normal">💬</i><span>${E(t('ttl'))}…</span></button>` : '', go: L => `<div class="askg">${L.filter(Boolean).join('')}</div>`, wait, /* the next questions are about the reviewed replay */ toReplay() { NB = 3; }, btnR: c => C && window.ASKR && ASKR.on() ? `<button type="button" class="${c || ''}" data-ask="rp">💬 ${E(t('bT'))}</button>` : '', spoken, _forget() { last = null; }, _ents:async () => (await index(), C.ents()), _chips:() => C.chips()};
+    /* the start page's search field, with the tutorial (tour.js) next to it */ bar: () => C ? `${window.TUT ? '<div class="tutw">' : ''}<button type="button" class="askb" data-ask="1"><i aria-hidden="true" style="font-style:normal">💬</i><span>${E(t('ttl'))}…</span></button>${window.TUT ? TUT.btn() + '</div>' : ''}` : '', go: L => `<div class="askg">${L.filter(Boolean).join('')}</div>`, wait, /* the next questions are about the reviewed replay */ toReplay() { NB = 3; }, btnR: c => C && window.ASKR && ASKR.on() ? `<button type="button" class="${c || ''}" data-ask="rp">💬 ${E(t('bT'))}</button>` : '', spoken, /* the same voice for the tutorial (tour.js): can it speak this language, say it (end = called when it is done), stop */ voice: {can: l => { FL = l; const V = SY && voiceOf(l), ok = !!nat() || !!(V && (V.v || !V.n)); FL = ''; return ok; }, wake() { wake(); if (nat()) vUp().then(vIdle); }, say(x, l, f) { FL = l; quiet(); FIN = {id: sayId, f}; if (nat()) sayNat(x); else sayDev(x); }, stop() { FIN = null; quiet(); }}, _forget() { last = null; }, _ents:async () => (await index(), C.ents()), _chips:() => C.chips()};
 })();
