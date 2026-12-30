@@ -13,5 +13,5 @@ javac -nowarn --release 17 -Xlint:-options -cp $P -d $W/c $(find $W/s/src $W/g -
 $B/d8 --release --min-api 26 --lib $P --output $W/x $(find $W/c -name '*.class')
 (cd $W/x && python3 -c "import zipfile; z=zipfile.ZipFile('../a.apk','a',zipfile.ZIP_DEFLATED); z.write('classes.dex')")
 $B/zipalign -f -p 4 $W/a.apk $W/b.apk
-$B/apksigner sign --ks "$KEY" --ks-type PKCS12 --ks-pass pass:challenge-guides --out "$OUT" $W/b.apk
+$B/apksigner sign --ks "$KEY" --ks-type PKCS12 --ks-pass pass:challenge-guides --v4-signing-enabled false --out "$OUT" $W/b.apk
 $B/apksigner verify --print-certs "$OUT" | grep -i "SHA-256" | head -1; ls -l "$OUT" | awk '{print "version '$V'", $5, "bytes"}'
