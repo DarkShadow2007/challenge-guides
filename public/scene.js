@@ -1,9 +1,9 @@
 /* Where a practice battle takes place: SCENE.html(place, {grp, ty}) = the picture behind the two Pokémon (sim.js, go-battle.js).
    K(place) finds the kind of place from its English name in the data. The ten places of "My team" are in look.js (FLD); here are the everyday ones on top:
    ro meadow, mo mountain, to town, se open sea, gy Gym (in the colour of the Gym's type), lg Pokémon League, ho building or hideout, gh haunted house or tower, ru old ruins.
-   A landmark (Prism Tower, League on Mount Lanakila, …) is only drawn at the place it belongs to: second value of K. Day or night = the look of the site. Own drawings, colours in design.css (.f-…). */
+   A landmark (Prism Tower, League on Mount Lanakila, …) is only drawn at the place it belongs to: second value of K. Day, evening or night = the clock of the device (light, now). any() = a random kind of place (Champions). Own drawings, colours in design.css (.f-…). */
 window.SCENE = (() => {
-  if (!window.LOOK || !LOOK.kit) return {html: () => '', K: () => ['st', 0]};
+  if (!window.LOOK || !LOOK.kit) return {html: () => '', K: () => ['st', 0], keep: (el, f) => f(), any: () => 'st', light: 'c'};
   const {stars, sky} = LOOK.kit;
   const grass = (L, c = 'var(--f7)') => L.map(([x, y, z = 1]) => `<path transform="translate(${x} ${y}) scale(${z})" d="M-14 0q-7-6-6-14 5 4 6 9 0-9 3-14 3 6 3 13 2-10 7-15 2 8 0 16 3-7 8-9 0 9-6 14z" fill="${c}"/>`).join('');
   const tree = (x, y, z, c) => `<path d="M${x - 2.5 * z} ${y}v${-16 * z}h${5 * z}v${16 * z}z" fill="#6b4a33"/><circle cx="${x}" cy="${y - 28 * z}" r="${17 * z}" fill="${c}"/><circle cx="${x - 11 * z}" cy="${y - 20 * z}" r="${11 * z}" fill="${c}"/><circle cx="${x + 11 * z}" cy="${y - 20 * z}" r="${11 * z}" fill="${c}"/><circle cx="${x - 5 * z}" cy="${y - 34 * z}" r="${6 * z}" fill="#fff" opacity=".13"/>`;
@@ -50,8 +50,13 @@ window.SCENE = (() => {
     return ['ro', 0];
   };
   /* n = place, o.grp = group of games, o.gc = colour of a Gym, o.k = fixed kind (the reader's own place in Champions and GO) */
-  const html = (n, o = {}) => { const [k, l] = o.k ? [o.k, 1] : K(n, o.grp); return `<div class="scn" data-k="${k + l + (o.gc || '')}" aria-hidden="true"${o.gc ? ` style="--gc:${o.gc}"` : ''}>${LOOK.art(k, 'sc', l)}</div>`; };
+  /* day, evening and night in a battle: by the clock of the device, or always the same (switch in ☰, key scl: c clock, d day, n night) */
+  let lt = 'c'; try { lt = /^[dn]$/.test(localStorage.getItem('scl')) ? localStorage.getItem('scl') : 'c'; } catch (e) {}
+  const now = () => { if (lt !== 'c') return lt; const h = new Date().getHours(); return h < 6 || h > 19 ? 'n' : h > 16 ? 'e' : 'd'; };
+  const html = (n, o = {}) => { const [k, l] = o.k ? [o.k, 1] : K(n, o.grp), w = now(); return `<div class="scn ${{d:'ltd', e:'ltd lte', n:'ltn'}[w]}" data-k="${k + l + w + (o.gc || '')}" aria-hidden="true"${o.gc ? ` style="--gc:${o.gc}"` : ''}>${LOOK.art(k, 'sc', l)}</div>`; };
+  /* any place, never the same twice in a row */
+  const ALL = 'st be de fo sn vo un sp ca ci ro mo to se gy lg ho gh ru'.split(' '); let was = ''; const any = () => { const L = ALL.filter(k => k !== was); return was = L[Math.random() * L.length | 0]; };
   /* the battle screen is written anew all the time: the picture that is there already stays */
   const keep = (el, f) => { const a = el.querySelector('.scn'); f(); const b = a && el.querySelector('.scn'); if (b && b.dataset.k === a.dataset.k) { for (const e of a.querySelectorAll('.wx')) e.style.setProperty('--ad', `-${(performance.now() / 1000).toFixed(2)}s`); b.replaceWith(a); } };
-  return {K, html, keep};
+  return {K, html, keep, any, now, get light() { return lt; }, set light(v) { lt = /^[dn]$/.test(v) ? v : 'c'; try { localStorage.setItem('scl', lt); } catch (e) {} }};
 })();

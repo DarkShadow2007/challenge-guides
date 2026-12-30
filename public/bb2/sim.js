@@ -2929,7 +2929,7 @@ function castE(e) {
 let UM = null;
 const BXD = {lgBrnD:9, lgPsnD:3, lgSandD:5, lgHailD:14, lgSeedD:11, lgSRHit:5, lgSpHit:4, lgCurseD:7};
 function bfxE(e, pv, L, i) {
-  if (!window.BFX || !BFX.live() || !B) return; const k = e[1], a = e[2] || [], f = SPF(), one = !multi();
+  if (!window.BFX || !BFX.any || !B) return; const k = e[1], a = e[2] || [], f = SPF(), one = !multi();
   const el = m => m && document.querySelector(`#sbt .fmon[data-m="${m.side}-${vIdx(m)}"] :is(.bspw,.bsp)`), who = t => t && t.m ? one ? vAct(t.s) : vActs(t.s).find(m => m && (m.n === t.n || ilN(m) === t.n)) : null;
   const drop = (p, q) => { const o = []; for (const s of [0, 1]) if (p && p.hp[s] && q.hp[s]) B.sides[s].mons.forEach((m, j) => { const d = q.hp[s][j] - p.hp[s][j]; if (d) o.push([m, d]); }); return o; };
   if (k === 'lgTurn') UM = null;
@@ -3850,7 +3850,7 @@ function coachM(k, P) {
 }
 /* battle settings: best-move hints, HP animation */
 const segH = (ic, lab, q, cur, opts) => `<span class="spdw"><span class="mu sm">${ic} ${E(tr(lab))}</span><span class="tb sspd">${opts.map(([v, l]) => `<button data-q="${q}:${v}" class="sm${String(cur) === String(v) ? ' on' : ''}" aria-pressed="${String(cur) === String(v)}">${E(tr(l))}</button>`).join('')}</span></span>`;
-const bsetH = () => `<div class="bset">${B && B.pvp ? '' : segH('⭐', 'sHintL', 'hint', HINTS() ? 1 : 0, [[0, 'sOff'], [1, 'sOn']])}${X.nzOn && HINTS() ? segH('🛡️', 'sfL', 'safe', SAFE(), [[0, 'sfW'], [1, 'sfA']]) : ''}${X.picBtn && X.picBtn() ? `<span class="spdw"><span class="mu sm">🖼️ ${E(tr('picL'))}</span>${X.picBtn()}</span>` : ''}${segH('🎞️', 'sSpdL', 'spd', SPD(), [['off', 'sSpd_off'], ['slow', 'sSpd_slow'], ['norm', 'sSpd_norm'], ['fast', 'sSpd_fast']])}${X.aniOn && X.aniOn() ? segH('🐾', 'sMoveL', 'move', MOVEV(), X.aniOn() === 2 ? [[0, 'sOff'], [1, 'sOn']] : [[0, 'sOff'], ['slow', 'sSpd_slow'], [1, 'sSpd_norm'], ['fast', 'sSpd_fast']]) : ''}${window.BFX ? segH('✨', 'sBfx', 'bfx', BFX.on, [[0, 'sOff'], [1, 'sOn']]) : ''}${X.cryOn && X.cryOn() ? segH('🔊', 'sSndL', 'snd', SND() ? 1 : 0, [[0, 'sOff'], [1, 'sOn']]) : ''}${window.CAST && CAST.lab() && !(B && B.pvp) ? `<span class="spdw"><span class="mu sm">${CAST.lab()}</span><span class="tb sspd">${CAST.btns('sm', E(tr('sOff')), E(tr('sOn')))}</span></span>` : ''}</div>`;
+const bsetH = () => `<div class="bset">${B && B.pvp ? '' : segH('⭐', 'sHintL', 'hint', HINTS() ? 1 : 0, [[0, 'sOff'], [1, 'sOn']])}${X.nzOn && HINTS() ? segH('🛡️', 'sfL', 'safe', SAFE(), [[0, 'sfW'], [1, 'sfA']]) : ''}${X.picBtn && X.picBtn() ? `<span class="spdw"><span class="mu sm">🖼️ ${E(tr('picL'))}</span>${X.picBtn()}</span>` : ''}${segH('🎞️', 'sSpdL', 'spd', SPD(), [['off', 'sSpd_off'], ['slow', 'sSpd_slow'], ['norm', 'sSpd_norm'], ['fast', 'sSpd_fast']])}${X.aniOn && X.aniOn() ? segH('🐾', 'sMoveL', 'move', MOVEV(), X.aniOn() === 2 ? [[0, 'sOff'], [1, 'sOn']] : [[0, 'sOff'], ['slow', 'sSpd_slow'], [1, 'sSpd_norm'], ['fast', 'sSpd_fast']]) : ''}${window.BFX ? segH('✨', 'sBfx', 'bfx', BFX.on, [[0, 'sOff'], [1, 'sOn']]) : ''}${window.SCENE ? segH('🌗', 'sLgt', 'lgt', SCENE.light, [['c', 'sLgtC'], ['d', 'sLgtD'], ['n', 'sLgtN']]) + (X.rndP ? segH('🏞️', 'sPlc', 'plc', PLC() ? 1 : 0, [[1, 'sPlcR'], [0, 'sPlcM']]) : '') : ''}${window.BFX ? segH('🎵', 'sBsn', 'bsn', BFX.snd, [[0, 'sOff'], [1, 'sOn']]) : ''}${X.cryOn && X.cryOn() ? segH('🔊', 'sSndL', 'snd', SND() ? 1 : 0, [[0, 'sOff'], [1, 'sOn']]) : ''}${window.CAST && CAST.lab() && !(B && B.pvp) ? `<span class="spdw"><span class="mu sm">${CAST.lab()}</span><span class="tb sspd">${CAST.btns('sm', E(tr('sOff')), E(tr('sOn')))}</span></span>` : ''}</div>`;
 
 /* on by default; ⭐ when the hint's pick includes Mega Evolving; turned off: a warning that it stays in its normal form */
 const megaBtn = (on, star) => `<div class="bar"><button type="button" data-q="mega" class="megab${on ? ' on' : ''}" aria-pressed="${!!on}">${star && HINTS() ? '⭐ ' : ''}🧬 ${E(tr('sMegaB'))}${on ? ' ✓' : ''}</button></div>${on ? '' : `<p class="sm mgoff" role="note">⚠️ ${E(tr('mgOff'))}</p>`}`;
@@ -4092,10 +4092,12 @@ let FCH = 0;
 /* during a battle the screen belongs to the battle (no page around it); once it is over: the result, the review and what to try next */
 const FS = () => !!(B && !B.quiet && (!B.over || VIEW));
 /* the place behind the battle (scene.js): where this trainer stands in the game; in Champions the reader's own field from "My team" */
+/* Champions: a new place for every battle; online the phone that opened the room picks it for both */
+const PLC = () => X.LS.g('plc', 1), plkSet = () => { if (window.SCENE && X.rndP && PLC() && B && !B.plk && (!B.pvp || PVP && PVP.host)) B.plk = SCENE.any(); };
 function scnH() {
-  if (!window.SCENE) return ''; const b = X.BOSS[B.opp]; const w = b && (b.plc || b.w); if (B.pvp || !w) return SCENE.html('', {k: LOOK.place()});
-  let gc = ''; if (/ Gym$/.test(w)) { if (!B.gc) { const n = {}; for (const m of B.sides[1].mons) for (const t of m.t0 || m.t || []) n[t] = (n[t] || 0) + 1; const t = Object.keys(n).sort((x, y) => n[y] - n[x])[0]; B.gc = t != null && X.TC && X.TC[t] || '#e2574c'; } gc = B.gc; }
-  return SCENE.html(w, {grp: X.GRP || 'bb2', gc});
+  if (!window.SCENE) return ''; const b = X.BOSS[B.opp]; const w = b && (b.plc || b.w); plkSet(); const k = X.rndP && PLC() && B.plk || (B.pvp || !w ? LOOK.place() : '');
+  let gc = ''; if (k === 'gy' || !k && / Gym$/.test(w)) { if (!B.gc) { const n = {}; for (const m of B.sides[1].mons) for (const t of m.t0 || m.t || []) n[t] = (n[t] || 0) + 1; const t = Object.keys(n).sort((x, y) => n[y] - n[x])[0]; B.gc = t != null && X.TC && X.TC[t] || '#e2574c'; } gc = B.gc; }
+  if (k) return SCENE.html('', {k, gc}); return SCENE.html(w, {grp: X.GRP || 'bb2', gc});
 }
 function battleH() {
   const nm = B.pvp ? window.NET.foe() : X.BT(X.BOSS[B.opp]), pic = B.pvp ? '👤 ' : X.trPicH ? X.trPicH(X.BOSS[B.opp] && X.BOSS[B.opp].p, 'trb') : '';
@@ -4453,6 +4455,7 @@ function pvTry() {
 }
 /* need = the other side has to send somebody in (slot, or -1), mid = the turn isn't over yet */
 function pvSync(o, full) {
+  plkSet();
   o = o || {}; PVP.cur = o; const from = full ? 0 : PVP.lg || 0; PN().send(Object.assign({t:'st', from, full:full ? 1 : 0, L:B.log.slice(from), B:pvPack(wireB().B), w:B.over ? B.draw ? 2 : B.win ? 1 : 0 : null}, o)); PVP.lg = B.log.length; if (!o.mid && o.need == null) pvSave(); if (B.over) pvDone();
 }
 const pvDone = () => { if (PVP.cnt) return; PVP.cnt = 1; if (B.over && !B.draw) PN().rec(pvRK(), B.win ? 1 : 0); setTimeout(() => pvReview().catch(e => console.error(e)), 900); };
@@ -4573,7 +4576,7 @@ function render0() {
     const b2 = document.getElementById('sbt'), f2 = b2 && b2.classList.contains('fs'), fc = f2 && b2.querySelector('.fc'); window.scrollTo(0, y);
     /* everything must fit without scrolling: only if this turn shows more than fits, the tight layout (look.css) */
     if (f2) for (const c of ['tight', 'tight2']) if (b2.scrollHeight > b2.clientHeight + 1) b2.classList.add(c);
-    if (window.BFX && b2) BFX.sides(b2.querySelector('.ff'), vF().s, B);
+    if (window.BFX && b2) { const ff = b2.querySelector('.ff'); BFX.sides(ff, vF().s, B); if (ff) BFX.state(ff, [...ff.querySelectorAll('.fmon[data-m]')].map(e => { const [i, j] = e.dataset.m.split('-'), m = B.sides[i].mons[j]; return [e.dataset.m, e.querySelector('.bspw,.bsp'), m && vHp(m) > 0 ? [vSt(m), vV(m) & 1 ? 'conf' : ''].filter(Boolean) : []]; }), B); }
     if (f2 && sc) { b2.scrollTop = sc[0]; const x = b2.querySelector('.sht'); if (x) x.scrollTop = sc[1]; }
     if (fc && !VIEW && !(BUSY && !NEED)) FCH = fc.offsetHeight;
     if (wasF && !f2 && b2) b2.scrollIntoView({block:'start'});
@@ -4616,6 +4619,7 @@ document.addEventListener('click', e => {
   if (q === 'hpg') { HPGV = v === 'me' || v === 'foe' ? v : 'team'; render(); return; }
   if (q === 'snd') { X.LS.s('ssnd', +v); render(); return; }
   if (q === 'bfx') { BFX.on = +v; render(); return; }
+  if (q === 'bsn') { BFX.snd = +v; render(); return; } if (q === 'lgt') { SCENE.light = v; render(); return; } if (q === 'plc') { X.LS.s('plc', +v); render(); return; }
   if (q === 'wc') { X.LS.s('swc', +v); if (SHEET === 'wc' && !+v) SHEET = ''; render(); return; }
   if (q === 'move') { X.LS.s('smove', v === 'slow' || v === 'fast' ? v : +v); if (X.aniSpeed) X.aniSpeed(); render(); return; }
   if (q === 'rw' && B && B.over) { run(rewatch()); return; }

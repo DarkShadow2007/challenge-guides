@@ -225,6 +225,7 @@ const X = {
   oppH, pickH,
   /* battles against another person: the whole team, both see it and pick 4 (doubles) or 3 (singles) */
   pv:{g:'champ', lv:G.level, name:() => 'Pokémon Champions', f:() => FMT, fm:() => ['d', 's'], n:f => f === 'd' ? 4 : 3, team:() => TEAM.map(simSet), no:'chNoTeam', mono:{types:() => TY.map((n, i) => i), has:(v, y) => v.m.t.includes(y) && baseOf(v.m).t.includes(y), async team(y) { for (let i = 0; i < 60 && !MNX.D; i++) { MNX.load(); await new Promise(r => setTimeout(r, 150)); } const t = MNX.D && MNX.teams(y)[0]; return t ? t.mons.map(simSet) : null; }}, get go() { return `<button class="on" data-c="go:team:my">${E(tr('chGoTeam'))}</button>`; }},
+  rndP:1,
   onEnd(e) { const o = oppList()[e.opp], p = preview(); if (o && !o.rpl) LASTB = {opp:e.opp, me:bringIx().map(i => TEAM[i]), fo:(p.foe.length ? p.foe : o.mons.map((x, i) => i).slice(0, N())).map(i => o.mons[i])}; ladEnd(e); dailyEnd(e); wkEnd(e); if (MNX) MNX.end(e, o); logEnd(e); }, endH(opp, win) { return endH(opp, win); }
 };
 
