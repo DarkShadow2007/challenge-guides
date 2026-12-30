@@ -76,7 +76,7 @@ const ilN = m => { const d = m.side === 1 ? ilOn(m) : null; return d ? d.n : m.n
 const ilQ = m => { const d = m.side === 0 ? ilOn(m) : null; return d ? d.n : m.n; };
 const M = m => B && B.pvp ? {m:1, s:m.side, n:ilN(m), q:ilQ(m)} : {m:1, s:m.side, n:ilN(m)};
 const N = m => B && B.pvp ? {m:1, s:m.side, n:ilN(m), raw:1, q:ilQ(m)} : {m:1, s:m.side, n:ilN(m), raw:1};
-const V = mv => ({v:mv.n});
+const V = mv => B && !B.quiet ? {v:mv.n, w:[mv.k, mv.t, mv.c, targetsFoe(mv) ? 1 : 0, fx(mv)[12] & 1]} : {v:mv.n}; // w: for the effects (bfx.js)
 const I = it => ({i:it});
 const Ab = a => ({a});
 const S = i => ({st:i});
@@ -2705,7 +2705,7 @@ function monF(m, me, front) {
   const vol = [vf & 1 ? tr('v_conf') : '', vf & 2 ? LM('Leech Seed') : '', vf & 4 ? LM('Substitute') : '', vf & 8 ? LM('Taunt') : '', vf & 16 ? tr('v_chg') : '', vf & 32 ? tr('v_rech') : '', k2 > 1 ? '🔴 ' + tr(m.gm === 'g' ? 'gimG' : 'gimD') + ' ' + gx : gx > 99 ? '💎 ' + tr('gimTeraN', LT(X.TY[gx - 100])) : !VIEW && !B.pvp && !me && !ko && GM() !== 'z' && canGim(m) && act(1) ? '⚠️ ' + tr('gimSoon', GIC() + ' ' + gimLab(m)) : ''].filter(Boolean).join(' · ');
   const im0 = X.bspr ? X.bspr(m.m.k, m.sh, LP(m.n), me, MOVE(), ko) : X.spr ? X.spr(m.m.k, m.sh, 'bsp', LP(m.n)) : '', im = im0 && m.sh ? `<span class="bspw">${im0}${shinyB()}</span>` : im0;
   const one = !B.fmt || B.fmt === 's', dm = me ? one ? 1 : 2 : 0, extra = !one ? '' : [it && (me || pvSeen(m, 'i', it)) ? LI(it) : '', m.abN && m.abN !== '—' && (me || pvSeen(m, 'a', m.abN)) ? LA(m.abN) : ''].filter(Boolean).join(' · '), ix = B.sides[m.side].mons.indexOf(m);
-  return `<div class="fmon bmi ${me ? 'me' : 'fo'}${ko ? ' ko' : ''}${front ? ' fr' : ''}${!VIEW && HC && !me && HC.tg === ix ? ' aim' : ''}">${im}<div class="fmi">${m.ally ? `<div class="ally sm">🤝 ${E(X.LTN ? X.LTN(m.ally) : m.ally)}</div>` : ''}<div class="bn"><b>${E(LP(m.n))}</b> <span class="mu sm">${E(tr('srcLv', m.lv))}</span>${st && !ko ? `<span class="sts s-${st}">${E(stTxt(st))}</span>` : ''}</div>${X.tb(ty)}${hpBar(m)}<div class="stat">${ko ? E(tr('sKO')) : `<span data-hpn="${hp}" data-hpf="${HPF * k2}" data-hpm="${mx}" data-me="${dm}">${E(hpTxt(HPF * k2, mx, dm))}</span>`}${extra && !ko ? ` <span class="fx">· ${E(extra)}</span>` : ''}</div>${!ko && (bs || vol) ? `<div class="stat">${E([bs, vol].filter(Boolean).join(' · '))}</div>` : ''}</div></div>`;
+  return `<div class="fmon bmi ${me ? 'me' : 'fo'}${ko ? ' ko' : ''}${front ? ' fr' : ''}${!VIEW && HC && !me && HC.tg === ix ? ' aim' : ''}" data-m="${m.side}-${ix}">${im}<div class="fmi">${m.ally ? `<div class="ally sm">🤝 ${E(X.LTN ? X.LTN(m.ally) : m.ally)}</div>` : ''}<div class="bn"><b>${E(LP(m.n))}</b> <span class="mu sm">${E(tr('srcLv', m.lv))}</span>${st && !ko ? `<span class="sts s-${st}">${E(stTxt(st))}</span>` : ''}</div>${X.tb(ty)}${hpBar(m)}<div class="stat">${ko ? E(tr('sKO')) : `<span data-hpn="${hp}" data-hpf="${HPF * k2}" data-hpm="${mx}" data-me="${dm}">${E(hpTxt(HPF * k2, mx, dm))}</span>`}${extra && !ko ? ` <span class="fx">· ${E(extra)}</span>` : ''}</div>${!ko && (bs || vol) ? `<div class="stat">${E([bs, vol].filter(Boolean).join(' · '))}</div>` : ''}</div></div>`;
 }
 function rowF(s) {
   const L = B.fmt && B.fmt !== 's' ? vActs(s) : [vAct(s)], fr = B.fmt === 'r' ? vAct(s) : null, me = !s;
@@ -2925,6 +2925,28 @@ function castE(e) {
   else if (k === 'lgMiss') CAST.ev(s ? 'kMf' : 'kMm', [], 2); else if (k === 'lgImm' && s && !CTB.u) CAST.ev('kIm', [], 2);
   else if (k === 'lgFaint') CAST.ev(s ? 'kFo' : 'kMo', [ctN(a[0])], 4); else if (k === 'lgWin') CAST.ev('kWi', [], 9); else if (k === 'lgLose' || k === 'lgLong') CAST.ev('kLo', [], 9);
 }
+/* the effects (bfx.js) for the message shown now: the move flies over, hits land when the HP drop (pv = as shown before) */
+let UM = null;
+const BXD = {lgBrnD:9, lgPsnD:3, lgSandD:5, lgHailD:14, lgSeedD:11, lgSRHit:5, lgSpHit:4, lgCurseD:7};
+function bfxE(e, pv, L, i) {
+  if (!window.BFX || !BFX.live() || !B) return; const k = e[1], a = e[2] || [], f = SPF(), one = !multi();
+  const el = m => m && document.querySelector(`#sbt .fmon[data-m="${m.side}-${vIdx(m)}"] :is(.bspw,.bsp)`), who = t => t && t.m ? one ? vAct(t.s) : vActs(t.s).find(m => m && (m.n === t.n || ilN(m) === t.n)) : null;
+  const drop = (p, q) => { const o = []; for (const s of [0, 1]) if (p && p.hp[s] && q.hp[s]) B.sides[s].mons.forEach((m, j) => { const d = q.hp[s][j] - p.hp[s][j]; if (d) o.push([m, d]); }); return o; };
+  if (k === 'lgTurn') UM = null;
+  if (k === 'lgUse' && a[1] && a[1].w) {
+    const A = who(a[0]), w = a[1].w; if (!A) return; let T = []; const n = L[i + 1] && L[i + 1][1];
+    if (n !== 'lgCharge' && (w[2] || w[3])) { if (one) T = [vAct(1 - A.side)]; else { for (let j = i + 1; j < L.length && L[j][1] !== 'lgUse' && L[j][1] !== 'lgTurn' && (!T.length || SPRF.has(w[0]) || SPRA.has(w[0])); j++) { if (/^lg(Protd|Imm|Up|Down)/.test(L[j][1])) { const m = who(L[j][2][0]); if (m && m !== A && !T.includes(m)) T.push(m); } if (w[2] && L[j][3]) for (const [m, d] of drop(L[j - 1][3], L[j][3])) if (d < 0 && m !== A && !T.includes(m)) T.push(m); } if (!T.length) T = vActs(1 - A.side).filter(m => m && vHp(m) > 0).slice(0, 1); } }
+    UM = {A, w, T}; BFX.use({k:w[0], t:w[1], c:T.length ? w[2] : 0, con:w[4], a:el(A), ts:T.length ? T.map(el) : [], f}); return;
+  }
+  for (const [m, d] of drop(pv, e[3])) {
+    if (d > 0) { BFX.heal(el(m), f); continue; } const mine = UM && UM.w[2] && UM.T.includes(m) && BXD[k] == null; let big = 0;
+    if (mine) for (let j = Math.max(0, i - 1); j < Math.min(L.length, i + 7) && (j <= i || L[j][1] !== 'lgUse' && L[j][1] !== 'lgTurn'); j++) if (L[j][1] === 'lgCrit' || L[j][1] === 'lgSE') big = 1;
+    BFX.hit(el(m), mine ? UM.w[1] : BXD[k] || 0, big, f);
+  }
+  if (k === 'lgProtd') BFX.guard(el(who(a[0])), f); else if (k === 'lgMiss' && UM) UM.T.forEach(m => BFX.dodge(el(m), f)); else if (/^lg(Up|Down)\d?$/.test(k)) BFX.stat(el(who(a[0])), k[2] === 'U', f);
+  else if (k === 'lgFaint') BFX.faint(el(who(a[0])), f); else if (k === 'lgGo' || k === 'lgSend' || k === 'lgDrag') BFX.come(el(who(a[0])), f);
+  else if (k === 'lgMega') BFX.glow(el(who(a[1])), undefined, f); else if (k === 'lgTera') BFX.glow(el(who(a[0])), ['#e8fbff', '#8fd8ff', '#ffc9f0', '#fff'], f); else if (k === 'lgDmax' || k === 'lgGmax') BFX.glow(el(who(a[0])), ['#ff2f5e', '#ff8aa5', '#a3123c'], f); else if (k === 'lgZ') BFX.glow(el(who(a[0])), ['#ffe45c', '#fff', '#ffb52a'], f);
+}
 function castT() {
   if (!ctOn() || B.over || NEED || CTB.b !== B || CTB.t === B.turn) return; const t0 = CTB.t; CTB.t = B.turn; const mine = field(0), foes = field(1); if (!mine.length || !foes.length) return;
   const L = [0, 1].map(s => alive(B.sides[s])); if (L[1].length === 1 && B.sides[1].mons.length > 1 && CTB.l1 !== B) { CTB.l1 = B; return CAST.ev('kLf', [ctN(foes[0])], 3); } if (L[0].length === 1 && B.sides[0].mons.length > 1 && CTB.l0 !== B) { CTB.l0 = B; return CAST.ev('kLm', [ctN(mine[0])], 3); }
@@ -2984,7 +3006,7 @@ async function replay() {
     if (SKIP || !B || B.log !== L) break;
     const e = L[i]; if (!e[3]) continue;
     if (RW && RW.next) { if (e[1] !== 'lgTurn' || i === from) { VIEW = {n:i + 1, snap:e[3]}; continue; } RW.next = 0; }
-    const pv = VIEW ? VIEW.snap : (i ? L[i - 1][3] : null); VIEW = {n:i + 1, snap:e[3]}; render(); cryOf(e); castE(e);
+    const pv = VIEW ? VIEW.snap : (i ? L[i - 1][3] : null); VIEW = {n:i + 1, snap:e[3]}; render(); cryOf(e); castE(e); bfxE(e, pv, L, i);
     let dh = 0; if (pv && pv.hp) for (const s of [0, 1]) B.sides[s].mons.forEach((m, j) => { if (pv.hp[s] && e[3].hp[s]) dh = Math.max(dh, Math.abs(pv.hp[s][j] - e[3].hp[s][j]) / m.max); });
     await sleep(SPF() * (e[1] === 'lgTurn' ? 250 : e[1] === 'hit' ? 280 + Math.round(Math.min(1, dh) * 1300) : 750 + Math.round(Math.min(1, dh) * 1300)));
   }
@@ -3828,7 +3850,7 @@ function coachM(k, P) {
 }
 /* battle settings: best-move hints, HP animation */
 const segH = (ic, lab, q, cur, opts) => `<span class="spdw"><span class="mu sm">${ic} ${E(tr(lab))}</span><span class="tb sspd">${opts.map(([v, l]) => `<button data-q="${q}:${v}" class="sm${String(cur) === String(v) ? ' on' : ''}" aria-pressed="${String(cur) === String(v)}">${E(tr(l))}</button>`).join('')}</span></span>`;
-const bsetH = () => `<div class="bset">${B && B.pvp ? '' : segH('⭐', 'sHintL', 'hint', HINTS() ? 1 : 0, [[0, 'sOff'], [1, 'sOn']])}${X.nzOn && HINTS() ? segH('🛡️', 'sfL', 'safe', SAFE(), [[0, 'sfW'], [1, 'sfA']]) : ''}${X.picBtn && X.picBtn() ? `<span class="spdw"><span class="mu sm">🖼️ ${E(tr('picL'))}</span>${X.picBtn()}</span>` : ''}${segH('🎞️', 'sSpdL', 'spd', SPD(), [['off', 'sSpd_off'], ['slow', 'sSpd_slow'], ['norm', 'sSpd_norm'], ['fast', 'sSpd_fast']])}${X.aniOn && X.aniOn() ? segH('🐾', 'sMoveL', 'move', MOVEV(), X.aniOn() === 2 ? [[0, 'sOff'], [1, 'sOn']] : [[0, 'sOff'], ['slow', 'sSpd_slow'], [1, 'sSpd_norm'], ['fast', 'sSpd_fast']]) : ''}${X.cryOn && X.cryOn() ? segH('🔊', 'sSndL', 'snd', SND() ? 1 : 0, [[0, 'sOff'], [1, 'sOn']]) : ''}${window.CAST && CAST.lab() && !(B && B.pvp) ? `<span class="spdw"><span class="mu sm">${CAST.lab()}</span><span class="tb sspd">${CAST.btns('sm', E(tr('sOff')), E(tr('sOn')))}</span></span>` : ''}</div>`;
+const bsetH = () => `<div class="bset">${B && B.pvp ? '' : segH('⭐', 'sHintL', 'hint', HINTS() ? 1 : 0, [[0, 'sOff'], [1, 'sOn']])}${X.nzOn && HINTS() ? segH('🛡️', 'sfL', 'safe', SAFE(), [[0, 'sfW'], [1, 'sfA']]) : ''}${X.picBtn && X.picBtn() ? `<span class="spdw"><span class="mu sm">🖼️ ${E(tr('picL'))}</span>${X.picBtn()}</span>` : ''}${segH('🎞️', 'sSpdL', 'spd', SPD(), [['off', 'sSpd_off'], ['slow', 'sSpd_slow'], ['norm', 'sSpd_norm'], ['fast', 'sSpd_fast']])}${X.aniOn && X.aniOn() ? segH('🐾', 'sMoveL', 'move', MOVEV(), X.aniOn() === 2 ? [[0, 'sOff'], [1, 'sOn']] : [[0, 'sOff'], ['slow', 'sSpd_slow'], [1, 'sSpd_norm'], ['fast', 'sSpd_fast']]) : ''}${window.BFX ? segH('✨', 'sBfx', 'bfx', BFX.on, [[0, 'sOff'], [1, 'sOn']]) : ''}${X.cryOn && X.cryOn() ? segH('🔊', 'sSndL', 'snd', SND() ? 1 : 0, [[0, 'sOff'], [1, 'sOn']]) : ''}${window.CAST && CAST.lab() && !(B && B.pvp) ? `<span class="spdw"><span class="mu sm">${CAST.lab()}</span><span class="tb sspd">${CAST.btns('sm', E(tr('sOff')), E(tr('sOn')))}</span></span>` : ''}</div>`;
 
 /* on by default; ⭐ when the hint's pick includes Mega Evolving; turned off: a warning that it stays in its normal form */
 const megaBtn = (on, star) => `<div class="bar"><button type="button" data-q="mega" class="megab${on ? ' on' : ''}" aria-pressed="${!!on}">${star && HINTS() ? '⭐ ' : ''}🧬 ${E(tr('sMegaB'))}${on ? ' ✓' : ''}</button></div>${on ? '' : `<p class="sm mgoff" role="note">⚠️ ${E(tr('mgOff'))}</p>`}`;
@@ -4544,12 +4566,14 @@ function render0() {
   const y = window.scrollY, bt = document.getElementById('sbt'), wasF = bt && bt.classList.contains('fs'), sc = wasF ? [bt.scrollTop, (bt.querySelector('.sht') || {}).scrollTop || 0] : null, fo = document.activeElement, tx = fo && fo.id === 'reptx' ? [fo.selectionStart, fo.selectionEnd] : null;
   const wr = () => el.innerHTML = (B && !B.quiet ? '' : (X.setupH ? X.setupH() : setupH()) + cchSetupH()) + (B && !B.quiet ? (ILW = ilWarn(), masked(1, battleH, 1)) : '') + (RES && !(B && !B.quiet) ? resH() : '') + (OPT && !(B && !B.quiet) ? optH() : '') + (B && !B.quiet ? '' : histH());
   if (window.SCENE) SCENE.keep(el, wr); else wr();
+  if (window.BFX && B && !B.quiet) BFX.field(el.querySelector('.scn'), vF(), RU.snow);
   if (tx) { const i = document.getElementById('reptx'); if (i) { i.focus({preventScroll:true}); i.setSelectionRange(tx[0], tx[1]); } }
   const s = document.getElementById('sbo'); if (s) s.value = String(OPP);
   if (B && !B.quiet) {
     const b2 = document.getElementById('sbt'), f2 = b2 && b2.classList.contains('fs'), fc = f2 && b2.querySelector('.fc'); window.scrollTo(0, y);
     /* everything must fit without scrolling: only if this turn shows more than fits, the tight layout (look.css) */
     if (f2) for (const c of ['tight', 'tight2']) if (b2.scrollHeight > b2.clientHeight + 1) b2.classList.add(c);
+    if (window.BFX && b2) BFX.sides(b2.querySelector('.ff'), vF().s, B);
     if (f2 && sc) { b2.scrollTop = sc[0]; const x = b2.querySelector('.sht'); if (x) x.scrollTop = sc[1]; }
     if (fc && !VIEW && !(BUSY && !NEED)) FCH = fc.offsetHeight;
     if (wasF && !f2 && b2) b2.scrollIntoView({block:'start'});
@@ -4591,6 +4615,7 @@ document.addEventListener('click', e => {
   if (q === 'hint') { X.LS.s('shint', +v); CBM = null; render(); return; }
   if (q === 'hpg') { HPGV = v === 'me' || v === 'foe' ? v : 'team'; render(); return; }
   if (q === 'snd') { X.LS.s('ssnd', +v); render(); return; }
+  if (q === 'bfx') { BFX.on = +v; render(); return; }
   if (q === 'wc') { X.LS.s('swc', +v); if (SHEET === 'wc' && !+v) SHEET = ''; render(); return; }
   if (q === 'move') { X.LS.s('smove', v === 'slow' || v === 'fast' ? v : +v); if (X.aniSpeed) X.aniSpeed(); render(); return; }
   if (q === 'rw' && B && B.over) { run(rewatch()); return; }

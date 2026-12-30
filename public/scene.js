@@ -52,6 +52,6 @@ window.SCENE = (() => {
   /* n = place, o.grp = group of games, o.gc = colour of a Gym, o.k = fixed kind (the reader's own place in Champions and GO) */
   const html = (n, o = {}) => { const [k, l] = o.k ? [o.k, 1] : K(n, o.grp); return `<div class="scn" data-k="${k + l + (o.gc || '')}" aria-hidden="true"${o.gc ? ` style="--gc:${o.gc}"` : ''}>${LOOK.art(k, 'sc', l)}</div>`; };
   /* the battle screen is written anew all the time: the picture that is there already stays */
-  const keep = (el, f) => { const a = el.querySelector('.scn'); f(); const b = a && el.querySelector('.scn'); if (b && b.dataset.k === a.dataset.k) b.replaceWith(a); };
+  const keep = (el, f) => { const a = el.querySelector('.scn'); f(); const b = a && el.querySelector('.scn'); if (b && b.dataset.k === a.dataset.k) { for (const e of a.querySelectorAll('.wx')) e.style.setProperty('--ad', `-${(performance.now() / 1000).toFixed(2)}s`); b.replaceWith(a); } };
   return {K, html, keep};
 })();
