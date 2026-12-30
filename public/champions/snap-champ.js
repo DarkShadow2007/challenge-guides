@@ -2,9 +2,9 @@
    What the pictures don't show is the Pokémon's usual set, and the page says so. */
 window.PIC = (() => {
   const {E, tr, LP, LS, norm, setOf, fromSet, loadTeam, rerender, fillSp} = CHK, F = window.GAME.files;
-  let MONS, BYK, MV, MVN, AB, MS, ITEMS, NATS, TEAM, FMT, FMS = null;
+  let MONS, BYK, MV, MVN, AB, MS, ITEMS, NATS, TEAM, FMT, USE, FMS = null;
   /* the guide's data as it is right now */
-  const now = () => { ({MONS, BYK, MV, MVN, AB, MS, ITEMS, NATS, TEAM, FMT} = CHK.pic()); if (!FMS) { FMS = new Map(); MONS.forEach(m => { if (m.tag) return; const a = FMS.get(m.d); a ? a.push(m.k) : FMS.set(m.d, [m.k]); }); } };
+  const now = () => { ({MONS, BYK, MV, MVN, AB, MS, ITEMS, NATS, TEAM, FMT, USE} = CHK.pic()); if (!FMS) { FMS = new Map(); MONS.forEach(m => { if (m.tag) return; const a = FMS.get(m.d); a ? a.push(m.k) : FMS.set(m.d, [m.k]); }); } };
   const forms = k => FMS.get(BYK.get(k).d) || [k], abs = m => CHK.abOf(m).map(a => a.n), raw = (m, n) => { const v = MV[MVN[norm(n)]]; return v && m.raw.includes(v.id); };
   const fits = (k, x) => { const m = BYK.get(k); return (x.m || []).reduce((s, n) => s + (raw(m, n) ? 1 : -1), 0) + (x.a || []).reduce((s, n) => s + (abs(m).includes(n) ? 1.5 : -1.5), 0); };
   const base = n => n.replace(/^(Alolan|Galarian|Hisuian|Paldean) /, '').replace(/ \(.*\)$/, '');
@@ -16,11 +16,17 @@ window.PIC = (() => {
     const B = {p:[...FMS.values()].map(ks => { const m = BYK.get(ks.find(k => k.endsWith('-0')) || ks[0]); return [m.k, base(m.n)]; }), m:Object.values(MV).map(x => [x.n, x.n]), a:Object.values(AB).map(x => [x.n, x.n]), i:Object.keys(ITEMS).map(x => [x, x]), n:Object.keys(NATS).map(x => [x, x]), t:CHK.TY.map(x => [x, x])};
     N = await PHOTO.names(B, q => [F.names + q + '.json'], PHOTO.langs(l)); NL = l; return N;
   }
-  /* stats at level 50 -> nature and Stat Points, only if all six were read and exactly one nature explains them */
+  /* stats at level 50 -> nature and Stat Points. Several numbers were read per row (the stat, its points, bits of the bars): the right ones are those
+     that fit each other by the game's formula and stay within the 66 points. One row that wasn't read gets what is left */
   function points(m, z) {
-    if (!z.st || z.st.some(v => v == null)) return null; const ok = [];
-    for (const n in NATS) { if (z.nat && n !== z.nat || z.up && NATS[n][0] !== z.up || z.dn && NATS[n][1] !== z.dn) continue; const sp = z.st.map((v, i) => { for (let p = 0; p <= 32; p++) { const s = [0, 0, 0, 0, 0, 0]; s[i] = p; if (CHK.stats(m, 50, n, s)[i] === v) return p; } return -1; }); if (!sp.includes(-1) && sp.reduce((a, b) => a + b, 0) <= window.GAME.sp.total) ok.push({n, sp}); }
-    return ok.length === 1 ? ok[0] : null;
+    if (!z.rows) return null; const G = window.GAME.sp, all = [];
+    for (const n in NATS) {
+      if (z.nat ? n !== z.nat : z.up && NATS[n][0] !== z.up || z.dn && NATS[n][1] !== z.dn) continue;
+      const O = z.rows.map((R, i) => { const A = []; for (let p = 0; p <= G.max; p++) { const s = [0, 0, 0, 0, 0, 0]; s[i] = p; const v = CHK.stats(m, 50, n, s)[i]; if (R.includes(v)) A.push([p, 3 + (R.includes(p) ? 1 : 0)]); } return A.sort((a, b) => b[1] - a[1]).slice(0, 5); }), miss = O.filter(A => !A.length).length;
+      if (miss > 2) continue; const go = (i, sp, sum, sc) => { if (sum > G.total) return; if (i === 6) { const L = G.total - sum, no = sp.indexOf(null); if (miss > 1 && L || miss && L > G.max) return; all.push({n, sp:sp.map((x, j) => x == null ? j === no && miss === 1 ? L : 0 : x), sc:sc + (L && !miss ? 0 : 1.5)}); return; } if (!O[i].length) go(i + 1, sp.concat(null), sum, sc); else for (const [p, q] of O[i]) go(i + 1, sp.concat(p), sum + p, sc + q); };
+      go(0, [], 0, 0);
+    }
+    all.sort((a, b) => b.sc - a.sc); return all.length && (all.length === 1 || all[0].sc > all[1].sc) ? all[0] : null;
   }
   function member(z, old) {
     let k = z.key; const b = BYK.get(k), mg = z.it && MONS.find(m => m.tag && MS[m.k] === z.it && m.d === b.d); if (mg) k = mg.k;
@@ -46,6 +52,42 @@ window.PIC = (() => {
   const draw = () => { const d = document.querySelector('#chpic>div'); if (d) d.innerHTML = body(); };
   document.addEventListener('change', e => { const d = e.target.dataset || {}; if (d.chp) { const f = [...e.target.files || []]; e.target.value = ''; read(f); } else if (d.chpl) LS.s('slang', e.target.value); });
   document.addEventListener('toggle', e => { if (e.target.id === 'chpic') { open = e.target.open ? 1 : 0; if (!open) msg = bad = ''; } }, true);
-  document.addEventListener('paste', e => { if (/^(INPUT|TEXTAREA)$/.test(e.target.tagName) || !document.getElementById('chpic')) return; const f = e.clipboardData && [...e.clipboardData.files].filter(x => /^image\//.test(x.type)); if (f && f.length) read(f); });
-  return {html};
+  document.addEventListener('paste', e => { if (/^(INPUT|TEXTAREA)$/.test(e.target.tagName) || !document.getElementById('chpic') && !document.getElementById('chfoe')) return; const f = e.clipboardData && [...e.clipboardData.files].filter(x => /^image\//.test(x.type)); if (f && f.length) (document.getElementById('chpic') ? read : foe)(f); });
+  /* ---------- the opponent's team before a battle: a photo of the team preview -> who to bring ----------
+     F0 = {R: six rows of [{key, v}] best first, L: the six picked, un: rows that aren't sure, own: own team in the photo} */
+  let F0 = null, fb = '', fx = '', fo = 0, SPL = null;
+  const use = k => { const x = USE[FMT].top.find(z => z[0] === k); return x ? x[1] : 0; };
+  /* pictures and types of everything that can stand there; what is used a lot is a little more likely */
+  const sprites = () => { SPL = SPL || MONS.filter(m => !m.tag && CHK.gpic(m.k) && CHK.teamK(m.k) === m.k).map(m => ({key:m.k, src:CHK.gpic(m.k), t:m.t.map(t => CHK.TC[t])})); return SPL.map(x => { const u = FMS.get(BYK.get(x.key).d).reduce((a, k) => a + use(k), 0) + MONS.filter(m => m.tag && m.d === BYK.get(x.key).d).reduce((a, m) => a + use(m.k), 0); return Object.assign({}, x, {b:u ? Math.min(.07, .03 + u * .002) : 0}); }); };
+  const warm = async () => { try { now(); await load(); await PHOTO.warm(lang(), sprites()); names(lang()); } catch (e) { console.warn(e); } };
+  /* the usual sets; who mostly comes with a Mega Stone gets it */
+  function foeMons(L) { let mg = 0; const it = new Set(); return L.map(k => { const b = BYK.get(k), M = MONS.filter(m => m.tag && m.d === b.d && CHK.baseOf(m).k === k).sort((x, y) => use(y.k) - use(x.k))[0]; let q = k; if (M && mg < 2 && use(M.k) > use(k) && setOf(M.k, FMT)) { q = M.k; mg++; } const t = fromSet(q, setOf(q, FMT)); if (t.it && it.has(t.it) && t.it !== MS[q]) { const S = CHK.SETS && CHK.SETS[q], o = S && (S[FMT] || []).find(z => z.it && !it.has(z.it)); if (o) t.it = o.it; } it.add(t.it); return t; }); }
+  const foeSet = () => { now(); CHK.foeP(foeMons(F0.L), tr('chFoN')); };
+  async function foe(files) {
+    const f = [...files || []].find(f => /^image\//.test(f.type) || /\.(png|jpe?g|webp|heic)$/i.test(f.name)); if (!f || fb) return; fo = 1; fx = ''; F0 = null; fb = tr('pcLoad'); fdraw();
+    try {
+      now(); await load(); const l = lang(), R = await PHOTO.foes(f, {names:await names(l), lang:l, sprites:sprites(), on:a => { fb = a === 'load' ? tr('pcLoad') : a === 'match' ? tr('chFoCmp') : tr('pcBusy', 1, 1); fdraw(); }});
+      now(); const un = R.rows.map(q => q[0].v < .3 || q[0].v - q[1].v < .08); fb = '';
+      if (un.filter(Boolean).length > 3) fx = tr('chFoNo');
+      else { const L = [], own = R.own.filter((k, i) => R.own.indexOf(k) === i); R.rows.forEach(q => { const z = q.find(x => !L.some(k => BYK.get(k).d === BYK.get(x.key).d)) || q[0]; L.push(z.key); }); F0 = {R:R.rows, L, un, own}; if (!TEAM.length && own.length > 3) loadTeam(own.map(k => member({key:k, mv:[]}))); foeSet(); }
+    } catch (e) { console.warn(e); fb = ''; fx = tr('pcErr'); }
+    fdraw(); const d = document.getElementById('chfoe'); if (F0 && d) d.scrollIntoView({block:'start'});
+  }
+  const nm = k => LP(BYK.get(k).n), fbtn = cam => `<label class="pcf${cam ? '' : ' alt'}"><input type="file" accept="image/*"${cam ? ' capture="environment"' : ''} data-chf="1"><span>${E(tr(cam ? 'pcCam' : 'chFoPick'))}</span></label>`;
+  function answer() {
+    const b = CHK.best(); if (!b.best.length) return ''; const l = b.leads[0];
+    return `<p class="adv" aria-live="polite">⭐ <b>${E(tr('chFoB', b.best.map(nm).join(', ')))}</b>${l ? '<br>' + E(tr('chFoL', l.t.map(nm).join(' + '), l.m.map(nm).join(' + '))) : ''}</p>`;
+  }
+  function fbody() {
+    if (fb) return `<p aria-live="polite"><span class="pcw" aria-hidden="true"></span> ${E(fb)}</p>`; let h = ''; now();
+    if (F0) { const all = MONS.filter(m => !m.tag && CHK.teamK(m.k) === m.k).map(m => [m.k, LP(m.n)]).sort((a, c) => a[1].localeCompare(c[1])), op = (k, s) => `<option value="${k}"${s ? ' selected' : ''}>${E(nm(k))}</option>`, miss = F0.own.length > 3 && TEAM.length && F0.own.filter(k => TEAM.some(t => BYK.get(t.k).d === BYK.get(k).d)).length < F0.own.length / 2;
+      h = answer() + `<p class="mu sm">${E(tr('chFoChk'))}${F0.un.some(Boolean) ? ' ' + E(tr('chFoUn')) : ''}</p><div class="fog">${F0.L.map((k, i) => `<label class="${F0.un[i] ? 'un' : ''}">${CHK.spr(k, 0, 'ps', nm(k))}<span>${E(nm(k))} ▾</span><select data-chfi="${i}" aria-label="${E(nm(k))}"><optgroup label="≈">${[...new Set([k, ...F0.R[i].map(x => x.key)])].map(q => op(q, q === k)).join('')}</optgroup><optgroup label="A–Z">${all.map(([q]) => op(q)).join('')}</optgroup></select></label>`).join('')}</div>${miss ? `<div class="bar"><button type="button" data-chfm="1">📥 ${E(tr('chFoMine'))}</button></div>` : ''}`; }
+    return `${h}${fx ? `<p class="warn sm" role="alert">${E(fx)}</p>` : ''}${F0 ? '' : `<p class="mu sm">${E(tr('chFoP'))}</p>`}<div class="bar">${fbtn(1)}${fbtn(0)}</div><p class="mu sm">🔒 ${E(tr('pcPriv'))}</p>`;
+  }
+  const foeH = () => `<details class="c" id="chfoe"${fo ? ' open' : ''}><summary><b>${E(tr('chFoT'))}</b></summary><div>${fo ? fbody() : ''}</div></details>`;
+  const fdraw = () => { const d = document.querySelector('#chfoe>div'); if (d) d.innerHTML = fbody(); };
+  document.addEventListener('change', e => { const d = e.target.dataset || {}; if (d.chf) { const f = [...e.target.files || []]; e.target.value = ''; foe(f); } else if (d.chfi != null && F0) { const i = +d.chfi; F0.L[i] = e.target.value; F0.un[i] = false; foeSet(); fdraw(); } });
+  document.addEventListener('click', e => { if (e.target.closest && e.target.closest('[data-chfm]') && F0) { now(); loadTeam(F0.own.map(k => member({key:k, mv:[]}, TEAM.find(t => BYK.get(t.k).d === BYK.get(k).d)))); foeSet(); fdraw(); } });
+  document.addEventListener('toggle', e => { if (e.target.id !== 'chfoe') return; const was = fo; fo = e.target.open ? 1 : 0; if (fo && !was) { fdraw(); warm(); } else if (!fo && was && !fb) { fx = ''; if (window.PHOTO) PHOTO.done(); } }, true);
+  return {html, foeH};
 })();

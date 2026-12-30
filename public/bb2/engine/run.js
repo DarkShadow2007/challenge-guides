@@ -54,7 +54,7 @@ el.innerHTML=`${window.TUT?`<div class="tutw" style="justify-content:flex-end">$
 ${rnKH()}
 ${rnPreH(bi)}${bi<0?'':rtH(bi)}
 <div class="c"><h3>➕ ${E(tr('rnAdd'))}</h3>${rnAddH()}</div>${b&&SIMX&&SIMX.scores&&!(G.no&&G.no.sim)?'<div class="c" id="rnnx"></div>':''}
-<div class="c" id="rnmy"><h3>📦 ${E(tr('rnMy'))} <span class="mu">${AL.length||''}</span></h3>${lvE.length>1?`<div class="tb"><button type="button" data-rn="evall">🔼 ${E(tr('rnEvoAll',lvE.length))}</button></div>`:''}${AL.length?AL.map(row).reverse().join(''):`<p class="mu sm">${E(tr('rnNone'))}</p>`}
+<div class="c" id="rnmy"><h3>📦 ${E(tr('rnMy'))} <span class="mu">${AL.length||''}</span></h3>${lvE.length>1?`<div class="tb"><button type="button" data-rn="evall">🔼 ${E(tr('rnEvoAll',lvE.length))}</button></div>`:''}${typeof SNON!=='undefined'&&SNON?`<div class="tb"><button type="button" class="sm" data-sngo="1">${E(tr('pbG'))}</button></div>`:''}${AL.length?AL.map(row).reverse().join(''):`<p class="mu sm">${E(tr('rnNone'))}</p>`}
 ${RNS.c.length||Object.keys(RNS.m).length?`<div class="tb"><button type="button" class="sm" data-rn="new">🔄 ${E(tr(Date.now()-RNCL<4000?'rnNew2':'rnNew'))}</button></div>`:''}</div>${rnGvH(D)}${BOX.size||RNS.c.length?`<div class="c" id="rnpc">${rnPicIn()}</div>`:''}`;
 if(foc){const i=$('#rnq');if(i){i.focus();i.setSelectionRange(RNQ.length,RNQ.length)}}clearTimeout(rnR.t);rnR.t=setTimeout(()=>{if(tab==='b'&&BSUB==='box')rnNext()},150)}
 /* for the World page: the state of an area in the list, and the button inside it */
