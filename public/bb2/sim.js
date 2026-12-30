@@ -4569,7 +4569,7 @@ function render0() {
   const y = window.scrollY, bt = document.getElementById('sbt'), wasF = bt && bt.classList.contains('fs'), sc = wasF ? [bt.scrollTop, (bt.querySelector('.sht') || {}).scrollTop || 0] : null, fo = document.activeElement, tx = fo && fo.id === 'reptx' ? [fo.selectionStart, fo.selectionEnd] : null;
   const wr = () => el.innerHTML = (B && !B.quiet ? '' : (X.setupH ? X.setupH() : setupH()) + cchSetupH()) + (B && !B.quiet ? (ILW = ilWarn(), masked(1, battleH, 1)) : '') + (RES && !(B && !B.quiet) ? resH() : '') + (OPT && !(B && !B.quiet) ? optH() : '') + (B && !B.quiet ? '' : histH());
   if (window.SCENE) SCENE.keep(el, wr); else wr();
-  if (window.BFX && B && !B.quiet) BFX.field(el.querySelector('.scn'), vF(), RU.snow), BFX.amb();
+  if (window.BFX && B && !B.quiet) BFX.field(el.querySelector('.scn'), vF(), RU.snow, B, B.turn), BFX.amb();
   if (tx) { const i = document.getElementById('reptx'); if (i) { i.focus({preventScroll:true}); i.setSelectionRange(tx[0], tx[1]); } }
   const s = document.getElementById('sbo'); if (s) s.value = String(OPP);
   if (B && !B.quiet) {

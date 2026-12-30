@@ -59,5 +59,6 @@ ask: ['Ask me anything', 'Frag mich was', 'Pose-moi une question', 'Pregúntame 
 packs: ['Packs', 'Booster', 'Boosters', 'Sobres', 'Buste', 'Pacotes', 'Pacotes', 'Packs', 'パック', '팩', '卡包', '卡包'],
 barT: ['Games won at real tournaments', 'Gewonnene Spiele bei echten Turnieren', 'Parties gagnées en vrai tournoi', 'Partidas ganadas en torneos reales', 'Partite vinte nei tornei veri', 'Partidas vencidas em torneios reais', 'Jogos ganhos em torneios reais', 'Mga panalo sa totoong tournament', '実際の大会での勝率', '실제 대회 승률', '真实比赛中的胜率', '真實比賽中的勝率'],
 barW: ['Win rate', 'Siegquote', 'Taux de victoire', 'Porcentaje de victorias', 'Percentuale di vittorie', 'Taxa de vitórias', 'Taxa de vitórias', 'Win rate', '勝率', '승률', '胜率', '勝率'],
+shc: ['Shiny counter', 'Shiny-Zähler', 'Compteur de shiny', 'Contador de shiny', 'Contatore shiny', 'Contador de shiny', 'Contador de shiny', 'Shiny counter', '色違いカウンター', '이로치 카운터', '异色计数器', '異色計數器'],
 x: ['Close', 'Schließen', 'Fermer', 'Cerrar', 'Chiudi', 'Fechar', 'Fechar', 'Isara', '閉じる', '닫기', '关闭', '關閉']
 };

@@ -47,7 +47,7 @@ const t = (k, a) => ((I18N[L] || {})[k] || I18N.en[k] || k).replace('{0}', a), R
 const pic = x => `<img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${x.ic}.png" alt="" width="52" height="52" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`;
 let F = get('mg:gen') || 0;
 const tile = x => x.u ? `<a class="t" style="--c:#${x.c}" href="${x.u}">${pic(x)}<b>${esc(mgName(x.id, L))}</b></a>` : `<div class="t no">${pic(x)}<b>${esc(mgName(x.id, L))}</b><small>${esc(t('mlSoon'))}</small></div>`;
-LOOK.name = () => t('mlT'); LOOK.items = () => [['📕', t('mlDex'), 'href="../dex/"']];
+LOOK.name = () => t('mlT'); LOOK.items = () => [['📕', t('mlDex'), 'href="../dex/"'], ['✨', LOOK.t('shc'), 'href="../dex/#hunt"']];
 function draw() {
   document.documentElement.lang = L; $('#mb').setAttribute('aria-label', LOOK.t('menu')); $('#cr').innerHTML = LOOK.credB(); $('#fl').textContent = LANGS[L][0]; $('#lang').value = L; $('#h').textContent = t('mlT'); document.title = t('mlT') + ' · Challenge Guides'; $('#sub').textContent = t('mlS'); $('#nw').textContent = t('mlNew'); $('#dx').textContent = t('mlDex'); $('#dxn').textContent = `${(get('dx:have') || []).length} / 1025`;
   const gens = [...new Set(MGL.map(x => x.g))].sort((a, b) => a - b); if (!gens.includes(F)) F = 0;

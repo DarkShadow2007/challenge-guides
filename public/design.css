@@ -141,6 +141,11 @@ dialog.lklook{width:min(100vw - 16px,560px);max-height:calc(100dvh - 16px);margi
 .sdx .flk{transform-box:fill-box;transform-origin:50% 100%;animation:bxfk .42s ease-in-out infinite alternate}@keyframes bxfk{from{transform:scale(.9,.84) skewX(-4deg)}to{transform:scale(1.06,1.2) skewX(5deg)}}.sdx .rise{animation:bxrs 2s linear infinite}@keyframes bxrs{from{transform:translateY(10px) scale(.4);opacity:0}20%{opacity:1}70%{opacity:1}to{transform:translateY(-52px) scale(1.15);opacity:0}}
 .sdx .zz{animation:bxzz 3s linear infinite}@keyframes bxzz{from{transform:translate(-8px,12px) scale(.35);opacity:0}15%{opacity:1}75%{opacity:1}to{transform:translate(20px,-28px) scale(1.35) rotate(10deg);opacity:0}}.sdx.off .zz{transform:translate(4px,-8px)}.sdx.off g:has(>.zz)+g:has(>.zz){transform:translate(84px,14px) scale(.7)}.sdx .zap{animation:bxfl 1.5s steps(1) infinite}
 .still .wx :is(i,b,svg,g,path){animation:none!important}
+/* what the weather leaves on the ground (lie in bfx.js) */
+.gl{--gsn:#fff;--gsh:#9db7dc;--gsa:#dcb06a;--gwa:color-mix(in srgb,var(--f1) 60%,#d3e8f6)}:is(.ltn,[data-theme=dark] :not(.ltd))>svg>.gl{--gsn:#b9c8e6;--gsh:#5f77a8;--gsa:#8d6f4e;--gwa:color-mix(in srgb,var(--f1) 45%,#4a6799)}
+.gl .gc,.gl .gp{transition:opacity 1.4s,scale 1.4s;transform-box:fill-box;transform-origin:50% 60%;opacity:0}.gl .gp{scale:.25}.gl-snw .gp,.gl-snd .gp{transform-origin:50% 100%}.gl-snw .gc,.gs{fill:var(--gsn)}.gs2{fill:var(--gsh);opacity:.45}.gl-snd .gc,.gd{fill:var(--gsa)}.gl-dry .gc{fill:#c98f3a}.gw{fill:var(--gwa);opacity:.88}
+.grp ellipse{opacity:0;transform-box:fill-box;transform-origin:center}.scn:has(.wx-rain) .grp ellipse{animation:glr 1.4s ease-out infinite}@keyframes glr{0%{scale:.1;opacity:0}15%{opacity:.9}100%{scale:1;opacity:0}}.gfl{animation:glf 5s ease-in-out infinite alternate}@keyframes glf{from{translate:-3px 0}to{translate:3px 1.5px}}
+.still .gl *{animation:none!important;transition:none!important}
 .bfx{position:fixed;overflow:hidden;pointer-events:none;z-index:80;contain:strict}.bfx i{position:absolute;display:block;will-change:transform,opacity}.bfx svg{display:block;width:100%;height:100%;overflow:visible}
 .bfx.pg{position:absolute;z-index:4}
 @media(min-width:1000px){.bfx{border-radius:18px}}

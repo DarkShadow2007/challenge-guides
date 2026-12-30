@@ -1,5 +1,5 @@
 /* Living Pokédex: tick all 1,025, see in which main game you get each one. Data: dex.json, n-<language>.json, pics.json (tools/dex/dex.js), texts: tools/dex/i18n.txt.
-   Kept on the device only: dx:have (numbers), dx:shiny (the same for shinies), dx:sh (shiny list open), dx:games (ids), dx:fr (a friend's games), dx:frc (their code), dx:gen, dx:flt, dx:quick */
+   Kept on the device only: dx:have (numbers), dx:shiny (the same for shinies), dx:sh (shiny list open), dx:games (ids), dx:fr (a friend's games), dx:frc (their code), dx:gen, dx:flt, dx:quick, dx:hunt (shiny counter, hunt.js) */
 'use strict';
 const $ = s => document.querySelector(s), E = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
 const LS = {g(k, d) { try { const v = localStorage.getItem('dx:' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, s(k, v) { try { localStorage.setItem('dx:' + k, JSON.stringify(v)); } catch (e) {} }};
@@ -63,12 +63,17 @@ function tradeH() {
   return chips + part('tg', 'dxTrG', get, F, M) + part('tb', 'dxTrB', give, M, F);
 }
 function draw() {
+  if (HUNT.on) return HUNT.draw();
   document.documentElement.lang = LANG; document.title = t('dxT') + ' · Challenge Guides';
   const gens = [[0, t('dxAll')], ...GEN.map((_, i) => [i + 1, reg(i)])], F = [['all', t('dxAll')], ['mis', t('dxMis')], ...(MINE.size ? [['can', t('dxCan')]] : []), ['has', t('dxHaveF')]]; if (S.f === 'can' && !MINE.size) S.f = 'all';
   $('#m').innerHTML = `<div class="dxh">${LOOK.menuB()}<h1>📕 ${E(t('dxT'))}</h1>${window.ASK ? LOOK.askB() : ''}<label class="ib"><span aria-hidden="true">${LN[LANG][0]}</span><select id="lang" aria-label="Language">${Object.entries(LN).map(([k, x]) => `<option value="${k}"${k === LANG ? ' selected' : ''}>${x[0]} ${x[1]}</option>`).join('')}</select></label></div><p class="mu" style="margin:2px 0">${E(t('dxS'))}</p><div class="dxr" role="group">${seg('sh', S.sh, [[0, t('dxNo')], [1, '✨ ' + N.sh]])}${window.TUT ? TUT.btn() : ''}</div>${S.sh ? `<p class="mu sm">${E(t('dxShN'))}</p>` : ''}<div id="top">${topH()}</div>
+<button type="button" class="dxo dhgo" data-a="hunt">✨ ${E(t('dhT'))}${HUNT.n() ? ` (${HUNT.n()})` : ''}<span aria-hidden="true">›</span></button>
 <div id="dt">${detH()}</div>
 <div class="dxr" role="group">${seg('gen', S.gen, gens)}</div><div class="dxr" role="group">${seg('f', S.f, F)}</div><div class="dxs"><input type="search" id="q" value="${E(Q)}" placeholder="🔎 ${E(t('dxQ'))}" aria-label="${E(t('dxQ'))}"><button type="button" data-a="quick" aria-pressed="${!!S.quick}">✓ ${E(t('dxQt'))}</button></div><div id="gr">${gridH()}</div>`;
-  $('#ft').innerHTML = `${LOOK.credB()}<p>${E(t('dxFt'))}</p><p>${credH(t, 0, 1)}</p><p>${picBtn()}</p>${offBox()}<p>© Nintendo, Creatures, GAME FREAK · <a href="https://github.com/PokeAPI/pokeapi" target="_blank" rel="noopener">PokéAPI</a> · <a href="https://github.com/kwsch/PKHeX" target="_blank" rel="noopener">PKHeX</a> · <a href="https://pokemondb.net" target="_blank" rel="noopener">Pokémon Database</a> · <a href="https://www.serebii.net" target="_blank" rel="noopener">Serebii</a></p>`; fill();
+  foot(); fill();
+}
+function foot() {
+  $('#ft').innerHTML = `${LOOK.credB()}<p>${E(t('dxFt'))}</p><p>${credH(t, 0, 1)}</p><p>${picBtn()}</p>${offBox()}<p>© Nintendo, Creatures, GAME FREAK · <a href="https://github.com/PokeAPI/pokeapi" target="_blank" rel="noopener">PokéAPI</a> · <a href="https://github.com/kwsch/PKHeX" target="_blank" rel="noopener">PKHeX</a> · <a href="https://pokemondb.net" target="_blank" rel="noopener">Pokémon Database</a> · <a href="https://www.serebii.net" target="_blank" rel="noopener">Serebii</a></p>`;
 }
 const detH = () => det('games', '🎮', t('dxMine') + (MINE.size ? ` (${MINE.size})` : ''), gamesH()) + (S.sh ? '' : det('tr', '🤝', t('dxTr') + (FR.size ? ` (${FR.size})` : ''), tradeH())) + det('bak', '💾', t('dxBk'), (S.sh ? '' : `<p class="mu">${E(t('dxImpP'))}</p><p><button type="button" data-a="imp">📥 ${E(t('dxImp'))}</button></p>`) + bakH());
 const grid = () => { $('#gr').innerHTML = gridH(); fill(); }, tops = () => { $('#top').innerHTML = topH(); $('#dt').innerHTML = detH(); };
@@ -84,13 +89,13 @@ function waysH(n, inn) { const L = [], sp = D.s[n]; if (sp) { const G2 = sp[1].f
 function openM(n, keep) {
   const d = $('#dlg'), k = n + '-0', my = MINE.size ? waysH(n, i => MINE.has(D.g[i])) : '', rest = waysH(n, i => !MINE.has(D.g[i])), sp = D.s[n], ev = sp && !sp[1].length ? `<p>${E(t('dxN' + sp[0]))}</p>` : '';
   d.dataset.n = n; d.innerHTML = `<div class="dxd"><button type="button" data-a="open:${n > 1 ? n - 1 : D.n.length}" aria-label="←">‹</button><h2>${E(N.n[n - 1])}<small>#${n} · ${E(reg(genOf(n)))}</small></h2><button type="button" data-a="open:${n < D.n.length ? n + 1 : 1}" aria-label="→">›</button><button type="button" data-a="close" aria-label="${E(t('dxCl'))}">✕</button></div>
-<button type="button" class="dxy" data-a="tick:${n}" aria-pressed="${HAVE.has(n)}">${HAVE.has(n) ? '✓' : '☐'} ${E(t('dxHave'))}</button>${WP.d && WP.d.p[k] ? bigMon(k, {n: N.n[n - 1], a: '#b3312c', b: '#3a3f4b'}, {sh: E(N.sh), bk: E(t('bmBk')), cr: E(N.cr.replace('{0}', N.n[n - 1]))}, '') : ''}
+<button type="button" class="dxy" data-a="tick:${n}" aria-pressed="${HAVE.has(n)}">${HAVE.has(n) ? '✓' : '☐'} ${E(t('dxHave'))}</button><button type="button" class="dhd" data-a="hOne:${n}">✨ ${E(t('dhOne'))}</button>${WP.d && WP.d.p[k] ? bigMon(k, {n: N.n[n - 1], a: '#b3312c', b: '#3a3f4b'}, {sh: E(N.sh), bk: E(t('bmBk')), cr: E(N.cr.replace('{0}', N.n[n - 1]))}, '') : ''}
 ${MINE.size ? `<h3>${E(t('dxMine'))}</h3>${my ? `<ul class="dxl">${my}</ul>` : ev || `<p class="mu">${E(t('dxNoM'))}</p>`}${rest ? `<details class="dxo" data-d="oth"${OPEN.has('oth') || !my ? ' open' : ''}><summary>${E(t('dxOth'))}</summary><ul class="dxl">${rest}</ul></details>` : ''}` : `<h3>${E(t('dxGms'))}</h3>${ev || `<ul class="dxl">${rest}</ul>`}`}`;
   if (!d.open) d.showModal(); d.scrollTop = 0; { const b = S.sh && d.querySelector('[data-bm="sh"]'); if (b) { b.setAttribute('aria-pressed', 'true'); b.classList.add('on'); } } bigR(d.querySelector('.bigm') || undefined); fill();
 }
 /* ---------- backup code, progress of the other guides ---------- */
 const bits = H => { const B = new Uint8Array(Math.ceil(D.n.length / 8)); for (const n of H) B[n - 1 >> 3] |= 1 << (n - 1 & 7); let e = B.length; while (e && !B[e - 1]) e--; return btoa(String.fromCharCode(...B.slice(0, e))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
-const code = () => 'DEX1-' + bits(NRM) + (SHI.size ? '.S-' + bits(SHI) : '');
+const code = () => 'DEX1-' + bits(NRM) + (SHI.size ? '.S-' + bits(SHI) : '') + HUNT.code();
 function fromGuides() { const o = new Set(), add = k => { const n = parseInt(k, 10); if (n >= 1 && n <= D.n.length) o.add(n); }, run = R => R && Array.isArray(R.c) && R.c.forEach(x => x && add(x.k)), box = B => Array.isArray(B) && B.forEach(add), J = x => { try { return typeof x === 'string' ? JSON.parse(x) : x; } catch (e) { return null; } };
   for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i), m = /^(?:b2|mg-[\w-]+):(run|box|run@.+)$/.exec(k); if (!m) continue; const v = J(localStorage.getItem(k)); if (m[1] === 'run') run(v); else if (m[1] === 'box') box(v); else if (v) { run(J(v.run)); box(J(v.box)); } } return o; }
 const A = {
@@ -102,7 +107,7 @@ const A = {
   tick(n) { tick(+n); const b = $('.dxy'); b.setAttribute('aria-pressed', HAVE.has(+n)); b.textContent = (HAVE.has(+n) ? '✓ ' : '☐ ') + t('dxHave'); },
   imp() { const L = [...fromGuides()].filter(n => !HAVE.has(n)); L.forEach(n => HAVE.add(n)); changed(L); if (S.f !== 'all') grid(); toast(t('dxImpN', num(L.length))); },
   async copy() { try { await navigator.clipboard.writeText(code()); toast(t('dxCpd')); } catch (e) { const i = $('#code'); i.value = code(); i.select(); document.execCommand('copy'); toast(t('dxCpd')); } },
-  load() { const v = $('#code').value, L = decode0(v), m = /DEX1-[\w-]*\.S-([\w-]*)/.exec(v), H = m && decode0('DEX1-' + m[1]); if (!L) { toast(t('dxBad')); return; } const add = (T, k, L) => { for (const n of L || []) if (n <= D.n.length) T.add(n); LS.s(k, [...T].sort((a, b) => a - b)); }; add(NRM, 'have', L); add(SHI, 'shiny', H); draw(); toast(t('dxN', num(NRM.size), num(D.n.length)) + (H ? ' · ✨ ' + num(SHI.size) : '')); },
+  load() { const v = $('#code').value, L = decode0(v), m = /DEX1-[\w-]*\.S-([\w-]*)/.exec(v), H = m && decode0('DEX1-' + m[1]); if (!L) { toast(t('dxBad')); return; } const add = (T, k, L) => { for (const n of L || []) if (n <= D.n.length) T.add(n); LS.s(k, [...T].sort((a, b) => a - b)); }; add(NRM, 'have', L); add(SHI, 'shiny', H); HUNT.load(v); draw(); toast(t('dxN', num(NRM.size), num(D.n.length)) + (H ? ' · ✨ ' + num(SHI.size) : '')); },
   sh(x) { S.sh = +x; LS.s('sh', S.sh); HAVE = S.sh ? SHI : NRM; draw(); },
   fr(g) { FR.has(g) ? FR.delete(g) : FR.add(g); LS.s('fr', [...FR]); tops(); fill(); },
   frc() { const v = $('#frc').value.trim(), L = decode0(v); if (v && !L) { toast(t('dxBad')); return; } FRC = L; LS.s('frc', v); tops(); fill(); }
@@ -111,10 +116,11 @@ document.addEventListener('click', e => { const c = e.target.closest('.dxc'); if
 document.addEventListener('toggle', e => { const d = e.target.dataset && e.target.dataset.d; if (d) { const was = OPEN.has(d); e.target.open ? OPEN.add(d) : OPEN.delete(d); if (e.target.open && !was && /^t[rgb]/.test(d)) { tops(); fill(); } } }, true);
 document.addEventListener('input', e => { if (e.target.id === 'q') { Q = e.target.value; grid(); } });
 document.addEventListener('change', async e => { if (e.target.id !== 'lang') return; LANG = e.target.value; LS.s('lang', LANG); await Promise.all([LX.load(LANG), nLang(LANG)]); N = NM[LANG]; draw(); });
-$('#dlg').addEventListener('close', () => { if (S.f !== 'all') grid(); });
+$('#dlg').addEventListener('close', () => { if (S.f !== 'all' && !HUNT.on) grid(); });
 (async () => {
   try { [D] = await Promise.all([get('dex.json'), nLang(LANG), new Promise(r => addEventListener('DOMContentLoaded', r, {once: true})).then(() => webBoot())]); GSET = []; N = NM[LANG];
     window.offSet = {g: 'dex', get mb() { return picSrc() === '2' ? 5.5 : 12; }, tr: (k, ...a) => E(t(k, ...a)), num: n => num(n, 1), files: () => ['../', './', 'dex.json', 'pics.json', `n-${LANG}.json`, ...LX.files(LANG)], pics: async () => { if (!WP.d) throw 0; return Object.keys(WP.d.p).map(k => webURLs(k, 0, 0, 0, picSrc() === '2')[0]); }};
-    draw(); const n = +location.hash.slice(1); if (n >= 1 && n <= D.n.length) openM(n);
+    addEventListener('hashchange', () => { const n = +location.hash.slice(1); if (n >= 1 && n <= D.n.length) return openM(n); const d = $('#dlg'); if (d.open && !HUNT.on) d.close(); HUNT.on ? HUNT.show() : draw(); scrollTo(0, 0); });
+    HUNT.on ? HUNT.show() : draw(); const n = +location.hash.slice(1); if (n >= 1 && n <= D.n.length) openM(n);
   } catch (e) { $('#m').innerHTML = `<div class="dxh"><a href="../">🏠</a><h1>Living Pokédex</h1></div><p>⚠️ ${E(e.message)}</p>`; throw e; }
 })();
