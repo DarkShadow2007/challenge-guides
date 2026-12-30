@@ -16,3 +16,5 @@ How it starts at once (`sayNat` in `ask.js`, `worker.js`):
 Licences: model OpenRAIL-M (keep the name, the link and "made by a computer" in the panel; never let it imitate a real person), onnxruntime-web MIT.
 
 `spoken` in `ask.js` turns an answer into sentences a person would say; the few words it needs per language are `sW` in `i18n-ask.js`. A hidden `<span hidden>` in an answer is only read out loud.
+
+**Samples of the ten voices** (`public/voice/tour/s/<voice>-<language>.webm`, voice 0-4 = women, 5-9 = men): the short sentence you hear when you tap 1 to 5 under 🔈 before the natural voice is loaded. `node tour.js s` lists them, `tour.py` records what is missing.

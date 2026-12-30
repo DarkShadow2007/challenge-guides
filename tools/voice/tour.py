@@ -41,12 +41,13 @@ def one(j):
     for p in P:
         if not re.search(r'\w', p): continue
         if W: W.append(np.zeros(int(44100 * .3), np.float32))
-        W.append(trim(say(p, l, 5 if g == 'm' else 0)))
+        W.append(trim(say(p, l, int(n[0]) if g == 's' else 5 if g == 'm' else 0)))
     w = np.concatenate(W); a = np.abs(w); w = w * min(.95 / a.max(), .09 / np.sqrt(np.mean(w[a > .01] ** 2))); w = np.concatenate([np.zeros(1500, np.float32), w]); f = os.path.join(OUT, g, n + '.webm')
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', '44100', '-ac', '1', '-i', '-', '-c:a', 'libopus', '-b:a', '20k', '-application', 'voip', '-map_metadata', '-1', '-fflags', '+bitexact', f + '.tmp.webm'], input=w.astype('<f4').tobytes(), check=True); os.replace(f + '.tmp.webm', f); return len(w) / 44100
 if __name__ == '__main__':
-    L = json.loads(subprocess.check_output(['node', os.path.join(HERE, 'tour.js')])); [os.makedirs(os.path.join(OUT, g), exist_ok=True) for g in 'fm']
-    J = [(l, t, n, g) for l, t, n in L for g in 'fm' if not os.path.exists(os.path.join(OUT, g, n + '.webm'))]; print(len(J), 'to record')
+    L = json.loads(subprocess.check_output(['node', os.path.join(HERE, 'tour.js')])); [os.makedirs(os.path.join(OUT, g), exist_ok=True) for g in 'fms']
+    J = [(l, t, n, g) for l, t, n in L for g in 'fm' if not os.path.exists(os.path.join(OUT, g, n + '.webm'))]
+    J += [(l, t, n, 's') for l, t, n in json.loads(subprocess.check_output(['node', os.path.join(HERE, 'tour.js'), 's'])) if not os.path.exists(os.path.join(OUT, 's', n + '.webm'))]; print(len(J), 'to record')
     with mp.Pool(min(4, os.cpu_count()), start) as p: d = [x for x in p.imap_unordered(one, J) if x]
     print(len(d), 'recorded,', round(sum(d)), 'seconds'); need = {n for _, _, n in L}
     for g in 'fm':

@@ -29,14 +29,22 @@ const BATTLE = window.BATTLE = (() => {
   const keepB = () => b && b.net ? 0 : LS.s('bt', b && !b.S[3] ? {lg:b.lg, my:b.my, foe:b.foe, seed:b.seed, used:b.used, rec:b.rec.slice(-60), wl:(b.wl || []).slice(-120), hs:(b.hs || []).slice(-40), log:b.log.slice(-30), lv:b.lv, tr:b.tr, S:[...b.S]} : null);
   async function resume() { const x = LS.g('bt', null); if (!x || !x.S) return false; await league(x.lg); LS.s('lg', x.lg); cache.clear(); pairs.clear(); b = {...x, S:Float64Array.from(x.S)}; build(); show(); return true; }
   function show() { open = 1; b.ph = 'run'; b.q = null; b.ready = -1; b.fk = -1; b.next = 0; b.begun = 0; menu = 0; b.at0 = 0; frame(); if (b.S[B[0] + 5] || b.S[B[1] + 5]) afterKO(); loop(); }
-  function hide() { open = 0; clearInterval(timer); timer = 0; if (b) keepB(); $('#sbt').hidden = true; document.documentElement.classList.remove('bt'); }
+  function hide() { open = 0; if (window.CAST) CAST.off(); clearInterval(timer); timer = 0; if (b) keepB(); $('#sbt').hidden = true; document.documentElement.classList.remove('bt'); }
   const loop = () => { clearInterval(timer); if (b && b.net) { timer = open && b.host ? setInterval(nTick, 500) : 0; return; } timer = open && !menu ? setInterval(tick, 500 / (cfg.mode === 'live' ? 1 : cfg.sp)) : 0; };
   /* ---------- one turn ---------- */
   const say = (h, c = '') => { const T = b.S[0]; b.log.push([T, h]); b.msg = b.msg && b.msg[0] === T ? [T, b.msg[1].slice(-1)] : [T, []]; b.msg[1].push(`<span class="${c}">${h}</span>`); const e = $('#bmsg'); if (e) e.innerHTML = b.msg[1].join(''); };
   const who = s => E(pn(mon(s, act(s)).i)), mName = m => E(mn(m.x));
   /* cries (../cries.js): lower when a Pokémon faints */
   const cry = (s, j, r) => { if (cfg.snd && open) cryPlay(D.mons[mon(s, j).i][0], r); };
+  /* the commentator (../cast.js): only alone, never against another person */
+  const cast = (k, a, r) => { if (window.CAST && b && !b.net && open) CAST.ev(k, a, r); }, plain = s => pn(mon(s, act(s)).i).replace(/<[^>]*>/g, '');
+  function castL(k, s, x, z) {
+    if (k === 'ko') { cast(s ? 'kFo' : 'kMo', [plain(s)], 4); } else if (k === 'in') { b.cl = b.cl || {}; if (b.koN && b.koN[s] === 2 && !b.cl[s]) { b.cl[s] = 1; cast(s ? 'kLf' : 'kLm', [pn(mon(s, x).i).replace(/<[^>]*>/g, '')], 3); } }
+    else if (k === 'hit' && !z) { const e = S0.ef(x.t, S0.fm(b.P, b.S, 1 - s).ty); if (e > 1.1) cast(s ? 'kSf' : 'kSm', [], 1); }
+    if (k === 'ko') { b.koN = b.koN || [0, 0]; b.koN[s]++; }
+  }
   function log(k, s, x, y, z) {
+    castL(k, s, x, z);
     if (k === 'in') cry(s, x); else if (k === 'ko') cry(s, act(s), .78);
     const n = who(s), foe = who(1 - s);
     if (k === 'hit') { if (s) { const u = b.used[act(1)] = b.used[act(1)] || []; if (!u.includes(x.x)) u.push(x.x); } const G2 = b.P[1 - s][act(1 - s)], e = S0.ef(x.t, S0.fm(b.P, b.S, 1 - s).ty); say(z === 1 ? t('mShield', n, mName(x), foe) : z === 2 ? t('mDisg', n, mName(x), foe) : t('mHit', n, mName(x), pct(Math.min(1, y / G2.hp))) + (e > 1.1 ? ' ' + t('super') : e < .9 ? ' ' + t('notvery') : ''), s ? 'fo' : 'me'); b.anim = 1; }
@@ -46,7 +54,7 @@ const BATTLE = window.BATTLE = (() => {
   }
   function tick() {
     if (!open || menu || !b || b.ph !== 'run') return; const S = b.S, P = b.P; if (S[3]) return end();
-    if (!b.begun) { S0.begin(S); b.begun = 1; } let x0 = 0; const me = S0.can(S, 0);
+    if (!b.begun) { S0.begin(S); b.begun = 1; if (S[0] < 2) cast('kSt', [], 2); } let x0 = 0; const me = S0.can(S, 0);
     if (me) {
       if (S[1]) x0 = b.q >= 10 && S0.canSw(S, 0, b.q - 10) ? b.q : 0;
       else if (b.q !== null && b.q !== undefined && legal(b.q)) x0 = b.q;
@@ -294,12 +302,12 @@ const BATTLE = window.BATTLE = (() => {
     return b.rec.length ? `<div class="rev"><h3>${E(t(bad.length ? 'revT' : 'revOk'))}</h3>${bad.map(([r, d]) => `<div class="rv"><small class="mu">${E(t('revAt', pn(b.my[r[6]].i), pn(b.foe[r[7]].i), num(r[8]) + '%'))}</small><p>${E(t('revYou', nam(r, r[2])))}<br><b>${E(t('revB', nam(r, r[3])))}</b> <span class="tag no">−${pct(d)}</span></p></div>`).join('')}</div>` : '';
   }
   function end(c = b) {
-    if (!open || b !== c || !b.S[3] || b.done) return; b.done = 1; clearInterval(timer); timer = 0; b.ph = 'end'; LS.s('bt', null); const w = b.S[3] === 1, st = LS.g('st', {}), z = st[b.lg] = st[b.lg] || [0, 0]; z[w ? 0 : 1]++; LS.s('st', st); let tz = null; if (b.tr !== undefined) { const v = LS.g('trn', {}), y = v[b.lg] = v[b.lg] || {}; tz = y[b.tr] = y[b.tr] || [0, 0]; tz[w ? 0 : 1]++; LS.s('trn', v); }
+    if (!open || b !== c || !b.S[3] || b.done) return; b.done = 1; clearInterval(timer); timer = 0; b.ph = 'end'; LS.s('bt', null); const w = b.S[3] === 1, st = LS.g('st', {}); if (b.S[3] < 3) cast(w ? 'kWi' : 'kLo', [], 9); const z = st[b.lg] = st[b.lg] || [0, 0]; z[w ? 0 : 1]++; LS.s('st', st); let tz = null; if (b.tr !== undefined) { const v = LS.g('trn', {}), y = v[b.lg] = v[b.lg] || {}; tz = y[b.tr] = y[b.tr] || [0, 0]; tz[w ? 0 : 1]++; LS.s('trn', v); }
     $('#bc').innerHTML = `<div class="hw endw"><b>${w ? '🏆 ' + E(t('won')) : b.S[3] === 3 ? E(t('tie')) : '💔 ' + E(t('lost'))}</b><p class="mu sm">${E(tz ? t('trnS', nm(b.tr), tz[0], tz[1]) : t('stat', z[0], z[1]))}</p></div>${revH()}<div class="two2"><button type="button" class="pri" data-b="new">⚔️ ${E(t(tz ? 'trnA' : 'newF'))}</button><button type="button" data-b="same">🔁 ${E(t('sameF'))}</button></div>${feBtn()}<button type="button" data-b="hide">${E(t('close'))}</button>`; b.win = w ? 1 : 0; upd();
   }
   /* ---------- menu ---------- */
   const seg = (k, L3) => `<div class="tb seg">${L3.map(([v, a]) => `<button type="button" data-c="${k}:${v}" class="${String(cfg[k]) === String(v) ? 'on' : ''}">${E(a)}</button>`).join('')}</div>`;
-  const setH = () => b && b.net ? `<b>🔊 ${E(t('cries'))}</b>${seg('snd', [[1, t('on')], [0, t('off')]])}` : `<b>${E(t('modeT'))}</b>${seg('mode', [['calm', t('calm')], ['live', t('live')]])}<p class="mu sm">${E(t(cfg.mode === 'live' ? 'liveP' : 'calmP'))}</p>${cfg.mode === 'calm' ? `<b>${E(t('speed'))}</b>${seg('sp', [[1, '1×'], [2, '2×'], [4, '4×']])}` : ''}<b>${E(t('hints'))}</b>${seg('hint', [[1, t('on')], [0, t('off')]])}<b>🔊 ${E(t('cries'))}</b>${seg('snd', [[1, t('on')], [0, t('off')]])}`;
+  const setH = () => b && b.net ? `<b>🔊 ${E(t('cries'))}</b>${seg('snd', [[1, t('on')], [0, t('off')]])}` : `<b>${E(t('modeT'))}</b>${seg('mode', [['calm', t('calm')], ['live', t('live')]])}<p class="mu sm">${E(t(cfg.mode === 'live' ? 'liveP' : 'calmP'))}</p>${cfg.mode === 'calm' ? `<b>${E(t('speed'))}</b>${seg('sp', [[1, '1×'], [2, '2×'], [4, '4×']])}` : ''}<b>${E(t('hints'))}</b>${seg('hint', [[1, t('on')], [0, t('off')]])}<b>🔊 ${E(t('cries'))}</b>${seg('snd', [[1, t('on')], [0, t('off')]])}${window.CAST && CAST.lab() ? `<b>${CAST.lab()}</b><div class="tb seg">${CAST.btns('', E(t('off')), E(t('on')))}</div>` : ''}`;
   function sheet(h) { const e = $('#bsh'); if (!h) { e.innerHTML = ''; menu = 0; if (!(b && b.net)) loop(); return; } menu = 1; if (!(b && b.net)) clearInterval(timer); e.innerHTML = `<button type="button" class="shx" data-b="close" aria-label="${E(t('close'))}"></button><div class="sht" role="dialog">${h}<button type="button" class="wide" data-b="close">${E(t('close'))}</button></div>`; }
   document.addEventListener('click', e => {
     const c = e.target.closest('[data-c]'); if (c) { const [k, v] = c.dataset.c.split(':'); cfg[k] = k === 'sp' || k === 'hint' || k === 'snd' ? +v : v; save(); if (menu && b && $('.sht .bset')) { $('.sht .bset').innerHTML = setH(); if (b.ph === 'ask' && cfg.mode === 'live') b.ph = 'run'; ck = ''; controls(); } else re(); return; }

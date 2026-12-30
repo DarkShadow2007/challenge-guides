@@ -122,7 +122,7 @@ window.TUT = (() => {
   /* says L = [text, …] one after the other, f = done */
   function speak(L, l, f) {
     const id = ++CL.on, N = L.map(w => clipOf(w, l)); if (!N.every(Boolean)) return V() && V().can(l) ? V().say(L.join(' '), l, f) : f(); let i = 0; const live = () => { if (CL.on === id) V() && V().can(l) ? V().say(L.slice(i).join(' '), l, f) : f(); };
-    const go = async () => { if (CL.on !== id) return; if (i >= N.length) return f(); const u = await clipU(N[i]); if (CL.on !== id) return; if (!u) return live(); CL.a.onended = () => { i++; go(); }; CL.a.onerror = live; CL.a.src = u; try { await CL.a.play(); } catch (e) { live(); } }; go();
+    const go = async () => { if (CL.on !== id) return; if (i >= N.length) return f(); const u = await clipU(N[i]); if (CL.on !== id) return; if (!u) return live(); CL.a.onended = () => { i++; go(); }; CL.a.onerror = live; CL.a.src = u; CL.a.defaultPlaybackRate = CL.a.playbackRate = V() ? V().rate : 1; try { await CL.a.play(); } catch (e) { live(); } }; go();
   }
   const canSay = l => !!(clipOK(l) || V() && V().can(l));
   const wordsOf = k => { const a = t(k).split('|'), h = a.length > 1 ? plain(a[0]) : ''; return (h ? h + (/[.!?…。！？]$/.test(h) ? ' ' : /^(ja|zh)/.test(L()) ? '。' : '. ') : '') + plain(a[a.length > 1 ? 1 : 0]); };
@@ -131,7 +131,7 @@ window.TUT = (() => {
   function talk() {
     if (!R) return; clearTimeout(TM); R.lg = L(); if (!CL.ok) { const k = ++R.tk; clips().then(() => { if (R && R.tk === k) { draw(); place(); talk(); } }); return; } const l = L(), W = [wordsOf(R.ph === 'st' ? key(cur()) : R.ph)], w = (R.ph === 'st' && /^end/.test(key(cur())) && R.aw && (R.aw.nw && W.push(plain(t(cnt() === MD.length ? 'mdA' : 'md1'))), R.aw.tk && W.push(plain(t('mdK', R.aw.tk)))), W.join(' ')), id = ++R.tk, s = R.ph === 'st' ? cur() : null, auto = s && !s.act && !/^end/.test(key(s));
     const run = ms => { if (!R || R.tk !== id || !auto || R.pause) return; const i = box.querySelector('.tutf .p i'); if (i) { i.style.animationDuration = ms + 'ms'; i.classList.add('go'); } TM = setTimeout(() => { if (R && R.tk === id && !R.pause) (R.hid ? talk() : next()); }, ms); };
-    if (canSay(l) && M.v !== 0 && !document.hidden) { let done = 0; const f = () => { if (done) return; done = 1; clearTimeout(TM); run(1600); }; speak(W, l, f); { const z = R.ph === 'st' && R.st[R.i + 1], n = z && typeof z.k !== 'function' && z.k && clipOf(wordsOf(z.k), l); if (n) clipU(n); /* the next one, so that it is there in time */ } /* a voice that never answers */ TM = setTimeout(f, 7000 + slow(w) * 1.6); } else run(Math.max(4000, 2200 + slow(w)));
+    if (canSay(l) && M.v !== 0 && !document.hidden) { let done = 0; const f = () => { if (done) return; done = 1; clearTimeout(TM); run(1600); }; speak(W, l, f); { const z = R.ph === 'st' && R.st[R.i + 1], n = z && typeof z.k !== 'function' && z.k && clipOf(wordsOf(z.k), l); if (n) clipU(n); /* the next one, so that it is there in time */ } /* a voice that never answers */ TM = setTimeout(f, 7000 + slow(w) * 1.6 / (V() ? Math.min(1, V().rate) : 1)); } else run(Math.max(4000, 2200 + slow(w)));
   }
   /* the first bubble: the voice on top, the languages under it */
   const ta = k => ((window.ASKT || {})[k] || [])[LS12.indexOf(L())] || '', vI = () => V() ? V().info(L()) : null, vK = () => { const i = vI(); return i ? [i.nat, i.get, i.err, i.p < 0 ? '' : Math.floor(i.p * 100)].join() : ''; };

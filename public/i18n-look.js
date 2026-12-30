@@ -1,5 +1,16 @@
 /* Texts of the look (look.js): ☰ menu, Customize, the big card on the start pages, the field on "My team"; the same in every guide: en, de, fr, es, it, pt, pt-PT, fil, ja, ko, zh, zh-TW. Checked by tools/robot/texts.js */
 window.LOOKT = {
+f_de: ['Desert Resort', 'Wüstenresort', 'Désert Délassant', 'Zona Desierto', 'Deserto della Quiete', 'Desert Resort', 'Desert Resort', 'Desert Resort', 'リゾートデザート', '리조트데저트', '荒野名胜区', '荒野名勝區'],
+f_fo: ['Viridian Forest', 'Vertania-Wald', 'Forêt de Jade', 'Bosque Verde', 'Bosco Smeraldo', 'Floresta de Viridian', 'Floresta de Viridian', 'Viridian Forest', 'トキワの森', '상록숲', '常青森林', '常青森林'],
+f_sn: ['Mount Lanakila', 'Mount Lanakila', 'Mont Lanakila', 'Monte Lanakila', 'Monte Lanakila', 'Monte Lanakila', 'Monte Lanakila', 'Mount Lanakila', 'ラナキラマウンテン', '라나키라마운틴', '拉纳基拉山', '拉納基拉山'],
+f_vo: ['Wela Volcano Park', 'Wela-Vulkanpark', 'Parc Volcanique', 'Área Volcánica Wela', 'Parco Vulcano Wela', 'Vulcão Wela', 'Vulcão Wela', 'Wela Volcano Park', 'ヴェラ火山公園', '벨라화산공원', '维拉火山公园', '維拉火山公園'],
+f_un: ['Abyssal Ruins', 'Unterwasserruine', 'Ruines des Abysses', 'Ruinas Submarinas', 'Rovine degli Abissi', 'Abyssal Ruins', 'Abyssal Ruins', 'Abyssal Ruins', '海底遺跡', '해저유적', '海底遗迹', '海底遺跡'],
+f_sp: ['Ultra Space', 'Ultradimension', 'Ultra-Dimension', 'Ultraespacio', 'Ultramondo', 'Ultraespaço', 'Ultraespaço', 'Ultra Space', 'ウルトラスペース', '울트라스페이스', '究极空间', '究極空間'],
+fld: ['Field on My team', 'Feld bei „Mein Team“', 'Terrain dans « Mon équipe »', 'Campo de «Mi equipo»', 'Campo in “La mia squadra”', 'Campo em “Minha equipe”', 'Campo em “A minha equipa”', 'Field sa “Team ko”', '「マイチーム」のフィールド', '‘내 팀’ 배경', '“我的队伍”的场地', '「我的隊伍」的場地'],
+f_st: ['Wyndon Stadium', 'Score-Stadion', 'Stade de Winscor', 'Estadio de Puntera', 'Stadio di Goalwick', 'Estádio de Wyndon', 'Estádio de Wyndon', 'Wyndon Stadium', 'シュートスタジアム', '슛시티', '宫门竞技场', '宮門競技場'],
+f_be: ['Hano Beach', 'Hanohano-Strand', 'Plage Hano-Hano', 'Playa de Hanohano', 'Spiaggia Hanu Hanu', 'Hano Beach', 'Hano Beach', 'Hano Beach', 'ハノハノビーチ', '하노하노비치', '豪诺豪诺海滩', '豪諾豪諾海灘'],
+f_ca: ['Mt. Moon', 'Mondberg', 'Mont Sélénite', 'Mt. Moon', 'Monte Luna', 'Mt. Moon', 'Mt. Moon', 'Mt. Moon', 'おつきみ山', '달맞이산', '月见山', '月見山'],
+f_ci: ['Lumiose City', 'Illumina City', 'Illumis', 'Ciudad Luminalia', 'Luminopoli', 'Cidade de Lumiose', 'Cidade de Lumiose', 'Lumiose City', 'ミアレシティ', '미르시티', '密阿雷市', '密阿雷市'],
 menu: ['Menu', 'Menü', 'Menu', 'Menú', 'Menu', 'Menu', 'Menu', 'Menu', 'メニュー', '메뉴', '菜单', '選單'],
 look: ['Customize', 'Anpassen', 'Personnaliser', 'Personalizar', 'Personalizza', 'Personalizar', 'Personalizar', 'I-customize', 'カスタマイズ', '꾸미기', '个性化', '個人化'],
 lookP: ['Saved right away and used in every guide.', 'Wird sofort gespeichert und gilt in jedem Guide.', 'Enregistré tout de suite, pour tous les guides.', 'Se guarda al momento y vale para todas las guías.', 'Salvato subito e usato in ogni guida.', 'Salvo na hora e usado em todos os guias.', 'Guardado de imediato e usado em todos os guias.', 'Nase-save agad at gamit sa lahat ng guide.', 'すぐに保存され、すべてのガイドで使われます。', '바로 저장되고 모든 가이드에 적용돼요.', '立即保存，所有攻略通用。', '立即儲存，所有攻略通用。'],

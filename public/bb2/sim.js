@@ -2916,6 +2916,23 @@ const SPD = () => { const v = X.LS.g('sspd', null); return v || (X.LS.g('sanim',
 const SND = () => !!(X.cryOn && X.cryOn() && X.LS.g('ssnd', 1));
 /* a Pokémon's cry when it comes out (lower when it faints), like the games */
 const cryOf = e => { if (!SND() || !B || !e || !e[2] || !e[2][0]) return; const k = e[1], t = e[2][0]; if (k !== 'lgGo' && k !== 'lgSend' && k !== 'lgFaint') return; const sd = B.sides[t.s], m = sd && sd.mons.find(x => x.n === t.n); if (m && m.m) X.cry(m.m.k, k === 'lgFaint' ? .78 : 1); };
+/* the commentator (cast.js) in practice battles: says what just happened, and at the start of a turn what to look out for (that part belongs to the hints) */
+const CTB = {b:null, t:0, u:0}, ctOn = () => !!(window.CAST && CAST.on && B && !B.quiet && !B.pvp && !RW && !AUTO && !REPLAY), ctN = x => LP(x.n);
+function castE(e) {
+  if (!ctOn()) return; const k = e[1], a = e[2] || [], s = a[0] && a[0].s;
+  if (CTB.b !== B) { CTB.b = B; CTB.t = 0; if (B.turn < 2) CAST.ev('kSt', [], 2); }
+  if (k === 'lgUse') CTB.u = s; else if (k === 'lgCrit') CAST.ev(CTB.u ? 'kCf' : 'kCm', [], 2); else if (k === 'lgSE') CAST.ev(CTB.u ? 'kSf' : 'kSm', [], 1);
+  else if (k === 'lgMiss') CAST.ev(s ? 'kMf' : 'kMm', [], 2); else if (k === 'lgImm' && s && !CTB.u) CAST.ev('kIm', [], 2);
+  else if (k === 'lgFaint') CAST.ev(s ? 'kFo' : 'kMo', [ctN(a[0])], 4); else if (k === 'lgWin') CAST.ev('kWi', [], 9); else if (k === 'lgLose' || k === 'lgLong') CAST.ev('kLo', [], 9);
+}
+function castT() {
+  if (!ctOn() || B.over || NEED || CTB.b !== B || CTB.t === B.turn) return; const t0 = CTB.t; CTB.t = B.turn; const mine = field(0), foes = field(1); if (!mine.length || !foes.length) return;
+  const L = [0, 1].map(s => alive(B.sides[s])); if (L[1].length === 1 && B.sides[1].mons.length > 1 && CTB.l1 !== B) { CTB.l1 = B; return CAST.ev('kLf', [ctN(foes[0])], 3); } if (L[0].length === 1 && B.sides[0].mons.length > 1 && CTB.l0 !== B) { CTB.l0 = B; return CAST.ev('kLm', [ctN(mine[0])], 3); }
+  if (!HINTS()) return; let fin = null, dg = null;
+  for (const P of mine) { for (const F of foes) if (!fin) for (const mv of usable(P)) { if (!mv.c) continue; const x = est(P, F, mv); if (x.min >= F.hp && x.acc >= .85 && (prio(P, mv) > 0 || faster(P, F))) { fin = F; break; } } const b = thrOf(P, foes); if (b && (!dg || b.v > dg.b.v)) dg = {b, P}; }
+  if (fin) CAST.ev('kFi', [ctN(fin)], 3); else if (dg && (dg.b.first || dg.b.sure)) CAST.ev(dg.b.first ? 'kKo' : 'kLt', [ctN(dg.b.F), ctN(dg.P)], 3); else if (!multi() && (!t0 || CTB.f !== foes[0]) && faster(foes[0], mine[0])) CAST.ev('kFa', [ctN(foes[0])], 1);
+  CTB.f = foes[0];
+}
 const ANIM = () => SPD() !== 'off', HINTS = () => !(B && B.pvp) && !!X.LS.g('shint', 1);
 let HPV = new WeakMap();
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -2962,12 +2979,12 @@ async function replay() {
   if (!B || B.quiet) return;
   const L = B.log, from = B.pl || 0;
   if (!RW) faintOrder(L, from);
-  if (!ANIM() && !RW) { if (!AUTO && !SKIP) { for (let i = L.length - 1; i >= from; i--) if (L[i][1] === 'lgGo' || L[i][1] === 'lgSend') { cryOf(L[i]); break; } } B.pl = L.length; SKIP = 0; return; }
+  if (!ANIM() && !RW) { for (let i = from; i < L.length; i++) castE(L[i]); if (!AUTO && !SKIP) { for (let i = L.length - 1; i >= from; i--) if (L[i][1] === 'lgGo' || L[i][1] === 'lgSend') { cryOf(L[i]); break; } } B.pl = L.length; SKIP = 0; return; }
   for (let i = from; i < L.length; i++) {
     if (SKIP || !B || B.log !== L) break;
     const e = L[i]; if (!e[3]) continue;
     if (RW && RW.next) { if (e[1] !== 'lgTurn' || i === from) { VIEW = {n:i + 1, snap:e[3]}; continue; } RW.next = 0; }
-    const pv = VIEW ? VIEW.snap : (i ? L[i - 1][3] : null); VIEW = {n:i + 1, snap:e[3]}; render(); cryOf(e);
+    const pv = VIEW ? VIEW.snap : (i ? L[i - 1][3] : null); VIEW = {n:i + 1, snap:e[3]}; render(); cryOf(e); castE(e);
     let dh = 0; if (pv && pv.hp) for (const s of [0, 1]) B.sides[s].mons.forEach((m, j) => { if (pv.hp[s] && e[3].hp[s]) dh = Math.max(dh, Math.abs(pv.hp[s][j] - e[3].hp[s][j]) / m.max); });
     await sleep(SPF() * (e[1] === 'lgTurn' ? 250 : e[1] === 'hit' ? 280 + Math.round(Math.min(1, dh) * 1300) : 750 + Math.round(Math.min(1, dh) * 1300)));
   }
@@ -3811,7 +3828,7 @@ function coachM(k, P) {
 }
 /* battle settings: best-move hints, HP animation */
 const segH = (ic, lab, q, cur, opts) => `<span class="spdw"><span class="mu sm">${ic} ${E(tr(lab))}</span><span class="tb sspd">${opts.map(([v, l]) => `<button data-q="${q}:${v}" class="sm${String(cur) === String(v) ? ' on' : ''}" aria-pressed="${String(cur) === String(v)}">${E(tr(l))}</button>`).join('')}</span></span>`;
-const bsetH = () => `<div class="bset">${B && B.pvp ? '' : segH('⭐', 'sHintL', 'hint', HINTS() ? 1 : 0, [[0, 'sOff'], [1, 'sOn']])}${X.nzOn && HINTS() ? segH('🛡️', 'sfL', 'safe', SAFE(), [[0, 'sfW'], [1, 'sfA']]) : ''}${X.picBtn && X.picBtn() ? `<span class="spdw"><span class="mu sm">🖼️ ${E(tr('picL'))}</span>${X.picBtn()}</span>` : ''}${segH('🎞️', 'sSpdL', 'spd', SPD(), [['off', 'sSpd_off'], ['slow', 'sSpd_slow'], ['norm', 'sSpd_norm'], ['fast', 'sSpd_fast']])}${X.aniOn && X.aniOn() ? segH('🐾', 'sMoveL', 'move', MOVEV(), X.aniOn() === 2 ? [[0, 'sOff'], [1, 'sOn']] : [[0, 'sOff'], ['slow', 'sSpd_slow'], [1, 'sSpd_norm'], ['fast', 'sSpd_fast']]) : ''}${X.cryOn && X.cryOn() ? segH('🔊', 'sSndL', 'snd', SND() ? 1 : 0, [[0, 'sOff'], [1, 'sOn']]) : ''}</div>`;
+const bsetH = () => `<div class="bset">${B && B.pvp ? '' : segH('⭐', 'sHintL', 'hint', HINTS() ? 1 : 0, [[0, 'sOff'], [1, 'sOn']])}${X.nzOn && HINTS() ? segH('🛡️', 'sfL', 'safe', SAFE(), [[0, 'sfW'], [1, 'sfA']]) : ''}${X.picBtn && X.picBtn() ? `<span class="spdw"><span class="mu sm">🖼️ ${E(tr('picL'))}</span>${X.picBtn()}</span>` : ''}${segH('🎞️', 'sSpdL', 'spd', SPD(), [['off', 'sSpd_off'], ['slow', 'sSpd_slow'], ['norm', 'sSpd_norm'], ['fast', 'sSpd_fast']])}${X.aniOn && X.aniOn() ? segH('🐾', 'sMoveL', 'move', MOVEV(), X.aniOn() === 2 ? [[0, 'sOff'], [1, 'sOn']] : [[0, 'sOff'], ['slow', 'sSpd_slow'], [1, 'sSpd_norm'], ['fast', 'sSpd_fast']]) : ''}${X.cryOn && X.cryOn() ? segH('🔊', 'sSndL', 'snd', SND() ? 1 : 0, [[0, 'sOff'], [1, 'sOn']]) : ''}${window.CAST && CAST.lab() && !(B && B.pvp) ? `<span class="spdw"><span class="mu sm">${CAST.lab()}</span><span class="tb sspd">${CAST.btns('sm', E(tr('sOff')), E(tr('sOn')))}</span></span>` : ''}</div>`;
 
 /* on by default; ⭐ when the hint's pick includes Mega Evolving; turned off: a warning that it stays in its normal form */
 const megaBtn = (on, star) => `<div class="bar"><button type="button" data-q="mega" class="megab${on ? ' on' : ''}" aria-pressed="${!!on}">${star && HINTS() ? '⭐ ' : ''}🧬 ${E(tr('sMegaB'))}${on ? ' ✓' : ''}</button></div>${on ? '' : `<p class="sm mgoff" role="note">⚠️ ${E(tr('mgOff'))}</p>`}`;
@@ -4534,7 +4551,7 @@ function render0() {
   if (!(B && !B.quiet) && !PROG && !BUSY && simFmt() !== 's' && teamSets().length > (FN[simFmt()] || 1)) { const key = teamKey(); if ((!LAUTO2 || LAUTO2.key !== key) && LCALC2 !== key) setTimeout(() => { if (!PROG && teamKey() === key && !(B && !B.quiet)) startLead2(key); }, 0); }
   else if (!(B && !B.quiet) && !PROG && !BUSY && SRC !== 'gen' && teamSets().length > 1) { const key = teamKey(); if ((!LAUTO || LAUTO.key !== key) && LCALC !== key) setTimeout(() => { if (!PROG && teamKey() === key && !(B && !B.quiet)) startLead(key); }, 0); }
 }
-async function run(p) { BUSY = 1; holdView(); render(); try { await p; await replay(); } catch (e) { console.error(e); VIEW = null; } BUSY = 0; render(); }
+async function run(p) { BUSY = 1; holdView(); render(); try { await p; await replay(); } catch (e) { console.error(e); VIEW = null; } BUSY = 0; render(); castT(); }
 function readSetup() {
   if (BG) return bgEdit(() => { const b = BG; BG = null; try { readSetup(); } finally { BG = b; } });
   const lv = document.getElementById('slv'), ld = document.getElementById('sld');
@@ -4611,7 +4628,7 @@ document.addEventListener('click', e => {
   else if (q === 'bug') { REP = REP && !REP.done ? null : {key:repKey(), k:'repHint', my:null, x:'', t:0}; render(); }
   else if (q === 'rep') { if (v === 'k') { if (REP) { REP.k = b.dataset.q.split(':')[2]; render(); } } else bugRep(v); }
   else if (q === 'close' && B && B.pvp) return;
-  else if (q === 'close') { SKIP = 1; VIEW = null; B = null; NEED = null; PSEL = null; RSEL = null; BUSY = 0; render(); }
+  else if (q === 'close') { if (window.CAST) CAST.off(); SKIP = 1; VIEW = null; B = null; NEED = null; PSEL = null; RSEL = null; BUSY = 0; render(); }
   else if (!B || B.over) return;
   else if (q === 'sw' && NEED) { msimRep(NEED.slot, +v); const r = NEED.res; NEED = null; r(+v); }
   else if (BUSY) return;

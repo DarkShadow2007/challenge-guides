@@ -2,7 +2,7 @@
    Model: Supertonic 3 by Supertone (OpenRAIL-M licence: https://huggingface.co/Supertone/supertonic-3/blob/main/LICENSE), packed for the web as @3sln/donki-lle-voice-multi; ort.mjs = onnxruntime-web by Microsoft (MIT).
    files.json (tools/voice/files.py) lists the pieces on jsDelivr with their SHA-256: a piece that doesn't match is thrown away; pieces are read as text, never run.
    Two of these can work together (ask.js starts the second one on devices that have room): the model works out every step twice, with the text and without it, and the second worker does the "without" half at the same time; it also turns the sound of one sentence into a wave while the first is at the next.
-   In: {do:'get'} loads what is missing · {do:'load', help: 1 = this is the second one} · {do:'link', port} = the line between the two · {do:'say', id, L: the sentences, lang, v (0-4 female, 5-9 male), steps, first: steps for the first one} · {do:'stop'}. Out: {p} progress 0-1, {got}, {ready}, {none} = not on the device, {id, i, w} = sentence i as a wave, {err} */
+   In: {do:'get'} loads what is missing · {do:'load', help: 1 = this is the second one} · {do:'link', port} = the line between the two · {do:'say', id, L: the sentences, lang, v (0-4 female, 5-9 male), sp = how fast (1 = normal), steps, first: steps for the first one} · {do:'stop'}. Out: {p} progress 0-1, {got}, {ready}, {none} = not on the device, {id, i, w} = sentence i as a wave, {err} */
 import * as ort from './ort.mjs';
 /* The model file as it comes does both halves in one go and puts them together itself. split() rewrites its list of steps (ONNX = protobuf, the numbers stay as they are): "sel" says which half ([0] with the text, [1] without, [0, 1] both), "rep" = how many times, out comes the raw direction */
 const utf = new TextEncoder(), str = b => new TextDecoder().decode(b);
@@ -54,7 +54,7 @@ async function piece(d, at) {
   const me = d.id, text = d.L[at].normalize('NFKD').replace(/[–—‑]/g, '-').replace(/[“”„«»]/g, '"').replace(/[‘’]/g, "'"), ids = [];
   for (const ch of `<${d.lang}>${text}${/[.!?…。！？,;:、]$/.test(text) ? '' : '.'}</${d.lang}>`) for (let i = 0; i < ch.length; i++) { const x = IX[ch.charCodeAt(i)]; if (x >= 0) ids.push(BigInt(x)); }
   const n = ids.length, tm = T(new Float32Array(n).fill(1), [1, 1, n]), ti = new ort.Tensor('int64', BigInt64Array.from(ids), [1, n]), ttl = T(VO.slice(d.v * 12800, (d.v + 1) * 12800), [1, 50, 256]), dp = T(VO.slice(128000 + d.v * 128, 128128 + d.v * 128), [1, 8, 16]);
-  const sec = (await S.dp.run({text_ids:ti, style_dp:dp, text_mask:tm})).duration.data[0] / 1.05, len = Math.ceil(sec * 44100 / 3072), emb = (await S.te.run({text_ids:ti, style_ttl:ttl, text_mask:tm})).text_emb;
+  const sec = (await S.dp.run({text_ids:ti, style_dp:dp, text_mask:tm})).duration.data[0] / 1.05 / (d.sp || 1), len = Math.ceil(sec * 44100 / 3072), emb = (await S.te.run({text_ids:ti, style_ttl:ttl, text_mask:tm})).text_emb;
   const x = new Float32Array(144 * len); for (let i = 0; i < x.length; i++) x[i] = Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(2 * Math.PI * Math.random());
   const F = {text_emb:emb, style_ttl:ttl, text_mask:tm, latent_mask:T(new Float32Array(len).fill(1), [1, 1, len])}, K = at ? d.steps : d.first, D = [1, 144, len]; if (two && !busy) two.postMessage({F:[emb.data, ttl.data, n, len]}); let sent = two && !busy;
   for (let i = 0; i < K; i++) {
