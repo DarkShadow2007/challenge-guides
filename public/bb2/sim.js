@@ -3784,7 +3784,7 @@ function thrH(P, foes) {
 }
 /* while the play-outs run: a progress line and bar in the hint's place (no ⭐ yet, so it doesn't jump once the test is done) */
 function simPend(id, k, S) { const p = Math.round(S.i / Math.max(1, S.n) * 100); return {pend:id, pt:tr(k, p), pp:p}; }
-function simProg(id, k, i, n) { const p = Math.round(i / Math.max(1, n) * 100), el = document.getElementById(id), b = document.getElementById(id + 'b'); if (el) el.textContent = tr(k, p); if (b) b.style.width = p + '%'; }
+function simProg(id, k, i, n) { const p = Math.min(100, Math.round(i / Math.max(1, n) * 100)), el = document.getElementById(id), b = document.getElementById(id + 'b'); if (el) el.textContent = tr(k, p); if (b) b.style.width = p + '%'; }
 /* doubles / triples / rotation: the best Pokémon to send in after one fainted, against every foe on the field */
 function coachRepM(slot) {
   if (!B || !HINTS()) return null;
@@ -4069,14 +4069,20 @@ function ilWarn() {
 let FCH = 0;
 /* during a battle the screen belongs to the battle (no page around it); once it is over: the result, the review and what to try next */
 const FS = () => !!(B && !B.quiet && (!B.over || VIEW));
+/* the place behind the battle (scene.js): where this trainer stands in the game; in Champions the reader's own field from "My team" */
+function scnH() {
+  if (!window.SCENE) return ''; const b = X.BOSS[B.opp]; const w = b && (b.plc || b.w); if (B.pvp || !w) return SCENE.html('', {k: LOOK.place()});
+  let gc = ''; if (/ Gym$/.test(w)) { if (!B.gc) { const n = {}; for (const m of B.sides[1].mons) for (const t of m.t0 || m.t || []) n[t] = (n[t] || 0) + 1; const t = Object.keys(n).sort((x, y) => n[y] - n[x])[0]; B.gc = t != null && X.TC && X.TC[t] || '#e2574c'; } gc = B.gc; }
+  return SCENE.html(w, {grp: X.GRP || 'bb2', gc});
+}
 function battleH() {
   const nm = B.pvp ? window.NET.foe() : X.BT(X.BOSS[B.opp]), pic = B.pvp ? '👤 ' : X.trPicH ? X.trPicH(X.BOSS[B.opp] && X.BOSS[B.opp].p, 'trb') : '';
   if (!FS()) return `<section class="c bt" id="sbt"><h3>${pic}${E(tr('sVs', nm))}</h3>${overH()}${B.pvp ? '' : B.fmt && B.fmt !== 's' ? reviewHm() : reviewH()}${B.pvp || gntOn() || RU.noNext && (!B.fmt || B.fmt === 's') ? '' : nextH()}${dmgH()}${hpgH()}<details class="lgd"><summary>📜 ${E(tr('sLog'))}</summary>${logUl(LGL())}</details>${B.pvp ? '' : bugH()}</section>`;
   const c = ctlF(), tn = VIEW ? B.log[VIEW.n - 1][0] || 1 : B.over || NEED ? B.turn || 1 : B.turn + 1, d = !VIEW && !(HC && HC.safe) && !NEED && HP0 && HINTS() ? thrOf(HP0, multi() ? adjFoes(HP0) : [act(1)]) : null;
   const wc = wcH();
   return `<section class="bt fs" id="sbt"><div class="fsi"><div class="fh"><button data-q="home" aria-label="${E(tr('lkTab'))}">‹</button><div class="fht">${pic}<div><h3><span>${E(tr('sVs', nm))} ${wc ? '</span>' : ''}<small>${B.fmt && B.fmt !== 's' ? E(fmtLbl(B.fmt)) + ' · ' : ''}${E(tr('lgTurn', tn))}</small>${wc ? '' : '</span>'}</h3>${wc}</div></div>${window.ASK ? ASK.btn() : ''}<button data-q="sheet:menu" aria-label="${E(tr('hwMore'))}">☰</button></div>
-${B.pvp ? window.NET.bar() : ''}<div class="ff">${fieldH()}<div>${leftH()}${rowF(1)}${sideFH(1)}${ILW}</div>${msgH()}<div>${rowF(0)}${d ? `<p class="fdng">⚠️ ${E(LP(HP0.n))}: ${E(tr('hwDng'))}</p>` : ''}${sideFH(0)}</div></div>
-<div class="fc"${VIEW || (BUSY && !NEED) ? ` style="min-height:${FCH}px"` : ''}>${c}</div></div>${sheetH()}</section>`;
+${B.pvp ? window.NET.bar() : ''}<div class="ff">${scnH()}${fieldH()}<div>${leftH()}${rowF(1)}${sideFH(1)}${ILW}</div>${msgH()}<div>${rowF(0)}${d ? `<p class="fdng">⚠️ ${E(LP(HP0.n))}: ${E(tr('hwDng'))}</p>` : ''}${sideFH(0)}</div></div>
+<div class="fc"${VIEW || (BUSY && !NEED) ? ` style="min-height:${FCH || Math.round(innerHeight * .42)}px"` : ''}>${c}</div></div>${sheetH()}</section>`;
 }
 function fmtSetH() {
   const af = autoFmt(), cur = simFmt(), b = X.BOSS[OPP], tagF = b && X.fmtOf ? X.fmtOf(b.tag) : '';
@@ -4536,7 +4542,8 @@ function render0() {
   if (SRC === 'real' && !X.real().length) SRC = TEAM ? 'gen' : 'opt';
   fitAuto();
   const y = window.scrollY, bt = document.getElementById('sbt'), wasF = bt && bt.classList.contains('fs'), sc = wasF ? [bt.scrollTop, (bt.querySelector('.sht') || {}).scrollTop || 0] : null, fo = document.activeElement, tx = fo && fo.id === 'reptx' ? [fo.selectionStart, fo.selectionEnd] : null;
-  el.innerHTML = (B && !B.quiet ? '' : (X.setupH ? X.setupH() : setupH()) + cchSetupH()) + (B && !B.quiet ? (ILW = ilWarn(), masked(1, battleH, 1)) : '') + (RES && !(B && !B.quiet) ? resH() : '') + (OPT && !(B && !B.quiet) ? optH() : '') + (B && !B.quiet ? '' : histH());
+  const wr = () => el.innerHTML = (B && !B.quiet ? '' : (X.setupH ? X.setupH() : setupH()) + cchSetupH()) + (B && !B.quiet ? (ILW = ilWarn(), masked(1, battleH, 1)) : '') + (RES && !(B && !B.quiet) ? resH() : '') + (OPT && !(B && !B.quiet) ? optH() : '') + (B && !B.quiet ? '' : histH());
+  if (window.SCENE) SCENE.keep(el, wr); else wr();
   if (tx) { const i = document.getElementById('reptx'); if (i) { i.focus({preventScroll:true}); i.setSelectionRange(tx[0], tx[1]); } }
   const s = document.getElementById('sbo'); if (s) s.value = String(OPP);
   if (B && !B.quiet) {

@@ -32,7 +32,7 @@ body:has(#sv:not([hidden]) #sbt.fs){overflow:hidden}
 .frow.n3 .fmon,.frow.n3 .fmon.fo{flex-direction:column;align-items:stretch;gap:2px}.frow.n3 .fmon .bsp,.frow.n3 .fmon .bspw{width:44px;height:44px;margin:0 auto}.frow.n3 .bn{font-size:.82rem}
 .fmsg button{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;padding:5px 12px;border:0;border-radius:14px;background:var(--chip);color:inherit;font:inherit;font-size:.88rem;line-height:1.3;text-align:left}.fmsg span{flex:1;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.fmsg i{font-style:normal;flex:none;opacity:.7}
 .fdng{margin:4px 2px 0;font-size:.85rem;color:#c62828}:root[data-theme="dark"] .fdng{color:#ff8a80}@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .fdng{color:#ff8a80}}
-.fc{display:flex;flex-direction:column;gap:7px}.fc>*{margin:0}.fc .bar{margin:0}.fc .megab{min-height:40px}
+.fc{display:flex;flex-direction:column;align-content:flex-start;gap:7px}.fc>*{margin:0}.fc .bar{margin:0}.fc .megab{min-height:40px}
 .fc .hw{min-height:112px;padding:9px 12px 10px;border-radius:16px}.hw>b{display:block;font-size:1.05rem;line-height:1.25}.hw>p{margin:2px 0 8px;line-height:1.35}.hwb{display:flex;flex-wrap:wrap;gap:6px}.hwb button{flex:1 1 auto;min-height:42px;padding:6px 12px;font-size:.9rem}.hwb button:not(.on){background:var(--card)}.hwb button.on{flex-grow:2;font-weight:700}
 .fc .hw.pend{display:flex;flex-direction:column;justify-content:center}
 .fq{display:flex;align-items:center;gap:6px;min-height:26px;font-size:.92rem}.fq button{margin-left:auto;min-height:36px;padding:3px 12px}
@@ -127,7 +127,7 @@ body>#nv a:hover,body>#nav button:hover{background:var(--chip);color:var(--tx)}
 @media(min-width:1000px) and (hover:hover) and (pointer:fine){
 /* the keys 1-4 (icons.js) */
 .fc .mvg{counter-reset:ky}.fc .mvb{counter-increment:ky}.fc .mvb::after{content:counter(ky)}.fc:has(.gmv),.gmvs{counter-reset:kg}.gmv{counter-increment:kg}.gmv::after{content:counter(kg)}
-:is(.fc .mvb,.gmv)::after{position:absolute;right:7px;top:5px;min-width:17px;font-size:.68rem;line-height:15px;text-align:center;color:var(--mu);border:1px solid var(--bd);border-radius:5px;opacity:.8}
+:is(.fc .mvb,.gmv)::after{position:absolute;right:7px;bottom:5px;min-width:17px;font-size:.68rem;line-height:15px;text-align:center;color:var(--mu);border:1px solid var(--bd);border-radius:5px;opacity:.8}
 }
 /* progress bar of the review after an online battle */
 .rvpb{height:8px;border-radius:9px;background:rgba(128,128,128,.25);overflow:hidden}.rvpb i{display:block;height:100%;background:var(--ac,#e8452c);transition:width .3s}#pvrv,#nrv{display:grid;gap:8px;text-align:left}

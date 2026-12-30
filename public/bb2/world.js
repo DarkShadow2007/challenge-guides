@@ -29,6 +29,7 @@ window.WORLD = function (X) {
     // the ROM writes "PKMN" as two private glyphs (⒆⒇); show it as a word
     const fixC = t => { if (t && typeof t.c === 'string') t.c = t.c.replace(/⒆⒇/g, 'Pokémon'); };
     W.areas.forEach(a => (a.tr || []).forEach(fixC)); (W.venues || []).forEach(v => (v.b || []).forEach(b => fixC(b.tr))); (W.warp || []).forEach(x => fixC(x.tr));
+    W.areas.forEach(a => a.tr.forEach(t => { t.plc = a.n; })); // for the picture behind the battle (scene.js)
     W.A = new Map(W.areas.map(a => [a.n, a]));
     W.WILD = new Map();
     for (const [k, L] of Object.entries(X.ENC)) for (const e of L) { const b = base(e[0]); if (!W.WILD.has(b)) W.WILD.set(b, []); W.WILD.get(b).push([k].concat(e)); }
