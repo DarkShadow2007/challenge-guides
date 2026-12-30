@@ -348,7 +348,7 @@ function frH(n){return `<div class="c fre"><p><b>${E(tr('frT',6-n))}</b></p><p c
 /* ---------- gym leaders from badges ---------- */
 const GYM=G.gyms;
 const isGym=b=>b&&b.bc==='Leader'&&GYM.includes(b.bn)&&b.st<POST;
-function bkFixR(){const el=$('#bkfix');if(!el)return;const bad=BOSS.some((b,bi)=>BEAT[bi]&&!isGym(b)),on=bad&&!LS.g('bkfix',0)&&LS.g('mine',null)&&!(MINE&&MINE.wins)&&(tab=='b'||tab=='x');el.hidden=!on;
+function bkFixR(){const el=$('#bkfix');if(!el)return;const bad=BOSS.some((b,bi)=>BEAT[bi]&&!isGym(b)),on=bad&&!LS.g('bkfix',0)&&LS.g('mine',null)&&!(MINE&&MINE.wins)&&!G.grp&&(tab=='b'||tab=='x');el.hidden=!on;
 if(on)el.innerHTML=`<div class="c buhint"><p class="sm">⚠️ ${E(tr('bkFixT'))}</p><div class="tb"><button type="button" class="on" data-bkfix="yes">${E(tr('bkFixBtn'))}</button><button type="button" data-bkfix="no">${E(tr('bkFixNo'))}</button></div></div>`}
 /* ---------- hazard / weather warnings ---------- */
 const WHZ=['stealthrock','spikes','toxicspikes','stickyweb'],WWX=['raindance','sunnyday','sandstorm','hail','snowscape','chillyreception'],WAB=['drizzle','drought','sandstream','snowwarning','primordialsea','desolateland','orichalcumpulse'],WSC=['reflect','lightscreen','auroraveil'],

@@ -34,30 +34,34 @@ for(let id=1;id<=T.max;id++){if(id+T.base<T.len*8&&ev.flag(id+T.base))W.add(id);
 const ok=r=>r.or?r.or.some(ok):r.b!=null?bbits!=null&&!!((bbits>>r.b)&1):r.f!=null?ev.flag(r.f):r.v?(x=>x!=null&&x>=r.v[1]&&x<=r.v[2])(ev.vr(r.v[0])):false;
 for(const [id,r] of Object.entries(G.bossRules||{}))if(ok(r))W.add(+id);
 return W}
-function readSave(buf,D){const u=new Uint8Array(buf),dv=new DataView(buf),len=buf.byteLength,all=[],big=len>=0x26000;
-const nb=(o,n,d)=>{if(!big)return 0;const b=svBase(u,dv,o,n);return b==null?d:b},PB=nb(0x18E00,0x534,0),TB=nb(0x19400,0xB0,PB),MB=nb(0x21100,0xF0,PB),IB=nb(0x18400,0x9EC,PB);
+/* main games before Gen 5 have their own readers (save-gens.js). The starter: the one starter line your own Pokémon belong to */
+function readOld(buf,D){let u=new Uint8Array(buf);const S=SVG[G.save.gen](u,D,G.grp,G.pack.id);if(!S)return null;const st=new Set(S.all.filter(r=>r.tid===S.tid&&!r.egg).map(r=>stSlot(r.sp)).filter(i=>i>=0));return Object.assign({wins:null,prof:S.mo>=0&&S.mo<=999999?{mo:S.mo}:null,starter:st.size===1?[...st][0]:null},S)}
+/* a block whose length differs between the games of Gen 5 (its end, with the CRC, says how long it is) */
+const svAny=(u,dv,o,a,b)=>{for(let n=a;n<=b;n+=4){const x=svBase(u,dv,o,n);if(x!=null)return x}return null};
+function readSave(buf,D){if(G.save.gen)return readOld(buf,D);const u=new Uint8Array(buf),dv=new DataView(buf),len=buf.byteLength,all=[],big=len>=0x26000;
+const nb=(o,n,d)=>{if(!big)return 0;const b=svBase(u,dv,o,n);return b==null?d:b},PB=nb(0x18E00,0x534,0),TB=G.grp?svAny(u,dv,0x19400,0x40,0x100)??PB:nb(0x19400,0xB0,PB),MO=G.save.misc||0x21100,MX=big&&G.grp?svAny(u,dv,MO,0x80,0x180):nb(MO,0xF0,PB),MB=MX??PB,IB=nb(0x18400,0x9EC,PB);
 const scan=(a,b)=>{for(let o=a;o+0x88<=Math.min(b,len);o+=4){const r=pk5(dv,o,len);if(r){all.push(r);o+=0x84}}};
 /* the newest copy first, so its Pokémon win when the same one is in both copies */
 if(PB){scan(PB,PB+0x26000);scan(0,PB);scan(PB+0x26000,len)}else scan(0,len);
 let party=null,badges=null,bbits=null,name='',hours=null,tid=null,sid=null,game=null;
 if(big){const n=dv.getUint8(PB+0x18E04);if(n>=1&&n<=6){const p=[];for(let i=0;i<n;i++){const r=all.find(x=>x.o===PB+0x18E08+i*0xDC);if(!r)break;r.pt=1;p.push(r)}
-if(p.length===n){party=p;const b=dv.getUint8(MB+0x21104);bbits=b;badges=0;for(let i=0;i<8;i++)if((b>>i)&1)badges++;
+if(p.length===n){party=p;if(MX!=null){const b=dv.getUint8(MB+MO+4);bbits=b;badges=0;for(let i=0;i<8;i++)if((b>>i)&1)badges++}
 for(let i=0;i<8;i++){const c=dv.getUint16(TB+0x19404+i*2,true);if(c===0xFFFF||!c)break;name+=String.fromCharCode(c)}hours=[dv.getUint16(TB+0x19424,true),dv.getUint8(TB+0x19426)];tid=dv.getUint16(TB+0x19414,true);sid=dv.getUint16(TB+0x19416,true);game=dv.getUint8(TB+0x1941F)}}}
 if(!party)party=all.filter(x=>x.lv).slice(0,6);let bag=null;if(party&&big&&badges!=null&&D&&D.it){bag={tm:[],it:[]};const pk=[[0,310,'it'],[0x624,109,'tm'],[0x7D8,48,'it'],[0x898,64,'it']];for(const [o,n,t] of pk)for(let i=0;i<n;i++){const id=dv.getUint16(IB+0x18400+o+i*4,true);if(!id)continue;const nm=tmName(id)||itNm(D,id);if(nm)bag[t].push(nm)}}/* the starter: a Pokémon of your starter's line (randomized ones too) received where the game hands them out (G.starters.met) */
-const sc=all.filter(r=>!r.egg&&stSlot(r.sp)>=0&&r.ml===G.starters.met[0]&&(tid==null||(r.tid===tid&&r.sid===sid))).sort((a,b)=>(a.mlv===G.starters.met[1]?0:1)-(b.mlv===G.starters.met[1]?0:1));
+const mt=G.starters.met,sc=all.filter(r=>!r.egg&&stSlot(r.sp)>=0&&(!mt||r.ml===mt[0])&&(tid==null||(r.tid===tid&&r.sid===sid))).sort((a,b)=>mt?(a.mlv===mt[1]?0:1)-(b.mlv===mt[1]?0:1):a.mlv-b.mlv);
 const wins=big&&badges!=null?[...svWins(u,dv,bbits)].sort((a,b)=>a-b):null;
 /* for the profile card: money, Johto badges, and the hack's Pokédex (caught / seen bits by species, at the start of B2DEXEXT) */
 let prof=null;if(big&&badges!=null){const ev=svEvents(u,dv),J=G.save.johto,bit=(o,i)=>(u[o+(i>>>3)]>>(i&7))&1;let jb=null,dc=null,ds=null;if(J){jb=0;for(let i=0;i<J.n;i++)if(ev.flag(J.f+i))jb++}
 if(ev.pay>=0&&ev.pay+0xA00<=len){dc=[];ds=0;for(const m of BASE.values()){const sp=parseInt(m.k,10);if(bit(ev.pay,sp))dc.push(sp);if([1,2,3,4].some(f=>bit(ev.pay+0x200*f,sp)))ds++}}
-const mo=dv.getUint32(MB+0x21100,true);prof={mo:mo<=99999999?mo:null,jb,dc,ds,dn:BASE.size}}
+const mo=dv.getUint32(MB+MO,true);prof=G.grp?{mo:mo<=9999999?mo:null}:{mo:mo<=99999999?mo:null,jb,dc,ds,dn:BASE.size}}
 return{all,party,badges,bbits,name,hours,bag,tid,game,wins,prof,starter:sc.length?stSlot(sc[0].sp):null}}
 const abByName=n=>Object.values(AB).find(a=>a&&a.n===n)||{n,d:''};
 function realSet(r,D){const m=BYK.get(r.sp+'-'+r.form)||BYK.get(r.sp+'-0');if(!m)return null;
 let lv=r.lv;if(!lv){const t=D&&D.xp[D.gr[r.sp]||2];lv=1;if(t)while(lv<100&&r.exp>=t[lv])lv++}
-const ids=m.a.slice();let ab=(AB[r.ab]&&(ids.includes(r.ab)||m.h===r.ab))?AB[r.ab]:r.ha&&m.h&&AB[m.h]?AB[m.h]:AB[ids[(r.pid>>>16)&1]]||AB[ids[0]];
+const ids=m.a.slice();let ab=(AB[r.ab]&&(ids.includes(r.ab)||m.h===r.ab))?AB[r.ab]:r.ha&&m.h&&AB[m.h]?AB[m.h]:AB[ids[r.an!=null?r.an:(r.pid>>>16)&1]]||AB[ids[0]];
 const mv=r.mv.filter(Boolean).map(id=>MV[id]).filter(Boolean);
-let nat=NATI[r.nat]||'Hardy',st=null,ck=0;if(r.pt&&r.st&&r.lv){st=r.st;const same=n=>stats(m,lv,n,r.ev,r.iv).every((x,i)=>x===st[i]);if(same(nat))ck=1;else{const N=NATI.filter(same);if(N.length){nat=N.find(n=>NATS[n])||N[0];ck=2}else ck=-1}}
-return{k:m.k,lv,nat,st,ck,ab:ab?ab.n:'',i:r.item?(itNm(D,r.item)||''):'',ix:r.item&&!itNm(D,r.item)?r.item:0,ev:r.ev,iv:r.iv,mv:mv.map(x=>x.n),um:r.mv.filter(id=>id&&!MV[id]).length,pid:r.pid,ml:r.ml,mlv:r.mlv,sh:((r.tid^r.sid^(r.pid>>>16)^(r.pid&0xFFFF))>>>0)<(G.shinyBelow||8)?1:0}}
+let nat=NATI[r.nat]||'Hardy',st=null,ck=0;if(r.pt&&r.st&&r.lv){st=r.st;const same=n=>stats(m,lv,n,r.ev,r.iv).every((x,i)=>x===st[i]);if(same(nat))ck=1;else if(G.no&&G.no.nat)ck=0;else{const N=NATI.filter(same);if(N.length){nat=N.find(n=>NATS[n])||N[0];ck=2}else ck=-1}}
+return{k:m.k,lv,nat,st,ck,ab:ab?ab.n:'',i:r.item?(itNm(D,r.item)||''):'',ix:r.item&&!itNm(D,r.item)?r.item:0,ev:r.ev,iv:r.iv,mv:mv.map(x=>x.n),um:r.mv.filter(id=>id&&!MV[id]).length,pid:r.pid,ml:r.ml,mlv:r.mlv,sh:r.sh!=null?r.sh:((r.tid^r.sid^(r.pid>>>16)^(r.pid&0xFFFF))>>>0)<(G.shinyBelow||8)?1:0}}
 const toSet=c=>{const m=BYK.get(c.k);return m&&{m,sh:c.sh||0,st:c.st||null,ck:c.ck||0,lv:c.lv,nat:c.nat,ab:abByName(c.ab),i:c.i||(c.ix?(itNm(SVDV,c.ix)||''):''),ev:c.ev,iv:c.iv,mv:c.mv.map(n=>{const x=MV[MVN[norm(n)]];return x?{n:x.n,t:x.t,c:x.c}:{n,t:0,c:0}}),real:1,r:''}};
 /* ---------- what changed since the previous save ---------- */
 function svDiff(A,B){if(!A||!A.party||!A.party.length||!B)return null;if((A.name||'')!==(B.name||'')||(A.tid!=null&&B.tid!=null&&A.tid!==B.tid))return null;
@@ -81,7 +85,7 @@ function dfH(D){if(!D)return '';if(!D.v&&D.nw&&D.gone){D=Object.assign({},D);con
 const hd=tr('dfHd',new Date(D.from).toLocaleDateString(LOC(),{day:'numeric',month:'short'}),T(D.h0),T(D.h1));
 if(D.older)return `<details class="dfc" id="dfc" open><summary>📈 <b>${E(hd)}</b></summary><p class="sm mu">${E(tr('dfOld'))}</p></details>`;
 const L=[],row=(i,l,t)=>L.push(`<li>${i} <b>${E(l)}</b> ${E(t)}</li>`);
-if(D.b1>D.b0){const g=GYM.filter((x,i)=>D.bb1!=null&&D.bb0!=null?((D.bb1>>i)&1)&&!((D.bb0>>i)&1):i>=D.b0&&i<D.b1);row('🏅',tr('dfB'),(g.length?g.join(', ')+' · ':'')+tr('dfCap',D.b1,capOf(Math.min(POST,D.b1))))}
+if(D.b1>D.b0){const g=(G.save.badges?G.save.badges.map(x=>[].concat(x).join(' / ')):GYM).filter((x,i)=>D.bb1!=null&&D.bb0!=null?((D.bb1>>i)&1)&&!((D.bb0>>i)&1):i>=D.b0&&i<D.b1);row('🏅',tr('dfB'),(g.length?g.join(', ')+' · ':'')+tr('dfCap',D.b1,capOf(Math.min(POST,D.b1))))}
 if(D.bt&&D.bt.length)row('⚔️',tr('dfBt'),D.bt.map(BT0).join(', '));if(D.tw)row('🧑',tr('dfTw'),String(D.tw));
 if(D.ev.length)row('✨',tr('dfE'),D.ev.map(([a,b])=>nm(a)+' → '+nm(b)).join(', '));
 if(D.lv.length)row('⬆️',tr('dfL'),D.lv.map(([k,a,b])=>`${nm(k)} ${a} → ${b}`).join(' · '));
@@ -113,24 +117,29 @@ function mineLoad(){const x=LS.g('mine',null);MINE=x&&x.party?mineFix(x):null;tr
 let MYSH=null;function mySh(k){if(RNS.c.some(c=>c.s&&c.k===k&&!c.d))return true;if(!MINE)return false;if(!MYSH||MYSH.at!==MINE.at){const s=new Map();for(const w of ['box','party'])for(const c of MINE[w]||[]){const v=toSet(c);if(v)s.set(v.m.k,!!c.sh)}MYSH={at:MINE.at,s}}return !!MYSH.s.get(k)}
 function mineSets(which){if(!MINE)return[];return(MINE[which]||[]).map(toSet).filter(Boolean)}
 /* does the save look like this game? (Gen 5 trainer data keeps the game number at 0x1941F: 20 White, 21 Black, 22 White 2, 23 Black 2) */
-function svWarn(S){const ok=G.save.games||[];if(S.badges==null)return tr('svWLayout',G.name);if(S.game==null||!ok.length||ok.includes(S.game))return '';
-return S.game>=20&&S.game<=23?tr('svWGame',tr('gv'+S.game),G.name):tr('svWOdd',S.game,G.name)}
+function svWarn(S){const ok=G.save.games||[];if(S.badges==null)return tr('svWLayout',G.name);if(G.save.ver&&S.kind&&S.kind!==G.grp)return tr('svWGame',mgFull(G.save.ver[S.kind],LANG),G.name);if(S.game==null||!ok.length||ok.includes(S.game))return '';
+if(G.save.ver&&G.save.ver[S.game])return tr('svWGame',mgFull(G.save.ver[S.game],LANG),G.name);return S.game>=20&&S.game<=23?tr('svWGame',tr('gv'+S.game),G.name):tr('svWOdd',S.game,G.name)}
 function svRen(){const el=$('#svr');if(!el)return;const R=SVR;if(!R){el.innerHTML='';return}if(R.busy){el.innerHTML=`<p class="mu">${E(tr('svRead'))}</p>`;return}if(R.err){el.innerHTML=`<p class="mu">${E(tr(R.err))}</p>`;return}
 const ch=(x,i,a)=>{const lv=x.lv||(x.hi?(x.lo===x.hi?x.hi:x.lo+'–'+x.hi):0);return `<button data-${a}="${i}" class="${x.on?'on':''}" aria-pressed="${x.on}">${mini(x.m.k,x.sh)}${E(LP(x.m.n))}${x.sh&&!webOn(x.m.k)?' ✨':''}${lv?' · '+E(tr('srcLv',lv)):''}${x.c>1?' ×'+x.c:''}</button>`};
 el.innerHTML=`${R.warn?`<p class="sm svw" role="alert">${E(R.warn)}</p>`:''}${R.name?`<p class="mu sm">${E(tr('svOf',R.name,R.hours?R.hours[0]:'?',R.hours?R.hours[1]:'?',R.badges==null?'?':R.badges))}</p>`:''}${R.prog?`<p class="ok sm" role="status">${E(R.prog)}</p>`:''}${R.bw?`<p class="ok sm">${E(tr('svBeat',R.bw))}</p>`:''}${R.st!=null&&BYK.get(STK[R.st])?`<p class="ok sm">${E(tr('stFound',LP(BYK.get(STK[R.st]).n)))}</p>`:''}<p>${E(tr('svFound',R.party.length,R.total,R.box.length))}</p>${R.party.length?`<p class="mu sm"><b>${E(tr('svParty'))}</b></p><div class="tb">${R.party.map((x,i)=>ch(x,i,'svp')).join('')}</div>`:''}${R.box.length?`<p class="mu sm"><b>${E(tr('svBoxes'))}</b></p><div class="tb svbox">${R.box.map((x,i)=>ch(x,i,'svb')).join('')}</div>`:''}<p class="mu sm">${E(tr('svTap'))}</p>${R.bad.length?`<p class="mu sm">${E(tr('svUnknown',R.bad.join(', ')))}</p>`:''}<div class="tb"><button class="on" data-svall="1">${E(tr('svAll'))}</button>${R.party.length?`<button data-svteam="1">${E(tr('svTeam'))}</button>`:''}</div>${R.msg?`<p class="mu sm" role="status">${E(R.msg)}</p>`:''}`}
+/* main games: G.save.badges = whose badge each bit is (an array = one badge for several). The stage counts the leaders of the story that are beaten; a Champion between two regions counts as beaten once a badge after them is there */
+function svWho(S){const W=new Set();G.save.badges.forEach((n,i)=>{if(S.bbits>>i&1)[].concat(n).forEach(x=>W.add(x))});const L=G.leaders,ch=L.findIndex(n=>!G.save.badges.flat().includes(n));if(ch>=0&&(S.clear||L.slice(ch+1).some(n=>W.has(n))))W.add(L[ch]);return W}
+const svStage=S=>{const W=svWho(S);return G.leaders.filter(n=>W.has(n)).length};
+function svPast(S,st){const W=svWho(S);BOSS.forEach((b,bi)=>{if(W.has(b.bn)&&b.st<POST||b.st<st&&!G.leaders.includes(b.bn))BEAT[bi]=1});LS.s('beat',BEAT);bkSync()}
 function setStage(s){ST=s;LS.s('stage',s);const el=$('#stg');if(el){el.value=String(s);el.dispatchEvent(new Event('change'))}}
-async function svLoad(f){if(!f)return;if(f.size>8e6){SVR={err:'svErr'};svRen();return}SVR={busy:1};svRen();
-try{const [buf,D]=await Promise.all([f.arrayBuffer(),svData()]);await new Promise(r=>setTimeout(r,0));const S=readSave(buf,D),seen=new Set(),bad=[],box=new Map(),pRec=[],bRec=[];let total=0;
+/* true = read */
+async function svLoad(f){let ok=false;if(!f)return;if(f.size>8e6){SVR={err:'svErr'};svRen();return}SVR={busy:1};svRen();
+try{const [buf,D]=await Promise.all([f.arrayBuffer(),svData()]);await new Promise(r=>setTimeout(r,0));const S=readSave(buf,D);if(!S){SVR={err:'svErr'};svRen();return}const seen=new Set(),bad=[],box=new Map(),pRec=[],bRec=[];let total=0;
 const partyIds=new Set(S.party.map(r=>r.pid));
 for(const r of S.party){if(r.egg)continue;seen.add(r.pid);const c=realSet(r,D);if(c)pRec.push(c);else bad.push('#'+r.sp)}
 for(const r of S.all){if(r.egg||partyIds.has(r.pid)||seen.has(r.pid))continue;seen.add(r.pid);const c=realSet(r,D);if(!c){const b='#'+r.sp+(r.form?'-'+r.form:'');if(!bad.includes(b))bad.push(b);continue}bRec.push(c);total++;const m=BYK.get(c.k),x=box.get(c.k);if(x){x.c++;if(c.sh)x.sh=1;if(c.lv){x.lo=Math.min(x.lo||c.lv,c.lv);x.hi=Math.max(x.hi||0,c.lv)}}else box.set(c.k,{m,c:1,sh:c.sh,on:true,lo:c.lv||0,hi:c.lv||0})}
 if(!pRec.length&&!bRec.length){SVR={err:'svNone'};svRen();return}
 if(S.starter!=null)setStarter(S.starter,'save');const PREV=MINE,wasParty=(()=>{try{if(!PREV||!PREV.party||mpDef())return false;const a=new Set(mpKeys().map(spOf)),b=new Set(mineSets('party').map(v=>v.m.d));return a.size>0&&a.size===b.size&&[...a].every(x=>b.has(x))}catch(e){return false}})();MINE={at:Date.now(),starter:S.starter,tid:S.tid,bbits:S.bbits,name:S.name,hours:S.hours,badges:S.badges,party:pRec,box:bRec.slice(0,800),bag:S.bag||null,wins:S.wins||null,prof:S.prof||null};try{const df=svDiff(PREV,MINE),same=PREV&&PREV.hours&&MINE.hours&&PREV.hours[0]===MINE.hours[0]&&PREV.hours[1]===MINE.hours[1];if(df)MINE.diff=same&&PREV.diff?PREV.diff:df}catch(e){console.warn(e)}LS.s('mine',MINE);LS.s('dfo',0);try{runAdd(MINE)}catch(e){console.warn(e)}
 let prog='';const mx=Math.max(0,...pRec.map(c=>c.lv));let st=null,why='';
-if(S.badges!=null){st=S.badges;if(st>=POST-1&&mx>CAPS[POST-1])st=POST;why='svByB'}else if(mx){st=CAPS.findIndex(c=>mx<=c);if(st<0)st=POST;why='svByL'}
-if(st!=null){setStage(st);hdSet(1);prog=tr('svProg',STG[st],tr(why));if(why==='svByB'){const bits=S.bbits!=null?S.bbits:(1<<Math.min(8,S.badges))-1;BOSS.forEach((b,bi)=>{const g=GYM.indexOf(b.bn);if(isGym(b)&&(bits>>g)&1)BEAT[bi]=1});LS.s('beat',BEAT);bkSync()}}
+if(S.badges!=null&&G.save.badges){st=svStage(S);why='svByB'}else if(S.badges!=null){st=S.badges;if(st>=POST-1&&mx>CAPS[POST-1])st=POST;why='svByB'}else if(mx){st=CAPS.findIndex(c=>mx<=c);if(st<0)st=POST;why='svByL'}
+if(st!=null){setStage(st);hdSet(1);prog=tr('svProg',STG[st],tr(why));if(why==='svByB'&&G.save.badges)svPast(S,st);else if(why==='svByB'){const bits=S.bbits!=null?S.bbits:(1<<Math.min(8,S.badges))-1;BOSS.forEach((b,bi)=>{const g=GYM.indexOf(b.bn);if(isGym(b)&&(bits>>g)&1)BEAT[bi]=1});LS.s('beat',BEAT);bkSync()}}
 let bw=0;if(S.wins){const W=new Set(S.wins);BOSS.forEach((b,bi)=>{if(!BEAT[bi]&&b.v.some(x=>W.has(x[2]))){BEAT[bi]=1;bw++}});LS.s('beat',BEAT);bkSync()}
-SVR={bw,warn:svWarn(S),st:S.starter,party:pRec.map(c=>({m:BYK.get(c.k),lv:c.lv,sh:c.sh,on:true})),box:[...box.values()].sort((a,b)=>a.m.d-b.m.d),total,bad,name:S.name,hours:S.hours,badges:S.badges,prog};mineR();if(wasParty)myUse();nxtR();buChg();if(tab==='w'&&WORLDX)WORLDX.render()}catch(e){console.error(e);SVR={err:'svErr'}}svRen()}
+SVR={bw,warn:svWarn(S),st:S.starter,party:pRec.map(c=>({m:BYK.get(c.k),lv:c.lv,sh:c.sh,on:true})),box:[...box.values()].sort((a,b)=>a.m.d-b.m.d),total,bad,name:S.name,hours:S.hours,badges:S.badges,prog};ok=true;mineR();if(wasParty)myUse();nxtR();buChg();if(tab==='w'&&WORLDX)WORLDX.render()}catch(e){console.error(e);SVR={err:'svErr'}}svRen();return ok}
 /* moves the Pokémon already knows always count as available for its suggested set */
 /* the set to aim for, so the Save tab and the Team tab never disagree:
    1) this Pokémon (or its Mega) is in the Team tab's built team: that set, as shown there;
@@ -139,16 +148,27 @@ SVR={bw,warn:svWarn(S),st:S.starter,party:pRec.map(c=>({m:BYK.get(c.k),lv:c.lv,s
 function myMega(v){if(!v.i)return null;return MONS.find(x=>x.d===v.m.d&&x.tag&&MS[x.k]===v.i)||null}
 function myRec(v,cap){const mg=myMega(v),T=BUILT&&LASTT?LASTT.all.find(x=>x.m&&x.m.d===v.m.d):null;if(T&&(!mg||T.m.k===mg.k))return diffSug(v,T,cap);
 const tk=mg?null:TM.find(x=>spOf(x.k)===v.m.d),fm=mg||(tk?BYK.get(tk.k):null),w=fm&&fm.k!==v.m.k?Object.assign({},v,{m:fm}):v;return diffSug(v,genSet(w.m,realRole(w),{cap,egg:$('#eg').checked,s:ST,know:new Set(v.mv.map(x=>MVN[norm(x.n)]).filter(x=>x!=null))}),cap)}
-/* which current moves to give up for suggested ones: the ones the suggested set doesn't use, weakest first */
-function dropOrder(v,rec){const want=new Set(rec.mv.map(x=>norm(x.n))),val=x=>{const M=MV[MVN[norm(x.n)]];if(!M)return -1;if(!M.c)return isSetup(M.k)||REC.includes(M.k)||HZ.includes(M.k)?60:10;return sc(M,v.m,null)};return v.mv.filter(x=>!want.has(norm(x.n))).sort((a,b)=>val(a)-val(b))}
-function diffSug(v,rec,cap){const sug=[],shop=[],have=new Set(v.mv.map(x=>norm(x.n))),drop=dropOrder(v,rec);let free=Math.max(0,4-v.mv.length);
-for(const x of rec.mv.filter(x=>!have.has(norm(x.n))).slice(0,3)){const how=getMvS(x,cap),d=free>0?null:drop.shift();if(free>0){free--;sug.push(tr('mySugMvF',LM(x.n),how))}else sug.push(d?tr('mySugMvR',LM(x.n),how,LM(d.n)):tr('mySugMv',LM(x.n),how));const o=x.o;
+/* what a move is worth to this Pokémon: attacks by the damage they do with its real stats, others by what they are good for */
+const mvVal=(v,n)=>{const M=MV[MVN[norm(n)]];if(!M)return 0;const k=M.k;if(!M.c)return ['spore','sleeppowder'].includes(k)?150:isSetup(k)||REC.includes(k)||HZ.includes(k)?110:STS.includes(k)?80:['protect','detect','substitute'].includes(k)?55:15;
+const st=v.st||(v.lv&&v.iv&&v.ev?stats(v.m,v.lv,v.nat,v.ev,v.iv):v.m.s),A=k==='bodypress'?st[2]:M.c===1?st[1]:st[3];return sc(M,v.m,null)*A/Math.max(st[1],st[3],1)};
+/* a level-up move whose level is already behind it: main games need the Move Reminder for that (its place and badge are in the game's tutors), Gen 1 and 2 have none, from Gen 8 on it is free */
+const lvHow=(v,x,cap)=>{const o=x.o;if(!(G.grp&&G.gen<8&&o&&o.lv&&o.lv<=v.lv))return getMvS(x,cap);
+if(o.tm){const k=tmKey(o);if(ownTM(k)||TMS[k]&&tmSt(k)<=ST)return getMvS({n:x.n,o:Object.assign({},o,{lv:0})},cap)}
+const k=Object.keys(PLC).find(k=>/: Move Reminder$/.test(PLC[k]));return k!=null&&(G.tutorStage[PLC[k]]??99)<=ST?LL(PLC[k]):null};
+/* the swaps that really help: [new move, move to give up or null]. A second attack of a type it already has only counts if it is clearly stronger, and nothing goes for something hardly better */
+function mvSwaps(v,rec,cap){const now=v.mv.map(x=>({n:x.n,M:MV[MVN[norm(x.n)]],w:mvVal(v,x.n)})),want=new Set(rec.mv.map(x=>norm(x.n))),out=[];
+for(const x of rec.mv){if(out.length>=3||now.some(y=>norm(y.n)===norm(x.n))||lvHow(v,x,cap)==null)continue;const M=MV[MVN[norm(x.n)]];if(!M)continue;const w=mvVal(v,x.n),same=M.c&&now.find(y=>y.M&&y.M.c&&y.M.t===M.t);let d=null;
+if(same){if(w<same.w*1.2)continue;d=same}else if(now.length>=4){d=now.filter(y=>!y.nu).sort((a,b)=>(want.has(norm(a.n))-want.has(norm(b.n)))||a.w-b.w)[0];if(!d||w<d.w*1.2||M.c&&d.M&&!d.M.c&&d.w>=80&&now.filter(y=>y.M&&y.M.c).length>1)continue;if(d.M&&d.M.c&&!M.c&&now.filter(y=>y.M&&y.M.c).length<2)continue}
+if(d)now.splice(now.indexOf(d),1);now.push({n:x.n,M,w,nu:1});out.push([x,d])}return out}
+function diffSug(v,rec,cap){const sug=[],shop=[];
+for(const [x,d] of mvSwaps(v,rec,cap)){const how=lvHow(v,x,cap);sug.push(d?tr('mySugMvR',LM(x.n),how,LM(d.n)):tr('mySugMvF',LM(x.n),how));const o=x.o;
 if(o&&o.tm&&!(o.lv&&o.lv<=cap)){const key=tmKey(o),T=TMS[key];shop.push({k:key,mv:x.n,l:key+' '+LM(x.n),w:T?LOs(T[1])+' ('+stW(T[2])+')':VLOC[key]?LOs(VLOC[key])+' ('+stW(VTM[key]??POST)+')':tr('shOldTm')})}
 else if(o&&o.mt!=null&&!(o.lv&&o.lv<=cap))shop.push({k:'tut:'+x.n,l:tr('shTut',LM(x.n)),w:PLC[o.mt]?String(PLC[o.mt]).split(', ').map(LL).join(', '):''})}
-if(rec.nat!==v.nat){sug.push(tr('mySugNat',LN(rec.nat),LN(v.nat)));const M=ITM['Mints ×999'];shop.push({k:'mint:'+rec.nat,l:tr('shMint',LN(rec.nat)),w:M?LO(M[0]):''})}
-if(rec.ab&&rec.ab.n&&rec.ab.n!=='—'&&rec.ab.n!==v.ab.n&&!(rec.m&&rec.m.tag)){sug.push(tr('mySugAb',LA(rec.ab.n),LA(v.ab.n)));const H=AB[v.m.h],ha=H&&(H.n===rec.ab.n||H.n===v.ab.n),it=ha?'Ability Patch':'Ability Capsule';shop.push({k:it,l:LI(it),w:ITM[it]?LO(ITM[it][0]):''})}
+/* Mints exist from Gen 8 on, Ability Capsules from Gen 6, Ability Patches from Gen 8 */
+if(rec.nat!==v.nat&&!(G.gen<8)){sug.push(tr('mySugNat',LN(rec.nat),LN(v.nat)));const M=ITM['Mints ×999'];shop.push({k:'mint:'+rec.nat,l:tr('shMint',LN(rec.nat)),w:M?LO(M[0]):''})}
+if(rec.ab&&rec.ab.n&&rec.ab.n!=='—'&&rec.ab.n!==v.ab.n&&!(rec.m&&rec.m.tag)&&!(G.gen<6)){sug.push(tr('mySugAb',LA(rec.ab.n),LA(v.ab.n)));const H=AB[v.m.h],ha=H&&(H.n===rec.ab.n||H.n===v.ab.n),it=ha?'Ability Patch':'Ability Capsule';shop.push({k:it,l:LI(it),w:ITM[it]?LO(ITM[it][0]):''})}
 if(rec.i&&rec.i!==v.i){sug.push(tr('mySugIt',LI(rec.i),itWhereTxt(rec.i)||'—'));shop.push({k:'it:'+rec.i,l:LI(rec.i),w:itWhereTxt(rec.i)})}
-if(v.ev.reduce((a,b)=>a+b,0)<200)sug.push(tr('mySugEv',rec.ev));
+if(v.ev.reduce((a,b)=>a+b,0)<200&&!(G.no&&G.no.ev))sug.push(tr('mySugEv',rec.ev));
 return{sug,shop,rec}}
 function upH(v,cap,rec){if(!v.lv||v.lv>=cap)return '';const have=new Set(v.mv.map(x=>norm(x.n))),want=new Set(rec?rec.mv.map(x=>norm(x.n)):[]),seen=new Map();
 for(let i=0;i<v.m.raw.length;i+=2){const M=MV[v.m.raw[i]],c=v.m.raw[i+1];if(M&&c>v.lv&&c<=cap&&!have.has(M.k)&&!seen.has(M.k))seen.set(M.k,[c,M.n])}
@@ -157,10 +177,11 @@ if(!L.length&&!ev.length)return `<p class="sm mu">📈 ${E(tr('upNone',cap))}</p
 const st=L.slice(0,8).some(([c,n])=>want.has(norm(n)));return `<p class="sm up">📈 <b>${E(tr('upT',cap))}</b> ${L.slice(0,8).map(([c,n])=>`${E(tr('srcLv',c))} ${E(LM(n))}${want.has(norm(n))?' ★':''}`).join(' · ')}${L.length>8?' …':''}${ev.length?(L.length?' · ':'')+E(ev.join(' · ')):''}${st?`<br><span class="mu">${E(tr('upStar'))}</span>`:''}</p>`}
 /* real stats from the save: stat values, IV letters (G.ivGrades) and EVs */
 const ivL=n=>{for(const [lo,l] of G.ivGrades||[])if(n>=lo)return l;return ''},ivKey=()=>(G.ivGrades||[]).map(([lo,l],i,a)=>{const hi=i?a[i-1][0]-1:31;return l+' '+(lo===hi?lo:lo+'–'+hi)}).join(' · ');
-function statH(v){if(!v.iv||!v.ev||!v.lv)return '';const st=v.st||stats(v.m,v.lv,v.nat,v.ev,v.iv),N=NATS[v.nat],lab=i=>tr('s'+i)+(N?(N[0]===i?'↑':N[1]===i?'↓':''):''),L=!!(G.ivGrades&&G.ivGrades.length),
+/* Gen 1 and 2: DVs from 0 to 15 (kept doubled for the formula) and no EVs of today's kind */
+function statH(v){if(!v.iv||!v.ev||!v.lv)return '';const od=G.no&&G.no.ev;if(od)v=Object.assign({},v,{iv0:v.iv,iv:v.iv.map(x=>x>>1)});const st=v.st||stats(v.m,v.lv,v.nat,v.ev,v.iv0||v.iv),N=NATS[v.nat],lab=i=>tr('s'+i)+(N?(N[0]===i?'↑':N[1]===i?'↓':''):''),L=!!(G.ivGrades&&G.ivGrades.length),
  ivc=x=>'iv'+ivL(x).replace('+','p').replace('-','m'),iv=x=>L?`<b class="ivl ${ivc(x)}">${ivL(x)}</b>`:`<b class="ivl">${x}</b>`,ev=v.ev.reduce((a,b)=>a+b,0),I=[0,1,2,3,4,5];
-return `<details class="mst"><summary>📊 ${E(tr('stIV'))} ${v.iv.map(x=>L?`<b class="ivl ${ivc(x)}">${ivL(x)}<small>${x}</small></b>`:iv(x)).join('')} <span class="mu sm">· ${E(tr('stTot',ev))}</span></summary><div class="scroll"><table class="mstt"><thead><tr><th></th>${I.map(i=>`<th>${E(lab(i))}</th>`).join('')}</tr></thead><tbody>`+
-`<tr><th>${E(tr('stS'))}</th>${st.map(x=>`<td>${x}</td>`).join('')}</tr><tr><th>${E(tr('stIV'))}</th>${v.iv.map(x=>`<td>${L?iv(x)+`<small>${x}</small>`:x}</td>`).join('')}</tr><tr><th>${E(tr('stEV'))}</th>${v.ev.map(x=>`<td>${x}</td>`).join('')}</tr></tbody></table></div>`+
+return `<details class="mst"><summary>📊 ${E(tr('stIV'))} ${v.iv.map(x=>L?`<b class="ivl ${ivc(x)}">${ivL(x)}<small>${x}</small></b>`:iv(x)).join('')} ${od?'':`<span class="mu sm">· ${E(tr('stTot',ev))}</span>`}</summary><div class="scroll"><table class="mstt"><thead><tr><th></th>${I.map(i=>`<th>${E(lab(i))}</th>`).join('')}</tr></thead><tbody>`+
+`<tr><th>${E(tr('stS'))}</th>${st.map(x=>`<td>${x}</td>`).join('')}</tr><tr><th>${E(tr('stIV'))}</th>${v.iv.map(x=>`<td>${L?iv(x)+`<small>${x}</small>`:x}</td>`).join('')}</tr>${od?'':`<tr><th>${E(tr('stEV'))}</th>${v.ev.map(x=>`<td>${x}</td>`).join('')}</tr>`}</tbody></table></div>`+
 `${v.ck===2?`<p class="sm">${E(tr('stMint',LN(v.nat)))}</p>`:''}${v.ck===-1?`<p class="sm bad">${E(tr('stOdd'))}</p>`:''}<p class="mu sm">${E(v.st?tr('stGame'):tr('stCalc'))}${L?' '+E(tr('stKey',ivKey())):''}</p></details>`}
 /* the Mega switch on a party card: the same choice as on its Team tab card. It sets which form the Team tab's team uses
    (and so which set the advice aims for). Shown when the Pokémon is in that team and holds its Mega Stone or can get it. */
@@ -172,7 +193,7 @@ function myForm(pk,fk){const d=spOf(pk),y=window.scrollY,back=()=>{bsub('party')
 if(BUILT&&LASTT){const i=LASTT.all.findIndex(v=>v.m.d===d);if(i>=0){teamForm(i,fk);back();return}}
 if(mpDef())myUse();const i=TM.findIndex(x=>spOf(x.k)===d);if(i<0)return;TM[i].k=fk;slots();if(BUILT)fillTeam(1,{keep:1});back()}
 function myCard(v,cap,r){r=r||myRec(v,cap);const sug=r.sug,mg=myMega(v),mv=mg?Object.assign({},v,{m:mg,ab:AB[mg.a[0]]||v.ab,st:stats(mg,v.lv,v.nat,v.ev,v.iv).map((x,i)=>i?x:(v.st?v.st[0]:x))}):null,
-H=x=>`<div class="hd">${pic(x.m,{sh:v.sh})}<div><h3>${E(LP(x.m.n))}${v.sh?` <span title="${E(tr('shiny'))}">✨</span>`:''} <span class="mu">${E(tr('srcLv',v.lv))}</span></h3>${tb(x.m.t)}</div></div><p class="stat">${E(LN(v.nat))} · ${E(LA(x.ab.n))}${v.i?' · '+E(LI(v.i)):''}<br>${v.mv.map(y=>E(LM(y.n))).join(' / ')}</p>`,
+H=x=>`<div class="hd">${pic(x.m,{sh:v.sh})}<div><h3>${E(LP(x.m.n))}${v.sh?` <span title="${E(tr('shiny'))}">✨</span>`:''} <span class="mu">${E(tr('srcLv',v.lv))}</span></h3>${tb(x.m.t)}</div></div><p class="stat">${E([G.no&&G.no.nat?'':LN(v.nat),G.no&&G.no.ab?'':LA(x.ab.n),v.i?LI(v.i):''].filter(Boolean).join(' · '))}<br>${v.mv.map(y=>E(LM(y.n))).join(' / ')}</p>`,
 Top=mg?`<div data-mgv="n">${H(v)}</div><div data-mgv="m" hidden>${H(mv)}</div>${mgvSw(v.m,mg)}<div data-mgv="n">${statH(v)}</div><div data-mgv="m" hidden>${statH(mv)}</div>`:H(v)+statH(v);
 return `<div class="my" data-mk="${E(v.m.k)}"><button type="button" class="trm myx" data-myx="${E(v.m.k)}" aria-label="${E(tr('trm',LP(v.m.n)))}" title="${E(tr('trm',LP(v.m.n)))}">✕</button><p class="myo sm" hidden>${E(tr('mpOut'))}</p>${Top}${upH(v,cap,r.rec)}${sug.length?`<p class="mu sm"><b>${E(tr('mySug'))}</b></p><ul class="sug">${sug.map(x=>`<li>${E(x)}</li>`).join('')}</ul>`:`<p class="ok sm">${E(tr('myGood'))}</p>`}</div>`}
 function shopH(P,R){const M=new Map();P.forEach((v,i)=>R[i].shop.forEach(x=>{const y=M.get(x.k);if(y){if(!y.f.includes(LP(v.m.n)))y.f.push(LP(v.m.n))}else M.set(x.k,Object.assign({f:[LP(v.m.n)]},x))}));
@@ -182,17 +203,17 @@ return `<details class="shop" open><summary>🛒 ${E(tr('shT'))} <span id="shc" 
 /* the item's icon from the ROM: a TM disc, a mint, a held item, Ability Capsule / Patch */
 const shopIc=x=>{const k=x.k;if(/^(TM|HM)\d/.test(k))return itemTag(k,x.mv);if(k.startsWith('it:'))return itemTag(k.slice(3));if(k.startsWith('mint:'))return itemTag(k.slice(5)+' Mint');if(k.startsWith('tut:'))return '';return itemTag(k)};
 function shopCnt(){setTimeout(bsCnt,0);const el=$('#shc');if(!el)return;const a=[...document.querySelectorAll('input[data-shop]')],n=a.filter(x=>!x.checked).length;el.textContent=`(${n}/${a.length})`}
-function svHintR(){const el=$('#svhint');if(el)el.innerHTML=MINE?'':`<button type="button" class="nxs" data-svgo="1"><span aria-hidden="true">📂</span><span class="nxst">${E(tr('svHint'))}</span><span aria-hidden="true">›</span></button>`}
+function svHintR(){const el=$('#svhint');const ag=typeof SVA!=='undefined'&&SVA.st==='ask';if(el)el.innerHTML=ag?`<button type="button" class="nxs" data-sva="go"><span aria-hidden="true">🔄</span><span class="nxst">${E(tr('svAg'))}</span><span aria-hidden="true">›</span></button>`:MINE?'':`<button type="button" class="nxs" data-svgo="1"><span aria-hidden="true">📂</span><span class="nxst">${E(tr('svHint'))}</span><span aria-hidden="true">›</span></button>`}
 /* "Caught" in the Pokédex search, from the save's own Pokédex */
 let DXC=null;function dexC(){const p=MINE&&MINE.prof;if(!p||!p.dc)return null;if(!DXC||DXC.at!==MINE.at)DXC={at:MINE.at,s:new Set(p.dc)};return DXC.s}
 const dexMark=m=>{const S=dexC();if(!S)return '';return S.has(parseInt(m.k,10))?` · <span class="ok">✓ ${E(tr('pfCa'))}</span>`:''};
 /* the trainer card: party pictures, badges, money, Pokédex and trainers beaten, all read from the save */
 function profH(){const M=MINE;if(!M)return '';const p=M.prof||{},P=(M.party||[]).map(c=>{const v=toSet(c);return v?{m:v.m,sh:c.sh}:null}).filter(Boolean).slice(0,6),dots=(n,of)=>`<span class="pfd" aria-hidden="true">${Array.from({length:of},(_,i)=>`<i class="${i<n?'on':''}"></i>`).join('')}</span>`;
-const pct=p.dc&&p.dn?Math.round(p.dc.length/p.dn*1000)/10:null,cell=(v,l)=>`<span><b>${E(v)}</b><small>${E(l)}</small></span>`;
+const BN=G.save.badges?G.save.badges.length:8,pct=p.dc&&p.dn?Math.round(p.dc.length/p.dn*1000)/10:null,cell=(v,l)=>`<span><b>${E(v)}</b><small>${E(l)}</small></span>`;
 return `<div class="prof"><div class="pft"><div class="pfp">${P.map(v=>pic(v.m,{sh:v.sh})).join('')}</div><div class="pfi"><p class="pfn"><b>${E(M.name||'—')}</b>${M.hours?` <span class="mu sm">${E(tr('pfTime',M.hours[0],String(M.hours[1]).padStart(2,'0')))}</span>`:''}</p>
-<p class="pfb"><span class="mu">${E(tr('pfU'))}</span>${dots(M.badges||0,8)}<b>${M.badges??'?'}/8</b></p>${p.jb!=null?`<p class="pfb"><span class="mu">${E(tr('pfJ'))}</span>${dots(p.jb,8)}<b>${p.jb}/8</b></p>`:''}</div></div>
+<p class="pfb"><span class="mu">${G.grp?'🏅':E(tr('pfU'))}</span>${dots(M.badges||0,BN)}<b>${M.badges??'?'}/${BN}</b></p>${p.jb!=null?`<p class="pfb"><span class="mu">${E(tr('pfJ'))}</span>${dots(p.jb,8)}<b>${p.jb}/8</b></p>`:''}</div></div>
 <div class="pfs">${p.mo!=null?cell('₽'+nf(p.mo),tr('pfMo')):''}${p.dc?cell(nf(p.dc.length),tr('pfCa')):''}${p.ds!=null?cell(nf(p.ds),tr('pfSeen')):''}${M.wins?cell(nf(M.wins.length),tr('pfTr')):''}</div>
-${pct!=null?`<p class="pfx"><span>${E(tr('pfDex',nf(p.dc.length),nf(p.dn),pct.toLocaleString(LOC())))}</span><span class="pfbar"><i style="width:${Math.max(1,pct)}%"></i></span></p>`:M.prof?'':`<p class="mu sm">${E(tr('pfOld'))}</p>`}</div>`}
+${pct!=null?`<p class="pfx"><span>${E(tr('pfDex',nf(p.dc.length),nf(p.dn),pct.toLocaleString(LOC())))}</span><span class="pfbar"><i style="width:${Math.max(1,pct)}%"></i></span></p>`:M.prof||G.grp?'':`<p class="mu sm">${E(tr('pfOld'))}</p>`}</div>`}
 function mineR(){svHintR();gsvR();const el=$('#mine');if(!el)return;const P=mineSets('party'),sv=$('#shopv');if(!MINE||!P.length){el.hidden=true;el.innerHTML='';if(sv)sv.innerHTML=`<div class="c"><p class="mu">${E(tr('shNone'))}</p><button type="button" class="on" data-bs="party">📂 ${E(tr('bsP'))}</button></div>`;bsCnt();return}el.hidden=false;const cap=capOf(ST),um=(MINE.party||[]).some(c=>c.um),R=P.map(v=>myRec(v,cap));
 el.innerHTML=`<details class="c" open><summary><b>${E(tr('myT'))}</b> <span class="mu sm">${E(tr('mySub',MINE.name||'—',new Date(MINE.at).toLocaleDateString(LOC(),{day:'numeric',month:'short',year:'numeric'})))}</span></summary>${profH()}<p class="mu sm">${E(tr('myP',cap))}</p>${dfH(MINE.diff)}${runH()}<div id="mpbar" class="mpbar"></div>${um?`<p class="mu sm">${E(tr('myUnk'))}</p>`:''}<div class="myg">${P.map((v,i)=>myCard(v,cap,R[i])).join('')}</div><div class="tb"><button class="on" data-mybattle="1">${E(tr('myBattle'))}</button><button data-myforget="1">${E(tr('myForget'))}</button></div></details>`;if(sv)sv.innerHTML=`<div class="c">${shopH(P,R)||`<p class="mu">${E(tr('myGood'))}</p>`}</div>`;shopCnt();mpSync()}
 /* ---------- run tracker: every save you load is kept as a step of your run (party levels, badges, new catches, Pokédex, trainers) ---------- */

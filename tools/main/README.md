@@ -28,6 +28,7 @@ node tools/main/list.js
 python3 tools/main/i18n.py
 node tools/main/names.js                # node tools/main/names.js l de = places still in English
 node tools/main/page.js                 # after a change of public/bb2/index.html
+node tools/main/saves.js                # numbers inside save files -> public/main/save/g1..g5.json
 ```
 
 `games.js` holds what the sources don't say: story order, from which badge a place or a method counts, names of the big battles, version differences. The badge numbers there are written by hand and not yet checked against a walkthrough. A line "places without a stage" from `convert.js` means a new place is missing there.

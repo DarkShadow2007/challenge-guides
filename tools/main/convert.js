@@ -103,6 +103,8 @@ const FORMAT = [[/^Rotom-/, {bw: 'Route 9', b2w2: 'Route 9', xy: 'Lumiose City',
 const BADC = /^(slot2-(?!none)|other-event|other-virtual-console|save-data|story-progress-national-dex-never|other-complete-mt|radio-|weekday-never)/;
 const POSTC = /^(swarm-yes|radar-on|story-progress-(hall-of-fame|national-dex|beat-elite-four-round-two|beat-red|finished-looker|catch-all|catch-five|save-village)|other-snorlax-11|tv-option|johto-safari-blocks-(?!inactive)|other-(captured-all|level-100|raikou|groudon|dialga|tornadus|reshiram|uxie|scan-qr|find-50|regirock|castform))/;
 
+/* the last ability of each generation: Showdown's Pokédex also lists second abilities that only came later (Breloom's Poison Heal in Emerald) */
+const ABMAX = {3: 76, 4: 123, 5: 164, 6: 191, 7: 233, 8: 267, 9: 999};
 function build(G) {
   const out = ENV.out + G.id + '/'; fs.mkdirSync(out, {recursive: true});
   const g = G.gen, mod = G.mod, dex = table(mod, 'pokedex'), moves = G.sb ? Object.assign({}, table(mod, 'moves')) : table(mod, 'moves'), moves9 = table('', 'moves'), abils = table(mod, 'abilities'), dexNow = table('', 'pokedex');
@@ -148,7 +150,7 @@ function build(G) {
   const rows = {}, now = table('', 'pokedex'), stones = {};
   for (const k of own) {
     const v = dex[k] || now[k], t = v.types.map(x => TI[x]), bs = v.baseStats, a = v.abilities || {};
-    const ab = g < 3 || (G.no || {}).ab ? [] : [a[0], a[1]].filter(Boolean).map(aid), h = g >= 5 && !(G.no || {}).ab && a.H && !(G.noHidden) ? aid(a.H) : 0;
+    const ab = g < 3 || (G.no || {}).ab ? [] : [a[0], a[1]].filter(n => n && (abils[norm(n)] || {}).num <= ABMAX[g]).map(aid), h = g >= 5 && !(G.no || {}).ab && a.H && !(G.noHidden) ? aid(a.H) : 0;
     const tag = /^Mega/.test(v.forme || '') || /-Mega/.test(v.name) ? 'Mega' : v.forme === 'Primal' ? 'Primal' : '';
     rows[k] = [KEY[k], guideName(now[k]), v.num, t, [bs.hp, bs.atk, bs.def, bs.spa, bs.spd, bs.spe], ab, h, tag, learn[k], 0, 0, (v.evos || now[k].evos || []).some(e => inG.has(norm(e))) ? 1 : 0, /Restricted|Mythical|Sub-Legendary|Paradox/.test((now[k].tags || []).join()) || /Restricted|Mythical|Sub-Legendary/.test(((now[norm(now[k].baseSpecies || '')] || {}).tags || []).join()) ? 1 : 0];
     if (tag && v.requiredItem) stones[KEY[k]] = v.requiredItem;
