@@ -1,0 +1,9 @@
+/* node tools/voice/tour.js : prints everything the tutorial says, as JSON [[language, text, name], …]; tour.py records it. The same words and names as talk() in public/tour.js; check (used by tools/robot/texts.js) = names without a recording */
+const fs = require('fs'), path = require('path'), P = path.join(__dirname, '../../public');
+const LS = ['en', 'de', 'fr', 'es', 'it', 'pt', 'pt-PT', 'fil', 'ja', 'ko', 'zh', 'zh-TW'], NO = ['fil', 'zh', 'zh-TW'], ONLY = ['hi', 'lang', 'vHi', 'home', 'lost', 'md1', 'mdA', 'mdK'];
+const plain = s => s.replace(/[\p{Extended_Pictographic}\u{1F1E6}-\u{1F1FF}\uFE0F\u200D]/gu, '').replace(/\s+/g, ' ').trim();
+const words = (s, l) => { const a = s.split('|'), h = a.length > 1 ? plain(a[0]) : ''; return (h ? h + (/[.!?…。！？]$/.test(h) ? ' ' : /^(ja|zh)/.test(l) ? '。' : '. ') : '') + plain(a[a.length > 1 ? 1 : 0]); };
+const name = s => { let a = 0xdeadbeef, b = 0x41c6ce57; for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); } a = Math.imul(a ^ a >>> 16, 2246822507) ^ Math.imul(b ^ b >>> 13, 3266489909); b = Math.imul(b ^ b >>> 16, 2246822507) ^ Math.imul(a ^ a >>> 13, 3266489909); return ((b >>> 0).toString(36) + (a >>> 0).toString(36)); };
+const all = () => { const w = {}; new Function('window', fs.readFileSync(P + '/i18n-tour.js', 'utf8'))(w); const L = []; for (const k in w.TOURT) if (/\|/.test(w.TOURT[k][0]) || ONLY.includes(k)) LS.forEach((l, i) => { if (!NO.includes(l)) { const x = words(w.TOURT[k][i].replace('{0}', 30), l); L.push([l, x, name(l + '|' + x)]); } }); return L; };
+const check = () => { const c = JSON.parse(fs.readFileSync(P + '/voice/tour/clips.json')); return all().filter(([l, , n]) => !c.includes(n) || !['f', 'm'].every(g => fs.existsSync(`${P}/voice/tour/${g}/${n}.webm`))); };
+module.exports = {check}; if (require.main === module) console.log(JSON.stringify(all()));

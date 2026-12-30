@@ -107,29 +107,42 @@ window.TUT = (() => {
   const target = s => s.at ? typeof s.at === 'function' ? s.at() : q(s.at) : null;
 
   function draw() {
-    if (!R) return; const [h, x] = parts(), l = L(), s = R.ph === 'st' ? cur() : null, vo = V() && V().can(l), pl = R.st.filter(z => (!z.nw || R.nw) && (!z.hid || z === s) && (R.u !== 'nz' || z === s || !z.skip || !z.skip())), n = pl.indexOf(s) + 1, last = s && /^end/.test(key(s)), B = (k, w, c) => `<button type="button" data-tut="${k}" class="${c || ''}">${E(w)}${c === 'p' && k === 'ok' && !last ? '<i></i>' : ''}</button>`;
+    if (!R) return; const [h, x] = parts(), l = L(), s = R.ph === 'st' ? cur() : null, vo = canSay(l), pl = R.st.filter(z => (!z.nw || R.nw) && (!z.hid || z === s) && (R.u !== 'nz' || z === s || !z.skip || !z.skip())), n = pl.indexOf(s) + 1, last = s && /^end/.test(key(s)), B = (k, w, c) => `<button type="button" data-tut="${k}" class="${c || ''}">${E(w)}${c === 'p' && k === 'ok' && !last ? '<i></i>' : ''}</button>`;
     const ic = (k, e, a) => `<button type="button" class="tutk" data-tut="${k}" aria-label="${E(t(a))}">${e}</button>`; box.lang = l; box.setAttribute('aria-label', t('lbl'));
     box.innerHTML = `<div class="tuth"><b>${E(h)}</b>${vo ? ic('vo', M.v === 0 ? '🔇' : '🔊', 'voi') : ''}${s && !s.act && !last ? ic('ps', `<svg viewBox="0 0 20 20" width="17" height="17" fill="currentColor" aria-hidden="true"><path d="${R.pause ? 'M5 3l12 7-12 7z' : 'M4 3h4v14H4zM12 3h4v14h-4z'}"/></svg>`, 'ps') : ''}${ic('x', '✕', 'stop')}</div><p>${E(x)}</p>${last ? awH() : ''}`
       + (R.ph === 'lang' ? `${voH()}<div class="tutl">${LS12.map(k => `<button type="button" lang="${k}" data-tutl="${k}" class="${k === lang() ? 's' : ''}">${NAMES[k]}</button>`).join('')}</div>`
         : `<div class="tutf">${R.ph === 'hi' ? B('new', t('yes'), 'p w') + B('old', t('no'), 'w') : R.ph === 'home' ? '' : R.ph === 'lost' ? B('back', t('back'), 'p w') + B('x', t('stop'), 'w') : `${last && then(R.u) ? B('nx', t('nxt', t('nm_' + then(R.u))), 'w') : ''}<small>${n} / ${pl.length}</small>${s.act ? B('do', t('do')) : B('ok', t(last ? 'fin' : 'ok'), 'p')}`}</div>`);
   }
+  /* recordings of everything the tutorial says, a woman and a man (voice/tour/, made by tools/voice/tour.py; the name comes from the words, so a text that changed simply has none until it is recorded again): they start at once and nothing has to be loaded first. Without one the chat's voice reads it */
+  const CL = {L: null, on: 0, a: null, u: {}}, CN = /^(fil|zh)/, clipOK = l => !CN.test(l) && CL.L && CL.a, base = () => new URL('voice/tour/', SRC).href;
+  const nameOf = s => { let a = 0xdeadbeef, b = 0x41c6ce57; for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); } a = Math.imul(a ^ a >>> 16, 2246822507) ^ Math.imul(b ^ b >>> 13, 3266489909); b = Math.imul(b ^ b >>> 16, 2246822507) ^ Math.imul(a ^ a >>> 13, 3266489909); return (b >>> 0).toString(36) + (a >>> 0).toString(36); };
+  const clips = () => CL.p || (CL.p = (async () => { try { const a = new Audio(); if (!a.canPlayType('audio/webm; codecs="opus"')) return; CL.a = a; CL.L = new Set(await (await fetch(base() + 'clips.json')).json()); } catch (e) {} CL.ok = 1; })());
+  const sex = () => { if (V()) return V().g; try { return JSON.parse(localStorage.getItem('askVoice')).g || 'f'; } catch (e) { return 'f'; } };
+  const clipOf = (w, l) => { const i = V() && V().info(l), n = clipOK(l) && !(i && i.nat && i.i) && nameOf(l + '|' + w); return n && CL.L.has(n) ? sex() + '/' + n : ''; }, clipU = n => CL.u[n] || (CL.u[n] = fetch(base() + n + '.webm').then(r => r.ok ? r.blob() : Promise.reject()).then(b => URL.createObjectURL(b)).catch(() => { delete CL.u[n]; return ''; }));
+  /* says L = [text, …] one after the other, f = done */
+  function speak(L, l, f) {
+    const id = ++CL.on, N = L.map(w => clipOf(w, l)); if (!N.every(Boolean)) return V() && V().can(l) ? V().say(L.join(' '), l, f) : f(); let i = 0; const live = () => { if (CL.on === id) V() && V().can(l) ? V().say(L.slice(i).join(' '), l, f) : f(); };
+    const go = async () => { if (CL.on !== id) return; if (i >= N.length) return f(); const u = await clipU(N[i]); if (CL.on !== id) return; if (!u) return live(); CL.a.onended = () => { i++; go(); }; CL.a.onerror = live; CL.a.src = u; try { await CL.a.play(); } catch (e) { live(); } }; go();
+  }
+  const canSay = l => !!(clipOK(l) || V() && V().can(l));
+  const wordsOf = k => { const a = t(k).split('|'), h = a.length > 1 ? plain(a[0]) : ''; return (h ? h + (/[.!?…。！？]$/.test(h) ? ' ' : /^(ja|zh)/.test(L()) ? '。' : '. ') : '') + plain(a[a.length > 1 ? 1 : 0]); };
   /* reading time: a bit slower than most people read */
   const slow = x => /^(ja|ko|zh)/.test(L()) ? x.length * 170 : x.length * 62;
   function talk() {
-    if (!R) return; clearTimeout(TM); R.lg = L(); const [h, x] = parts(), a = plain(h), l = L(), w = (a ? a + (/[.!?…。！？]$/.test(a) ? ' ' : /^(ja|zh)/.test(l) ? '。' : '. ') : '') + plain(x) + (R.ph === 'st' && /^end/.test(key(cur())) && awT() ? ' ' + awT() : ''), id = ++R.tk, s = R.ph === 'st' ? cur() : null, auto = s && !s.act && !/^end/.test(key(s));
+    if (!R) return; clearTimeout(TM); R.lg = L(); if (!CL.ok) { const k = ++R.tk; clips().then(() => { if (R && R.tk === k) { draw(); place(); talk(); } }); return; } const l = L(), W = [wordsOf(R.ph === 'st' ? key(cur()) : R.ph)], w = (R.ph === 'st' && /^end/.test(key(cur())) && R.aw && (R.aw.nw && W.push(plain(t(cnt() === MD.length ? 'mdA' : 'md1'))), R.aw.tk && W.push(plain(t('mdK', R.aw.tk)))), W.join(' ')), id = ++R.tk, s = R.ph === 'st' ? cur() : null, auto = s && !s.act && !/^end/.test(key(s));
     const run = ms => { if (!R || R.tk !== id || !auto || R.pause) return; const i = box.querySelector('.tutf .p i'); if (i) { i.style.animationDuration = ms + 'ms'; i.classList.add('go'); } TM = setTimeout(() => { if (R && R.tk === id && !R.pause) (R.hid ? talk() : next()); }, ms); };
-    if (V() && V().can(l) && M.v !== 0 && !document.hidden) { let done = 0; const f = () => { if (done) return; done = 1; clearTimeout(TM); run(1600); }; V().say(w, l, f); /* a voice that never answers */ TM = setTimeout(f, 7000 + slow(w) * 1.6); } else run(Math.max(4000, 2200 + slow(w)));
+    if (canSay(l) && M.v !== 0 && !document.hidden) { let done = 0; const f = () => { if (done) return; done = 1; clearTimeout(TM); run(1600); }; speak(W, l, f); { const z = R.ph === 'st' && R.st[R.i + 1], n = z && typeof z.k !== 'function' && z.k && clipOf(wordsOf(z.k), l); if (n) clipU(n); /* the next one, so that it is there in time */ } /* a voice that never answers */ TM = setTimeout(f, 7000 + slow(w) * 1.6); } else run(Math.max(4000, 2200 + slow(w)));
   }
   /* the first bubble: the voice on top, the languages under it */
   const ta = k => ((window.ASKT || {})[k] || [])[LS12.indexOf(L())] || '', vI = () => V() ? V().info(L()) : null, vK = () => { const i = vI(); return i ? [i.nat, i.get, i.err, i.p < 0 ? '' : Math.floor(i.p * 100)].join() : ''; };
   function voH() {
     const i = vI(); if (!i || !window.ASKT) return ''; const s = M.v === 0 ? 'x' : V().g, b = (k, e, n) => `<button type="button" data-tutv="${k}" class="${k === s ? 's' : ''}" aria-pressed="${k === s}">${e} ${E(n)}</button>`;
-    return `<div class="tutv" role="group">${b('f', '👩', ta('zF'))}${b('m', '👨', ta('zM'))}${b('x', '🔇', t('vNo'))}</div>` + (i.p >= 0 ? `<p class="tutq">${E(ta('zL'))} ${Math.floor(i.p * 100)} %</p>` : i.nat ? '' : i.get && s !== 'x' ? `<button type="button" class="tutn" data-tutv="get">✨ ${E(ta(i.err ? 'zE' : 'zG'))}</button>` : '') + (i.p >= 0 || i.nat ? `<p class="tutq">Supertonic 3 · © Supertone · <a href="https://huggingface.co/Supertone/supertonic-3/blob/main/LICENSE" target="_blank" rel="noopener">OpenRAIL-M</a> · ${E(ta('zK'))}</p>` : '');
+    return `<div class="tutv" role="group">${b('f', '👩', ta('zF'))}${b('m', '👨', ta('zM'))}${b('x', '🔇', t('vNo'))}</div>` + (i.p >= 0 ? `<p class="tutq">${E(ta('zL'))} ${Math.floor(i.p * 100)} %</p>` : i.nat ? '' : clipOK(L()) ? `<p class="tutq">Supertonic 3 · © Supertone · <a href="https://huggingface.co/Supertone/supertonic-3/blob/main/LICENSE" target="_blank" rel="noopener">OpenRAIL-M</a> · ${E(ta('zK'))}</p>` : i.get && s !== 'x' ? `<button type="button" class="tutn" data-tutv="get">✨ ${E(ta(i.err ? 'zE' : 'zG'))}</button>` : '') + (i.p >= 0 || i.nat ? `<p class="tutq">Supertonic 3 · © Supertone · <a href="https://huggingface.co/Supertone/supertonic-3/blob/main/LICENSE" target="_blank" rel="noopener">OpenRAIL-M</a> · ${E(ta('zK'))}</p>` : '');
   }
   function voDo(k) {
-    if (k === 'get') { M.v === 0 && mem({v: 1}); V().load(); draw(); place(); return; } hush(); if (k === 'x') mem({v: 0}); else { mem({v: 1}); V().set(k); } draw(); place(); if (k !== 'x') { V().wake(); if (V().can(L())) V().say(t('vHi'), L(), () => {}); }
+    if (k === 'get') { M.v === 0 && mem({v: 1}); V().load(); draw(); place(); return; } hush(); if (k === 'x') mem({v: 0}); else { mem({v: 1}); V().set(k); } draw(); place(); if (k !== 'x') { V().wake(); if (canSay(L())) speak([wordsOf('vHi')], L(), () => {}); }
   }
-  const hush = () => { clearTimeout(TM); if (V()) V().stop(); if (R) R.tk++; };
+  const hush = () => { clearTimeout(TM); CL.on++; if (CL.a) try { CL.a.pause(); } catch (e) {} if (V()) V().stop(); if (R) R.tk++; };
   function phase(p) { hush(); if (p !== 'home') pad(0); R.ph = p; R.pause = 0; R.hid = 0; R.t = Date.now(); draw(); place(); talk(); try { box.focus({preventScroll: true}); } catch (e) {} }
   /* "pick your game" stays at the bottom of the screen: leave room to scroll the last tiles above it */
   const pad = n => { const v = n ? n + 'px' : ''; if (document.body.style.paddingBottom !== v) document.body.style.paddingBottom = v; };
@@ -192,7 +205,7 @@ window.TUT = (() => {
     });
   }
   /* the voice comes with the chat; pages without the chat get it when the tutorial needs it */
-  function voice() { if (window.ASK || voice.on) return; voice.on = 1; for (const u of ['i18n-ask.js', 'ask.js']) { const s = document.createElement('script'); s.src = new URL(u, SRC).href; s.async = false; if (u === 'ask.js') s.onload = () => { if (R && !R.wait && !R.hid && V()) { draw(); place(); talk(); } }; document.head.append(s); } }
+  function voice() { if (window.ASK || voice.on) return; voice.on = 1; for (const u of ['i18n-ask.js', 'ask.js']) { const s = document.createElement('script'); s.src = new URL(u, SRC).href; s.async = false; if (u === 'ask.js') s.onload = () => { if (R && !R.wait && !R.hid && V()) { draw(); place(); /* already talking? then don't start again */ if (!clipOK(L())) talk(); } }; document.head.append(s); } }
   function start(p, i, nw, u) {
     if (!K[g()]) return; if (!subs().includes(u)) u = g(); make(); voice(); if (R) stop(2); if (window.ASK && ASK.shut) ASK.shut(); R = {g: g(), u, st: K[u].st.filter(s => (!s.opt || target(s)) && !(s.no && s.no())), i: 0, ph: '', tk: 0, nw: nw ? 1 : 0, lg: ''}; if (u === 'main' && window.GAME && GAME.no && GAME.no.sim) R.st = R.st.filter(s => /^(nav|pr2?|boss|team)$/.test(s.k)).concat({k: 'endL'});
     R.lg = L(); document.getElementById('tut').hidden = false; R.iv = setInterval(tick, 180); if (p === 'st') { if (!i && SUB.test(u)) K[u].home(); go(i || 0); } else { show(1); phase(p || 'lang'); }
