@@ -298,7 +298,7 @@ window.ASK = (() => {
   /* asked something with the voice on a moment ago, in another guide: have it ready here too */
   try { if (SAY && VO.n && NATOK && sessionStorage.askUse) setTimeout(() => { if (!VN.w && nat()) vUp().then(vIdle); }, 2500); } catch (e) {}
   /* the browser's own speech input: no service of this site, nothing kept. Hidden where there is none */
-  const SR = window.SpeechRecognition || window.webkitSpeechRecognition, SL = {en: 'en-US', de: 'de-DE', fr: 'fr-FR', es: 'es-ES', it: 'it-IT', pt: 'pt-BR', 'pt-PT': 'pt-PT', fil: 'fil-PH', ja: 'ja-JP', ko: 'ko-KR', zh: 'zh-CN', 'zh-TW': 'zh-TW'}; let rec = null;
+  const SR = /* the Android app has the name of it, but it never answers there */ !window.CGA && (window.SpeechRecognition || window.webkitSpeechRecognition), SL = {en: 'en-US', de: 'de-DE', fr: 'fr-FR', es: 'es-ES', it: 'it-IT', pt: 'pt-BR', 'pt-PT': 'pt-PT', fil: 'fil-PH', ja: 'ja-JP', ko: 'ko-KR', zh: 'zh-CN', 'zh-TW': 'zh-TW'}; let rec = null;
   const noteV = h => { const n = el && el.querySelector('.askn'), b = el && el.querySelector('.askv'); if (n) n.innerHTML = h; if (b) { b.classList.toggle('on', !!rec); b.setAttribute('aria-pressed', !!rec); } };
   const hush = () => { const r = rec; rec = null; if (r) { try { r.abort(); } catch (e) {} noteV(''); } };
   function voice() {

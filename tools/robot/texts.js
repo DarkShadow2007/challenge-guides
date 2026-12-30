@@ -20,6 +20,7 @@ vm.runInContext(fs.readFileSync(P + 'i18n-ask.js', 'utf8'), w); for (const k in 
 vm.runInContext(fs.readFileSync(P + 'i18n-tour.js', 'utf8'), w); for (const k in w.TOURT) { const a = w.TOURT[k]; if (a.length !== 12 || a.some(x => !x) || new Set(a.map(x => x.split('|').length)).size > 1) say('tutorial missing:', k); }
 /* the look: ☰ menu, Customize, the big card */
 vm.runInContext(fs.readFileSync(P + 'i18n-look.js', 'utf8'), w); for (const k in w.LOOKT) { const a = w.LOOKT[k]; if (a.length !== 12 || a.some(x => !x)) say('look missing:', k); }
+vm.runInContext(fs.readFileSync(P + 'i18n-app.js', 'utf8'), w); for (const k in w.APPT) { const a = w.APPT[k]; if (a.length !== 12 || a.some(x => !x) || a.some(x => ph(x) !== ph(a[0]))) say('app missing:', k); }
 /* everything the tutorial says is recorded (python3 tools/voice/tour.py) */
 const rec = require('../voice/tour.js').check(); if (rec.length) say('tutorial texts without a recording:', rec.length + ', e.g. ' + rec[0].slice(0, 2).join(': '));
 console.log(bad ? bad + ' problems' : 'OK');

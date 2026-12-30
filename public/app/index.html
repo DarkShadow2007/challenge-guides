@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Challenge Guides: Android app</title>
+<meta name="description" content="The guides for Pokémon players as a small free Android app: reads your emulator save by itself and takes screenshots straight from the share menu.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E%E2%9A%94%EF%B8%8F%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="../bb2/look.css"><link rel="stylesheet" href="../design.css"><script src="../i18n-look.js"></script><script src="../i18n-app.js"></script><script src="../look.js" data-g="home"></script>
+<style>
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}main{max-width:640px;margin:0 auto;padding:12px 16px 40px}
+.top{display:flex;align-items:center;gap:8px}.top a{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;text-decoration:none;font-size:1.2rem;background:var(--chip)}.top select{margin-left:auto;min-height:44px;font:inherit;border:1px solid var(--bd);border-radius:12px;background:var(--card);color:inherit;padding:6px 10px}
+.hi{display:flex;align-items:center;gap:16px;margin:18px 0 8px}.hi svg{flex:none;width:76px;height:76px;border-radius:22px}.hi h1{margin:0;font-size:1.6rem;line-height:1.15}.mu{color:var(--mu)}
+.b{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:54px;margin:10px 0 4px;padding:12px 18px;border:0;border-radius:16px;font:inherit;font-weight:800;text-align:center;text-decoration:none;cursor:pointer;background:var(--chip);color:var(--tx)}.b.p{background:var(--ac);color:var(--on,#fff)}.b:focus-visible,.b:focus-within{outline:3px solid var(--ac);outline-offset:2px}.b input{position:absolute;opacity:0;width:1px;height:1px}
+section{background:var(--card);border:1px solid var(--bd);border-radius:18px;padding:14px 16px;margin:16px 0}h2{font-size:1.15rem;margin:0 0 8px}ul,ol{margin:0;padding:0;list-style:none;display:grid;gap:10px}li{display:flex;gap:12px}li>i{flex:none;font-style:normal;width:26px;height:26px;text-align:center}ol li>i{border-radius:50%;background:var(--chip);font-weight:800;line-height:26px;font-size:.9rem}p{margin:8px 0}.sm{font-size:.88rem}:lang(ko){word-break:keep-all}
+</style>
+</head>
+<body><main id="m"></main>
+<script>
+'use strict';
+/* Page of the Android app (tools/app): download, how to install it, and taking the progress of this browser along (everything in localStorage as one file) */
+const V = 1, KB = 34, L12 = ['en', 'de', 'fr', 'es', 'it', 'pt', 'pt-PT', 'fil', 'ja', 'ko', 'zh', 'zh-TW'], NM = ['🇬🇧 English', '🇩🇪 Deutsch', '🇫🇷 Français', '🇪🇸 Español', '🇮🇹 Italiano', '🇧🇷 Português (Brasil)', '🇵🇹 Português (Portugal)', '🇵🇭 Filipino', '🇯🇵 日本語', '🇰🇷 한국어', '🇨🇳 简体中文', '🇹🇼 繁體中文'], LK = ['b2:lang', 'ch:lang', 'tcg:lang', 'mg:lang', 'go:lang', 'dx:lang'];
+const get = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }, E = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), $ = s => document.querySelector(s), APP = window.CGA ? CGA.v() : 0, AND = /Android/i.test(navigator.userAgent);
+let L = LK.map(get).find(x => L12.includes(x)); if (!L) { const n = navigator.language || 'en'; L = L12.includes(n) ? n : /^zh-(tw|hk|hant)/i.test(n) ? 'zh-TW' : L12.includes(n.split('-')[0]) ? n.split('-')[0] : 'en'; }
+const t = (k, ...a) => (APPT[k] || LOOKT[k])[L12.indexOf(L)].replace(/\{(\d)\}/g, (m, i) => a[i]);
+const ICON = '<svg viewBox="21 21 66 66" aria-hidden="true"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#5b6cf0"/><stop offset="1" stop-color="#1d2a78"/></linearGradient></defs><path fill="url(#g)" d="M0 0h108v108H0z"/><path fill="#fff" opacity=".1" d="M0 30 108-6v24L0 54z"/>' + [-45, 45].map(r => `<g transform="translate(54 54) rotate(${r}) translate(0 1.5)"><path fill="#fff" d="M0-31 4.2-25V10H-4.2V-25z"/><path fill="#c9d3f5" d="M0-31 4.2-25V10H0z"/><path fill="#ffc93c" d="M-10.5 9.5h21q2 2.5 0 5h-21q-2-2.5 0-5z"/><path fill="#7a4a22" d="M-2.7 14.5h5.4v10h-5.4z"/><circle fill="#ffc93c" cy="27.6" r="4.4"/></g>`).join('') + '</svg>';
+let msg = '', ask = null;
+function draw() {
+  document.documentElement.lang = L; document.title = 'Challenge Guides: ' + t('app'); const li = (i, k) => `<li><i aria-hidden="true">${i}</i><span>${E(t(k))}</span></li>`, dl = `<a class="b p" href="challenge-guides.apk?v=${V}" download>⬇️ ${E(t('dl'))}</a><p class="mu sm" style="text-align:center">${E(t('dlS', KB, V))}</p>`;
+  $('#m').innerHTML = `<div class="top"><a href="../" aria-label="${E(t('games'))}">🏠</a><select id="lang" aria-label="Language">${L12.map((x, i) => `<option value="${x}"${x === L ? ' selected' : ''}>${NM[i]}</option>`).join('')}</select></div>
+<div class="hi">${ICON}<div><h1>Challenge Guides</h1><span class="mu">${E(t('app'))}</span></div></div>
+${APP ? `<p>✓ ${E(t('in', APP))}</p>${APP < V ? `<p><b>🆕 ${E(t('up'))}</b></p>${dl}` : ''}` : `<p>${E(t('hP'))}</p>${AND ? '' : `<p class="mu">${E(t('no'))}</p>`}${dl}
+<section><ul>${li('🔄', 'f1')}${li('📷', 'f2')}${li('✨', 'f3')}</ul></section><section><h2>${E(t('iT'))}</h2><ol>${[1, 2, 3].map(i => li(i, 'i' + i)).join('')}</ol><p class="mu sm">${E(t('i4'))}</p></section>`}
+<section id="move"><h2>${E(t('mT'))}</h2><p>${E(t(APP ? 'mPa' : 'mP'))}</p><div aria-live="polite">${msg ? `<p><b>${E(msg)}</b></p>` : ''}${ask ? `<p>${E(t('mQ'))}</p><button type="button" class="b p" data-m="y">${E(t('mY'))}</button><button type="button" class="b" data-m="n">${E(t('mN'))}</button>` : ''}</div>
+${ask ? '' : `${APP ? `<button type="button" class="b" data-m="web">🌐 ${E(t('mB'))}</button>` : `<button type="button" class="b" data-m="save">💾 ${E(t('mS'))}</button>`}<label class="b${APP ? ' p' : ''}"><input type="file" id="f" accept=".txt,.json,text/plain,application/json">📂 ${E(t('mL'))}</label>${APP ? `<button type="button" class="b" data-m="save">💾 ${E(t('mS'))}</button>` : ''}`}</section>${LOOK.credB()}`;
+}
+/* everything the guides keep in this browser, except what only makes sense in the app itself */
+const all = () => { const d = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (!/^app(:|$)|^askVoice/.test(k)) d[k] = localStorage.getItem(k); } return d; };
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-m]'); if (!b) return; const m = b.dataset.m;
+  if (m === 'web') return CGA.open ? CGA.open(location.href.split(/[?#]/)[0]) : 0;
+  if (m === 'save') { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({cg: 1, at: Date.now(), d: all()})], {type: 'text/plain'})); a.download = 'challenge-guides-progress.txt'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); return; }
+  if (m === 'n') { ask = null; draw(); return; }
+  if (m === 'y') { const old = all(); try { for (const k in old) localStorage.removeItem(k); for (const k in ask) localStorage.setItem(k, ask[k]); L = LK.map(get).find(x => L12.includes(x)) || L; msg = '✅ ' + t('mOk'); } catch (x) { for (const k in ask) localStorage.removeItem(k); for (const k in old) localStorage.setItem(k, old[k]); msg = t('mBad'); } ask = null; thAll(); draw(); }
+});
+document.addEventListener('change', async e => {
+  if (e.target.id === 'lang') { L = e.target.value; for (const k of LK) localStorage.setItem(k, JSON.stringify(L)); draw(); return; }
+  if (e.target.id !== 'f' || !e.target.files[0]) return; msg = ''; ask = null; try { const f = e.target.files[0]; if (f.size > 12e6) throw 0; const o = JSON.parse(await f.text()), d = o.d; if (o.cg !== 1 || !d || typeof d !== 'object' || Array.isArray(d) || !Object.values(d).every(x => typeof x === 'string')) throw 0; ask = Object.fromEntries(Object.entries(d).filter(([k]) => !/^app(:|$)|^askVoice/.test(k))); } catch (x) { msg = t('mBad'); }
+  draw(); $('#move').scrollIntoView({block: 'nearest'});
+});
+draw();
+</script>
+<script src="../fix.js"></script>
+</body>
+</html>

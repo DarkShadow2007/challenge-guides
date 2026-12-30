@@ -60,5 +60,7 @@ packs: ['Packs', 'Booster', 'Boosters', 'Sobres', 'Buste', 'Pacotes', 'Pacotes',
 barT: ['Games won at real tournaments', 'Gewonnene Spiele bei echten Turnieren', 'Parties gagnées en vrai tournoi', 'Partidas ganadas en torneos reales', 'Partite vinte nei tornei veri', 'Partidas vencidas em torneios reais', 'Jogos ganhos em torneios reais', 'Mga panalo sa totoong tournament', '実際の大会での勝率', '실제 대회 승률', '真实比赛中的胜率', '真實比賽中的勝率'],
 barW: ['Win rate', 'Siegquote', 'Taux de victoire', 'Porcentaje de victorias', 'Percentuale di vittorie', 'Taxa de vitórias', 'Taxa de vitórias', 'Win rate', '勝率', '승률', '胜率', '勝率'],
 shc: ['Shiny counter', 'Shiny-Zähler', 'Compteur de shiny', 'Contador de shiny', 'Contatore shiny', 'Contador de shiny', 'Contador de shiny', 'Shiny counter', '色違いカウンター', '이로치 카운터', '异色计数器', '異色計數器'],
+appB: ["The app reads your save by itself", "Die App liest deinen Spielstand von selbst", "L’appli lit ta sauvegarde toute seule", "La app lee tu partida sola", "L’app legge il salvataggio da sola", "O app lê seu save sozinho", "A app lê o teu save sozinha", "Kusang binabasa ng app ang save mo", "アプリならセーブデータを自動で読み取ります", "앱은 세이브를 알아서 읽어요", "应用会自动读取你的存档", "應用程式會自動讀取你的存檔"],
+app: ['Android app', 'Android-App', 'Appli Android', 'App de Android', 'App Android', 'App para Android', 'App Android', 'Android app', 'Androidアプリ', '안드로이드 앱', 'Android 应用', 'Android 應用程式'],
 x: ['Close', 'Schließen', 'Fermer', 'Cerrar', 'Chiudi', 'Fechar', 'Fechar', 'Isara', '閉じる', '닫기', '关闭', '關閉']
 };

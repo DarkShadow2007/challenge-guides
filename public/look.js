@@ -19,6 +19,10 @@ window.LOOK = (() => {
   if (S0.dataset.g) R.dataset.g = S0.dataset.g;
   apply(); MQ.addEventListener('change', apply); addEventListener('pageshow', e => { if (e.persisted) apply(); });
   window.thAll = apply;
+  /* a link to the app for readers with an Android phone, where it does something the browser can't */
+  const appL = k => window.CGA || !/Android/i.test(navigator.userAgent) ? '' : `<p class="sm"><a style="color:inherit" href="${BASE || '/'}app/">📲 ${E(t(k || 'appB'))} ›</a></p>`;
+  /* inside the Android app (tools/app): app.js talks to it */
+  if (window.CGA) for (const f of ['i18n-app.js', 'app.js']) { const s = document.createElement('script'); s.src = BASE + f; s.async = false; document.head.append(s); }
   const hid = k => !!(o.no || {})[k];
 
   /* ---------- the ☰ menu and Customize: two sheets ---------- */
@@ -32,7 +36,7 @@ window.LOOK = (() => {
   function menu() {
     const it = ([i, n, at, sp], k) => { const a = /\bhref=/.test(at || ''); return `<${a ? 'a' : 'button type="button"'} class="lkmi${sp ? ' sp' : ''}" data-lki="${k}" ${at || ''}><i aria-hidden="true">${i}</i><span>${E(n)}</span></${a ? 'a' : 'button'}>`; };
     const I = (F.items ? F.items() : []).filter(Boolean), tu = window.TUT && !I.some(x => /data-tour/.test(x[2]));
-    const d = sheet('menu', `<div class="lkmh"><b>${E(HOME ? 'Challenge Guides' : F.name ? F.name() : 'Challenge Guides')}</b>${xB}</div>${I.map(it).join('')}${[tu && ['🎓', window.TUT.btn().replace(/<[^>]*>/g, '').replace(/^\W*🎓\s*/u, ''), 'data-tour="1"', 1], ['🎨', t('look'), 'data-look="look"', !tu], !HOME && ['🏠', t('games'), `href="${BASE || '/'}"`]].filter(Boolean).map((x, i) => it(x, 'x' + i)).join('')}${credB()}`);
+    const d = sheet('menu', `<div class="lkmh"><b>${E(HOME ? 'Challenge Guides' : F.name ? F.name() : 'Challenge Guides')}</b>${xB}</div>${I.map(it).join('')}${[tu && ['🎓', window.TUT.btn().replace(/<[^>]*>/g, '').replace(/^\W*🎓\s*/u, ''), 'data-tour="1"', 1], ['🎨', t('look'), 'data-look="look"', !tu], (window.CGA || /Android/i.test(navigator.userAgent)) && ['📲', t('app'), `href="${BASE || '/'}app/"`], !HOME && ['🏠', t('games'), `href="${BASE || '/'}"`]].filter(Boolean).map((x, i) => it(x, 'x' + i)).join('')}${credB()}`);
     d.querySelector('.lkx').setAttribute('aria-label', t('x')); if (F.mark) F.mark(d);
   }
   const seg = (k, L, v) => `<div class="lkseg" role="group">${L.map(([x, n]) => `<button type="button" data-lkv="${k}:${x}" aria-pressed="${String(x) === String(v)}">${E(n)}</button>`).join('')}</div>`;
@@ -53,7 +57,7 @@ window.LOOK = (() => {
   document.addEventListener('click', e => {
     const c = e.target.closest && e.target.closest.bind(e.target); if (!c) return; let b;
     if (b = c('[data-look]')) { const k = b.dataset.look; if (N.menu) N.menu.close(); if (k === 'x') { if (N.look) N.look.close(); if (from && from.isConnected) from.focus({preventScroll: true}); } else k === 'menu' ? menu() : custom(); if (k === 'field') { const x = N.look.querySelector('.lkfs'); if (x) x.scrollIntoView({block: 'center'}); } return; }
-    if (b = c('.lkmi')) { N.menu.close(); scrollTo(0, 0); return; }
+    if (b = c('.lkmenu .lkmi')) { N.menu.close(); scrollTo(0, 0); return; }
     if (b = c('[data-lkv]')) { const [k, v] = b.dataset.lkv.split(':'); if (k === 't') put('b2:theme', v); else { const n = {...o}; if (k === 'a') n.a = v; else if (k === 'f') n.f = v; else n.s = +v; put('look', n); } apply(); if (k === 'f') document.querySelectorAll('.fgr>svg').forEach(e => { e.outerHTML = art(fk(), 'fg'); }); if (k === 't' && F.theme) F.theme(v); const at = b.dataset.lkv; custom(); const n = N.look.querySelector(`[data-lkv="${at}"]`); if (n) n.focus({preventScroll: true}); return; }
     if (b = c('[data-lkpin]')) { const P = get('home:pins'), L = Array.isArray(P) ? P : [], k = b.dataset.lkpin; put('home:pins', L.includes(k) ? L.filter(x => x !== k) : [...L, k]); custom(); const n = N.look.querySelector(`[data-lkpin="${k}"]`); if (n) n.focus({preventScroll: true}); again(); return; }
     if (b = c('[data-lkto]')) { const x = document.querySelector(b.dataset.lkto); if (!x) return; if (x.getAttribute('aria-expanded') === 'false') x.click(); const y = document.querySelector(b.dataset.lkto) || x; if (y.matches('input')) y.focus({preventScroll: true}); (y.closest('.tcard') || y).scrollIntoView({block: y.matches('input') ? 'center' : 'start', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth'}); }
@@ -143,5 +147,5 @@ ${[34, 326].map(x => `<ellipse cx="${x}" cy="150" rx="26" ry="8" fill="var(--f8)
   /* at(i) = attributes of the button on Pokémon i, add = attributes of a free place, n = places */
   const SPOT = {3: [[180, 214, 104], [66, 196, 92], [294, 196, 92]], 6: [[180, 226, 88], [60, 222, 88], [300, 222, 88], [180, 134, 58], [84, 134, 58], [276, 134, 58]]};
   const field = (T, {n = 6, at, add, foot = '', names = 1}) => { const P = teamPics(T), Q = SPOT[n]; return `<section class="fgr" aria-label="${E(t('mt'))}">${art(fk(), 'fg')}${Q.map(([x, y, z], i) => { const s = `style="left:${(x / 3.6).toFixed(2)}%;top:${(y / 2.5).toFixed(1)}%;width:${(z / 3.6).toFixed(2)}%"`; return P[i] ? `<button type="button" class="fgm" ${s} ${at(i)} aria-label="${E(T[i].n)}"><u></u>${P[i]}</button>` : add ? `<button type="button" class="fgm no" ${s} ${add} aria-label="${E(t('add'))}"><u></u><em>+</em></button>` : ''; }).join('')}<button type="button" class="fgc" data-look="field" aria-label="${E(t('fld'))}">🎨</button></section>${foot ? `<p class="mu sm fgp">${E(t('fldP'))}</p>` : ''}`; };
-  return Object.assign(F, {kit: {stars, sky, add: x => Object.assign(MORE, x)}, place: fk, t, hid, menuB, askB, hero, bar, field, /* the places as pictures, for the clip (tools/video) */ art, credB, open: k => k === 'look' ? custom() : menu(), close: () => Object.values(N).forEach(d => d.close()), url: URL, apply, get opts() { return o; }});
+  return Object.assign(F, {appL, kit: {stars, sky, add: x => Object.assign(MORE, x)}, place: fk, t, hid, menuB, askB, hero, bar, field, /* the places as pictures, for the clip (tools/video) */ art, credB, open: k => k === 'look' ? custom() : menu(), close: () => Object.values(N).forEach(d => d.close()), url: URL, apply, get opts() { return o; }});
 })();

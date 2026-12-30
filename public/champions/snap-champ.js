@@ -89,5 +89,7 @@ window.PIC = (() => {
   document.addEventListener('change', e => { const d = e.target.dataset || {}; if (d.chf) { const f = [...e.target.files || []]; e.target.value = ''; foe(f); } else if (d.chfi != null && F0) { const i = +d.chfi; F0.L[i] = e.target.value; F0.un[i] = false; foeSet(); fdraw(); } });
   document.addEventListener('click', e => { if (e.target.closest && e.target.closest('[data-chfm]') && F0) { now(); loadTeam(F0.own.map(k => member({key:k, mv:[]}, TEAM.find(t => BYK.get(t.k).d === BYK.get(k).d)))); foeSet(); fdraw(); } });
   document.addEventListener('toggle', e => { if (e.target.id !== 'chfoe') return; const was = fo; fo = e.target.open ? 1 : 0; if (fo && !was) { fdraw(); warm(); } else if (!fo && was && !fb) { fx = ''; if (window.PHOTO) PHOTO.done(); } }, true);
+  /* pictures sent to the Android app from the share menu (../app.js) */
+  window.SHAREIN = {team: f => { open = 1; tsub('my'); CHK.go('team'); const d = document.getElementById('chpic'); if (d) d.scrollIntoView({block:'start'}); read(f); }, foe: f => { fo = 1; CHK.go('battle'); foe(f); }};
   return {html, foeH};
 })();

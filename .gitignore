@@ -1,2 +1,5 @@
 __pycache__/
 node_modules/
+*.p12
+*.jks
+*.keystore

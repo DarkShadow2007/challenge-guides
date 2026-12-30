@@ -70,4 +70,6 @@ document.addEventListener('toggle',e=>{const d=e.target;if(!d.dataset||d.dataset
 /* PC: drop pictures onto the page or paste them */
 document.addEventListener('dragover',e=>{if(e.dataTransfer&&[...e.dataTransfer.types].includes('Files'))e.preventDefault()});document.addEventListener('drop',e=>{const f=e.dataTransfer&&[...e.dataTransfer.files].filter(x=>/^image\//.test(x.type));if(f&&f.length){e.preventDefault();snGo();snRead(f)}});document.addEventListener('paste',e=>{const f=e.clipboardData&&[...e.clipboardData.files].filter(x=>/^image\//.test(x.type));if(f&&f.length){snGo();snRead(f)}})}
 {const i=SNON&&$('[data-bs="party"] i');if(i)i.textContent='📷'}
+/* pictures sent to the Android app from the share menu (../app.js) */
+if(SNON)window.SHAREIN={party:f=>{snGo();snRead(f)},box:f=>{snGo();snFilm(f);const x=$('#snapb');if(x)x.scrollIntoView({block:'start'})}};
 function snGo(){tab='b';show();bsub('party');snR()}

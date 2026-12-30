@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="nonet">Sem ligação à internet. As páginas que já abriste funcionam sem ela.</string>
+  <string name="again">Tentar de novo</string>
+</resources>

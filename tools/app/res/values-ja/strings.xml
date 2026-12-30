@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="nonet">インターネットに接続していません。一度開いたページは接続なしでも見られます。</string>
+  <string name="again">もう一度</string>
+</resources>
