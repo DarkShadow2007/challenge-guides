@@ -76,7 +76,7 @@ const ilN = m => { const d = m.side === 1 ? ilOn(m) : null; return d ? d.n : m.n
 const ilQ = m => { const d = m.side === 0 ? ilOn(m) : null; return d ? d.n : m.n; };
 const M = m => B && B.pvp ? {m:1, s:m.side, n:ilN(m), q:ilQ(m)} : {m:1, s:m.side, n:ilN(m)};
 const N = m => B && B.pvp ? {m:1, s:m.side, n:ilN(m), raw:1, q:ilQ(m)} : {m:1, s:m.side, n:ilN(m), raw:1};
-const V = mv => B && !B.quiet ? {v:mv.n, w:[mv.k, mv.t, mv.c, targetsFoe(mv) ? 1 : 0, fx(mv)[12] & 1]} : {v:mv.n}; // w: for the effects (bfx.js)
+const V = mv => B && !B.quiet ? {v:mv.n, w:[mv.k, mv.t, mv.c, targetsFoe(mv) ? 1 : 0, fx(mv)[12] & 1, mv.p]} : {v:mv.n}; // w: for the effects (bfx.js)
 const I = it => ({i:it});
 const Ab = a => ({a});
 const S = i => ({st:i});
@@ -2941,7 +2941,7 @@ function bfxE(e, pv, L, i) {
   for (const [m, d] of drop(pv, e[3])) {
     if (d > 0) { BFX.heal(el(m), f); continue; } const mine = UM && UM.w[2] && UM.T.includes(m) && BXD[k] == null; let big = 0;
     if (mine) for (let j = Math.max(0, i - 1); j < Math.min(L.length, i + 7) && (j <= i || L[j][1] !== 'lgUse' && L[j][1] !== 'lgTurn'); j++) if (L[j][1] === 'lgCrit' || L[j][1] === 'lgSE') big = 1;
-    BFX.hit(el(m), mine ? UM.w[1] : BXD[k] || 0, big, f);
+    BFX.hit(el(m), mine ? UM.w[1] : BXD[k] || 0, big, f); if (mine && BFX.mark) setTimeout(() => BFX.mark(el(m), {k:UM.w[0], t:UM.w[1], c:UM.w[2], con:UM.w[4], p:UM.w[5], big, d:-d / m.max}), 120 * f);
   }
   if (k === 'lgProtd') BFX.guard(el(who(a[0])), f); else if (k === 'lgMiss' && UM) UM.T.forEach(m => BFX.dodge(el(m), f)); else if (/^lg(Up|Down)\d?$/.test(k)) BFX.stat(el(who(a[0])), k[2] === 'U', f);
   else if (k === 'lgFaint') BFX.faint(el(who(a[0])), f); else if (k === 'lgGo' || k === 'lgSend' || k === 'lgDrag') BFX.come(el(who(a[0])), f);
