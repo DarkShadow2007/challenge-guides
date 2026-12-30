@@ -1,7 +1,7 @@
 /* Card sleeves (the back of the cards when packs are opened and in the Wonder Pick) and backgrounds for the pages of the pack album, bought with tickets. Bought once, usable in both games.
    Everything is drawn here with shapes; the Pokémon on some sleeves are loaded from PokeAPI's collection. LS look = {v: bought sleeves, a: bought backgrounds, V: sleeve in use, A: background in use} */
 'use strict';
-const LOOK = window.LOOK = (() => {
+const SKIN = window.SKIN = (() => {
   const M = {
     R: 'M12 1c1 5 7 7 7 13a7 7 0 0 1-14 0c0-4 2-5 3-8 2 1 2 3 2 5 3-3 3-6 2-10z', W: 'M12 1C8 8 5 11 5 15a7 7 0 0 0 14 0c0-4-3-7-7-14z', G: 'M21 3C10 2 3 8 3 15c0 2 .6 4 1.500 5.500C7 14 11 10 16 8c-5 4-7.500 8-9 13.500C15 23 22 15 21 3z', L: 'M14 1 4 14h6l-2 9L20 9h-7z',
     P: 'M12 5C6 5 1 12 1 12s5 7 11 7 11-7 11-7-5-7-11-7zm0 3a4 4 0 1 1 0 8 4 4 0 0 1 0-8z', F: 'M12 1l3 6 7-1-4 6 4 6-7-1-3 6-3-6-7 1 4-6-4-6 7 1z', D: 'M15 2a10 10 0 1 0 7 14A9 9 0 0 1 15 2z', M: 'M12 1l10 5.500v11L12 23 2 17.500v-11zM12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z',

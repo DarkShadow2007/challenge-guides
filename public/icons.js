@@ -30,6 +30,8 @@ document.addEventListener('load', e => { const i = e.target; if (!i || i.tagName
   Object.assign(i.style, {width:p(i.naturalWidth * s), height:p(i.naturalHeight * s), left:p((1 - W * s) / 2 - x * i.naturalWidth * s), top:p(1 - H * s - y * i.naturalHeight * s)}); i.classList.add('in'); }, true);
 const teamImg = L => { const s = [].concat(L).includes('✨'); L = [].concat(L).filter(u => TPOK.test(u)); return L.length ? `<span class="tpk"><img${/^data:image\/png/.test(L[0]) || is2D(L[0]) ? ' class="px"' : ''}${/^https:\/\/raw\./.test(L[0]) ? ' crossorigin="anonymous"' : ''} src="${L[0]}" data-f="${L.slice(1).join(' ')}" alt="" onerror="teamErr(this)">${s ? shinyB() : ''}</span>` : ''; };
 const teamList = T => T.slice(0, 6).map(m => [].concat(m.s ? '✨' : [], m.u || []).filter(Boolean).concat(teamTok(m)));
+/* the same pictures one by one (look.js: the big card, the field on "My team") */
+window.teamPics = T => teamList(T).map(teamImg); window.teamImg1 = teamImg;
 /* start page row; title and side are plain text, at = the button's data-… attribute */
 window.teamRow = (T, title, side, at, n = 6) => { const x = s => String(s).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`); return T.length ? `<button type="button" class="lkm" ${at}><span><b>🧩 ${x(title)}</b><small>${x(side)}</small></span><span class="lkp6" aria-hidden="true">${teamList(T).map(teamImg).join('')}${'<i></i>'.repeat(Math.max(0, n - T.length))}</span></button>` : ''; };
 /* writes the team down for the home menu (id = the game's id in GAMES), stays on this device; name: shown on the Continue bar (card decks) */

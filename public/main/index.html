@@ -6,7 +6,6 @@
 <title>Pokémon main games · Challenge Guides</title>
 <meta name="description" content="Free guides for the Pokémon main games from Red and Blue to Legends: Z-A: which Pokémon to catch, teams of all big battles, team builder and battle simulator with hints.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E%F0%9F%8E%AE%3C/text%3E%3C/svg%3E">
-<script>(window.thAll=function(){try{var t=JSON.parse(localStorage.getItem('b2:theme'));if(t=='dark'||t=='light')document.documentElement.setAttribute('data-theme',t);else document.documentElement.removeAttribute('data-theme')}catch(e){}})();addEventListener('pageshow',thAll)</script>
 <style>
 :root{color-scheme:light dark;--bg:#f6f6f3;--card:#fff;--tx:#1b1b1f;--mu:#5f5f68;--ac:#2b59c3;--on:#fff;--bd:#dcdcd6;--chip:#eceae3}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121317;--card:#1c1e24;--tx:#ececf0;--mu:#a2a2ae;--ac:#7ea2ff;--on:#0b1020;--bd:#2d3038;--chip:#262932}}
@@ -28,14 +27,14 @@ h2{font-size:.82rem;font-weight:600;color:var(--mu);margin:9px 0 4px}
 .dxk{display:flex;align-items:center;gap:10px;min-height:52px;margin:14px 0 0;padding:6px 16px;border-radius:16px;background:var(--card);border:1px solid var(--bd);color:inherit;text-decoration:none}.dxk b{flex:1}.dxk i{font-style:normal;color:var(--mu);font-size:.86rem}
 .new{color:var(--mu);font-size:.86rem;margin:14px 0 0}
 @media(min-width:1000px){main,footer{max-width:1120px!important}main{padding-top:26px!important}.g{grid-template-columns:repeat(auto-fill,minmax(160px,1fr))!important;gap:10px!important}}footer{max-width:760px;margin:0 auto;padding:4px 16px calc(20px + env(safe-area-inset-bottom,0px));color:var(--mu);font-size:.74rem}footer a{color:inherit}
-:lang(ko){word-break:keep-all;overflow-wrap:anywhere}</style>
+:lang(ko){word-break:keep-all;overflow-wrap:anywhere}</style><link rel="stylesheet" href="../design.css"><script src="../i18n-look.js"></script><script src="../look.js" data-g="main"></script>
 </head>
 <body>
 <main>
-<header><a href="../" aria-label="Challenge Guides">🏠</a><h1 id="h"></h1><label class="ib"><span id="fl" aria-hidden="true">🌐</span><select id="lang"></select></label></header>
+<header><button type="button" class="lkI" data-look="menu" id="mb">☰</button><h1 id="h"></h1><label class="ib"><span id="fl" aria-hidden="true">🌐</span><select id="lang"></select></label></header>
 <p class="sub" id="sub"></p><div class="fl" id="ft" role="group"></div><div id="co"></div><div id="ls"></div><a class="dxk" href="../dex/"><span aria-hidden="true">📕</span><b id="dx"></b><i id="dxn"></i></a><p class="new" id="nw"></p>
 </main>
-<footer>© Nintendo, Creatures, GAME FREAK · <a href="https://github.com/PokeAPI/pokeapi" target="_blank" rel="noopener">PokéAPI</a> · <a href="https://github.com/smogon/sprites" target="_blank" rel="noopener">Pokémon Showdown</a> · <a href="https://github.com/kwsch/PKHeX" target="_blank" rel="noopener">PKHeX</a> · <a href="https://github.com/domtronn/nuzlocke.data" target="_blank" rel="noopener">nuzlocke.data</a> · <a href="https://pokemondb.net" target="_blank" rel="noopener">Pokémon Database</a> · <a href="https://www.serebii.net" target="_blank" rel="noopener">Serebii</a></footer>
+<footer><div id="cr"></div>© Nintendo, Creatures, GAME FREAK · <a href="https://github.com/PokeAPI/pokeapi" target="_blank" rel="noopener">PokéAPI</a> · <a href="https://github.com/smogon/sprites" target="_blank" rel="noopener">Pokémon Showdown</a> · <a href="https://github.com/kwsch/PKHeX" target="_blank" rel="noopener">PKHeX</a> · <a href="https://github.com/domtronn/nuzlocke.data" target="_blank" rel="noopener">nuzlocke.data</a> · <a href="https://pokemondb.net" target="_blank" rel="noopener">Pokémon Database</a> · <a href="https://www.serebii.net" target="_blank" rel="noopener">Serebii</a></footer>
 <script src="../tour.js"></script><script src="../i18n-tour.js"></script><script>window.I18N = {};</script><script src="list.js"></script><script src="i18n-main.js"></script><script src="../fix.js"></script><script src="../lang.js" data-p="main" data-k="mg:lang,b2:lang,ch:lang,tcg:lang" data-nav></script>
 <script>
 'use strict';
@@ -48,8 +47,9 @@ const t = (k, a) => ((I18N[L] || {})[k] || I18N.en[k] || k).replace('{0}', a), R
 const pic = x => `<img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${x.ic}.png" alt="" width="52" height="52" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`;
 let F = get('mg:gen') || 0;
 const tile = x => x.u ? `<a class="t" style="--c:#${x.c}" href="${x.u}">${pic(x)}<b>${esc(mgName(x.id, L))}</b></a>` : `<div class="t no">${pic(x)}<b>${esc(mgName(x.id, L))}</b><small>${esc(t('mlSoon'))}</small></div>`;
+LOOK.name = () => t('mlT'); LOOK.items = () => [['📕', t('mlDex'), 'href="../dex/"']];
 function draw() {
-  document.documentElement.lang = L; $('#fl').textContent = LANGS[L][0]; $('#lang').value = L; $('#h').textContent = t('mlT'); document.title = t('mlT') + ' · Challenge Guides'; $('#sub').textContent = t('mlS'); $('#nw').textContent = t('mlNew'); $('#dx').textContent = t('mlDex'); $('#dxn').textContent = `${(get('dx:have') || []).length} / 1025`;
+  document.documentElement.lang = L; $('#mb').setAttribute('aria-label', LOOK.t('menu')); $('#cr').innerHTML = LOOK.credB(); $('#fl').textContent = LANGS[L][0]; $('#lang').value = L; $('#h').textContent = t('mlT'); document.title = t('mlT') + ' · Challenge Guides'; $('#sub').textContent = t('mlS'); $('#nw').textContent = t('mlNew'); $('#dx').textContent = t('mlDex'); $('#dxn').textContent = `${(get('dx:have') || []).length} / 1025`;
   const gens = [...new Set(MGL.map(x => x.g))].sort((a, b) => a - b); if (!gens.includes(F)) F = 0;
   $('#ft').innerHTML = [0, ...gens].map(g => `<button data-f="${g}" aria-pressed="${F === g}"${g ? ` aria-label="${esc(t('mlG', g))}"` : ''}>${g || esc(t('mlAll'))}</button>`).join('');
   const l = get('home:last'), x = l && /^mg-/.test(l.g) && MGL.find(x => 'mg-' + x.id === l.g && x.u);

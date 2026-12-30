@@ -33,14 +33,14 @@ window.TUT = (() => {
     ch: {nav: '#nav', home: () => { const b = q('[data-q=home]'); if (b) b.click(); const n = $('#nav [data-c="tab:start"]'); if (n) n.click(); }, st: [
       {k: 'nav', at: '#nav'}, {k: 'best', act: 1, at: '[data-c="go:team:best"]'}, {k: 'use', act: 1, at: '[data-c^="tmuse:d"]'}, {k: 'team', at: '.tcd'}, {k: 'try', act: 1, at: '[data-c=tfight]'}, {k: 'go', act: 1, at: '[data-q=start]'}, ...BAT]},
     bb2: {nav: '#nav', home: () => { const b = q('[data-q=home]'); if (b) b.click(); const n = $('#nav [data-t=h]'); if (n) n.click(); }, st: [
-      {k: 'nav', at: '#nav'}, ...PROG, {k: 'boss', act: 1, at: '.nbt'}, {k: 'team', at: '[data-tcd]'}, {k: 'try', act: 1, at: () => all('[data-t=s].on').find(b => !b.closest('nav')) || all('main [data-t=s]')[0]}, {k: 'go', act: 1, at: '[data-q=start]'}, ...BAT]},
+      {k: 'nav', at: '#nav'}, ...PROG, {k: 'boss', act: 1, at: '.hero .cta'}, {k: 'team', at: '[data-tcd]'}, {k: 'try', act: 1, at: () => all('[data-t=s].on').find(b => !b.closest('nav')) || all('main [data-t=s]')[0]}, {k: 'go', act: 1, at: '[data-q=start]'}, ...BAT]},
     go: {nav: 'nav', home: () => { const b = q('[data-b=hide]'); if (b) b.click(); location.hash = '#start'; }, st: [
       {k: 'nav', at: 'nav'}, {k: 'lg', at: '[data-lg]'}, {k: 'goB', act: 1, at: '.lkb[href="#play"]'}, {k: 'lend', act: 1, at: '[data-a=lend]', skip: () => q('[data-a=fight]') && !q('[data-a=lend]')}, {k: 'go', act: 1, at: '[data-a=fight]'},
       {k: 'foe', nw: 1, at: '#foM'}, {k: 'me', nw: 1, at: '#meM'}, {k: 'tip', act: 1, wait: 16000, at: () => q('.hwb .on[data-x]') && q('.hw'), hit: '.hwb .on[data-x]'}, {k: 'gmv', at: up('.gmv')}, {k: 'shd', nw: 1, at: '#meT'}, {k: 'sw', at: '.gsw'}, ...SEG, {k: 'ask', over: 1, at: '[data-ask=bt]'}, {k: 'end', over: 1}]}
   };
   K.main = K.bb2;
   /* the home menu and the list of the main games end with "pick your game" */
-  K.home = {home: () => scrollTo(0, 0), st: [{k: 'hCo', opt: 1, at: '#co .co'}, {k: 'hFl', at: '#ft'}, {k: 'hSr', at: '#sb'}]}; K.list = {home: () => {}, st: []};
+  K.home = {home: () => scrollTo(0, 0), st: [{k: 'hCo', opt: 1, at: '#co .hero'}, {k: 'hFl', at: '#cb'}, {k: 'hSr', at: '#sb'}]}; K.list = {home: () => {}, st: []};
   K.dex = {home: () => { const d = $('#dlg'); if (d && d.open) d.close(); scrollTo(0, 0); }, st: [{k: 'dxA', at: '#gr .dxg'}, {k: 'dxB', at: '[data-a=quick]'}, {k: 'dxC', at: '#dt details'}, {k: 'dxD', at: '[data-a="f:mis"]'}, {k: 'endD'}]};
   K.real = K.pocket = {nav: 'nav', home: () => { const b = q('[data-a=plQuit]'); if (b) b.click(); location.hash = `#${g()}/start`; }, st: [
     {k: 'nav', at: () => all('nav').pop()}, {k: 'kB', act: 1, at: '.lkb[href$="/play"]'}, {k: 'kOp', hold: 1, at: up('[data-a=plLvl]'), to: up('[data-a=plBo]'), skip: () => !q('[data-a=plGo]') && fight()}, {k: 'go', act: 1, at: '[data-a=plGo]'},
@@ -50,7 +50,7 @@ window.TUT = (() => {
 
   /* the progress page (BB2 and main games) and opening packs (both card games) */
   const card = f => () => { const e = f(); return e && e.closest('.c'); }, tap = s => { const b = q(s); if (b) b.click(); };
-  K.nz = {nav: '#nav', home: () => { tap('[data-q=home]'); tap('#nav [data-t=b]'); tap('[data-bs=box]'); scrollTo(0, 0); }, st: [
+  K.nz = {nav: '#nav', home: () => { tap('[data-q=home]'); tap('#nav [data-stgo=box]'); scrollTo(0, 0); }, st: [
     {k: 'nzA', hold: 1, wait: 12000, at: () => { const e = q('#run [data-rn=beat]'); return e ? e.closest('.rnr') : q('#run .rnn'); }}, {k: 'nzB', hold: 1, at: '#run .rnn'}, {k: 'nzC', hold: 1, at: card(() => q('#rnq') || q('#run .rnp'))}, {k: 'nzE', hold: 1, at: card(() => q('#rndg')), skip: () => !q('#rndg')}, {k: 'nzF', hold: 1, at: '#rnnx', skip: () => !q('#rnnx')},
     {k: 'nzD', hold: 1, at: '#rnmy'}, {k: 'nzG', hold: 1, at: '#rns'}, {k: 'endN'}]};
   const pulled = () => q('.bxb');
