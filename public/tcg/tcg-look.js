@@ -22,7 +22,21 @@ const SKIN = window.SKIN = (() => {
   const PLA = 'st be de fo sn vo un sp ca ci'.split(' '), isP = id => String(id).startsWith('pl-'), rec = () => ({m: [], M: '', ...LS.g('look', {v: [], a: [], V: '', A: ''})}), has = (o, k, id) => !id || o[k].includes(id), name = id => !id ? t('vsN') : isP(id) ? LOOK.t('f_' + id.slice(3)) : MON[id] ? nm(MON[id][0]) : t(T[id][5]), price = (k, id) => isP(id) ? 240 : MON[id] ? MON[id][2] : k === 'm' ? Math.round(T[id][4] / 8) * 10 : T[id][k === 'v' ? 3 : 4], num = n => n.toLocaleString(LANG === 'pt' ? 'pt-BR' : LANG);
   const on = () => { const o = rec(), id = o.V; if (id && (T[id] || MON[id])) document.documentElement.style.setProperty('--cb', sleeve(id)); else document.documentElement.style.removeProperty('--cb'); };
   // a play mat: what lies under the cards, with the circle in the middle; n = start of the names inside the drawing
-  const mat = (id, n = 'mt') => !id || !isP(id) && !T[id] ? '' : `<div class="mt${isP(id) ? '' : ' mtp'}" aria-hidden="true"${isP(id) ? '' : ` style="${page(id)}"`}>${isP(id) ? LOOK.art(id.slice(3), n, 1) : ''}<i></i></div>`;
+  const mat = (id, n = 'mt', c = '', y = '') => !id || !isP(id) && !T[id] ? '' : `<div class="mt${isP(id) ? '' : ' mtp'}${c}" aria-hidden="true" style="${isP(id) ? '' : page(id) + ';'}${y}">${isP(id) ? LOOK.art(id.slice(3), n, 1) : ''}<i></i></div>`;
+  // A Stadium card in play turns the mat into its place, for both players: English name -> kind of place (scene.js), ! = night on the card, * = with the landmark, #colour of a Gym. A new card: look at its picture and add it here; without a line the mat stays as it is.
+  const SD = {}; for (const [k, L] of Object.entries({
+    ca: 'Rainbow Cave|Area Zero Underdepths|Granite Cave|Dizzying Valley|Nighttime Mine!', fo: 'Fragrant Forest|Hiking Trail|Forest of Vitality|Perilous Jungle!|Area Zero', ru: 'Arena of Antiquity|Risky Ruins|Mystery Garden!', un: 'Sunken Temple|Legendary Trench', be: 'Soothing Shore|Beach Court|Surfing Beach|Paradise Resort',
+    de: 'Abandoned Station|Bounded Field|Calamitous Wasteland|Fossil Quarry', ro: 'Starting Plains|Cycling Road|Moonlit Hill!', st: 'Training Area|Lively Stadium', gy: "Practice Studio#2f9e78|Spikemuth Gym#e2478f|Battle Cage#a04fd0", ho: "Arcade|Kid's Room|Full Metal Lab|Jamming Tower!|Team Rocket's Factory|Team Rocket's Watchtower!",
+    ci: 'Mesagoza|Levincia|Lumiose City*|Prism Tower*!|Ange Floette*!', to: 'Artazon|Postwick|Community Center|Town Store|Peculiar Plaza!|Festival Grounds!', lg: "N's Castle|Pokémon League Headquarters|Academy at Night!", mo: 'Gravity Mountain|Legendary Summit', sn: 'Calamitous Snowy Mountain', vo: 'Legendary Pyroduct'
+  })) for (const x of L.split('|')) { const [n, gc] = x.split('#'); SD[n.replace(/[*!]/g, '')] = [k, n.includes('*') ? 1 : 0, n.includes('!'), gc]; }
+  const sMat = (n, c = '', y = '') => { const [k, l, d, gc] = SD[n]; return `<div class="mt mts ${d ? 'ltn' : 'ltd'}${c}" data-n="${esc(n)}" aria-hidden="true" style="${y}${gc ? `;--gc:#${gc}` : ''}">${LOOK.art(k, 'ms' + k, l)}<i></i></div>`; };
+  // the mat of a battle: n = Stadium in play, id = which battle. The new mat opens over the old one; when there is none below, the Stadium's mat fades away
+  let MO = {};
+  const inPlay = (n, id) => {
+    n = n && SD[n] && window.SCENE && window.BFX && BFX.on ? n : ''; const now = performance.now(); if (MO.id !== id) MO = {id, n, w: '', t: -1e9}; else if (n !== MO.n) MO = {id, n, w: MO.n, t: now};
+    const own = (c, y) => mat(rec().M, 'mt', c, y), one = (x, c, y) => x ? sMat(x, c, y) : own(c, y), d = now - MO.t; if (d > 700 || !BFX.live()) return one(n); const y = `--ad:-${Math.round(d)}ms`;
+    return one(n) ? one(MO.w) + one(n, ' mtn', y) : one(MO.w, ' mto', y);
+  };
   // the shop shelf: k = 'v' sleeves | 'a' album backgrounds | 'm' play mats
   function shelf(k, tk) {
     const o = rec(), cur = o[k.toUpperCase()] || '', L = ['', ...Object.keys(T), ...(k === 'm' ? PLA.map(x => 'pl-' + x) : k === 'v' ? Object.keys(MON).sort((a, b) => MON[a][2] - MON[b][2]) : [])].map((id, i) => [id, id ? price(k, id) : 0, i]).sort((a, b) => a[1] - b[1] || a[2] - b[2]).map(x => x[0]);
@@ -32,5 +46,5 @@ const SKIN = window.SKIN = (() => {
   A.lkPut = e => { const o = rec(), k = e.dataset.k, id = e.dataset.v; if (!has(o, k, id)) return; o[k.toUpperCase()] = id; if (LS.s('look', o)) again(); };
   A.lkBuy = e => { const o = rec(), k = e.dataset.k, id = e.dataset.v, c = price(k, id), s = PACKS.SV(); if (has(o, k, id) || EXTRA.state().tk < c) return; o[k].push(id); o[k.toUpperCase()] = id; if (!LS.s('look', o)) return; s.t = (s.t || 0) + c; LS.s('packs-' + G, s); SFX.goal(); again(); toast(`✓ ${name(id)}`); };
   on();
-  return {shelf, on, mat: () => mat(rec().M), album: () => { const id = rec().A; return id && T[id] ? page(id) : ''; }};
+  return {shelf, on, inPlay, SD, album: () => { const id = rec().A; return id && T[id] ? page(id) : ''; }};
 })();

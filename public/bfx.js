@@ -189,5 +189,5 @@ window.BFX = (() => {
     }
   }
   /* not Object.assign: it would copy what the switches say now instead of the switches */
-  return Object.defineProperties(F, Object.getOwnPropertyDescriptors({field, sides, state, live, get any() { return live() || snd && !document.hidden; }, set root(v) { root = v; }, get snd() { return snd; }, set snd(v) { snd = v ? 1 : 0; try { localStorage.setItem('bsnd', String(snd)); } catch (e) {} if (snd) { if (window.BSND) BSND.heal(); else { sLoad(); } } else if (window.BSND) BSND.amb([]); }, T, get on() { return on; }, set on(v) { on = v ? 1 : 0; try { localStorage.setItem(KEY, String(on)); } catch (e) {} }, clear() { if (ST) ST.remove(); ST = null; }}));
+  return Object.defineProperties(F, Object.getOwnPropertyDescriptors({col: t => (T[t] || [])[0], field, sides, state, live, get any() { return live() || snd && !document.hidden; }, set root(v) { root = v; }, get snd() { return snd; }, set snd(v) { snd = v ? 1 : 0; try { localStorage.setItem('bsnd', String(snd)); } catch (e) {} if (snd) { if (window.BSND) BSND.heal(); else { sLoad(); } } else if (window.BSND) BSND.amb([]); }, T, get on() { return on; }, set on(v) { on = v ? 1 : 0; try { localStorage.setItem(KEY, String(on)); } catch (e) {} }, clear() { if (ST) ST.remove(); ST = null; }}));
 })();

@@ -3,7 +3,7 @@
 'use strict';
 const BATTLE = window.BATTLE = (() => {
   const S0 = GOSIM, B = S0.B; let b = null, open = 0, timer = 0, menu = 0, cache = new Map();
-  const cfg = Object.assign({lv:'normal', mode:'calm', sp:2, hint:1, snd:1}, LS.g('bcfg', {})), save = () => LS.s('bcfg', cfg);
+  const cfg = Object.assign({lv:'normal', mode:'calm', sp:2, hint:1, snd:1, plc:1}, LS.g('bcfg', {})), save = () => LS.s('bcfg', cfg);
   const HN = () => cfg.hint && !(b && b.net), LV = () => !!(b && b.net) || cfg.mode === 'live';
   const L = () => LG[b.lg].L, cap = () => D.L.find(x => x.id === b.lg).cp;
   const spec = x => { const k = JSON.stringify([x.i, x.sh ? 1 : 0, x.iv || 0, x.f, x.c, cap()]); if (!cache.has(k)) cache.set(k, S0.make(x, cap())); return cache.get(k); };
@@ -20,13 +20,15 @@ const BATTLE = window.BATTLE = (() => {
       const P = s ? [X, Q] : [Q, X], hide = T.map((_, j) => j).filter(j => !seen(o, j)); W.push({P, M:table(P), fix:S => { for (const j of hide) { S[B[o] + 8 + j * 6] = X[j].hp; S[B[o] + 12 + j * 6] = 0; } }});
     } return W;
   }
+  /* the place behind the battle: a new one for every battle (online the phone that opened the room picks it), or always the reader's own field */
+  const scn = () => { if (!window.SCENE) return ''; if (cfg.plc && !b.plk && (!b.net || b.host)) b.plk = SCENE.any(); const k = cfg.plc && b.plk || LOOK.place(); if (k === 'gy' && !b.gc) b.gc = window.BFX && BFX.col(b.P[b.net && !b.host ? 0 : 1][0].F[0].ty[0]) || '#e2574c'; return SCENE.html('', {k, gc:k === 'gy' ? b.gc : ''}); };
   /* ---------- start / keep / go on ---------- */
   function start(foe, tr) {
     const l = lg(), T = team(); if (T.length < 3) return; cache.clear(); pairs.clear(); b = {lg:l.id, my:T, foe:null, seed:(Date.now() ^ Math.random() * 1e9) >>> 0 || 1, used:{}, rec:[], log:[], lv:cfg.lv, tr};
     const R = GOTEAM.rng(b.seed); b.foe = foe || GOTEAM.foe(L(), R).map(GOTEAM.setOf); build(); b.S = S0.start(b.P, b.seed); b.lead = 1; show();
   }
   const build = () => { b.P = [b.my.map(spec), b.foe.map(spec)]; b.M = table(b.P); };
-  const keepB = () => b && b.net ? 0 : LS.s('bt', b && !b.S[3] ? {lg:b.lg, my:b.my, foe:b.foe, seed:b.seed, used:b.used, rec:b.rec.slice(-60), wl:(b.wl || []).slice(-120), hs:(b.hs || []).slice(-40), log:b.log.slice(-30), lv:b.lv, tr:b.tr, S:[...b.S]} : null);
+  const keepB = () => b && b.net ? 0 : LS.s('bt', b && !b.S[3] ? {lg:b.lg, my:b.my, foe:b.foe, seed:b.seed, used:b.used, rec:b.rec.slice(-60), wl:(b.wl || []).slice(-120), hs:(b.hs || []).slice(-40), log:b.log.slice(-30), lv:b.lv, tr:b.tr, plk:b.plk, S:[...b.S]} : null);
   async function resume() { const x = LS.g('bt', null); if (!x || !x.S) return false; await league(x.lg); LS.s('lg', x.lg); cache.clear(); pairs.clear(); b = {...x, S:Float64Array.from(x.S)}; build(); show(); return true; }
   function show() { open = 1; b.ph = 'run'; b.q = null; b.ready = -1; b.fk = -1; b.next = 0; b.begun = 0; menu = 0; b.at0 = 0; frame(); if (b.S[B[0] + 5] || b.S[B[1] + 5]) afterKO(); loop(); }
   function hide() { open = 0; if (window.CAST) CAST.off(); clearInterval(timer); timer = 0; if (b) keepB(); $('#sbt').hidden = true; document.documentElement.classList.remove('bt'); }
@@ -181,7 +183,7 @@ const BATTLE = window.BATTLE = (() => {
   const side = s => `<div class="gt ${s ? 'fo' : 'me'}" id="${s ? 'foT' : 'meT'}"></div><div class="fmon ${s ? 'fo' : ''}" id="${s ? 'foM' : 'meM'}"><div class="bspw"></div><div class="fmi"><div class="bn"></div><div class="ghp"><i></i></div><div class="gen"></div></div></div>`;
   function frame() {
     const e = $('#sbt'); e.hidden = false; document.documentElement.classList.add('bt'); const l = D.L.find(x => x.id === b.lg);
-    e.innerHTML = `<div class="fsi"><div class="fh"><button type="button" data-b="hide" aria-label="${E(t('backB'))}">‹</button><div class="gwt"><b>${b.net ? '👤 ' + E(NET.foe()) : E(lname(l))}</b><div class="gwc" id="gwc"></div></div>${window.ASK && !b.net ? ASK.btn() : ''}<button type="button" data-b="menu" aria-label="${E(t('settings'))}">☰</button></div><div id="nb"></div><div class="ff">${window.SCENE ? SCENE.html('', {k: LOOK.place()}) : ''}<div>${side(1)}</div><div class="gmsg" id="bmsg" aria-live="polite">${b.log.length ? `<span>${b.log[b.log.length - 1][1]}</span>` : `<span>${E(t('mStart', pn(b.foe[0].i)))}</span>`}</div><div>${side(0).replace(/^(<div class="gt.*?<\/div>)(.*)$/, '$2$1')}</div></div><div class="fc" id="bc"></div></div><div id="bsh"></div>`;
+    e.innerHTML = `<div class="fsi"><div class="fh"><button type="button" data-b="hide" aria-label="${E(t('backB'))}">‹</button><div class="gwt"><b>${b.net ? '👤 ' + E(NET.foe()) : E(lname(l))}</b><div class="gwc" id="gwc"></div></div>${window.ASK && !b.net ? ASK.btn() : ''}<button type="button" data-b="menu" aria-label="${E(t('settings'))}">☰</button></div><div id="nb"></div><div class="ff">${scn()}<div>${side(1)}</div><div class="gmsg" id="bmsg" aria-live="polite">${b.log.length ? `<span>${b.log[b.log.length - 1][1]}</span>` : `<span>${E(t('mStart', pn(b.foe[0].i)))}</span>`}</div><div>${side(0).replace(/^(<div class="gt.*?<\/div>)(.*)$/, '$2$1')}</div></div><div class="fc" id="bc"></div></div><div id="bsh"></div>`;
     b.dk = {}; upd(); controls();
   }
   function upd() {
@@ -234,7 +236,7 @@ const BATTLE = window.BATTLE = (() => {
   async function nMsg(d) {
     if (!NP || !d) return; const run1 = b && b.net && !b.S[3];
     if (d.t === 'hi') { if (d.dv !== D.v) return NET.stop('ver'); if (run1) return; if (!NP.host && D.L.some(l => l.id === d.lg)) { LS.s('lg', d.lg); try { await league(d.lg); } catch (e) {} } NP.ph = 'rdy'; nRe(); }
-    else if (d.t === 'rd') { NP.fT = d.T; nTry(); } else if (d.t === 'go' && !NP.host) { try { await league(d.lg); } catch (e) {} LS.s('lg', d.lg); nMake(d.B, d.A, {S:turnS(d.S), used:d.U}); nApply(d); }
+    else if (d.t === 'rd') { NP.fT = d.T; nTry(); } else if (d.t === 'go' && !NP.host) { try { await league(d.lg); } catch (e) {} LS.s('lg', d.lg); nMake(d.B, d.A, {S:turnS(d.S), used:d.U, plk:/^[a-z]{2}$/.test(d.pl) ? d.pl : ''}); nApply(d); }
     else if (d.t === 's' && !NP.host && run1) nApply(d); else if (d.t === 'gu' && run1) { b.S[3] = 1; b.gu = 1; nEnd(); } else if (d.t === 'by') { if (run1) { b.S[3] = 1; b.gu = 1; nEnd(); } NET.stop('bye'); if (open) nEnd(); else nRe(); }
     else if (d.t === 're') { NP.fre = 1; if (NP.re) nAgain(); else if (open) nEnd(); }
     else if (run1 && b.host) { if (d.t === 'q') { b.i1.q = d.x; b.i1.n = d.n; } else if (d.t === 'h') b.i1.h = d.v ? 1 : 0; else if (d.t === 'sh' && b.ask1 === 'sh') { b.ask1 = ''; b.sa[1] = !!d.v; nTurn(); } else if (d.t === 'pk' && b.ask1 === 'pk' && canPk(1, d.j)) { b.ask1 = ''; b.pk[1] = d.j; nPk(); } }
@@ -252,12 +254,12 @@ const BATTLE = window.BATTLE = (() => {
   }
   const nRevH = () => !b.nh.length ? '' : b.rvd ? revH() + (b.rec.length ? `<p class="mu sm">${E(NET.t('rvP'))}</p>` : '') : `<p class="mu sm" role="status">${E(NET.t('rvB'))}</p><div class="rvpb"><i style="width:${(b.rvi || 0) / b.nh.length * 100}%"></i></div>`;
   function nMake(my, foe, o) {
-    cache.clear(); pairs.clear(); NP.ph = 'fight'; NP.rd = NP.re = NP.fre = 0; NP.fT = null; b = {net:1, host:NP.host, lg:lg().id, my, foe, seed:1, used:o.used || {}, u0:o.u0 || {}, rec:[], nh:nhGet(o.S), log:[], lv:'normal', i1:{q:null, h:0, n:0}, sa:{}, pk:{}, ev:[], qn:0, q:null, ph:o.S ? 'cd' : 'run', dl:Date.now() + 3000}; build(); b.S = o.S ? Float64Array.from(o.S) : S0.start(b.P, 1); if (!b.S[3]) NET.begin();
+    cache.clear(); pairs.clear(); NP.ph = 'fight'; NP.rd = NP.re = NP.fre = 0; NP.fT = null; b = {net:1, host:NP.host, lg:lg().id, my, foe, seed:1, used:o.used || {}, u0:o.u0 || {}, rec:[], nh:nhGet(o.S), log:[], lv:'normal', i1:{q:null, h:0, n:0}, sa:{}, pk:{}, ev:[], qn:0, q:null, plk:o.plk || '', ph:o.S ? 'cd' : 'run', dl:Date.now() + 3000}; build(); b.S = o.S ? Float64Array.from(o.S) : S0.start(b.P, 1); if (!b.S[3]) NET.begin();
     history[location.hash === '#play/go' ? 'replaceState' : 'pushState'](null, '', '#play/go'); shown = '#play/go'; R = ['play', 'go']; open = 1; menu = 0; b.begun = 0; if (o.S && b.host && (b.S[B[0] + 5] || b.S[B[1] + 5])) setTimeout(() => nKO(), 50); frame(); nBar(); loop();
   }
   const phG = () => b.S[3] ? 'end' : ['cd', 'anim'].includes(b.ph) ? b.ph : b.ask1 === 'sh' ? 'shield' : b.ask1 === 'pk' ? 'pick' : b.ph === 'run' ? 'run' : 'wait', nSt = () => ({S:[...b.S], ph:phG(), q:b.i1.q, qn:b.i1.n, sx:b.x && phG() === 'shield' ? b.x[0] : 0});
-  const nGo = () => { NET.send({t:'go', lg:b.lg, A:b.my, B:b.foe, U:b.u0, E:[], ...nSt()}); b.ev = []; nKeep(); }, nSync = () => { NET.send({t:'s', E:b.ev, ...nSt()}); b.ev = []; nKeep(); };
-  const nKeep = () => { if (b.host) try { sessionStorage.setItem(GB, JSON.stringify({c:NET.code, lg:b.lg, my:b.my, foe:b.foe, used:b.used, u0:b.u0, S:b.S[3] ? null : [...b.S]})); } catch (e) {} };
+  const nGo = () => { NET.send({t:'go', lg:b.lg, A:b.my, B:b.foe, U:b.u0, pl:b.plk || '', E:[], ...nSt()}); b.ev = []; nKeep(); }, nSync = () => { NET.send({t:'s', E:b.ev, ...nSt()}); b.ev = []; nKeep(); };
+  const nKeep = () => { if (b.host) try { sessionStorage.setItem(GB, JSON.stringify({c:NET.code, lg:b.lg, my:b.my, foe:b.foe, used:b.used, u0:b.u0, plk:b.plk, S:b.S[3] ? null : [...b.S]})); } catch (e) {} };
   const nLog = (k, s, x, y, z) => { if (k === 'tap') return; if (k === 'hit' && !s) { const u = b.u0[act(0)] = b.u0[act(0)] || []; if (!u.includes(x.x)) u.push(x.x); } b.ev.push([k, 1 - s, k === 'hit' || k === 'stage' || k === 'fast' ? x.x : k === 'gulp' ? 0 : x, y && typeof y === 'object' ? 0 : y, z, act(1), act(0)]); log(k, s, x, y, z); };
   function nApply(d) { /* on the other phone */
     const S = Float64Array.from(turnS(d.S)); b.S = S; b.sx = d.sx || 0; const a = [S[B[0]], S[B[1]]], find = (s, x) => { for (const T of b.P[s]) for (const F of T.F) for (const m of [F.f, ...F.c]) if (m.x === x) return m; return null; };
@@ -314,11 +316,11 @@ const BATTLE = window.BATTLE = (() => {
   }
   /* ---------- menu ---------- */
   const seg = (k, L3) => `<div class="tb seg">${L3.map(([v, a]) => `<button type="button" data-c="${k}:${v}" class="${String(k === 'bfx' ? BFX.on : k === 'bsn' ? BFX.snd : k === 'lgt' ? SCENE.light : cfg[k]) === String(v) ? 'on' : ''}">${E(a)}</button>`).join('')}</div>`;
-  const bfB = () => window.BFX ? `<b>✨ ${E(t('sBfx'))}</b>${seg('bfx', [[1, t('on')], [0, t('off')]])}<b>🎵 ${E(t('sBsn'))}</b>${seg('bsn', [[1, t('on')], [0, t('off')]])}<b>🌗 ${E(t('sLgt'))}</b>${seg('lgt', [['c', t('sLgtC')], ['d', t('sLgtD')], ['n', t('sLgtN')]])}` : '';
+  const bfB = () => window.BFX ? `<b>✨ ${E(t('sBfx'))}</b>${seg('bfx', [[1, t('on')], [0, t('off')]])}<b>🎵 ${E(t('sBsn'))}</b>${seg('bsn', [[1, t('on')], [0, t('off')]])}<b>🌗 ${E(t('sLgt'))}</b>${seg('lgt', [['c', t('sLgtC')], ['d', t('sLgtD')], ['n', t('sLgtN')]])}<b>🏞️ ${E(t('sPlc'))}</b>${seg('plc', [[1, t('sPlcR')], [0, t('sPlcM')]])}` : '';
   const setH = () => b && b.net ? `<b>🔊 ${E(t('cries'))}</b>${seg('snd', [[1, t('on')], [0, t('off')]])}${bfB()}` : `<b>${E(t('modeT'))}</b>${seg('mode', [['calm', t('calm')], ['live', t('live')]])}<p class="mu sm">${E(t(cfg.mode === 'live' ? 'liveP' : 'calmP'))}</p>${cfg.mode === 'calm' ? `<b>${E(t('speed'))}</b>${seg('sp', [[1, '1×'], [2, '2×'], [4, '4×']])}` : ''}<b>${E(t('hints'))}</b>${seg('hint', [[1, t('on')], [0, t('off')]])}<b>🔊 ${E(t('cries'))}</b>${seg('snd', [[1, t('on')], [0, t('off')]])}${bfB()}${window.CAST && CAST.lab() ? `<b>${CAST.lab()}</b><div class="tb seg">${CAST.btns('', E(t('off')), E(t('on')))}</div>` : ''}`;
   function sheet(h) { const e = $('#bsh'); if (!h) { e.innerHTML = ''; menu = 0; if (!(b && b.net)) loop(); return; } menu = 1; if (!(b && b.net)) clearInterval(timer); e.innerHTML = `<button type="button" class="shx" data-b="close" aria-label="${E(t('close'))}"></button><div class="sht" role="dialog">${h}<button type="button" class="wide" data-b="close">${E(t('close'))}</button></div>`; }
   document.addEventListener('click', e => {
-    const c = e.target.closest('[data-c]'); if (c) { const [k, v] = c.dataset.c.split(':'); if (k === 'bfx') BFX.on = +v; else if (k === 'bsn') BFX.snd = +v; else if (k === 'lgt') { SCENE.light = v; const z = $('#sbt .scn'); if (z) z.outerHTML = SCENE.html('', {k: LOOK.place()}); } else cfg[k] = k === 'sp' || k === 'hint' || k === 'snd' ? +v : v; save(); if (menu && b && $('.sht .bset')) { $('.sht .bset').innerHTML = setH(); if (b.ph === 'ask' && cfg.mode === 'live') b.ph = 'run'; ck = ''; controls(); } else re(); return; }
+    const c = e.target.closest('[data-c]'); if (c) { const [k, v] = c.dataset.c.split(':'); if (k === 'bfx') BFX.on = +v; else if (k === 'bsn') BFX.snd = +v; else if (k === 'lgt' || k === 'plc') { if (k === 'lgt') SCENE.light = v; else cfg.plc = +v; const z = $('#sbt .scn'); if (z && b) z.outerHTML = scn(); } else cfg[k] = k === 'sp' || k === 'hint' || k === 'snd' ? +v : v; save(); if (menu && b && $('.sht .bset')) { $('.sht .bset').innerHTML = setH(); if (b.ph === 'ask' && cfg.mode === 'live') b.ph = 'run'; ck = ''; controls(); } else re(); return; }
     if (!open) return; const x = e.target.closest('#sbt [data-x]'); if (x && !x.disabled) return choose(+x.dataset.x); const m = e.target.closest('#sbt [data-b]'); if (!m) return; const f = m.dataset.b;
     if (b && b.net) { if (f === 'nre') { NP.re = 1; NET.send({t:'re'}); if (NP.fre) nAgain(); else nEnd(); } else if (f === 'nlv') nLeave(); else if (f === 'ngu') { sheet(''); nGive(); } else if (f === 'close') sheet(''); else if (f === 'hide' && b.S[3]) nLeave(); else if (f === 'hide' || f === 'menu') sheet(`<div class="bset">${setH()}</div><b>${E(t('picL'))}</b>${picBtn()}${b.S[3] ? '' : `<button type="button" class="wide" data-b="ngu">🏳️ ${E(NET.t('give'))}</button>`}`); return; }
     if (f === 'hide') { hide(); if (location.hash === '#play/go') location.hash = '#play'; else draw(); } else if (f === 'why') sheet(`<h3>${E(t('whyT'))}</h3>${whyT(think())}`); else if (f === 'close') sheet(''); else if (f === 'new') { if (b.tr !== undefined) trainGo(b.tr); else start(); } else if (f === 'same') start(b.foe, b.tr);

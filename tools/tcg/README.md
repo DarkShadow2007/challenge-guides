@@ -11,6 +11,8 @@ Two games in one page: the real card game (`real`) and TCG Pocket (`pocket`). Pa
 
 ## Battles
 
+- After new sets: `node tools/tcg/stadiums.js` names Stadium cards that have no place for the play mat yet. Look at the card's picture and add it to the fitting place in `SD` (`public/tcg/tcg-look.js`).
+
 - `public/tcg/pocket-sim.js`: rules, card effects, AI. Effects are read from the English card texts by the tables `AT` (attacks), `AB` (abilities), `TR` (trainers); a card with a text that isn't understood completely gets `why` and can't be played in battles. For a new set: run `sim_test.js`, look at the decks that can't be played, add their texts.
 - The quick AI scores every action (`sc`). `public/tcg/sim-plan.js` (`PLAN`) is the thinking for both games: it builds a tree of moves (mine, the answer, my next turn), mixes what the player can't see for every try, and after 4 turns a small learned judge says who is ahead. `E.think` in the engines is the older way (every action, then play to the end), used when there is no judge. `tcg-play.js` is the board for both games.
 - `node sim_test.js [games]`: known cards, random games with checks after every action, win rates next to the real ones. `node sim_rules.js`: fixed rule situations. `node calib.js <real|pocket> [seconds]`: is the shown win chance honest?
