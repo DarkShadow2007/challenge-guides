@@ -1,20 +1,21 @@
 <!DOCTYPE html><html lang="en" data-theme="light"><meta charset="utf-8"><link rel="stylesheet" href="../../public/design.css"><script src="../../public/i18n-look.js"></script><script src="../../public/look.js"></script><script src="../../public/scene.js"></script><script src="../../public/bfx.js"></script><style>
 /* the battle fields in the clip, 640 x 360, shown twice as big by scene.html; "@" = folder of the pictures */
 *{box-sizing:border-box}html,body{margin:0;width:640px;height:360px;overflow:hidden;background:#000;font:700 13px/1.25 Inter,"Noto Color Emoji",sans-serif;color:#15151e}#sbt,.ff,.sc{position:absolute;inset:0;padding:0;margin:0}.sc{isolation:isolate;overflow:hidden}
-.pm{position:absolute;object-fit:contain;filter:drop-shadow(0 8px 6px #0007)}.pm.me{left:84px;top:150px;width:176px;height:176px}.pm.me img{transform:scaleX(-1)}.pm.fo{left:398px;top:62px;width:140px;height:140px}.pm img{width:100%;height:100%;object-fit:contain;display:block}
+.pm{position:absolute;object-fit:contain;filter:drop-shadow(0 8px 6px #0007)}.pm.me{left:84px;top:150px;width:176px;height:176px}.pm.me img{transform:scaleX(-1)}.pm.fo{left:398px;top:62px;width:140px;height:140px}.pm img.bsp{width:100%;height:100%;object-fit:contain;display:block;margin:0;filter:none}
 .nf{position:absolute;width:158px;background:#fffffff0;border-radius:12px;padding:8px 12px;box-shadow:0 5px 14px #0004}.nf.fo{left:222px;top:74px}.nf.me{left:300px;top:236px}.nf div{height:7px;border-radius:9px;background:#0002;margin-top:5px;overflow:hidden}.nf i{display:block;height:100%;border-radius:9px;background:#3fae5c}
 h2{position:absolute;left:32px;top:20px;margin:0;font:800 27px/1.1 "Inter Display",Inter;letter-spacing:-.02em;color:#fff;text-shadow:0 2px 10px #000c,0 0 3px #000a;z-index:90}.cp{position:absolute;right:28px;bottom:24px;background:#13131be8;color:#fff;border-radius:99px;padding:9px 20px;font-size:19px;z-index:90}
 </style><h2>Every battle has its own place</h2><div id="sbt" class="fs"><div class="ff" id="ff"></div></div><div class="cp" id="cp"></div><script>
 const $=s=>document.querySelector(s),F=[
- {k:'se',f:{wx:'rain'},c:'🌧️ Rain',me:[9,'Blastoise'],fo:[257,'Blaziken'],a:[[1.2,0,'hydropump',10,2,0,.45],[2.9,0,'surf',10,2,0,.4]]},
+ {k:'se',f:{wx:'rain'},c:'🌧️ Rain',me:[9,'Blastoise'],fo:[257,'Blaziken'],a:[[.9,0,'hydropump',10,2,0,.45]]},
  {k:'mo',f:{wx:'sun'},c:'☀️ Harsh sun',me:[6,'Charizard'],fo:[448,'Lucario'],a:[[.1,0,'flamethrower',9,2,0,.9]]},
  {k:'fo',f:{ter:'grassy'},c:'🌿 Grassy Terrain',me:[3,'Venusaur'],fo:[248,'Tyranitar'],a:[[.1,0,'petalblizzard',11,1,0,.9]]},
- {k:'lg',f:{tr:4},c:'🔮 Trick Room',me:[282,'Gardevoir'],fo:[445,'Garchomp'],a:[[.15,0,'moonblast',17,2,0,.55],[1.1,1,'dragonclaw',15,1,1,.3],[2,0,'psychic',13,2,0,.36]]}];
-$('#ff').innerHTML=F.map((x,i)=>`<div class="sc" id="c${i}">${SCENE.html('',{k:x.k})}${['fo','me'].map(w=>`<div class="nf ${w}">${x[w][1]}<div><i></i></div></div><div class="pm ${w}"><img src="@${x[w][0]}.png"></div>`).join('')}</div>`).join('');
-F.forEach((x,i)=>BFX.field($(`#c${i} .scn`),x.f));document.querySelectorAll('.wx').forEach(e=>e.style.setProperty('--ad','0s'));
+ {k:'lg',f:{tr:4},c:'🔮 Trick Room',me:[282,'Gardevoir'],fo:[445,'Garchomp'],a:[[.15,0,'moonblast',17,2,0,.55],[1.1,1,'dragonclaw',15,1,1,.3]]},
+ {k:'ca',f:{},c:'🪨 Stealth Rock & Spikes',me:[9,'Blastoise'],fo:[6,'Charizard'],h:[{haz:{sp:3},scr:{},tw:0},{haz:{sr:1,sp:3},scr:{},tw:0}],a:[[1.9,1,'flamethrower',9,2,0,.3],[2.85,0,'hydropump',10,2,0,.97]]}];
+$('#ff').innerHTML=F.map((x,i)=>`<div class="sc" id="c${i}">${SCENE.html('',{k:x.k})}${['fo','me'].map(w=>`<div class="nf ${w}">${x[w][1]}<div><i></i></div></div><div class="pm fmon ${w}" data-m="${w==='fo'?1:0}-0"><img class="bsp" src="@${x[w][0]}.png"></div>`).join('')}</div>`).join('');
+F.forEach((x,i)=>BFX.field($(`#c${i} .scn`),x.f));F.forEach((x,i)=>x.h&&BFX.sides($('#c'+i),x.h,x));document.querySelectorAll('.wx').forEach(e=>e.style.setProperty('--ad','0s'));
 const cl=x=>Math.max(0,Math.min(1,x)),eo=x=>1-(1-cl(x))**3;let sd=1;Math.random=()=>{sd=(sd*16807)%2147483647;return sd/2147483647};
-/* g = when the voice goes on after each pause: place, rain, sun, Grassy Terrain, Trick Room, attacks */
-window.B=(u,g)=>{const S=[-9,g[2],g[3],g[4]].map((x,i)=>x??3.5+i*1.1);
+/* g = when the voice goes on after each pause: rain, sun, Grassy Terrain, Trick Room and more, Stealth Rock, and Spikes, attacks (after a new recording check that in the plan) */
+window.B=(u,g)=>{const S=[-9,g[1],g[2],g[3],g[4]].map((x,i)=>x??2.5+i*1.1);
  for(const a of document.getAnimations())if(!a.animationName)a.cancel();else{a.pause();a.currentTime=(u+6)*1000}BFX.clear();
  let k=S.findLastIndex(x=>u>=x-.1);$('#cp').textContent=F[k].c;$('#cp').style.scale=.8+.2*eo((u-S[k]+.1)/.25);
  F.forEach((x,i)=>{const e=$('#c'+i),v=i?eo((u-S[i]+.1)/.4):1;e.style.clipPath=v<1?`circle(${v*115}% at 50% 60%)`:'';e.style.visibility=v&&(i===k||i===k-1)?'visible':'hidden';let hp=[1,1];const b=i?S[i]:0;
