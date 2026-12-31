@@ -1,4 +1,5 @@
 /* "Live": what the guide makes of the screens the app shows it (../../live.js reads them, ../../float.js asks for them and says the sentences). Only in the small window of the Android app; for Boundless Black 2 and the Unova games in English.
+   LIVEG.adv = what to do right now ({x: sentence, s: the other good choice, alts: who could come in}), null as soon as the turn is played: float.js keeps it on the screen that long. LIVEG.want(f): f() is called when a party is on the screen that the guide doesn't know yet
    LIVEG.on(o) = one look (LIVE.look); say({k, x: sentence, i: importance 2 danger or something you'd miss / 1 a hint / 0 nice to know}) = what the guide wants to say. Texts: lv… in ../../i18n-app.js, the hints themselves come from sim.js (watch).
    Battles: the trainer's exact team is known (world.json), a wild Pokémon only by its kind and level: ability, nature and moves stay open. Double, triple and rotation battles aren't read yet. The game is never touched */
 window.LIVEG = (() => {
@@ -6,8 +7,8 @@ window.LIVEG = (() => {
   const okGame = () => { try { return G.id === 'bb2' || G.gen === 5; } catch (e) { return false; } };
   /* my party with the nicknames the photo way has learned (snap.js) */
   const mineS = () => { const N = Object.entries(LS.g('snick', {}) || {}); return mineSets('party').slice(0, 6).map(v => { const e = N.find(x => x[1] === v.m.k); if (e) v.nks = [e[0], e[0].toUpperCase(), e[0][0].toUpperCase() + e[0].slice(1)]; /* kept in small letters */ return v; }); };
-  let say = () => {}, B = null, PLACE = LS.g('lvp', ''), HP = new Map(), TOK = 0, seen = '', cnt = 0, gone = 0, lastP = '', noP = 0, NOW = [];
-  const out = (k, x, i) => { NOW.push(x); NOW = NOW.slice(-4); say({k, x, i}); };
+  let say = () => {}, B = null, PLACE = LS.g('lvp', ''), HP = new Map(), TOK = 0, seen = '', cnt = 0, gone = 0, lastP = '', ADV = null, ask = () => {}, ps = '', pn = 0, NOW = [];
+  const out = (k, x, i, a) => { if (k === 'turn' || k === 'send') ADV = Object.assign({k, x, i, a: B ? B.a : -1}, a); NOW.push(x); NOW = NOW.slice(-4); say({k, x, i}); };
   /* ---------- names ---------- */
   let NM = null, MVL = null, TRL = null; /* the usual form of a number in the Pokédex (the keys of BYK are the game's own numbers, not these) */
   let USU = null; const usual = d => { if (!USU) { USU = new Map(); for (const m of MONS) { const o = USU.get(m.d); if (!o || o.tag && !m.tag) USU.set(m.d, m); } } return USU.get(d); }, base = d => { const m = usual(d); return m ? m.n.replace(/ ?\(.*\)$/, '').replace('Nidoran F', 'Nidoran♀').replace('Nidoran M', 'Nidoran♂') : ''; };
@@ -26,8 +27,8 @@ window.LIVEG = (() => {
   function after(L, N, rest) { let b = null; for (const n of N) { const glue = rest[0] !== ' ', T = (glue ? n + rest : n + ' ' + rest.trim()), len = T.split(' ').length; for (let i = 0; i + len <= L.length && i < 4; i++) { const r = LIVE.fit(L.slice(i, i + len), T, 'b'); if (r && (!b || r.v > b.v || r.v === b.v && n.length > b.n.length)) b = {n, i, len, v: r.v, r}; } } return b && b.v > .45 ? b : null; }
 
   /* ---------- the battle ---------- */
-  const myN = v => [base(v.m.d)].concat(v.nks || []), start = o => { TOK++; B = Object.assign({me: mineS(), a: -1, fa: -1, hp: [], st: [], b: null, foe: null, fhp: [], fst: [], fb: null, turn: 0, used: 0, k: '', fm: new Set(), t0: Date.now()}, o); B.me.forEach((v, i) => { const h = HP.get(v.m.d); B.hp[i] = h ? h.h : 1; B.st[i] = h ? h.s : ''; }); };
-  const keepHp = () => { if (B) B.me.forEach((v, i) => HP.set(v.m.d, {h: B.hp[i], s: B.st[i]})); }, end = () => { keepHp(); B = null; TOK++; };
+  const myN = v => [base(v.m.d)].concat(v.nks || []), fill = () => B.me.forEach((v, i) => { const h = HP.get(v.m.d); B.hp[i] = h ? h.h : 1; B.st[i] = h ? h.s : ''; }), start = o => { TOK++; ADV = null; B = Object.assign({me: mineS(), a: -1, fa: -1, hp: [], st: [], b: null, foe: null, fhp: [], fst: [], fb: null, turn: 0, used: 0, k: '', fm: new Set(), t0: Date.now()}, o); fill(); };
+  const keepHp = () => { if (B) B.me.forEach((v, i) => HP.set(v.m.d, {h: B.hp[i], s: B.st[i]})); }, end = () => { keepHp(); B = null; ADV = null; TOK++; };
   const rowT = p => { const m = BYK.get(p[0]); return m && {m, n: p[1], lv: lvA(p), ab: p[3], it: p[4], mv: p[5], nat: p[6], iv: ivA(p[8]), ev: p[9] || null, g: p[11] || null, t: m.t}; }, rowW = (d, lv) => { const m = kindAt(d); return {m, n: m.n, lv, ab: ABN2(m.a[0]), it: '', mv: rtMoves(m, lv), nat: '', iv: null, ev: null, t: m.t}; };
   const teamOf = (x, i) => x.v[i][1].map(rowT).filter(Boolean);
   function meet(q) {
@@ -40,19 +41,21 @@ window.LIVEG = (() => {
     if (B.wild) { if (!B.foe || B.foe[0].m.d !== d || lv && B.foe[0].lv !== lv) { B.foe = [rowW(d, lv || (B.foe && B.foe[0].lv) || capOf(ST))]; } return 0; }
     /* the level first, but a digit read wrongly must not make a new Pokémon */
     if (B.tr) for (const q of lv ? [lv, 0] : [0]) for (let k = 0; k < B.tr.v.length; k++) { const vi = (B.vi + k) % B.tr.v.length, T = teamOf(B.tr, vi), i = T.findIndex((f, j) => f.m.d === d && (!q || f.lv === q) && (B.fhp[j] == null || B.fhp[j] > 0)); if (i >= 0) { if (vi !== B.vi) { B.vi = vi; B.foe = T; } return i; } }
-    if (!B.tr) { const S = new Set(), C = trainers().filter(q => !S.has(q.x) && S.add(q.x) && q.x.v.some(v => v[1].some(p => (BYK.get(p[0]) || {}).d === d && (!lv || lvA(p) === lv)))).sort((a, b) => near(b) - near(a)); if (C.length && (C.length < 2 || near(C[0]) > near(C[1])) && near(C[0]) > 3) { B.tr = C[0].x; B.vi = Math.min(WORLDX.rt.vi(B.tr), B.tr.v.length - 1); return foeIs(d, lv); } }
+    if (!B.tr) { const S = new Set(), C = trainers().filter(q => !S.has(q.x) && S.add(q.x) && q.x.v.some(v => v[1].some(p => (BYK.get(p[0]) || {}).d === d && (!lv || lvA(p) === lv)))).sort((a, b) => near(b) - near(a)); if (C.length && (C.length < 2 || near(C[0]) > near(C[1])) && near(C[0]) > 3) { B.tr = C[0].x; B.vi = Math.min(WORLDX.rt.vi(B.tr), B.tr.v.length - 1); B.foe = teamOf(B.tr, B.vi); return foeIs(d, lv); } }
     /* not in any list: judged like a wild one */
     B.foe = (B.foe || []).filter(f => !f.gen).concat(Object.assign(rowW(d, lv || capOf(ST)), {gen: 1})); return B.foe.length - 1;
   }
   function mineIs(o) {
     const N = B.me.map((v, i) => [i, ...myN(v)]), r = LIVE.solve(o.L, N.flatMap(x => x.slice(1)), 's', .3); if (r) { LIVE.learn(r, 's'); return N.find(x => x.slice(1).includes(r.s))[0]; }
     /* a nickname: the one with this level and this many HP */
-    const lv = +o.lv || 0, C = B.me.map((v, i) => i).filter(i => lv && Math.abs(B.me[i].lv - lv) < 3 && o.max && Math.abs(statsOf(B.me[i])[0] - o.max) <= 6); return C.length === 1 ? C[0] : -1;
+    const lv = +o.lv || 0; if (!lv) return B.a; const C = B.me.map((v, i) => { const h = o.max ? Math.abs(statsOf(v)[0] - o.max) / o.max : .1; return {i, v: Math.abs(v.lv - lv) * .06 + h, ok: Math.abs(v.lv - lv) < 4 && h < .16}; }).filter(x => x.ok && !(B.hp[x.i] <= 0)).sort((a, b) => a.v - b.v);
+    return C.length && (C.length < 2 || C[1].v - C[0].v > .05) ? C[0].i : -1;
   }
   const statsOf = v => { try { return SIMX.stats(v); } catch (e) { return [0]; } };
   function plates(o) {
-    if (o.foe) { const lv = +o.foe.lv || 0, r = LIVE.solve(o.foe.L, B.wild && B.foe ? [base(B.foe[0].m.d)] : B.tr ? B.foe.map(f => base(f.m.d)) : names().map(x => x[0]), 's', .3) || LIVE.solve(o.foe.L, names().map(x => x[0]), 's', .5); if (r) { LIVE.learn(r, 's'); const d = dOf(r.s); if (B.fa < 0 || !B.foe || B.foe[B.fa].m.d !== d || B.fhp[B.fa] === 0) { const i = foeIs(d, lv); if (i !== B.fa) B.fb = null; B.fa = i; } B.fhp[B.fa] = o.foe.hp; } }
-    if (o.me) { const i = mineIs(o.me); B.un = i < 0; if (i >= 0) { if (i !== B.a) { B.a = i; B.b = null; } if (+o.me.lv) B.me[i].lv = +o.me.lv; B.hp[i] = o.me.now != null ? o.me.now / o.me.max : o.me.hp; } }
+    /* one digit next to a grown party: half of the number was missed */
+    if (o.foe) { const l0 = +o.foe.lv || 0, lv = l0 < 10 && Math.max(0, ...B.me.map(v => v.lv)) > 25 ? 0 : l0, r = LIVE.solve(o.foe.L, B.wild && B.foe ? [base(B.foe[0].m.d)] : B.tr ? B.foe.map(f => base(f.m.d)) : names().map(x => x[0]), 's', .3) || LIVE.solve(o.foe.L, names().map(x => x[0]), 's', .5); if (r) { LIVE.learn(r, 's'); const d = dOf(r.s); if (B.fa < 0 || !B.foe || B.foe[B.fa].m.d !== d || B.fhp[B.fa] === 0) { const i = foeIs(d, lv); if (i !== B.fa) B.fb = null; B.fa = i; } B.fhp[B.fa] = o.foe.hp; } }
+    if (o.me) { if (!B.me.length) { B.me = mineS(); fill(); } const i = mineIs(o.me); B.un = i < 0; if (i >= 0) { if (i !== B.a) { B.a = i; B.b = null; if (ADV && ADV.k === 'send') ADV = null; } if (+o.me.lv) B.me[i].lv = +o.me.lv; B.hp[i] = o.me.now != null ? o.me.now / o.me.max : o.me.hp; } }
   }
   /* ---------- what the messages say ---------- */
   const AILS = [['was burned!', 'brn'], ['was poisoned!', 'psn'], ['was badly poisoned!', 'tox'], ['fell asleep!', 'slp'], ['was frozen solid!', 'frz'], ['is paralyzed!', 'par'], ['woke up!', ''], ['thawed out!', ''], ['is fast asleep.', 'slp']], STATS = ['', 'Attack', 'Defense', 'Sp. Atk', 'Sp. Def', 'Speed'], HOWS = [['rose!', 1], ['sharply rose!', 2], ['rose sharply!', 2], ['rose drastically!', 3], ['fell!', -1], ['harshly fell!', -2], ['fell harshly!', -2], ['severely fell!', -3]];
@@ -75,28 +78,38 @@ window.LIVEG = (() => {
   const area = () => { if (!PLACE) return null; const p = rnBase(PLACE); return rnAreas().find(a => a.n === p) || null; };
   const good = m => { const bi = nextBoss(); if (bi < 0) return null; const cap = capFor(bi); let k = m.k; for (let i = 0; i < 3; i++) { const e = rnEvos(k).find(x => x[1]); if (!e) break; k = e[0]; } const v = genSet(BYK.get(k), autoRole(BYK.get(k)), {cap, egg: false, foes: null, s: Math.min(BOSS[bi].st, POST)}); v.lv = cap; if (!v.mv.length) return null; const F = bossFoes(bi, BV[bi] || 0).filter(f => f.m), n = F.filter(f => { const r = rank([meB(v, cap)], foeB(f))[0]; return r && r.s > 40; }).length; return n >= Math.max(2, F.length / 3) ? bi : null; };
   function wild(d, lv) {
-    start({wild: 1}); foeIs(d, lv); B.fa = 0; const m = B.foe[0].m, have = rnFam().has(famK(m.k)), a = area(), n = LP(base(d)), hd = t('lvW0', n), fits6 = moOk(m); let x = '', i = 0, want = 0;
+    start({wild: 1}); foeIs(d, lv); B.fa = 0; const m = B.foe[0].m, have = rnFam().has(famK(m.k)) || !RNS.nz && GOT.has(famK(m.k)), a = area(), n = LP(base(d)), hd = t('lvW0', n), fits6 = moOk(m); let x = '', i = 0, want = 0;
     if (RNS.nz) { const done = a && rnUsed(a.n); if (!fits6) x = t('lvWT'); else if (RNS.dup && have) x = t('lvWD'); else if (done) x = t('lvWU'); else { want = 1; i = 2; x = a ? t('lvWF') : t('lvWF0'); } }
     else { const odd = Math.max(0, ...(ENC[m.k] || []).filter(e => PLACE && rnBase(e[0]) === rnBase(PLACE)).map(e => parseFloat(e[2]) || 0)); if (have) x = t('lvWH'); else { x = t('lvWN'); i = 1; let g = null; try { g = good(m); } catch (e) { } if (g != null) { want = 1; i = 2; x += ' ' + t('lvWG', BT(BOSS[g])); } if (odd > 0 && odd <= 5) { want = 1; x += ' ' + t('lvWR', nf(odd)); } } }
-    B.want = want; B.nz1 = RNS.nz && want && a ? a.n : ''; out('wild', hd + ' ' + x, i);
+    B.wt = x; B.want = want; B.nz1 = RNS.nz && want && a ? a.n : ''; out('wild', hd + ' ' + x, i);
   }
   /* Nuzlocke: the encounter of this place is noted by itself */
-  function caught() { const p = B.nz1, k = B.foe[0].m.k; if (p && !rnUsed(p)) { rnCatch(k, p); out('note', t('lvN1', LP(base(B.foe[0].m.d)), LL(p)), 1); } end(); }
+  const GOT = new Set(LS.g('lvgot', []) || []); /* caught while Live was on, also outside a Nuzlocke */
+  function caught() { const p = B.nz1, k = B.foe[0].m.k; GOT.add(famK(k)); LS.s('lvgot', [...GOT].slice(-400)); if (p && !rnUsed(p)) { rnCatch(k, p); out('note', t('lvN1', LP(base(B.foe[0].m.d)), LL(p)), 1); } end(); }
   function left() { const p = B.nz1; if (p && !rnUsed(p)) { RNS.m[p] = 1; rnChg(); out('note', t('lvN2', LL(p)), 1); } end(); }
 
   /* ---------- hints ---------- */
   const pos = () => JSON.stringify([B.a, B.fa, Math.round((B.hp[B.a] || 0) * 50), Math.round((B.fhp[B.fa] || 0) * 48), B.used, B.st[B.a], B.fst[B.fa], B.b, B.fb, B.wx]);
   const sit = x => Object.assign({me: B.me, a: B.a, hp: B.hp, st: B.st, b: B.b, foe: B.foe, fa: B.fa, fhp: B.fhp, fst: B.fst, fb: B.fb, mega: B.mega, wx: B.wx, turn: B.turn}, x);
   async function turn() {
-    if (B.two) return; if (!B.me.length || B.un) { if (!noP) { noP = 1; out('team', t('lvNo'), 1); } return; } if (B.a < 0 || B.fa < 0 || !B.foe) return;
-    const k = pos(); if (k === B.k) return; B.k = k; B.turn++; const me = ++TOK, b = B, want = B.wild && B.want, r = await SIMX.watch(sit({prob: want ? 1 : 0}), () => me === TOK); if (!r || me !== TOK || b !== B) return; const dng = r.dng ? t('lvD', LP(base(b.me[b.a].m.d))) + ' ' : '', i = r.dng ? 2 : 1;
-    if (r.catch) out('turn', dng + (r.ko ? t('lvC3') : r.use ? t(r.st ? 'lvC4' : 'lvC1', LM(r.use)) : t('lvC2')), i); else if (r.t && (!b.wild || r.dng)) out('turn', dng + r.t, i);
+    if (B.two) return; if (!B.me.length || B.un) { if (B.k !== 'no') { B.k = 'no'; out('turn', t(B.me.length ? 'lvNk' : 'lvNo'), B.noP ? 0 : 1); B.noP = 1; } return; } if (B.a < 0 || B.fa < 0 || !B.foe) return;
+    const k = pos(); if (k === B.k) return; B.k = k; B.turn++; const me = ++TOK, v0 = B.me[B.a];
+    /* the moves were only filled in by the guide: a hint for a move that isn't there helps nobody */
+    if (v0.gs && v0.gs.includes('mv')) { out('turn', t('lvFt', LP(base(v0.m.d))), 1); return; }
+    const b = B, want = B.wild && B.want, r = await SIMX.watch(sit({prob: want ? 1 : 0}), () => me === TOK); if (!r || me !== TOK || b !== B) return; const dng = r.dng ? t('lvD', LP(base(b.me[b.a].m.d))) + ' ' : '', i = r.dng ? 2 : 1;
+    if (r.catch) out('turn', dng + (r.ko ? t('lvC3') : r.use ? t(r.st ? 'lvC4' : 'lvC1', LM(r.use)) : t('lvC2')), i); else if (r.t) out('turn', dng + r.t, b.wild && !r.dng ? 0 : i, more(r));
   }
-  async function sendIn() { const b = B, me = ++TOK; if (b.two || b.wild && b.fhp[b.fa] === 0 || b.fa < 0 || !b.me.some((v, i) => b.hp[i] > 0)) return; const r = await SIMX.watch(sit({rep: 1}), () => me === TOK); if (r && me === TOK && b === B && r.t) out('send', r.t, 2); }
+  /* the other good choice: who else could come in, or the best attack if switching is better. In one line only if it is nearly as good */
+  const nmO = i => LP(base(B.me[i].m.d)), more = r => { const A = (r.alts || []).filter(x => B.hp[x.sw] > 0), n = A[0]; return {alts: A.map(x => x.sw), mi: r.mi, sw: r.sw, s: r.sw != null ? r.alm && r.w - r.alm.w <= .25 ? t('lvUs', LM(r.alm.n)) : n && r.w - n.w <= .1 ? t('lvSw', nmO(n.sw)) : '' : n && r.w - n.w <= .25 ? t('lvSw', nmO(n.sw)) : ''}; };
+  async function sendIn() { const b = B, me = ++TOK; if (b.two || b.wild && b.fhp[b.fa] === 0 || b.fa < 0 || !b.me.some((v, i) => b.hp[i] > 0)) return; const r = await SIMX.watch(sit({rep: 1}), () => me === TOK); if (r && me === TOK && b === B && r.t) out('send', r.t, 2, more(r)); }
 
   /* ---------- the party on the lower screen: who has how many HP, and who is new ---------- */
   function party(T) { const S = B ? B.me : mineS(); if (!S.length) return; for (const q of T) { const r = LIVE.solve(q.L, S.flatMap(myN), 'b', .3); if (!r) continue; LIVE.learn(r, 'b'); const i = S.findIndex(v => myN(v).includes(r.s)), h = q.now != null ? q.now / q.max : q.hp; HP.set(S[i].m.d, {h, s: (HP.get(S[i].m.d) || {}).s || ''}); if (B && i !== B.a) B.hp[i] = h; } }
-  function known(M) { if (!B || B.a < 0) return; const R = M.map(q => q && LIVE.solve(q, moves(), 'b', .5)); if (R.some((r, i) => !r && M[i])) return; const L = R.filter(Boolean).map(r => { LIVE.learn(r, 'b'); return MV[MVN[norm(r.s)]]; }).filter(Boolean); const v = B.me[B.a]; if (!L.length || L.map(m => m.n).join() === v.mv.map(m => m.n).join()) return; v.mv = L.map(m => ({n: m.n, t: m.t, c: m.c})); if (B.turn && B.k) { B.k = ''; turn(); } }
+  /* somebody is there the guide doesn't know: the whole picture is read once (float.js) */
+  function strange(T) { const S = mineS(), N = S.flatMap(myN), un = !S.length || T.length > S.length || T.some(q => !LIVE.solve(q.L, N, 'b', .3)); if (!un) { ps = ''; return; } const s = T.map(q => LIVE.text(q.L, 'b')).join('|'); if (s !== ps) { ps = s; pn = 0; } if (++pn === 3) ask(); }
+  function known(M) { if (!B || B.a < 0) return; const R = M.map(q => q && LIVE.solve(q, moves(), 'b', .5)); if (R.some((r, i) => !r && M[i])) return; const L = R.filter(Boolean).map(r => { LIVE.learn(r, 'b'); return MV[MVN[norm(r.s)]]; }).filter(Boolean); const v = B.me[B.a]; if (!L.length || B.un) return; const gs = v.gs && v.gs.includes('mv'); if (!gs && L.map(m => m.n).join() === v.mv.map(m => m.n).join()) return; v.mv = L.map(m => ({n: m.n, t: m.t, c: m.c}));
+    /* kept: from now on these are read moves, not guessed ones */
+    if (gs) { v.gs = v.gs.filter(x => x !== 'mv'); const c = MINE && (MINE.party || []).find(c => c.k === v.m.k); if (c) { c.mv = L.map(m => m.n); c.gs = (c.gs || []).filter(x => x !== 'mv'); LS.s('mine', MINE); } } if (B.turn && B.k) { B.k = ''; turn(); } }
 
   /* ---------- one look ---------- */
   function on(o) {
@@ -113,9 +126,11 @@ window.LIVEG = (() => {
     if (WLD) { /* the level stands on the plate, a moment later; without it (gone quickly) it is said without */ const lv = o.foe && +o.foe.lv; if (lv || ++WLD.n > 6) { const w = WLD; WLD = null; wild(w.d, lv || 0); } }
     if (!B && o.foe && o.me) start({});
     if (B && (o.foe || o.me)) plates(o);
-    if (o.T) party(o.T); if (o.M) known(o.M);
+    if (o.T) { party(o.T); strange(o.T); } if (o.M) known(o.M);
+    /* another text: the turn is played */
+    if (ADV && ADV.k === 'turn' && L && o.msg.length > 3 && !/^What/.test(o.msg)) { ADV = null; if (B) B.k = ''; }
     if (B && m && /^What will /.test(m) && o.me && o.foe) { if (++cnt > 1) turn(); } else cnt = 0;
   }
   let WLD = null;
-  return {ok: okGame, on, places: () => [...new Set((WORLDX && WORLDX.data ? WORLDX.data.areas : []).map(a => a.n.split(':')[0]).concat(Object.values(ENC).flatMap(e => e.map(x => x[0].split(':')[0]))))], set tell(f) { say = f; }, load: () => WORLDX && !WORLDX.data ? WORLDX.load() : Promise.resolve(), get now() { return NOW; }, get b() { return B; }, get place() { return PLACE; }, t};
+  return {ok: okGame, on, places: () => [...new Set((WORLDX && WORLDX.data ? WORLDX.data.areas : []).map(a => a.n.split(':')[0]).concat(Object.values(ENC).flatMap(e => e.map(x => x[0].split(':')[0]))))], set tell(f) { say = f; }, set want(f) { ask = f; }, get adv() { return ADV; }, again() { ps = ''; pn = 0; if (B && !B.turn) B.me = []; }, load: () => WORLDX && !WORLDX.data ? WORLDX.load() : Promise.resolve(), get now() { return NOW; }, get b() { return B; }, get place() { return PLACE; }, t};
 })();

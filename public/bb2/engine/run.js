@@ -145,7 +145,7 @@ else if(q==='ke'){RNK={i:+a,q:1,bi:nextBoss()};rnR()}
 if(q==='dead'||q==='ke'||q==='kt'||q==='beat'){const c=$('#rnk');if(c)c.scrollIntoView({block:'center'})}});
 /* ---------- several runs of one game ----------
    the run you play uses the normal keys; every other one waits in run@<id> as a copy of them. Changing runs swaps them and loads the page again */
-const RUK=['stage','beat','trbeat','box','run','starter','stsrc','mine','dfo','svlm','bnote','myt','thist','locks','tera','shop','rando','runlog','dif','bkfix'],rsGet=k=>localStorage.getItem(LSK(k)),RS=Object.assign({cur:1,L:[{id:1,n:''}]},LS.g('runs',null)||{});let RSM='',RSD=0,RSO=0,RSE=0;
+const RUK=['stage','beat','trbeat','box','run','starter','stsrc','mine','dfo','svlm','bnote','myt','thist','locks','tera','shop','rando','runlog','dif','bkfix','lvgot'],rsGet=k=>localStorage.getItem(LSK(k)),RS=Object.assign({cur:1,L:[{id:1,n:''}]},LS.g('runs',null)||{});let RSM='',RSD=0,RSO=0,RSE=0;
 const rsName=r=>r.n||tr('rsN',r.id),rsCur=()=>RS.L.find(r=>r.id===RS.cur)||RS.L[0],rsJ=(o,k)=>{try{return o[k]==null?null:JSON.parse(o[k])}catch(e){return null}};
 function rsGo(id,fresh){const out={};let inn=fresh;const put=o=>{RUK.forEach(k=>localStorage.removeItem(LSK(k)));for(const k in o)localStorage.setItem(LSK(k),o[k])};
 try{RUK.forEach(k=>{const v=rsGet(k);if(v!=null)out[k]=v});if(!inn)inn=JSON.parse(rsGet('run@'+id));if(!inn)throw 0;localStorage.setItem(LSK('run@'+RS.cur),JSON.stringify(out))}catch(e){RSM=tr('rsFull');return false}

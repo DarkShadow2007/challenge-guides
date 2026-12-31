@@ -32,6 +32,15 @@ It isn't in the Play Store: readers download `public/app/challenge-guides.apk` f
 - The text over the game lets touches through. Android only allows that for windows that are see-through enough (alpha below 0.8): keep `cp.alpha` under it.
 - Voices: the phone's voices have code names, so nobody can tell which one is good. `Speech.plain` takes the one the phone itself uses for the language, only ones that speak on the phone. The natural voice (`ASK.voice.load`) is offered right in the window (`vox` in `float.js`), because the app doesn't share it with the browser.
 
+## Live starts by itself (version 5)
+
+- As soon as the small window's page is there, `float.js` starts Live in the games it can read. Not if the reader stopped it (👁, then ⏹: key `app:lvoff`) and not after Android closed the view of the screen (`lvx`: starting again would open Android's question out of nowhere).
+- What to do now (`LIVEG.adv`: best choice, second best, who could come in) stays under the game until the turn is played (`strip`), in wild battles too (there without the voice, unless somebody could faint). Without read moves it asks to open them once instead of naming a move that may not be there (`gs` with `mv`, `known`).
+- It goes on looking while the window is open: `CGA.over()` tells the page which part of the screen the window covers; over the lower screen only the upper one is read, over the upper one nothing. The window follows the battle (`nowW`, `FLOP.fight`).
+- A party on the screen that the guide doesn't know is read once from a whole picture (`strange` in `live.js` of the engine, `read1`).
+- The questions in the window come from the moment (`FLOP.ctx` in `bb2/engine/ask.js`): battle (why this move, what can it do to me, who can handle it, who else do they have), wild Pokémon (worth catching?), place (what lives here, who is dangerous), before a big battle. `lvA` answers the battle ones from what Live has read. An answer stays open until there is new advice, then the battle is back by itself.
+- A tap without Live looks for a running battle first (`glance`), then for the party.
+
 ## Live (version 3)
 
 - On in the small window (👁) or in ☰. For Boundless Black 2 and the Unova games in English on an emulator (`lvOk` in `float.js`, `lvG` in `app.js`), never for Champions.

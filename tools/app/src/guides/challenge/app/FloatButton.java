@@ -173,7 +173,7 @@ public class FloatButton extends Service {
   /** the page only keeps its pace while Android thinks that it can be seen: one dot of it stays */
   private void dot() { if (panel == null || open || !live) return; pp.x = pp.y = 0; pp.width = pp.height = 1; pp.flags |= WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE; panel.setVisibility(View.VISIBLE); wm.updateViewLayout(panel, pp); }
   private final Runnable peek = new Runnable() { @Override public void run() {
-    Handler e = eyes; if (e == null) return; try { if (!open && !busy && !told) once(); } catch (Exception x) { } e.postDelayed(this, 420);
+    Handler e = eyes; if (e == null) return; try { if (!busy && !told) once(); } catch (Exception x) { } e.postDelayed(this, 420);
   } };
   private void once() {
     int[] X = lx, Y = ly; if (X == null || Y == null) return; Point s = size(); if (s.x != lw || s.y != lh) { lx = ly = null; main.post(() -> { try { if (vd != null) connect(); } catch (Exception e) { } side(); if (bub != null) wm.updateViewLayout(bub, bp); if (web != null) web.evaluateJavascript("FLO.turned()", null); }); return; }
@@ -312,6 +312,8 @@ public class FloatButton extends Service {
     /** the picture of the screen as PNG, in pieces; "" = there is none or it is over */
     @JavascriptInterface public String shot(int off, int len) { byte[] b = shot; if (b == null || off < 0 || off >= b.length) return ""; return Base64.encodeToString(b, off, Math.min(Math.min(len, 1 << 21), b.length - off), Base64.NO_WRAP); }
     @JavascriptInterface public void shotDone() { main.post(() -> shot = null); }
+    /** the open window's upper and lower edge on the screen ("top,bottom", "" = closed): in Live it goes on looking, the page leaves out what the window covers */
+    @JavascriptInterface public String over() { WindowManager.LayoutParams p = pp; return open && p != null ? p.y + "," + (p.y + p.height) : ""; }
     /** how high the content is, in CSS pixels */
     @JavascriptInterface public void tall(int px) { main.post(() -> { int t = dp(px + 4); if (t == tall || panel == null) return; tall = t; if (live && !open) return; place(); wm.updateViewLayout(panel, pp); }); }
     /* Live, see live(): on, off, one whole picture (to find the game), the dots to look at from now on, the dots themselves (3 bytes each, "" = none), the caption */

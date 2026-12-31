@@ -4978,7 +4978,7 @@ function wsH(sets) {
 }
 /* ---------- "Live": a real battle on the player's screen (engine/live.js) ----------
    d = {me: your sets, a: who is out, hp: [share of HP left per Pokémon], st: [status], b: stages of the one that is out, foe: [rows like X.bossFoes], fa, fhp, fst, fb, mega: already used, wx, turn, rep: 1 = somebody has to be sent in, prob: weaken only (catch it)}
-   wanted() = is the answer still needed? -> {mi | sw, g: goal, t: one sentence, w: share of the test battles won, dng: could faint this turn, by: the move} or null */
+   wanted() = is the answer still needed? -> {mi | sw, g: goal, t: one sentence, w: share of the test battles won, dng: could faint this turn, by: the move, alts: who else could come in [{sw, w}], alm: the best attack if switching is better {n, w}} or null */
 async function watch(d, wanted) {
   await loadFx(); const kb = B, kr = RNG, kn = NEED, km = MEGA, ks = SFP, kp = PSEL; let base, q, P, F;
   const set = () => { B = base; NEED = d.rep ? {slot:null} : null; MEGA = 1; PSEL = null; }, back = () => { B = kb; NEED = kn; MEGA = km; SFP = ks; PSEL = kp; RNG = kr; }, put = (m, h, st, b) => { m.hp = h == null ? m.max : h <= 0 ? 0 : Math.max(1, Math.round(m.max * Math.min(1, h))); if (st) { m.s = st; if (st === 'slp') m.sT = 2; } if (b) m.b = b.slice(); };
@@ -4999,7 +4999,7 @@ async function watch(d, wanted) {
     const sf = SAFE(), R = opts.map(x => Object.assign(x, {w:0, n:0, s:0, v:0, sf, out:d.rep && repOut(x.sw, null) ? 1 : 0})), sd = 4040 + (d.turn || 0) * 31, T0 = Date.now(), on = () => !wanted || wanted();
     const go = async (L, n, k0) => { set(); SFP = sf; /* without workers the play-outs run in here */ try { const p = rollMany(base, on, L.map(x => ({o:x, n, k0})), (x, c, k) => { set(); SFP = sf; return d.rep ? rollRep(base, x.sw, null, c, sd, k) : rollAct(base, x, c, sd, k, null); }, x => d.rep ? {sw:x.sw, slot:null, seed:sd} : {o:{mi:x.mi, k:x.k, sw:x.sw, st:x.st, mega:x.mega}, seed:sd, ctx:null}, () => {}); if (poolGet()) back(); return await p; } finally { back(); } };
     if (!(await go(R, 12, 0))) return null; if (Date.now() - T0 < 2500) { const ext = R.slice().sort(simSort).slice(0, 3); const qo = q && R.find(x => sameOpt(x, q)); if (qo && !ext.includes(qo)) ext.push(qo); if (!(await go(ext, 28, 12))) return null; }
-    set(); R.sort(simSort); const pk = simPick(R, q), b = pk.o; return Object.assign(say(b, !pk.kept) || quick, dng, {w:b.w / Math.max(1, b.n)});
+    set(); R.sort(simSort); const pk = simPick(R, q), b = pk.o, wr = x => x.w / Math.max(1, x.n), mo = b.sw != null && !d.rep && R.find(x => x.sw == null && !x.st); return Object.assign(say(b, !pk.kept) || quick, dng, {w:wr(b), alts:R.filter(x => x !== b && x.sw != null).slice(0, 3).map(x => ({sw:x.sw, w:wr(x)})), alm:mo && P.mv[mo.mi] ? {n:P.mv[mo.mi].n, w:wr(mo)} : null});
   } catch (e) { console.warn('live', e); return null; } finally { back(); }
 }
 return {

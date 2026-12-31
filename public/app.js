@@ -3,7 +3,7 @@
    A guide that can read pictures says so in window.SHAREIN = {foe | team | party | box: files => …}; address #app=foe opens it with the shared pictures. */
 window.CGAPP = (() => {
   const D = document, S0 = D.currentScript.src, BASE = S0.replace(/app\.js.*$/, ''), A = window.CGA, SM = !!A.small /* = the small window over the game, see float.js */, L12 = ['en', 'de', 'fr', 'es', 'it', 'pt', 'pt-PT', 'fil', 'ja', 'ko', 'zh', 'zh-TW'];
-  const V = 4; /* newest version of the app */
+  const V = 5; /* newest version of the app */
   const get = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }, put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
   const E = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), lang = () => D.documentElement.lang || 'en', t = k => { const r = (window.APPT || {})[k]; return r ? r[Math.max(0, L12.indexOf(lang()))] : k; };
   const un64 = b => { const s = atob(b), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; };
@@ -57,15 +57,15 @@ window.CGAPP = (() => {
   async function float() {
     await need(); const {sheet, head, row} = PICB, p = (...k) => k.map(x => `<p>${E(t(x))}</p>`).join('');
     if (A.floats()) { sheet(head('⚔️ ' + t('flT')) + p('flOk') + (lvG() ? row('live', '👁', t('lvT')) + `<p class="mu">${E(t('lvP'))}</p>` : '') + row('off', '⏹️', t('flOff')), k => { if (k === 'live') A.liveGo(); else if (k) A.floatOff(); }); return; }
-    const L = here() ? null : await PICB.games(), d = sheet(head('⚔️ ' + t('flT')) + p('flP', 'flS') + (L ? PICB.sel(L) : '') + `<p><b>${E(t('flA'))}</b></p><p>1. ${E(t('flA1'))}</p><p>2. ${E(t('flA2'))}</p>` + row('y', '✅', t('flGo')),
-      k => { if (!k) return; let u = location.href.split('#')[0]; if (L) { const g = d.querySelector('#cgag').value; put('app:g', g); u = PICB.url('party', g).href; } FU = u; A.floatOn(u); });
+    const L = here() ? null : await PICB.games(), d = sheet(head('⚔️ ' + t('flT')) + p('flP') + `<p id="cgas">${E(t(lvG() ? 'flS2' : 'flS'))}</p>` + (L ? PICB.sel(L) : '') + `<p><b>${E(t('flA'))}</b></p><p>1. ${E(t('flA1'))}</p><p>2. ${E(t('flA2'))}</p>` + row('y', '✅', t('flGo')),
+      k => { if (!k) return; let u = location.href.split('#')[0]; if (L) { const g = d.querySelector('#cgag').value; put('app:g', g); u = PICB.url('party', g).href; } FU = u; A.floatOn(u); }), q = L && d.querySelector('#cgag'); if (q) { const f = () => { d.querySelector('#cgas').textContent = t(lvG(PICB.url('party', q.value).href) ? 'flS2' : 'flS'); }; q.addEventListener('change', f); f(); }
   }
   /* Live (float.js) reads the DS games of Unova so far, and Boundless Black 2 */
   const lvG = u => !!A.liveGo && (u ? /\/bb2\/|[?&]g=(black|white)/.test(u) : here() ? G.id === 'bb2' || G.gen === 5 : /bb2|black|white/.test(get('app:g') || ''));
   let FU = '';
   async function floated(s) {
     dispatchEvent(new Event('cgfloat')); if (s === 'off') return; await need(); const {sheet, head, row} = PICB, ag = row('y', '🔄', t('flAg')), f = k => { if (k === 'i') A.info(); else if (k && FU) A.floatOn(FU); };
-    if (s === 'ok') sheet(head('✅ ' + t('flR')) + `<p>${E(t('flOk'))}</p>` + (lvG(FU) ? `<p><b>👁 ${E(t('lvT'))}</b><br>${E(t('lvP'))}</p>` + row('live', '👁', t('lvOn')) : '') + (A.pops() ? `<p class="mu">${E(t('flXm'))}</p>` + row('p', '⚙️', t('flXb')) : ''), k => { if (k === 'live') A.liveGo(); else if (k) A.perms(); });
+    if (s === 'ok') sheet(head('✅ ' + t('flR')) + `<p>${E(t('flOk'))}</p>` + (lvG(FU) ? `<p><b>👁 ${E(t('lvT'))}</b><br>${E(t('lvP'))}</p>` : '') + (A.pops() ? `<p class="mu">${E(t('flXm'))}</p>` + row('p', '⚙️', t('flXb')) : ''), k => { if (k) A.perms(); });
     else if (s === 'no') sheet(head(t('flNo')) + `<p>${E(t('flNoP'))}</p>` + row('i', '⚙️', t('flI')) + ag, f);
     else sheet(head('⚔️ ' + t('flT')) + `<p>${E(t(s === 'x' ? 'flX' : 'flE'))}</p>` + ag, f);
   }

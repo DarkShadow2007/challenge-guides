@@ -43,7 +43,7 @@ import org.json.JSONObject;
 public class MainActivity extends Activity {
   static final String HOME = "https://challenge-guides.ds27.workers.dev/";
   /** what the website can count on; goes up with every new thing the bridge can do (also in build.sh) */
-  static final int V = 4;
+  static final int V = 5;
   static final int PICK = 1, SAVEFILE = 2, STORE = 3;
 
   private FrameLayout root;
