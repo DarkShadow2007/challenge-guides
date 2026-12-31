@@ -75,7 +75,7 @@ public class FloatButton extends Service {
   private ImageReader reader;
   private int w, h;
   private volatile boolean busy, open;
-  private boolean ready, top;
+  private boolean ready; private long folded;
   private int tall;
   private volatile byte[] shot;
   private boolean locked;
@@ -97,7 +97,7 @@ public class FloatButton extends Service {
   private int dp(float x) { return Math.round(x * ctx.getResources().getDisplayMetrics().density); }
 
   @Override public void onCreate() {
-    super.onCreate(); me = this; ctx = this; keep = getSharedPreferences("float", MODE_PRIVATE); top = keep.getBoolean("top", false);
+    super.onCreate(); me = this; ctx = this; keep = getSharedPreferences("float", MODE_PRIVATE);
     if (Build.VERSION.SDK_INT >= 30) { Display d = getSystemService(DisplayManager.class).getDisplay(Display.DEFAULT_DISPLAY); ctx = createDisplayContext(d).createWindowContext(WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY, null); }
     ctx = new android.view.ContextThemeWrapper(ctx, R.style.App); wm = (WindowManager) ctx.getSystemService(WINDOW_SERVICE);
   }
@@ -188,7 +188,7 @@ public class FloatButton extends Service {
   private final Runnable quiet = () -> { if (cap != null) cap.setVisibility(View.GONE); };
   private void caption(String x, int ms) {
     main.removeCallbacks(quiet); if (x.isEmpty()) { quiet.run(); return; }
-    if (cap == null) { cap = new TextView(ctx); cap.setTextColor(Color.WHITE); cap.setTextSize(15); cap.setPadding(dp(14), dp(9), dp(14), dp(10)); GradientDrawable g = new GradientDrawable(); g.setColor(0xe6161a2e); g.setCornerRadius(dp(16)); g.setStroke(dp(1), 0x66ffffff); cap.setBackground(g); cp = lay(-2, -2, Gravity.TOP | Gravity.CENTER_HORIZONTAL); cp.flags |= WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE; cp.alpha = .8f; wm.addView(cap, cp); }
+    if (cap == null) { cap = new TextView(ctx); cap.setTextColor(Color.WHITE); cap.setTextSize(15); cap.setPadding(dp(14), dp(9), dp(14), dp(10)); GradientDrawable g = new GradientDrawable(); g.setColor(0xe6161a2e); g.setCornerRadius(dp(16)); g.setStroke(dp(1), 0x66ffffff); cap.setBackground(g); cp = lay(-2, -2, Gravity.TOP | Gravity.CENTER_HORIZONTAL); cp.flags |= WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE; /* anything less see-through than 80 % and Android keeps the touches from the game */ cp.alpha = .72f; wm.addView(cap, cp); }
     /* under the game, else (sideways) at the lower edge: never on the texts that are read */
     Point s = size(); int[] Y = ly; int low = Y == null ? 0 : Y[Y.length - 1]; cap.setMaxWidth(Math.min(s.x - dp(24), dp(520))); if (low > 0 && low < s.y - dp(150)) { cp.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL; cp.y = low + dp(10); } else { cp.gravity = Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL; cp.y = dp(Y == null ? 90 : 14); }
     cap.setText(x); cap.setVisibility(View.VISIBLE); wm.updateViewLayout(cap, cp); main.postDelayed(quiet, Math.max(1500, Math.min(15000, ms)));
@@ -204,7 +204,7 @@ public class FloatButton extends Service {
 
   @SuppressLint("ClickableViewAccessibility")
   private void button() {
-    int d = dp(52); bub = round("", 0xff5b6cf0, 0xff1d2a78, d); /* the logo of the app: its picture is made for a cut to two thirds */ android.graphics.drawable.LayerDrawable logo = new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[] {bub.getBackground(), getDrawable(R.drawable.icon_fg)}); int cut = -d * 17 / 100; logo.setLayerInset(1, cut, cut, cut, cut); bub.setBackground(logo); bub.setContentDescription(getString(R.string.app)); bub.setOnClickListener(v -> { if (live && web != null && ready) { show(!open); if (open) web.evaluateJavascript("FLO.live()", null); } else shoot(); });
+    int d = dp(52); bub = round("", 0xff5b6cf0, 0xff1d2a78, d); /* the logo of the app: its picture is made for a cut to two thirds */ android.graphics.drawable.LayerDrawable logo = new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[] {bub.getBackground(), getDrawable(R.drawable.icon_fg)}); int cut = -d * 17 / 100; logo.setLayerInset(1, cut, cut, cut, cut); bub.setBackground(logo); bub.setContentDescription(getString(R.string.app)); bub.setOnClickListener(v -> { boolean back = System.currentTimeMillis() - folded < 120000; folded = 0; /* folded up a moment ago: the same answer again */ if (back && !open && !live && web != null && ready) show(true); else if (live && web != null && ready) { show(!open); if (open) web.evaluateJavascript("FLO.live()", null); } else shoot(); });
     bp = lay(d, d, Gravity.TOP | Gravity.LEFT); side(); wm.addView(bub, bp); awake();
     bin = round("✕", 0xffd3352b, 0xff8d1a14, dp(64)); bin.setVisibility(View.GONE); WindowManager.LayoutParams q = lay(dp(64), dp(64), Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL); q.y = dp(72); wm.addView(bin, q);
     int slop = ViewConfiguration.get(ctx).getScaledTouchSlop();
@@ -236,12 +236,14 @@ public class FloatButton extends Service {
   @SuppressLint("SetJavaScriptEnabled")
   private void window() {
     ready = false; boolean n = (ctx.getResources().getConfiguration().uiMode & 48) == 32; panel = new FrameLayout(ctx); GradientDrawable g = new GradientDrawable(); g.setColor(n ? 0xff13131b : 0xffffffff); g.setCornerRadius(dp(20)); g.setStroke(dp(1), n ? 0xff3a3a4c : 0xffc9ccda); panel.setBackground(g); panel.setClipToOutline(true); panel.setPadding(dp(1), dp(1), dp(1), dp(1)); panel.setVisibility(View.GONE);
-    web = new WebView(ctx); web.setBackgroundColor(Color.TRANSPARENT); WebSettings s = web.getSettings(); s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true); s.setMediaPlaybackRequiresUserGesture(false); s.setAllowFileAccess(false); s.setAllowContentAccess(false); s.setGeolocationEnabled(false); s.setTextZoom(100); s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW); s.setUserAgentString(s.getUserAgentString() + " ChallengeGuides/" + MainActivity.V);
+    web = new WebView(ctx); web.setBackgroundColor(Color.TRANSPARENT); hold(); WebSettings s = web.getSettings(); s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true); s.setMediaPlaybackRequiresUserGesture(false); s.setAllowFileAccess(false); s.setAllowContentAccess(false); s.setGeolocationEnabled(false); s.setTextZoom(100); s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW); s.setUserAgentString(s.getUserAgentString() + " ChallengeGuides/" + MainActivity.V);
     bridge = new Bridge(); web.addJavascriptInterface(bridge, "CGA");
     web.setWebViewClient(new WebViewClient() {
       /* only the guide itself is shown here; everything else opens in the app or the browser */
       @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) { if (!r.isForMainFrame() || r.getUrl().toString().split("#")[0].equals(url.split("#")[0])) return false; toApp(r.getUrl().toString()); return true; }
       @Override public void onPageStarted(WebView v, String u, Bitmap f) { ready = false; wheel.setVisibility(View.VISIBLE); }
+      /* a quick page may have said that it is there before Android reported its start */
+      @Override public void onPageFinished(WebView v, String u) { v.evaluateJavascript("!!(window.FLO&&FLO.there)", r -> { if ("true".equals(r) && !ready && v == web) bridge.ready(); }); }
       @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) { boolean o = open; drop(); if (o) main.post(() -> { if (bub != null && panel == null) window(); }); return true; }
     });
     /* questions of a page need an app behind them, there is none here */
@@ -253,16 +255,41 @@ public class FloatButton extends Service {
     });
     panel.addView(web, new FrameLayout.LayoutParams(-1, -1)); wheel = new ProgressBar(ctx); panel.addView(wheel, new FrameLayout.LayoutParams(dp(36), dp(36), Gravity.CENTER)); pp = lay(1, 1, Gravity.TOP | Gravity.LEFT); place(); wm.addView(panel, pp); front(); web.loadUrl(url);
   }
-  /** upright: at the bottom or at the top; sideways: on the left or on the right. As high as what is in it, never more than most of the screen */
+  /** On a DS emulator held upright both screens are as wide as the phone: the window lies on the lower one, so the upper one and the buttons stay free. Sideways: on the right.
+      Anywhere else once it was dragged there (by its upper edge, see hold()). As high as what is in it, never more than that screen */
   @SuppressLint("NewApi")
   private void place() {
     if (pp == null) return; Point s = size(); int m = dp(8), T = dp(28), U = dp(28), L = 0, R = 0;
     /* never under the clock, the camera or the phone's own buttons */
-    if (Build.VERSION.SDK_INT >= 30) { android.graphics.Insets i = wm.getMaximumWindowMetrics().getWindowInsets().getInsetsIgnoringVisibility(android.view.WindowInsets.Type.systemBars() | android.view.WindowInsets.Type.displayCutout()); T = i.top; U = i.bottom; L = i.left; R = i.right; } boolean up = s.y >= s.x; int hh = tall > 0 ? tall : dp(180);
-    pp.width = up ? Math.min(s.x - 2 * m, dp(480)) : Math.min(s.x / 2, dp(400)); pp.height = Math.max(dp(110), Math.min(hh, up ? Math.round(s.y * .56f) : s.y - T - U - 2 * m));
-    if (up) { pp.x = (s.x - pp.width) / 2; pp.y = top ? T + m : s.y - pp.height - U - m; } else { pp.x = top ? L + m : s.x - pp.width - R - m; pp.y = Math.max(T + m, (s.y - pp.height) / 2); }
+    if (Build.VERSION.SDK_INT >= 30) { android.graphics.Insets i = wm.getMaximumWindowMetrics().getWindowInsets().getInsetsIgnoringVisibility(android.view.WindowInsets.Type.systemBars() | android.view.WindowInsets.Type.displayCutout()); T = i.top; U = i.bottom; L = i.left; R = i.right; } boolean up = s.y >= s.x; int hh = tall > 0 ? tall : dp(180), ds = Math.round(s.x * .75f);
+    pp.width = up ? Math.min(s.x - 2 * m, dp(480)) : Math.min(s.x / 2, dp(400)); pp.height = Math.max(dp(110), Math.min(hh, up ? Math.min(Math.max(dp(240), ds - m), s.y / 2) : s.y - T - U - 2 * m));
+    float kx = keep.getFloat(up ? "ux" : "sx", -1), ky = keep.getFloat(up ? "uy" : "sy", -1);
+    pp.x = kx >= 0 ? Math.round(kx * s.x) : up ? (s.x - pp.width) / 2 : s.x - pp.width - R - m; pp.y = ky >= 0 ? Math.round(ky * s.y) : up ? T + ds + m : (s.y - pp.height) / 2;
+    pp.x = Math.max(L, Math.min(s.x - pp.width - R, pp.x)); pp.y = Math.max(T, Math.min(s.y - pp.height - U, pp.y));
   }
-  private void show(boolean on) { open = on; if (panel == null) return; if (on) { pp.flags &= ~WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE; place(); quiet.run(); wm.updateViewLayout(panel, pp); } panel.setVisibility(on ? View.VISIBLE : View.GONE); if (on) { bub.animate().cancel(); bub.setAlpha(1); } else { awake(); if (web != null) web.evaluateJavascript("window.FLO&&FLO.hush()", null); if (live) dot(); } }
+  /** its upper edge can be dragged; the buttons there still work */
+  @SuppressLint("ClickableViewAccessibility")
+  private void hold() {
+    int slop = ViewConfiguration.get(ctx).getScaledTouchSlop();
+    web.setOnTouchListener(new View.OnTouchListener() {
+      float x0, y0; int px, py; boolean edge, drag;
+      @Override public boolean onTouch(View v, MotionEvent e) {
+        switch (e.getActionMasked()) {
+          case MotionEvent.ACTION_DOWN: x0 = e.getRawX(); y0 = e.getRawY(); px = pp.x; py = pp.y; edge = e.getY() < dp(50); drag = false; return false;
+          case MotionEvent.ACTION_MOVE:
+            if (!edge || !drag && Math.hypot(e.getRawX() - x0, e.getRawY() - y0) < slop * 1.5) return false;
+            if (!drag) { drag = true; MotionEvent c = MotionEvent.obtain(e); c.setAction(MotionEvent.ACTION_CANCEL); v.onTouchEvent(c); c.recycle(); }
+            Point s = size(); pp.x = Math.max(0, Math.min(s.x - pp.width, px + Math.round(e.getRawX() - x0))); pp.y = Math.max(0, Math.min(s.y - pp.height, py + Math.round(e.getRawY() - y0))); wm.updateViewLayout(panel, pp); return true;
+          case MotionEvent.ACTION_UP: case MotionEvent.ACTION_CANCEL:
+            if (!drag) return false; drag = false; Point t = size(); boolean up = t.y >= t.x; keep.edit().putFloat(up ? "ux" : "sx", pp.x / (float) t.x).putFloat(up ? "uy" : "sy", pp.y / (float) t.y).apply(); place(); wm.updateViewLayout(panel, pp); return true;
+        }
+        return drag;
+      }
+    });
+  }
+  private void show(boolean on) { show(on, false); }
+  /** talk = it may go on talking while the window is gone */
+  private void show(boolean on, boolean talk) { open = on; if (panel == null) return; if (on) { pp.flags &= ~WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE; place(); quiet.run(); wm.updateViewLayout(panel, pp); } panel.setVisibility(on ? View.VISIBLE : View.GONE); if (on) { bub.animate().cancel(); bub.setAlpha(1); } else { awake(); if (web != null && !talk) web.evaluateJavascript("window.FLO&&FLO.hush()", null); if (live) dot(); } }
   /** the button stays above the window */
   private void front() { if (bub == null) return; try { wm.removeView(bub); wm.addView(bub, bp); } catch (Exception e) { } }
   private void drop() { open = ready = false; stopLive(); told = false; if (bridge != null) bridge.speech.end(); bridge = null; if (panel != null) { try { wm.removeView(panel); } catch (Exception e) { } panel.removeAllViews(); } if (web != null) web.destroy(); panel = null; web = null; }
@@ -299,7 +326,9 @@ public class FloatButton extends Service {
     @JavascriptInterface public String frame() { byte[] b = dots; dots = null; told = false; return b == null ? "" : Base64.encodeToString(b, Base64.NO_WRAP); }
     @JavascriptInterface public void cap(String x, int ms) { main.post(() -> { if (bub != null && !(open && !x.isEmpty())) caption(x, ms); }); }
     @JavascriptInterface public void again() { main.post(FloatButton.this::shoot); }
-    @JavascriptInterface public void flip() { main.post(() -> { if (panel == null) return; top = !top; keep.edit().putBoolean("top", top).apply(); place(); wm.updateViewLayout(panel, pp); }); }
+    /** the window goes away, the voice goes on; the button brings the same answer back */
+    @JavascriptInterface public void fold() { main.post(() -> { show(false, true); folded = System.currentTimeMillis(); }); }
+    @JavascriptInterface public void flip() { }
     @JavascriptInterface public void close() { main.post(() -> show(false)); }
     @JavascriptInterface public void open(String u) { main.post(() -> toApp(u)); }
   }

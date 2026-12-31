@@ -31,12 +31,18 @@ class Speech {
   /** [{name, lang, localService}]; empty until the phone's voices are there (then CGTTS('') is called) */
   synchronized String list() {
     up(); JSONArray a = new JSONArray(); if (!ok) return "[]";
-    try { Set<Voice> v = tts.getVoices(); Voice d = tts.getDefaultVoice(); if (v != null) for (Voice x : v) { if (x.getFeatures() != null && x.getFeatures().contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED)) continue; a.put(new JSONObject().put("name", x.getName()).put("voiceURI", x.getName()).put("lang", x.getLocale().toLanguageTag()).put("localService", !x.isNetworkConnectionRequired()).put("default", d != null && d.getName().equals(x.getName()))); } } catch (Exception e) { }
+    try { Set<Voice> v = tts.getVoices(); Voice d = tts.getDefaultVoice(); if (v != null) for (Voice x : v) { if (x.getFeatures() != null && x.getFeatures().contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED)) continue; /* those would send the text away */ if (x.isNetworkConnectionRequired()) continue; a.put(new JSONObject().put("name", x.getName()).put("voiceURI", x.getName()).put("lang", x.getLocale().toLanguageTag()).put("localService", !x.isNetworkConnectionRequired()).put("default", d != null && d.getName().equals(x.getName()))); } } catch (Exception e) { }
     return a.toString();
   }
   synchronized void say(String id, String x, String lang, String name, float rate) {
     if (!id.matches("\\d{1,9}")) return; up(); if (!ok) { js.run("window.CGTTS&&CGTTS('" + id + "',0)"); return; }
-    try { Voice w = null; Set<Voice> v = name.isEmpty() ? null : tts.getVoices(); if (v != null) for (Voice y : v) if (y.getName().equals(name)) w = y; if (w != null) tts.setVoice(w); else tts.setLanguage(Locale.forLanguageTag(lang)); tts.setSpeechRate(rate); tts.speak(x, TextToSpeech.QUEUE_ADD, new Bundle(), id); } catch (Exception e) { js.run("window.CGTTS&&CGTTS('" + id + "',0)"); }
+    try { Voice w = null; Set<Voice> v = name.isEmpty() ? null : tts.getVoices(); if (v != null) for (Voice y : v) if (y.getName().equals(name)) w = y; if (w != null) tts.setVoice(w); else plain(Locale.forLanguageTag(lang)); tts.setSpeechRate(rate); tts.speak(x, TextToSpeech.QUEUE_ADD, new Bundle(), id); } catch (Exception e) { js.run("window.CGTTS&&CGTTS('" + id + "',0)"); }
+  }
+  /** the voice the phone itself uses for this language, as long as it speaks on the phone; else the best one that does */
+  private void plain(Locale l) {
+    tts.setLanguage(l); Voice d = tts.getVoice(), b = null; if (d != null && !d.isNetworkConnectionRequired()) return; Set<Voice> v = tts.getVoices(); if (v == null) return;
+    for (Voice x : v) if (x.getLocale().getLanguage().equals(l.getLanguage()) && !x.isNetworkConnectionRequired() && (x.getFeatures() == null || !x.getFeatures().contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED))) { boolean c = x.getLocale().getCountry().equals(l.getCountry()), k = b != null && b.getLocale().getCountry().equals(l.getCountry()); if (b == null || c && !k || c == k && x.getQuality() > b.getQuality()) b = x; }
+    if (b != null) tts.setVoice(b);
   }
   synchronized void hush() { if (tts != null) try { tts.stop(); } catch (Exception e) { } }
   synchronized void end() { if (tts != null) try { tts.shutdown(); } catch (Exception e) { } tts = null; ok = false; }

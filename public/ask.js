@@ -281,7 +281,7 @@ window.ASK = (() => {
   }
   function sayDev(x) {
     if (!SY) return; const V = voiceOf(vl()), id = sayId, P = cut(x, 160); if (V.n && !V.v) { if (C) noteV(E(t('sayN'))); return; } /* short pieces: long ones break off in some browsers */
-    for (const s of P) { const u = new SpeechSynthesisUtterance(s); u.lang = V.v ? V.v.lang.replace('_', '-') : SL[vl()] || 'en-US'; u.rate = VO.s; if (V.v) u.voice = V.v; /* its real sound: a woman's voice made deeper sounds like a broken computer, not like a man */ if (s === P[P.length - 1]) u.onend = u.onerror = () => said(id); try { SY.speak(u); } catch (e) {} }
+    for (const s of P) { const u = new SpeechSynthesisUtterance(s); u.lang = V.v ? V.v.lang.replace('_', '-') : SL[vl()] || 'en-US'; u.rate = VO.s; if (V.v && !(window.CGTTS && !sexOf(V.v))) u.voice = V.v; /* in the app the voices have code names, nobody can tell which one is good: then the one the phone uses itself */ /* its real sound: a woman's voice made deeper sounds like a broken computer, not like a man */ if (s === P[P.length - 1]) u.onend = u.onerror = () => said(id); try { SY.speak(u); } catch (e) {} }
   }
   /* names spelled the way the voices read them right (tested with speech recognition): "GO" became "Geo", "Pokémon" "Pokimon" */
   const SND = [[/Pok[ée]mon/g, 'Pokay-mon'], [/Pok[ée]dex/g, 'Pokay dex'], [/\bTCG\b/g, 'tee see gee'], [/Nuzlocke/g, 'Nuzlock'], [/\bZ-A\b/g, 'Z A'], [/\bROM\b/g, 'rom']], snd = x => { x = x.replace(/\bGO\b/g, 'Go'); return nat() && vl() === 'en' ? SND.reduce((s, [a, b]) => s.replace(a, b), x) : x; };

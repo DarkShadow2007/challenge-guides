@@ -26,6 +26,12 @@ It isn't in the Play Store: readers download `public/app/challenge-guides.apk` f
 - Android 15 and newer: "show over other apps" is grey for apps from outside a store until "Allow restricted settings" was tapped in the app info (`flNoP`).
 - For ROM hacks and main games only. Not for Champions: an online game may not allow tools on top of it.
 
+## The window over the game (version 4)
+- Upright it lies on the lower screen of a DS emulator (both screens are as wide as the phone, so it starts at 3/4 of the width below the top) and is never higher than that screen: the upper screen and the buttons stay free. Dragged by its upper edge (`hold()`) it stays where it was put, one place each for upright and sideways.
+- — folds it up (`CGA.fold`): the voice goes on, a tap on the button within two minutes brings the same answer back. ✕ also stops the voice.
+- The text over the game lets touches through. Android only allows that for windows that are see-through enough (alpha below 0.8): keep `cp.alpha` under it.
+- Voices: the phone's voices have code names, so nobody can tell which one is good. `Speech.plain` takes the one the phone itself uses for the language, only ones that speak on the phone. The natural voice (`ASK.voice.load`) is offered right in the window (`vox` in `float.js`), because the app doesn't share it with the browser.
+
 ## Live (version 3)
 
 - On in the small window (👁) or in ☰. For Boundless Black 2 and the Unova games in English on an emulator (`lvOk` in `float.js`, `lvG` in `app.js`), never for Champions.
