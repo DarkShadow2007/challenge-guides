@@ -78,22 +78,30 @@ window.PHOTO = (() => {
     const z = Math.min(1, 2600 / Math.max(b.width, b.height)), w = b.width, h = b.height; if (z < 1 || Math.max(w, h) < 500) return null; const a = ctx(sized(b, Math.max(w, h))).getImageData(0, 0, w, h).data;
     const grid = (n, m, at, e2, p0) => { const G = new Float64Array(n); let S = 0; for (let j = 1; j < m; j += 3) for (let i = 1; i < n - e2; i++) { const q = at(i, j) * 4, r = at(i - 1, j) * 4, t = at(i + e2, j) * 4, D = e2 ? k => Math.abs(2 * a[q + k] - a[r + k] - a[t + k]) : k => Math.abs(a[q + k] - a[r + k]), d = D(0) + D(1) + D(2); if (d > (e2 ? 12 : 24)) { G[i] += d; S += d; } }
       if (!S) return null; const P = []; for (let p = p0 ? p0 * .996 : 1.9; p < (p0 ? p0 * 1.004 : 13); p += p * p / n / 5) { let x = 0, y = 0; const k = 2 * Math.PI / p; for (let i = 1; i < n; i++) if (G[i]) { x += G[i] * Math.cos(k * i); y += G[i] * Math.sin(k * i); } P.push({ p, v: Math.hypot(x, y) / S, o: Math.atan2(y, x) / k }); }
-      const mx = Math.max(...P.map(q => q.v)); let e = null; for (const q of P) if (q.v > mx * .88) { if (!e || q.p > e.p * 1.15 || q.v > e.v) e = q; } return e; };
-    const fx = (i, j) => j * w + i, fy = (i, j) => i * w + j; let e = 0, X = grid(w, h, fx, 0), Y = X && X.v > .5 && grid(h, w, fy, 0);
-    if (!Y || Y.v < .5 || Math.abs(X.p / Y.p - 1) > .3) { e = 1; X = grid(w, h, fx, 1); if (!X || X.v < .12) return null; Y = grid(h, w, fy, 1); if (!Y) return null; if (X.v > Y.v) Y = grid(h, w, fy, 1, X.p); else X = grid(w, h, fx, 1, Y.p); if (Math.max(X.v, Y.v) < .4 || Math.min(X.v, Y.v) < .25 || Math.abs(X.p - 8) < .04) return null; /* 8 = the blocks of a JPEG */ }
+      const mx = Math.max(...P.map(q => q.v)); let e = null; for (const q of P) if (q.v > mx * .88) { if (!e || q.p > e.p * 1.15 || q.v > e.v) e = q; }
+      /* sure = nothing else comes close (and it isn't the 8 dot blocks of a JPEG, or a part of them) */
+      if (e) e.sure = e.v > .12 && [8, 4, 8 / 3, 2].every(k => Math.abs(e.p - k) > .03) && P.every(q => q.v < e.v * .75 || [1, 2, 3, 4, .5].some(k => Math.abs(q.p * k / e.p - 1) < .04)); return e; };
+    const fx = (i, j) => j * w + i, fy = (i, j) => i * w + j; let e = 0, X = grid(w, h, fx, 0), Y = X && (X.v > .5 || X.v > .3 && X.sure) && grid(h, w, fy, 0);
+    if (!Y || !(X.v > .5 && Y.v > .5 || X.v > .3 && X.sure && Y.sure && Math.abs(X.p / Y.p - 1) < .01) || Math.abs(X.p / Y.p - 1) > .3) { e = 1; X = grid(w, h, fx, 1); if (!X || X.v < .12) return null; Y = grid(h, w, fy, 1); if (!Y) return null; const two = X.sure && Y.sure && Math.abs(X.p / Y.p - 1) < .003; /* both directions say the same */ if (X.v > Y.v) Y = grid(h, w, fy, 1, X.p); else X = grid(w, h, fx, 1, Y.p); if (!two && (Math.max(X.v, Y.v) < .4 || Math.min(X.v, Y.v) < .25) || Math.abs(X.p - 8) < .04) return null; /* 8 = the blocks of a JPEG */ }
     const N = (g, n) => { const o = ((g.o - e * g.p / 2 + (e ? .5 : 0)) % g.p + g.p) % g.p, k0 = o > g.p * .5 ? -1 : 0, L = []; for (let k = k0; ; k++) { const x = o + (k + .5) * g.p; if (x >= n - .5) break; if (x >= 0) L.push(Math.min(n - 1, Math.floor(x))); } return L; }, A = N(X, w), B = N(Y, h), c = canvas(A.length, B.length), x = ctx(c), d = x.createImageData(c.width, c.height);
     B.forEach((y, j) => A.forEach((u, i) => { const q = (y * w + u) * 4, t = (j * c.width + i) * 4; for (let k = 0; k < 4; k++) d.data[t + k] = a[q + k]; })); x.putImageData(d, 0, 0); return c;
   }
   /* -> the text of a picture and the picture it was read in */
-  async function lines(w, b, fast) {
-    const nat = fast ? null : dots(b); if (nat) b = nat;
+  /* the letters of a DS or GBA game, dot by dot (pixel.js): c = picture in the game's own dots, z = how much bigger the lines L were read */
+  let PX = null; const pix = () => window.PIXEL ? Promise.resolve() : PX = PX || new Promise(ok => { const s = document.createElement('script'), me = [...document.scripts].find(q => /\/photo\.js/.test(q.src)); s.src = me ? me.src.replace('photo.js', 'pixel.js') : '../pixel.js'; s.onload = s.onerror = () => { if (!window.PIXEL) PX = null; ok(); }; document.head.append(s); });
+  async function exact(c, z, L, W) {
+    await pix(); if (!window.PIXEL) return []; const near = t => { const cy = (t.y + t.Y) / 2 * z, h = (t.Y - t.y + 1) * z, out = []; for (const l of L) { if (Math.abs(l.cy - cy) > h * .6) continue; const ws = l.w.filter(q => q.X > t.x * z - h * .4 && q.x < t.X * z + h * .4).map(q => q.s.replace(/[^\p{L}\p{N}.'’-]/gu, '')).filter(Boolean); if (ws.length) { out.push(ws.join(' ')); if (ws.length > 1) out.push(...ws); } } return out; };
+    return PIXEL.read(c, W, near).map(t => { const b = { x: t.x * z, y: t.y * z, X: (t.X + 1) * z, Y: (t.Y + 1) * z }; Object.assign(b, { cx: (b.x + b.X) / 2, cy: (b.y + b.Y) / 2, h: b.Y - b.y, c: 99, e: 1 }); const ws = t.s.split(' '), u = (b.X - b.x) / t.s.length; let at = 0; const w = ws.map(s => { const q = { ...b, s, x: b.x + at * u, X: b.x + (at + s.length) * u }; q.cx = (q.x + q.X) / 2; at += s.length + 1; return q; }); return { ...b, s: t.s, w }; });
+  }
+  async function lines(w, b, fast, W) {
+    const nat = fast ? null : b.width < 257 && b.height < 400 ? sized(b, Math.max(b.width, b.height)) : dots(b); if (nat) b = nat;
     const m = Math.max(b.width, b.height); let c = sized(b, nat ? Math.min(m * 4, 2500) : m < 1000 ? Math.min(m * 4, 1600) : Math.min(m < 1500 ? m * 1.5 : m, 2600)), N = await neat(w, c);
     const full = nat || m < 520 || Math.abs(b.width / b.height - 16 / 9) < .02 && Math.abs(b.width / 480 - Math.round(b.width / 480)) < .01; /* full = a screenshot: nothing to straighten */
     let g = lean(N, c), out = Math.abs(b.width / b.height - 16 / 9) > .2 && m > 2300, cutd = 0; const bent = g => g && (Math.abs(g.a) > .008 || Math.abs(g.b) > .02 || g.x1 - g.x0 < .72 || out);
     for (let it = 0; it < 2 && !full && bent(g); it++) { /* only a few words read: cut out with a lot of room around them, read again, then once more */
       const few = g.x1 - g.x0 < .5 || g.y1 - g.y0 < .28, q = few ? .22 : 0; c = straight(it ? c : b, { ...g, x0: g.x0 - q, x1: g.x1 + q, y0: g.y0 - q, y1: g.y1 + q }); N = await neat(w, c); cutd = 1; out = 0; if (!few) break; g = lean(N, c); }
     if (!cutd && c.width > 1920) { const z = 1920 / c.width; c = sized(b, 1920); for (const l of N) for (const q of [l, ...l.w]) for (const k of ['x', 'y', 'X', 'Y', 'cx', 'cy', 'h']) q[k] *= z; }
-    return { c, L: fast ? N : (await ocr(w, c)).concat(await ocr(w, local(c)), N) };
+    const L = fast ? N : (await ocr(w, c)).concat(await ocr(w, local(c)), N); if (nat && W) L.push(...await exact(nat, c.width / nat.width, L, W)); return { c, L };
   }
   /* a part of the picture once more, twice as big */
   async function again(w, c, x, y, X, Y) {
@@ -145,14 +153,14 @@ window.PHOTO = (() => {
   }
   /* ---------- one picture ---------- */
   const LV = /(?:^|[^a-z])(?:lv|lvl|niv|nv|lu|lw|la|ly|iv|tv|n|l|v)[.,:;]{0,2}\s?(\d{1,3})(?![\d\/])/i;
-  function levels(Ls) { const out = []; for (const L of Ls) for (let i = 0; i < L.w.length; i++) for (const n of [2, 1]) { const ws = L.w.slice(i, i + n); if (ws.length < n) continue; let t = ws.map(z => z.s).join(' '); const lax = L.r && n === 1 && /^[a-z]{0,2}[.,]?[\dilo]{2,3}$/i.test(t); if (lax) t = 'Lv.' + t.replace(/^[a-z]{0,2}[.,]?(?=[\dilo]{2,3}$)/i, '').replace(/[il]/gi, 1).replace(/o/gi, 0); t = t.replace(/(l[vwu][.,:]?\s?)([\dSsOoIl]{2,3})(?![\w])/i, (_, a, b) => /\d/.test(b) ? a + b.replace(/s/gi, 5).replace(/o/gi, 0).replace(/[il]/gi, 1) : a + b); const m = LV.exec(t); if (!m || +m[1] < 1 || +m[1] > 100 || !L.r && ws.every(z => z.c < 40) && !/l[vwu][.,]?\s?\d\d/i.test(t)) continue; const b = ws[0], c = ws.reduce((a, z) => a + z.c, 0) / n, o = out.find(z => Math.abs(z.b.cx - b.cx) < 60 && Math.abs(z.b.cy - b.cy) < b.h) || (out.push({ b, c: 0, V: [] }), out[out.length - 1]); let v = o.V.find(q => q.v === +m[1]); if (!v) o.V.push(v = { v: +m[1], s: 0, c: 0, n: 0 }); v.s += c + 12; v.n++; if (L.r) v.r = 1; if (c > v.c) v.c = c; if (c > o.c) o.b = b, o.c = c; i += n - 1; break; } 
+  function levels(Ls) { const out = []; for (const L of Ls) for (let i = 0; i < L.w.length; i++) for (const n of [2, 1]) { const ws = L.w.slice(i, i + n); if (ws.length < n) continue; let t = ws.map(z => z.s).join(' '); const lax = L.r && n === 1 && /^[a-z]{0,2}[.,]?[\dilo]{2,3}$/i.test(t); if (lax) t = 'Lv.' + t.replace(/^[a-z]{0,2}[.,]?(?=[\dilo]{2,3}$)/i, '').replace(/[il]/gi, 1).replace(/o/gi, 0); t = t.replace(/(l[vwu][.,:]?\s?)([\dSsOoIl]{2,3})(?![\w])/i, (_, a, b) => /\d/.test(b) ? a + b.replace(/s/gi, 5).replace(/o/gi, 0).replace(/[il]/gi, 1) : a + b); const m = LV.exec(t); if (!m || +m[1] < 1 || +m[1] > 100 || !L.r && ws.every(z => z.c < 40) && !/l[vwu][.,]?\s?\d\d/i.test(t)) continue; const b = ws[0], c = ws.reduce((a, z) => a + z.c, 0) / n, o = out.find(z => Math.abs(z.b.cx - b.cx) < 60 && Math.abs(z.b.cy - b.cy) < b.h) || (out.push({ b, c: 0, V: [] }), out[out.length - 1]); let v = o.V.find(q => q.v === +m[1]); if (!v) o.V.push(v = { v: +m[1], s: 0, c: 0, n: 0 }); v.s += c + 12 + (ws[0].e ? 1000 : 0); if (ws[0].e) v.r = 1; v.n++; if (L.r) v.r = 1; if (c > v.c) v.c = c; if (c > o.c) o.b = b, o.c = c; i += n - 1; break; } 
     /* the same number read several times counts more than one lucky reading; a level nobody is sure of needs a second reading */
     for (const o of out) { o.V.sort((a, b) => b.s - a.s); o.v = o.V[0].v; o.c = o.V[0].c; } return out.filter(o => o.V[0].c >= 40 || o.V[0].n > 1 || o.V[0].r); }
   /* HP like 150/150: the highest HP says which levels are possible at all */
-  function hps(Ls) { const out = []; for (const L of Ls) for (const z of L.w) { const m = /(\d{1,3})\s?\/\s?(\d{2,3})(?!\d)/.exec(z.s); if (m && +m[2] > 10 && +m[1] <= +m[2]) out.push({ v: +m[2], cx: z.cx, cy: z.cy, c: z.c, s: z.c + 20 + (m[1] === m[2] ? 40 : 0) }); } return out; }
+  function hps(Ls) { const out = []; for (const L of Ls) for (const z of L.w) { const m = /(\d{1,3})\s?\/\s?(\d{2,3})(?!\d)/.exec(z.s); if (m && +m[2] > 10 && +m[1] <= +m[2]) out.push({ v: +m[2], cx: z.cx, cy: z.cy, c: z.c, s: z.c + 20 + (m[1] === m[2] ? 40 : 0) + (z.e ? 1000 : 0) }); } return out; }
   /* the level that fits the HP: one that was read, else one that differs in one digit (a pixel 5 looks like a 2) */
   function fitLv(z, o, all) {
-    if (!o.hp || !z.hp || z.lv == null) return; const ok = v => { const [a, b] = o.hp(z.key, v); return z.hp.v >= a && z.hp.v <= b; }; if (ok(z.lv)) return; const V = (z.lvs || []).map(q => q.v).filter(ok); if (V.length) { z.lv = V[0]; return; }
+    if (!o.hp || !z.hp || z.lv == null || z.lvs && z.lvs[0].s > 1000) return; const ok = v => { const [a, b] = o.hp(z.key, v); return z.hp.v >= a && z.hp.v <= b; }; if (ok(z.lv)) return; const V = (z.lvs || []).map(q => q.v).filter(ok); if (V.length) { z.lv = V[0]; return; }
     if (z.hp.s < 90) return; z.lq = 1; const t = String(z.lv), C = []; for (let i = 0; i < t.length; i++) for (let d = i || t.length < 2 ? 0 : 1; d < 10; d++) { const v = +(t.slice(0, i) + d + t.slice(i + 1)); if (v && v !== z.lv && ok(v)) C.push(v); } const s = C.filter(v => all.some(q => q !== z && q.lv === v)); if (C.length === 1 || s.length === 1) z.lv = (s.length === 1 ? s : C)[0];
   }
   function parse(Ls, c, ix, lang) {
@@ -193,15 +201,17 @@ window.PHOTO = (() => {
   }
   /* ---------- all pictures together ---------- */
   async function read(files, o) {
-    const on = o.on || (() => { }), w = (on('load'), await worker(o.lang)), pics = []; let n = 0;
-    for (const f of files) { on('read', ++n, files.length); pics.push(await lines(w, await load(f))); }
-    const LL = OCRL[o.lang] ? [o.lang] : ['en', 'de', 'fr', 'es', 'it'], ix = index(o.names, LL);
+    const on = o.on || (() => { }), w = (on('load'), await worker(o.lang)), pics = [], LL = OCRL[o.lang] ? [o.lang] : ['en', 'de', 'fr', 'es', 'it']; let n = 0;
+    /* every name that can stand in a pixel picture; Japanese, Korean and Chinese only get the numbers that way */
+    const px = OCRL[o.lang] ? [] : [...new Set(['p', 'm', 'a', 'i'].flatMap(k => (o.names[k] || []).flatMap(([, N]) => LL.map(l => N[l]).filter(Boolean))))];
+    for (const f of files) { on('read', ++n, files.length); pics.push(await lines(w, await load(f), 0, px)); }
+    const ix = index(o.names, LL);
     /* which language the game is in: the one most of the names belong to */
     let lang = LL[0]; if (LL.length > 1) { const v = {}; for (const p of pics) for (const x of parse(p.L, p.c, ix).K) if (x.k !== 'n') for (const l of x.ls) v[l] = (v[l] || 0) + (x.d ? .5 : 1) * (5 / x.ls.length) + .001; lang = LL.slice().sort((a, b) => (v[b] || 0) - (v[a] || 0))[0]; }
     /* a list of the party with levels missing: read the list again, bigger */
     for (const p of pics) { const R = parse(p.L, p.c, ix, lang); if (!R.party || R.S.every(q => q.lv != null)) continue; const h = Math.max(...R.row.map(q => q.b.h)), ys = R.row.map(q => q.b.cy).sort((a, b) => a - b), gap = Math.min(p.c.height * .2, Math.max(h * 2, ...ys.slice(1).map((y, i) => y - ys[i]))); p.L.push(...await again(w, p.c, Math.min(...R.row.map(q => q.b.x)) - h, ys[0] - gap * 1.4, Math.max(...R.row.map(q => q.b.x)) + p.c.width * .32, ys[ys.length - 1] + gap * 1.4)); }
     /* levels still missing, read only once or not possible with the HP next to them: that little place alone, bigger */
-    for (const p of pics) { const R = parse(p.L, p.c, ix, lang); if (!R.party || !R.O) continue; const { x, y, h, w: lw } = R.O; for (const q of R.S) { const V = q.l && q.l.V[0], bad = V && o.hp && q.hp && (([a, b]) => q.hp.v < a || q.hp.v > b)(o.hp(q.key, q.lv)); if (V && V.n > 1 && !bad) continue; const X = q.b.x + x, Y = q.b.cy + y; p.L.push(...await spot(w, p.c, X - h * .8, Y - h * .95, X + Math.max(lw * 1.25, h * 4.2), Y + h * .95)); } }
+    for (const p of pics) { const R = parse(p.L, p.c, ix, lang); if (!R.party || !R.O) continue; const { x, y, h, w: lw } = R.O; for (const q of R.S) { const V = q.l && q.l.V[0], bad = V && o.hp && q.hp && (([a, b]) => q.hp.v < a || q.hp.v > b)(o.hp(q.key, q.lv)); if (V && (V.n > 1 || V.s > 1000) && !bad) continue; const X = q.b.x + x, Y = q.b.cy + y; p.L.push(...await spot(w, p.c, X - h * .8, Y - h * .95, X + Math.max(lw * 1.25, h * 4.2), Y + h * .95)); } }
     /* stats without a readable number: that part again, bigger */
     for (const p of pics) { const t = statsOf(p.L, p.c); if (!t || t.rows.every(q => q.some(v => v > 9))) continue; const [x, y, X, Y, h] = t.at; p.L.push(...await again(w, p.c, x - h, y - h * 2.5, X + p.c.width * .3, Y + h * 2.5)); }
     const out = [], nicks = []; let order = null;
