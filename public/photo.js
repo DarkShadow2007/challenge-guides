@@ -75,7 +75,7 @@ window.PHOTO = (() => {
      its lines are apart, o = where it begins, v = how much of the picture's edges stand on it (0 … 1). null = no such picture (photos, newer games).
      Enlarged softly there are no edges, but every dot's middle is a bend: the same search with how much the slope changes (e = 1) */
   function dots(b) {
-    const z = Math.min(1, 2600 / Math.max(b.width, b.height)), w = b.width, h = b.height; if (z < 1 || Math.max(w, h) < 500) return null; const a = ctx(sized(b, Math.max(w, h))).getImageData(0, 0, w, h).data;
+    const w = b.width, h = b.height; if (w * h > 8e6 || Math.max(w, h) > 4200 || Math.max(w, h) < 500) return null; /* phones go up to 1644 x 3840; bigger = a photo from a camera */ const a = ctx(sized(b, Math.max(w, h))).getImageData(0, 0, w, h).data;
     const grid = (n, m, at, e2, p0) => { const G = new Float64Array(n); let S = 0; for (let j = 1; j < m; j += 3) for (let i = 1; i < n - e2; i++) { const q = at(i, j) * 4, r = at(i - 1, j) * 4, t = at(i + e2, j) * 4, D = e2 ? k => Math.abs(2 * a[q + k] - a[r + k] - a[t + k]) : k => Math.abs(a[q + k] - a[r + k]), d = D(0) + D(1) + D(2); if (d > (e2 ? 12 : 24)) { G[i] += d; S += d; } }
       if (!S) return null; const P = []; for (let p = p0 ? p0 * .996 : 1.9; p < (p0 ? p0 * 1.004 : 13); p += p * p / n / 5) { let x = 0, y = 0; const k = 2 * Math.PI / p; for (let i = 1; i < n; i++) if (G[i]) { x += G[i] * Math.cos(k * i); y += G[i] * Math.sin(k * i); } P.push({ p, v: Math.hypot(x, y) / S, o: Math.atan2(y, x) / k }); }
       const mx = Math.max(...P.map(q => q.v)); let e = null; for (const q of P) if (q.v > mx * .88) { if (!e || q.p > e.p * 1.15 || q.v > e.v) e = q; }
@@ -87,8 +87,8 @@ window.PHOTO = (() => {
     B.forEach((y, j) => A.forEach((u, i) => { const q = (y * w + u) * 4, t = (j * c.width + i) * 4; for (let k = 0; k < 4; k++) d.data[t + k] = a[q + k]; })); x.putImageData(d, 0, 0); return c;
   }
   /* -> the text of a picture and the picture it was read in */
-  /* the letters of a DS or GBA game, dot by dot (pixel.js): c = picture in the game's own dots, z = how much bigger the lines L were read */
-  let PX = null; const pix = () => window.PIXEL ? Promise.resolve() : PX = PX || new Promise(ok => { const s = document.createElement('script'), me = [...document.scripts].find(q => /\/photo\.js/.test(q.src)); s.src = me ? me.src.replace('photo.js', 'pixel.js') : '../pixel.js'; s.onload = s.onerror = () => { if (!window.PIXEL) PX = null; ok(); }; document.head.append(s); });
+  /* the letters of a DS or GBA game, dot by dot (glyphs.js): c = picture in the game's own dots, z = how much bigger the lines L were read */
+  let PX = null; const pix = () => window.PIXEL ? Promise.resolve() : PX = PX || new Promise(ok => { const s = document.createElement('script'), me = [...document.scripts].find(q => /\/photo\.js/.test(q.src)); s.src = me ? me.src.replace('photo.js', 'glyphs.js') : '../glyphs.js'; s.onload = s.onerror = () => { if (!window.PIXEL) PX = null; ok(); }; document.head.append(s); });
   async function exact(c, z, L, W) {
     await pix(); if (!window.PIXEL) return []; const near = t => { const cy = (t.y + t.Y) / 2 * z, h = (t.Y - t.y + 1) * z, out = []; for (const l of L) { if (Math.abs(l.cy - cy) > h * .6) continue; const ws = l.w.filter(q => q.X > t.x * z - h * .4 && q.x < t.X * z + h * .4).map(q => q.s.replace(/[^\p{L}\p{N}.'’-]/gu, '')).filter(Boolean); if (ws.length) { out.push(ws.join(' ')); if (ws.length > 1) out.push(...ws); } } return out; };
     return PIXEL.read(c, W, near).map(t => { const b = { x: t.x * z, y: t.y * z, X: (t.X + 1) * z, Y: (t.Y + 1) * z }; Object.assign(b, { cx: (b.x + b.X) / 2, cy: (b.y + b.Y) / 2, h: b.Y - b.y, c: 99, e: 1 }); const ws = t.s.split(' '), u = (b.X - b.x) / t.s.length; let at = 0; const w = ws.map(s => { const q = { ...b, s, x: b.x + at * u, X: b.x + (at + s.length) * u }; q.cx = (q.x + q.X) / 2; at += s.length + 1; return q; }); return { ...b, s: t.s, w }; });
