@@ -20,7 +20,7 @@ section{background:var(--card);border:1px solid var(--bd);border-radius:18px;pad
 <script>
 'use strict';
 /* Page of the Android app (tools/app): download, how to install it, and taking the progress of this browser along (everything in localStorage as one file) */
-const V = 2, KB = 45, L12 = ['en', 'de', 'fr', 'es', 'it', 'pt', 'pt-PT', 'fil', 'ja', 'ko', 'zh', 'zh-TW'], NM = ['🇬🇧 English', '🇩🇪 Deutsch', '🇫🇷 Français', '🇪🇸 Español', '🇮🇹 Italiano', '🇧🇷 Português (Brasil)', '🇵🇹 Português (Portugal)', '🇵🇭 Filipino', '🇯🇵 日本語', '🇰🇷 한국어', '🇨🇳 简体中文', '🇹🇼 繁體中文'], LK = ['b2:lang', 'ch:lang', 'tcg:lang', 'mg:lang', 'go:lang', 'dx:lang'];
+const V = 2, KB = 50, L12 = ['en', 'de', 'fr', 'es', 'it', 'pt', 'pt-PT', 'fil', 'ja', 'ko', 'zh', 'zh-TW'], NM = ['🇬🇧 English', '🇩🇪 Deutsch', '🇫🇷 Français', '🇪🇸 Español', '🇮🇹 Italiano', '🇧🇷 Português (Brasil)', '🇵🇹 Português (Portugal)', '🇵🇭 Filipino', '🇯🇵 日本語', '🇰🇷 한국어', '🇨🇳 简体中文', '🇹🇼 繁體中文'], LK = ['b2:lang', 'ch:lang', 'tcg:lang', 'mg:lang', 'go:lang', 'dx:lang'];
 const get = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }, E = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), $ = s => document.querySelector(s), APP = window.CGA ? CGA.v() : 0, AND = /Android/i.test(navigator.userAgent);
 let L = LK.map(get).find(x => L12.includes(x)); if (!L) { const n = navigator.language || 'en'; L = L12.includes(n) ? n : /^zh-(tw|hk|hant)/i.test(n) ? 'zh-TW' : L12.includes(n.split('-')[0]) ? n.split('-')[0] : 'en'; }
 const t = (k, ...a) => (APPT[k] || LOOKT[k])[L12.indexOf(L)].replace(/\{(\d)\}/g, (m, i) => a[i]);
