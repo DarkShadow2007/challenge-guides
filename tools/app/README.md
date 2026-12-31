@@ -32,6 +32,13 @@ It isn't in the Play Store: readers download `public/app/challenge-guides.apk` f
 - The text over the game lets touches through. Android only allows that for windows that are see-through enough (alpha below 0.8): keep `cp.alpha` under it.
 - Voices: the phone's voices have code names, so nobody can tell which one is good. `Speech.plain` takes the one the phone itself uses for the language, only ones that speak on the phone. The natural voice (`ASK.voice.load`) is offered right in the window (`vox` in `float.js`), because the app doesn't share it with the browser.
 
+## Sooner, and with held items (version 6)
+- **Thinking ahead** (`calc`, `think`, `wait` in `bb2/engine/live.js`): once the plates have stood still for two looks, the next turn is worked out while the game still shows its messages. When the menu comes the answer is there. If it isn't yet, the coach's quick answer is shown at once (with " …") and the test battles get `WAIT` ms more (`left` and `early` of `SIMX.watch` in `sim.js`). Only the final answer is spoken.
+- **Pace**: the page asks for a look every 160 ms in battle and every 420 ms otherwise (`pace` in `FloatButton.java`; older app versions stay at 420). The thread that looks no longer runs at background priority.
+- **Voice**: the first sentence is made in advance (`ASK.voice.prep`), sentences said before are kept (`PC` in `ask.js`), and out loud there are only a few words ("Use Discharge.").
+- **Held items**: neither the party screen nor the battle shows them. 🎒 = the reader taps them in once (`FLOP.items`, `LIVEG.holds`, kept in `MINE`; `gs` with `i` = not known). A connected save file knows them anyway. Battle messages that name an item (`item` in `live.js`) say what is held or used up, for both sides; for this battle only that is `B.it` / `B.fit`. The move used last locks in a holder of a Choice item (`last` / `flast`).
+- The messages were only tested with painted pictures, not with ones from the real game.
+
 ## Live starts by itself (version 5)
 
 - As soon as the small window's page is there, `float.js` starts Live in the games it can read. Not if the reader stopped it (👁, then ⏹: key `app:lvoff`) and not after Android closed the view of the screen (`lvx`: starting again would open Android's question out of nowhere).

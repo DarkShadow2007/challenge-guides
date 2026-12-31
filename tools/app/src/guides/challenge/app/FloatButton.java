@@ -86,6 +86,8 @@ public class FloatButton extends Service {
   private volatile int lw, lh;
   private volatile byte[] dots;
   private volatile boolean told;
+  /** how long between two looks (ms): short in battle, the page says so */
+  private volatile int gap = 420;
   private byte[] last;
   private android.os.HandlerThread eye;
   private Handler eyes;
@@ -173,7 +175,7 @@ public class FloatButton extends Service {
   /** the page only keeps its pace while Android thinks that it can be seen: one dot of it stays */
   private void dot() { if (panel == null || open || !live) return; pp.x = pp.y = 0; pp.width = pp.height = 1; pp.flags |= WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE; panel.setVisibility(View.VISIBLE); wm.updateViewLayout(panel, pp); }
   private final Runnable peek = new Runnable() { @Override public void run() {
-    Handler e = eyes; if (e == null) return; try { if (!busy && !told) once(); } catch (Exception x) { } e.postDelayed(this, 420);
+    Handler e = eyes; if (e == null) return; try { if (!busy && !told) once(); } catch (Exception x) { } e.postDelayed(this, gap);
   } };
   private void once() {
     int[] X = lx, Y = ly; if (X == null || Y == null) return; Point s = size(); if (s.x != lw || s.y != lh) { lx = ly = null; main.post(() -> { try { if (vd != null) connect(); } catch (Exception e) { } side(); if (bub != null) wm.updateViewLayout(bub, bp); if (web != null) web.evaluateJavascript("FLO.turned()", null); }); return; }
@@ -312,6 +314,8 @@ public class FloatButton extends Service {
     /** the picture of the screen as PNG, in pieces; "" = there is none or it is over */
     @JavascriptInterface public String shot(int off, int len) { byte[] b = shot; if (b == null || off < 0 || off >= b.length) return ""; return Base64.encodeToString(b, off, Math.min(Math.min(len, 1 << 21), b.length - off), Base64.NO_WRAP); }
     @JavascriptInterface public void shotDone() { main.post(() -> shot = null); }
+    /** how often it looks: every so many ms */
+    @JavascriptInterface public void pace(int ms) { gap = Math.max(120, Math.min(2000, ms)); }
     /** the open window's upper and lower edge on the screen ("top,bottom", "" = closed): in Live it goes on looking, the page leaves out what the window covers */
     @JavascriptInterface public String over() { WindowManager.LayoutParams p = pp; return open && p != null ? p.y + "," + (p.y + p.height) : ""; }
     /** how high the content is, in CSS pixels */
@@ -322,7 +326,7 @@ public class FloatButton extends Service {
     @JavascriptInterface public void liveOff() { main.post(() -> { stopLive(); if (bub != null) { side(); wm.updateViewLayout(bub, bp); } }); }
     @JavascriptInterface public void liveFull() { main.post(() -> { if (!live || busy) return; if (vd == null) return; lx = ly = null; full = true; busy = true; try { connect(); main.postDelayed(() -> grab(0), 200); } catch (Exception e) { got(null); } }); }
     @JavascriptInterface public void live(String xs, String ys) {
-      int[] X = nums(xs), Y = nums(ys); main.post(() -> { Point s = FloatButton.this.size(); if (!live || vd == null || X.length == 0 || Y.length == 0 || X[X.length - 1] >= s.x || Y[Y.length - 1] >= s.y) return; try { connect(); } catch (Exception e) { return; } lw = s.x; lh = s.y; last = null; told = false; lx = X; ly = Y; if (eye == null) { eye = new android.os.HandlerThread("eye", android.os.Process.THREAD_PRIORITY_BACKGROUND); eye.start(); eyes = new Handler(eye.getLooper()); eyes.post(peek); } if (bub != null) { side(); wm.updateViewLayout(bub, bp); } });
+      int[] X = nums(xs), Y = nums(ys); main.post(() -> { Point s = FloatButton.this.size(); if (!live || vd == null || X.length == 0 || Y.length == 0 || X[X.length - 1] >= s.x || Y[Y.length - 1] >= s.y) return; try { connect(); } catch (Exception e) { return; } lw = s.x; lh = s.y; last = null; told = false; lx = X; ly = Y; if (eye == null) { eye = new android.os.HandlerThread("eye", android.os.Process.THREAD_PRIORITY_DEFAULT); eye.start(); eyes = new Handler(eye.getLooper()); eyes.post(peek); } if (bub != null) { side(); wm.updateViewLayout(bub, bp); } });
     }
     private int[] nums(String s) { String[] p = s.split(","); if (p.length > 1024) return new int[0]; int[] o = new int[p.length]; int l = -1; for (int i = 0; i < o.length; i++) { o[i] = Integer.parseInt(p[i]); if (o[i] <= l) return new int[0]; l = o[i]; } return o; }
     @JavascriptInterface public String frame() { byte[] b = dots; dots = null; told = false; return b == null ? "" : Base64.encodeToString(b, Base64.NO_WRAP); }
