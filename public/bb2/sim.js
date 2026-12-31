@@ -2237,6 +2237,8 @@ async function turnCore(pAct) {
     const q = acts[1 - s][1], Q = act(1 - s), me = act(s);
     if (q.type === 'move' && q.mv.k === 'pursuit' && Q.hp > 0 && me.hp > 0 && !done.has(q)) { done.add(q); B.purs = 1; B.actor = 1 - s; await useMove(Q, me, q.mv, {first:1, dAct:a}); B.purs = 0; B.actor = -1; if (checkEnd()) return; if (me.hp <= 0) continue; }
     if (s === 0) swMark(a.to); if (a.vs) vswMark(s, a.to, act(s), a.vs); switchOut(s); sendIn(s, a.to); }
+  /* something from the bag (only in the test battles of Live, watch): {hp, cure}, comes before every move */
+  if (pAct && pAct.type === 'bag') { const m = act(0), g = pAct.bag; if (m && m.hp > 0) { if (g.hp) m.hp = Math.min(m.max, m.hp + g.hp); if (g.cure) { m.s = ''; m.sT = 0; } } }
   if (B.pSw && B.pSw.t === B.turn) B.pSw.fa = B.sides[1].a;
   if (B.pvp) acts.filter(([s, a]) => a && a.type === 'move' && a.mega && canMega(act(s))).map(x => act(x[0])).sort((a, b) => speed(b) - speed(a)).forEach(m => megaCheck(m, 1));
   else if (pAct && pAct.type === 'move' && (pAct.mega || B.autoP || pAct.ai) && canMega(act(0))) megaCheck(act(0), 1);
@@ -3182,7 +3184,7 @@ async function rollRep(base, c, slot, n, seed0, k0) { return roll(base, () => { 
 /* a tested option <-> the battle action it stands for (by index, so it means the same in a copied battle) */
 function optAct(o, m) {
   if (!o) return null;
-  if (o.sw != null) return {type:'switch', to:o.sw};
+  if (o.sw != null) return {type:'switch', to:o.sw}; if (o.bag) return {type:'bag', bag:o.bag};
   const mv = o.st ? struggle() : (o.k && m.mv.find(x => x.k === o.k)) || m.mv[o.mi] || struggle(), a = {type:'move', mv, mega:o.mega ? 1 : 0}; if (o.g) a.g = 1;
   if (o.rot != null) a.rot = o.rot;
   if (multi()) a.tg = o.tg >= 0 ? B.sides[1].mons[o.tg] : adjFoes(m)[0] || null;
@@ -4977,7 +4979,7 @@ function wsH(sets) {
   return `<div id="wsx"><h3 class="oph">${E(tr('wkT'))}</h3><p class="mu sm">${E(tr('wkP'))}</p>${out}${go('')}</div>`;
 }
 /* ---------- "Live": a real battle on the player's screen (engine/live.js) ----------
-   d = {me: your sets, a: who is out, hp: [share of HP left per Pokémon], st: [status], b: stages of the one that is out, foe: [rows like X.bossFoes], fa, fhp, fst, fb, mega: already used, wx, turn, rep: 1 = somebody has to be sent in, prob: weaken only (catch it), last / flast: the move used last by the one that is out (Choice items lock it in), early(x): the quick answer before the test battles, left(): how many ms the test battles may still take (<= 0 = the player is waiting)}
+   d = {me: your sets, a: who is out, hp: [share of HP left per Pokémon], st: [status], b: stages of the one that is out, foe: [rows like X.bossFoes], fa, fhp, fst, fb, mega: already used, wx, turn, rep: 1 = somebody has to be sent in, prob: weaken only (catch it), bag: healing items [{n, hp, cure}] the player has (answer: bag = name; only if that is clearly better than every move and switch), odds: n = only how often this battle is won from here ({w, v: share still standing}, n test battles), last / flast: the move used last by the one that is out (Choice items lock it in), early(x): the quick answer before the test battles, left(): how many ms the test battles may still take (<= 0 = the player is waiting)}
    wanted() = is the answer still needed? -> {mi | sw, g: goal, t: one sentence, w: share of the test battles won, dng: could faint this turn, by: the move, alts: who else could come in [{sw, w}], alm: the best attack if switching is better {n, w}} or null */
 async function watch(d, wanted) {
   await loadFx(); const kb = B, kr = RNG, kn = NEED, km = MEGA, ks = SFP, kp = PSEL; let base, q, P, F;
@@ -4991,6 +4993,7 @@ async function watch(d, wanted) {
     /* locked in by a Choice item: only the move used last can come */
     for (const [m, n] of [[me[d.a], d.last], [foes[d.fa], d.flast]]) if (m && n && !d.rep) { const mv = m.mv.find(x => x.n === n); if (mv && chL(m)) m.lock = mv.k; }
     set(); fabSet(); P = act(0); F = act(1); if (!F || F.hp <= 0 || !d.rep && P.hp <= 0) return null;
+    if (d.odds) { const o = {auto:1, w:0, n:0, s:0, v:0}, on = () => !wanted || wanted(); SFP = SAFE(); const p = rollMany(base, on, [{o, n:d.odds, k0:0}], (x, c, k) => { set(); SFP = SAFE(); return rollAct(base, x, c, 6060, k, null); }, () => ({o:{auto:1}, seed:6060, ctx:null}), () => {}); if (poolGet()) back(); return (await p) && o.n ? {w:o.w / o.n, v:o.v / o.n, n:o.n} : null; }
     /* a wild Pokémon you want: the hardest hit that surely leaves it standing, false swipe and sleep or paralysis first */
     if (d.prob) { const L = usable(P).filter(mv => mv.c && !((fx(mv)[8] || 0) > 50)).map(mv => ({mv, e:est(P, F, mv)})).filter(x => x.e.max > 0), ok = L.filter(x => x.e.max * (GN < 6 ? 2 : 1.5) < F.hp || x.mv.k === 'falseswipe').sort((a, b) => b.e.avg - a.e.avg)[0], sl = !F.s && usable(P).find(mv => !mv.c && ['slp', 'par'].includes(AIL[fx(mv)[6]]) && !whyNot(P, F, mv) && mv.a >= 70), low = F.hp / F.max, danger = L.length && !ok;
       const dn = usable(F).filter(mv => mv.c && est(F, P, mv).max >= P.hp)[0]; return {catch:1, use:low > .35 ? ok ? ok.mv.n : '' : sl ? sl.n : '', st:low <= .35 && sl ? 1 : 0, ko:danger ? 1 : 0, dng:dn ? 1 : 0, by:dn ? dn.n : ''}; }
@@ -4998,12 +5001,17 @@ async function watch(d, wanted) {
     const say = (o, sure) => { const x = o && sayOpt(o, d.rep ? null : P, sure); return x ? {mi:o.mi, sw:o.sw, st:o.st, g:x.g, t:x.t, safe:x.safe} : null; }, th = d.rep ? null : thrOf(P, [F]), dng = th ? {dng:1, by:th.mv.n} : {}; let o = q && opts.find(x => sameOpt(x, q)) || opts[0]; const quick = say(o, 0);
     /* a sure knock-out before the other one can move, or only one thing to do: nothing to test */
     if (opts.length < 2 || quick && quick.safe) return Object.assign(quick || {}, dng); if (quick && d.early) d.early(Object.assign({}, quick, dng));
-    const sf = SAFE(), R = opts.map(x => Object.assign(x, {w:0, n:0, s:0, v:0, sf, out:d.rep && repOut(x.sw, null) ? 1 : 0})), sd = 4040 + (d.turn || 0) * 31, T0 = Date.now(), on = () => !wanted || wanted();
-    const go = async (L, n, k0) => { set(); SFP = sf; /* without workers the play-outs run in here */ try { const p = rollMany(base, on, L.map(x => ({o:x, n, k0})), (x, c, k) => { set(); SFP = sf; return d.rep ? rollRep(base, x.sw, null, c, sd, k) : rollAct(base, x, c, sd, k, null); }, x => d.rep ? {sw:x.sw, slot:null, seed:sd} : {o:{mi:x.mi, k:x.k, sw:x.sw, st:x.st, mega:x.mega}, seed:sd, ctx:null}, () => {}); if (poolGet()) back(); return await p; } finally { back(); } };
+    const sf = SAFE();
+    /* from the bag: the smallest one that is enough, else the strongest; something against burn, poison and so on */
+    if (d.bag && !d.rep) { const miss = P.max - P.hp, H = d.bag.filter(x => x.hp).sort((a, b) => a.hp - b.hp || !!a.cure - !!b.cure), h = miss > P.max * .3 ? H.find(x => x.hp >= miss * .9) || H[H.length - 1] : null, c = P.s && !(h && h.cure) ? d.bag.filter(x => x.cure).sort((a, b) => (a.hp || 0) - (b.hp || 0))[0] : null; for (const x of [h, c]) if (x) opts.push({bag:x}); }
+    const R = opts.map(x => Object.assign(x, {w:0, n:0, s:0, v:0, sf, out:d.rep && repOut(x.sw, null) ? 1 : 0})), sd = 4040 + (d.turn || 0) * 31, T0 = Date.now(), on = () => !wanted || wanted();
+    const go = async (L, n, k0) => { set(); SFP = sf; /* without workers the play-outs run in here */ try { const p = rollMany(base, on, L.map(x => ({o:x, n, k0})), (x, c, k) => { set(); SFP = sf; return d.rep ? rollRep(base, x.sw, null, c, sd, k) : rollAct(base, x, c, sd, k, null); }, x => d.rep ? {sw:x.sw, slot:null, seed:sd} : {o:{mi:x.mi, k:x.k, sw:x.sw, st:x.st, mega:x.mega, bag:x.bag}, seed:sd, ctx:null}, () => {}); if (poolGet()) back(); return await p; } finally { back(); } };
     /* in small rounds: when the player has to choose now (left() <= 0) what is there has to do; the first round always counts */
-    const left = d.left || (() => 2500 - (Date.now() - T0)); let ext = R;
-    for (const [n, k0] of [[4, 0], [8, 4], [12, 12], [16, 24]]) { if (k0 && left() <= 0) break; if (k0 === 12) { ext = R.slice().sort(simSort).slice(0, 3); const qo = q && R.find(x => sameOpt(x, q)); if (qo && !ext.includes(qo)) ext.push(qo); } if (!(await go(ext, n, k0))) return null; }
-    set(); R.sort(simSort); const pk = simPick(R, q), b = pk.o, wr = x => x.w / Math.max(1, x.n), mo = b.sw != null && !d.rep && R.find(x => x.sw == null && !x.st); return Object.assign(say(b, !pk.kept) || quick, dng, {w:wr(b), alts:R.filter(x => x !== b && x.sw != null).slice(0, 3).map(x => ({sw:x.sw, w:wr(x)})), alm:mo && P.mv[mo.mi] ? {n:P.mv[mo.mi].n, w:wr(mo)} : null});
+    const left = d.left || (() => 2500 - (Date.now() - T0)); let ext = R; const N = R.filter(x => !x.bag), bagL = R.filter(x => x.bag);
+    for (const [n, k0] of [[4, 0], [8, 4], [12, 12], [16, 24]]) { if (k0 && left() <= 0) break; if (k0 === 12) { ext = N.slice().sort(simSort).slice(0, 3); const qo = q && R.find(x => sameOpt(x, q)); if (qo && !ext.includes(qo)) ext.push(qo); const bb = bagL.slice().sort(simSort)[0]; if (bb) ext.push(bb); } if (!(await go(ext, n, k0))) return null; }
+    set(); R.sort(simSort); N.sort(simSort); const pk = simPick(N, q), b = pk.o, wr = x => x.w / Math.max(1, x.n), mo = b.sw != null && !d.rep && N.find(x => x.sw == null && !x.st), g = bagL.filter(x => x.n >= 24).sort(simSort)[0];
+    if (g && b.n >= 24 && (sf ? simRank(g) - simRank(b) > .05 : wr(g) - wr(b) > (g.n < 40 ? .12 : .09))) { const at = b.sw == null ? b : N.find(x => x.sw == null && !x.st); return Object.assign({bag:g.bag.n}, dng, {w:wr(g), alts:N.filter(x => x.sw != null).slice(0, 3).map(x => ({sw:x.sw, w:wr(x)})), alm:at && P.mv[at.mi] ? {n:P.mv[at.mi].n, w:wr(at)} : null}); }
+    return Object.assign(say(b, !pk.kept) || quick, dng, {w:wr(b), alts:N.filter(x => x !== b && x.sw != null).slice(0, 3).map(x => ({sw:x.sw, w:wr(x)})), alm:mo && P.mv[mo.mi] ? {n:P.mv[mo.mi].n, w:wr(mo)} : null});
   } catch (e) { console.warn('live', e); return null; } finally { back(); }
 }
 return {

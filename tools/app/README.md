@@ -39,6 +39,15 @@ It isn't in the Play Store: readers download `public/app/challenge-guides.apk` f
 - **Held items**: neither the party screen nor the battle shows them. 🎒 = the reader taps them in once (`FLOP.items`, `LIVEG.holds`, kept in `MINE`; `gs` with `i` = not known). A connected save file knows them anyway. Battle messages that name an item (`item` in `live.js`) say what is held or used up, for both sides; for this battle only that is `B.it` / `B.fit`. The move used last locks in a holder of a Choice item (`last` / `flast`).
 - The messages were only tested with painted pictures, not with ones from the real game.
 
+## Bag, healing first, review (website only, no new app version)
+
+All in `bb2/engine/live.js`:
+
+- **Bag** (`bagS`, `bagN`, `bagSet`, key `lvbag` per run): healing items from the save file (with how many) or tapped in (🧴, `FLOP.bag`). `HEALS` in `engine/save.js` = HP and cure in Gen 5 (PokéAPI). They go into `SIMX.watch` as `bag`; the answer names one only when that wins clearly more often than every move and switch (in a Nuzlocke run: keeps clearly more alive). "… used one Hyper Potion!" counts one down. Off with the run rule "no items in battle".
+- **Heal first** (`tired`): after a battle, on a new place or after the party screen. Only when the HP known are low; tests the strongest three trainers not beaten yet (`rtTodo`, minus `lvwon` = beaten while Live watched) and a big battle at this place, once with the HP as they are and once healed (`odds` in `watch`), and speaks up when healing makes a clear difference.
+- **Review** (`fin`, `LIVEG.rev`): one entry per turn in `B.log` (HP, tip, what was really played). Only HP that were really read count. If my own tip cost the most, it says so.
+- **Item from the summary page** (`page`, `LIVE.words`): a picture that stands still outside battles with exactly one of my Pokémon and exactly one item name on it. The real layout of that page was never seen, only tested with painted pictures.
+
 ## Live starts by itself (version 5)
 
 - As soon as the small window's page is there, `float.js` starts Live in the games it can read. Not if the reader stopped it (👁, then ⏹: key `app:lvoff`) and not after Android closed the view of the screen (`lvx`: starting again would open Android's question out of nowhere).

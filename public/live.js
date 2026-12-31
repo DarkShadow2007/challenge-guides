@@ -38,7 +38,14 @@ window.LIVE = (() => {
   function solve(L, C, f, sure) { let b = null; const seen = new Set(); for (const s of C) { if (seen.has(s)) continue; seen.add(s); const r = fit(L, s, f); if (!r) continue; if (b) return b.v === 1 && r.v < 1 ? b : r.v === 1 && b.v < 1 ? (b = r) : null; b = r; } return b && b.v >= (sure || 0) ? b : null; }
   /* remember new letters */
   function learn(r, f) { if (!r || !r.m.size) return; let n = 0; for (const [k, c] of r.m) if (!inv[f].has(c) && !T[f].has(k)) { OWN[f][c] = k; n++; } if (n) { load(); near[f].clear(); try { localStorage.setItem(K, JSON.stringify(OWN)); } catch (e) { } } }
-  return {seg, text, fit, solve, learn, letter, un, T, get own() { return OWN; }};
+  /* every line of text anywhere in the picture, light or dark letters (for pages nobody has told this file about, engine/live.js: page). Slow (tenths of a second), so only for a picture that stands still.
+     A letter is only the right one at the right height, so every height is tried; a line counts with four letters known for sure */
+  function words(F) {
+    const R = []; for (const lim of [200, -90]) for (let y = 0; y + 17 <= F.h; y++) { if (F.h > 192 && y < 192 && y + 17 > 192) continue; const W = seg(F, 0, y, F.w, y + 17, lim, 0, 5); let L = [], x = -99; const put = () => { if (L.length && L.flat().filter(g => T.b.has(g.k)).length > 3) R.push(L); L = []; };
+      for (const w of W) { const ok = w.length < 16 && w.every(g => g.w < 12) && w.filter(g => T.b.has(g.k)).length >= w.length * .6; if (!ok || w[0].x - x > 14) put(); if (ok) { L.push(w); x = w[w.length - 1].X; } } put(); }
+    return R;
+  }
+  return {seg, text, fit, solve, learn, letter, un, T, words, get own() { return OWN; }};
 })();
 /* one screen: what is where (dots from the top left corner of the upper screen; the lower one begins 192 further down) */
 Object.assign(LIVE, (() => {

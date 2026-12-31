@@ -38,6 +38,8 @@ return W}
 function readOld(buf,D){let u=new Uint8Array(buf);const S=SVG[G.save.gen](u,D,G.grp,G.pack.id);if(!S)return null;const st=new Set(S.all.filter(r=>r.tid===S.tid&&!r.egg).map(r=>stSlot(r.sp)).filter(i=>i>=0));return Object.assign({wins:null,prof:S.mo>=0&&S.mo<=999999?{mo:S.mo}:null,starter:st.size===1?[...st][0]:null},S)}
 /* a block whose length differs between the games of Gen 5 (its end, with the CRC, says how long it is) */
 const svAny=(u,dv,o,a,b)=>{for(let n=a;n<=b;n+=4){const x=svBase(u,dv,o,n);if(x!=null)return x}return null};
+/* healing items that can be used in a battle: HP (Gen 5) and does it cure (PokéAPI: items, item_prose); Live asks for them (live.js) */
+const HEALS={Potion:[20],'Super Potion':[50],'Hyper Potion':[200],'Max Potion':[999],'Full Restore':[999,1],'Fresh Water':[50],'Soda Pop':[60],Lemonade:[80],'Moomoo Milk':[100],'Full Heal':[0,1]};
 function readSave(buf,D){if(G.save.gen)return readOld(buf,D);const u=new Uint8Array(buf),dv=new DataView(buf),len=buf.byteLength,all=[],big=len>=0x26000;
 const nb=(o,n,d)=>{if(!big)return 0;const b=svBase(u,dv,o,n);return b==null?d:b},PB=nb(0x18E00,0x534,0),TB=G.grp?svAny(u,dv,0x19400,0x40,0x100)??PB:nb(0x19400,0xB0,PB),MO=G.save.misc||0x21100,MX=big&&G.grp?svAny(u,dv,MO,0x80,0x180):nb(MO,0xF0,PB),MB=MX??PB,IB=nb(0x18400,0x9EC,PB);
 const scan=(a,b)=>{for(let o=a;o+0x88<=Math.min(b,len);o+=4){const r=pk5(dv,o,len);if(r){all.push(r);o+=0x84}}};
@@ -47,7 +49,7 @@ let party=null,badges=null,bbits=null,name='',hours=null,tid=null,sid=null,game=
 if(big){const n=dv.getUint8(PB+0x18E04);if(n>=1&&n<=6){const p=[];for(let i=0;i<n;i++){const r=all.find(x=>x.o===PB+0x18E08+i*0xDC);if(!r)break;r.pt=1;p.push(r)}
 if(p.length===n){party=p;if(MX!=null){const b=dv.getUint8(MB+MO+4);bbits=b;badges=0;for(let i=0;i<8;i++)if((b>>i)&1)badges++}
 for(let i=0;i<8;i++){const c=dv.getUint16(TB+0x19404+i*2,true);if(c===0xFFFF||!c)break;name+=String.fromCharCode(c)}hours=[dv.getUint16(TB+0x19424,true),dv.getUint8(TB+0x19426)];tid=dv.getUint16(TB+0x19414,true);sid=dv.getUint16(TB+0x19416,true);game=dv.getUint8(TB+0x1941F)}}}
-if(!party)party=all.filter(x=>x.lv).slice(0,6);let bag=null;if(party&&big&&badges!=null&&D&&D.it){bag={tm:[],it:[]};const pk=[[0,310,'it'],[0x624,109,'tm'],[0x7D8,48,'it'],[0x898,64,'it']];for(const [o,n,t] of pk)for(let i=0;i<n;i++){const id=dv.getUint16(IB+0x18400+o+i*4,true);if(!id)continue;const nm=tmName(id)||itNm(D,id);if(nm)bag[t].push(nm)}}/* the starter: a Pokémon of your starter's line (randomized ones too) received where the game hands them out (G.starters.met) */
+if(!party)party=all.filter(x=>x.lv).slice(0,6);let bag=null;if(party&&big&&badges!=null&&D&&D.it){bag={tm:[],it:[]};const pk=[[0,310,'it'],[0x624,109,'tm'],[0x7D8,48,'it'],[0x898,64,'it']];for(const [o,n,t] of pk)for(let i=0;i<n;i++){const id=dv.getUint16(IB+0x18400+o+i*4,true);if(!id)continue;const nm=tmName(id)||itNm(D,id);if(nm){bag[t].push(nm);if(HEALS[nm])(bag.n=bag.n||{})[nm]=dv.getUint16(IB+0x18400+o+i*4+2,true)}}}/* the starter: a Pokémon of your starter's line (randomized ones too) received where the game hands them out (G.starters.met) */
 const mt=G.starters.met,sc=all.filter(r=>!r.egg&&stSlot(r.sp)>=0&&(!mt||r.ml===mt[0])&&(tid==null||(r.tid===tid&&r.sid===sid))).sort((a,b)=>mt?(a.mlv===mt[1]?0:1)-(b.mlv===mt[1]?0:1):a.mlv-b.mlv);
 const wins=big&&badges!=null?[...svWins(u,dv,bbits)].sort((a,b)=>a-b):null;
 /* for the profile card: money, Johto badges, and the hack's Pokédex (caught / seen bits by species, at the start of B2DEXEXT) */
