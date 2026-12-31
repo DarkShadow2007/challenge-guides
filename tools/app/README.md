@@ -48,6 +48,14 @@ All in `bb2/engine/live.js`:
 - **Review** (`fin`, `LIVEG.rev`): one entry per turn in `B.log` (HP, tip, what was really played). Only HP that were really read count. If my own tip cost the most, it says so.
 - **Item from the summary page** (`page`, `LIVE.words`): a picture that stands still outside battles with exactly one of my Pokémon and exactly one item name on it. The real layout of that page was never seen, only tested with painted pictures.
 
+## Asked out loud, notes, history, report (version 7)
+- **Spoken questions**: hold the ⚔️ button or tap 🎤 in the window. `Listen.java` = the phone's own speech recognition (the one that works on the phone first, Android 12 and newer; else the usual one, which may need internet: say so). It listens only after that touch and until the sentence is over. Android allows the microphone to a service only if it was started with the type `microphone` while something of the app is in front: `Ask` with the action `mic` asks for the permission and starts the service again. The answer comes to `FLO.heard`; what the question means right now = `FLOP.voice` in `bb2/engine/ask.js` (this battle, else the normal chat). Always answered out loud, a tap on ⚔️ within 40 seconds shows all of it.
+- **The bag** is counted as soon as it is open in battle (`o.bag` in `live.js`, `bagSeen` in `bb2/engine/live.js`): six fields with name and "x12", the title says which kind, "1/2" which page. An item that is on none of the pages of its kind is gone. `HEALS` (`engine/save.js`) = what each item does.
+- **Noted by itself** (`beat`, `died`): beaten trainers are ticked off, a beaten boss moves the progress on (also outside a Nuzlocke), in a Nuzlocke who fainted. Every note has ↩ in the window (`LIVEG.notes`, `undo`).
+- **Battle history**: `engine/hist.js` (`HIST`), key `lvhist` (one list per run, the last 80), also on the Progress page. Kept as raw data, the sentences are made in the reader's language.
+- **Potions for the next big battle**: `ptRun` in `engine/run.js` with `SIMX.heals`; on the Progress page, in the chat (`qBuy`) and said once by Live at the boss's place (`shop`). It never says where to buy them: no source tells what the hack's shops sell and from when on.
+- **"That's wrong"** 🔎: one picture with the last dots Live has read (never while the window covers the game) and what it made of them, goes to Android's share list. Nothing is sent by itself. A reader's report shows names: only for testing, never into the repo.
+
 ## Live starts by itself (version 5)
 
 - As soon as the small window's page is there, `float.js` starts Live in the games it can read. Not if the reader stopped it (👁, then ⏹: key `app:lvoff`) and not after Android closed the view of the screen (`lvx`: starting again would open Android's question out of nowhere).

@@ -2430,6 +2430,25 @@ async function faints(bi, vi, sets, lead, n, sd, off, sf) {
   } finally { B = keep; }
   return {n:N, w, any, dead:N ? dead / N : 0, L, Q};
 }
+/* potions before a big battle: the same n quiet battles with 0, 1, 2 … (cnt) healing items of this size (hp). One is used when the Pokémon that is out could faint next turn, lives on with it, and can't win first.
+   -> [{c, w: share won, s: share of your Pokémon still standing, u: used on average}] or null (off() stops it) */
+async function heals(bi, vi, sets, lead, hp, cnt, n, sd, off) {
+  await loadFx(); const out = [];
+  for (const c of cnt) {
+    let w = 0, st = 0, u = 0; for (let i = 0; i < n; i++) {
+      if (off && off()) return null; const keep = {B, RNG, OPP, VAR, SFMT, LVL};
+      try {
+        OPP = bi; VAR = vi || 0; SFMT = ''; LVL = X.capFor(bi); RNG = mulberry(sd + i * 7919); newBattleS(1, 1, sets, lead); const b = B; if (!b) return null; let t = 0, left = c;
+        const need = () => { const P = act(0), F = act(1); if (!left || !P || !F || P.hp <= 0 || F.hp <= 0 || P.ally || P.rech || P.chg || P.hp > P.max * .6) return 0; const e = bestEst(F, P), h = Math.min(P.max, P.hp + hp); if (e.max < P.hp || h <= e.max || e.avg > hp * .85) return 0; for (const mv of usable(P)) if (mv.c && mv.a >= 95) { const q = est(P, F, mv), pr = prio(P, mv); if (q.min >= F.hp && (pr > 0 || !pr && faster(P, F))) return 0; } return 1; };
+        while (!b.over && t < 150) { const h = need(); if (h) left--; await doTurn(h ? {type:'bag', bag:{hp}} : chooseAI(0)); t++; }
+        const M = b.sides[0].mons.filter(m => !m.ally); if (b.win) { w++; st += M.filter(m => m.hp > 0).length / M.length; } u += c - left;
+      } finally { ({B, RNG, OPP, VAR, SFMT, LVL} = keep); }
+      if (i % 4 === 3) await new Promise(r => setTimeout(r, 0));
+    }
+    out.push({c, w:w / n, s:st / n, u:u / n});
+  }
+  return out;
+}
 /* open the simulator with this team against this boss */
 function useVs(bi, vi, sets, lead, wr) { OPT = {sets, lead:Array.isArray(lead) ? lead[0] : lead, wr, opp:bi, vr:vi || 0, base:null}; bgEdit(() => { SRC = 'opt'; LEAD = OPT.lead; OPP = bi; VAR = vi || 0; SFMT = ''; B = null; LEADM = null; leadIx(OPT.lead, Array.isArray(lead) ? lead : null); }); RES = null; NEED = null; NX = null; VIEW = null; loadFx(); }
 const sameTeam = (a, b) => a.length === b.length && a.every(v => b.some(w => w.m.k === v.m.k));
@@ -5016,7 +5035,7 @@ async function watch(d, wanted) {
 }
 return {
   render, watch, _w:WK, par:() => !!poolGet(), judge, targetsFoe,
-  danger, quick, leadFor, leadFor2, scores, duel, duelVs, duelVsH, testedFor, ttUse, howFor, leadTest, bossVs, faints, useVs,
+  danger, quick, leadFor, leadFor2, scores, duel, duelVs, duelVsH, testedFor, ttUse, howFor, leadTest, bossVs, faints, heals, useVs,
   vSync() { bgEdit(() => { if (OPP >= 0 && !B) VAR = X.BV[OPP] || 0; }); },
   /* for a game pack's own setup screen: the battle format (s, d, t, r) and whether a battle is on screen */
   setFmt(f) { bgEdit(() => { SFMT = f || ''; if (!(B && !B.quiet)) { B = null; RES = null; NEED = null; } }); },

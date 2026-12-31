@@ -43,7 +43,7 @@ import org.json.JSONObject;
 public class MainActivity extends Activity {
   static final String HOME = "https://challenge-guides.ds27.workers.dev/";
   /** what the website can count on; goes up with every new thing the bridge can do (also in build.sh) */
-  static final int V = 6;
+  static final int V = 7;
   static final int PICK = 1, SAVEFILE = 2, STORE = 3;
 
   private FrameLayout root;
@@ -130,7 +130,7 @@ public class MainActivity extends Activity {
   @Override public void onBackPressed() {
     web.evaluateJavascript("!!(window.CGAPP&&CGAPP.back())", r -> { if ("true".equals(r)) return; if (web.canGoBack() && failed == null) web.goBack(); else moveTaskToBack(true); });
   }
-  @Override protected void onResume() { super.onResume(); web.onResume(); }
+  @Override protected void onResume() { super.onResume(); web.onResume(); /* over the game the phone didn't let us ask */ android.content.SharedPreferences p = getSharedPreferences("float", MODE_PRIVATE); if (p.getBoolean("mic", false)) { p.edit().remove("mic").apply(); if (!Listen.may(this)) Ask.mic(this); } }
   @Override protected void onPause() { web.onPause(); super.onPause(); }
   @Override protected void onSaveInstanceState(Bundle b) { super.onSaveInstanceState(b); b.putString("url", failed != null ? failed : web.getUrl()); }
   @Override protected void onDestroy() { root.removeAllViews(); web.destroy(); super.onDestroy(); }

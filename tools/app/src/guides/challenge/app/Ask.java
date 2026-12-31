@@ -15,10 +15,26 @@ public class Ask extends Activity {
   /** again = the button is already there, Android only wants to be asked anew before the next look */
   static void open(Context c, String url, boolean again) { c.startActivity(new Intent(c, Ask.class).putExtra("url", url).putExtra("again", again).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_ANIMATION)); }
 
+  /** the microphone, asked for the first time somebody wants to ask out loud */
+  static void mic(Context c) { c.startActivity(new Intent(c, Ask.class).setAction("mic").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_ANIMATION)); }
+  /** Android's list of apps to share this file with */
+  static void share(Context c, java.io.File f) { c.startActivity(new Intent(c, Ask.class).setAction("share").putExtra("file", f.getName()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_ANIMATION)); }
+
   /** when it was really shown last: some phones quietly don't open it from over a game */
   static long at;
 
-  @Override protected void onCreate(Bundle b) { super.onCreate(b); at = System.currentTimeMillis(); if (b == null) go(); }
+  @Override protected void onCreate(Bundle b) { super.onCreate(b); at = System.currentTimeMillis(); if (b == null) begin(); }
+  /** still open from before */
+  @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); at = System.currentTimeMillis(); if (i.getAction() != null) { setIntent(i); begin(); } }
+
+  private void begin() {
+    String a = getIntent().getAction(); if ("mic".equals(a)) { if (Listen.may(this)) heard(); else requestPermissions(new String[] {android.Manifest.permission.RECORD_AUDIO}, 3); return; }
+    if ("share".equals(a)) { android.net.Uri u = Files.uri(new java.io.File(Files.dir(this), Files.clean(getIntent().getStringExtra("file")))); Intent i = new Intent(Intent.ACTION_SEND).setType("image/png").putExtra(Intent.EXTRA_STREAM, u).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION); i.setClipData(android.content.ClipData.newRawUri("", u)); try { startActivity(Intent.createChooser(i, null)); } catch (Exception e) { } finish(); return; }
+    go();
+  }
+  @Override public void onRequestPermissionsResult(int q, String[] p, int[] r) { if (q == 3) heard(); }
+  /** the service may only use the microphone if it is told so while something of this app is in front: now */
+  private void heard() { if (FloatButton.me != null) try { startForegroundService(new Intent(this, FloatButton.class).setAction("mic")); } catch (Exception e) { } getWindow().getDecorView().postDelayed(() -> { finish(); overridePendingTransition(0, 0); }, 150); }
 
   private void go() {
     if (Settings.canDrawOverlays(this)) { look(); return; }

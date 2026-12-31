@@ -47,12 +47,15 @@ import android.widget.FrameLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileOutputStream;
 import java.nio.ByteBuffer;
 
 /**
  * The ⚔️ button over the game. A tap takes one picture of the screen and hands it to the guide's own page, which runs in a small window over the game (../../../../public/float.js draws what is in it).
  * Without Live it looks only when it is tapped: between two taps the screen isn't connected to anything (setSurface(null)). The picture stays in the memory of this phone until the page has it, is never stored and never sent.
  * "Live" (switched on by the reader): then it looks about twice a second, but only at the dots of the game (256 x 384 colours, live()), and only passes them to the page when they have changed.
+ * A long press on the button (or 🎤 in the window) listens to one spoken question, see Listen.java.
  * It never touches the game: the windows don't take the focus, and every tap next to them goes to the game.
  */
 public class FloatButton extends Service {
@@ -111,7 +114,7 @@ public class FloatButton extends Service {
     NotificationManager n = getSystemService(NotificationManager.class); NotificationChannel c = new NotificationChannel("float", getString(R.string.fl), NotificationManager.IMPORTANCE_LOW); c.setShowBadge(false); n.createNotificationChannel(c);
     PendingIntent off = PendingIntent.getService(this, 1, new Intent(this, FloatButton.class).setAction("stop"), PendingIntent.FLAG_IMMUTABLE);
     Notification note = new Notification.Builder(this, "float").setSmallIcon(R.drawable.icon_mono).setContentTitle(getString(R.string.fl)).setOngoing(true).addAction(new Notification.Action.Builder(null, getString(R.string.off), off).build()).build();
-    if (Build.VERSION.SDK_INT >= 29) startForeground(7, note, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION); else startForeground(7, note);
+    boolean mic = "mic".equals(i.getAction()); front(note, mic); if (mic) { if (bub == null) { stopSelf(); return START_NOT_STICKY; } if (Listen.may(this)) mic(); else page("FLO.mic&&FLO.mic(1)"); return START_NOT_STICKY; }
     Intent d = i.getParcelableExtra("data"); String u = i.getStringExtra("url");
     try { look(getSystemService(MediaProjectionManager.class).getMediaProjection(android.app.Activity.RESULT_OK, d)); } catch (Exception e) { blind(); }
     if (MainActivity.ours(u) && !u.equals(url)) { url = u; if (panel != null) { drop(); } }
@@ -120,8 +123,28 @@ public class FloatButton extends Service {
     return START_NOT_STICKY;
   }
 
+  /** Android wants to know what the service does: looks at the screen, and listens once the microphone was allowed */
+  private void front(Notification n, boolean again) {
+    if (Build.VERSION.SDK_INT < 29) { startForeground(7, n); return; } int p = ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION, m = Build.VERSION.SDK_INT >= 30 ? ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE : 0;
+    /* without a look at the screen (locked meanwhile) only the microphone is left */
+    for (int t : Listen.may(this) && m != 0 ? again && proj == null ? new int[] {m, p} : new int[] {p | m, p} : new int[] {p}) try { startForeground(7, n, t); return; } catch (Exception e) { }
+  }
+  /* ---------- asked out loud: the button held down, or 🎤 in the window ---------- */
+  private Listen ear; private boolean wantMic;
+  private void page(String x) { if (web != null && ready) web.evaluateJavascript(x, null); }
+  /** the page says that it listens and calls listen() */
+  private void mic() { if (panel == null) window(); wantMic = true; hand(); }
+  private void listen(String l) {
+    if (ear != null) ear.stop(); if (l.isEmpty()) return; if (!Listen.can(this)) { page("FLO.heard({e:'off'})"); return; }
+    if (!Listen.may(this)) {
+      long t = System.currentTimeMillis(); page("FLO.heard({e:''})"); try { Ask.mic(this); } catch (Exception e) { }
+      main.postDelayed(() -> { if (Ask.at < t) { keep.edit().putBoolean("mic", true).apply(); page("FLO.heard({e:'app'})"); } }, 1500); return;
+    }
+    if (ear == null) ear = new Listen(this, this::page); ear.start(l);
+  }
+
   @Override public void onDestroy() {
-    me = null; main.removeCallbacksAndMessages(null); stopLive(); drop(); if (cap != null) wm.removeView(cap); cap = null; if (bub != null) wm.removeView(bub); if (bin != null) wm.removeView(bin); bub = bin = null; blind();
+    me = null; if (ear != null) ear.stop(); main.removeCallbacksAndMessages(null); stopLive(); drop(); if (cap != null) wm.removeView(cap); cap = null; if (bub != null) wm.removeView(bub); if (bin != null) wm.removeView(bin); bub = bin = null; blind();
     MainActivity.tell("window.CGAPP&&CGAPP.floated('off')"); super.onDestroy();
   }
 
@@ -166,7 +189,7 @@ public class FloatButton extends Service {
     new Thread(() -> { byte[] a = new byte[0]; if (m != null) { ByteArrayOutputStream o = new ByteArrayOutputStream(1 << 21); m.setHasAlpha(false); m.compress(Bitmap.CompressFormat.PNG, 100, o); m.recycle(); a = o.toByteArray(); } byte[] b = a; main.post(() -> { shot = b; hand(); }); }).start();
   }
   /** the page may still be loading: it gets the picture as soon as it says that it is there */
-  private void hand() { if (!ready || web == null) return; if (locked) { locked = false; web.evaluateJavascript("FLO.locked()", null); } else if (shot != null) { boolean f = full; full = false; web.evaluateJavascript(f ? "FLO.full()" : "FLO.shot()", null); } if (wantLive) { wantLive = false; web.evaluateJavascript("FLO.liveOn()", null); } }
+  private void hand() { if (!ready || web == null) return; if (locked) { locked = false; web.evaluateJavascript("FLO.locked()", null); } else if (shot != null) { boolean f = full; full = false; web.evaluateJavascript(f ? "FLO.full()" : "FLO.shot()", null); } if (wantLive) { wantLive = false; web.evaluateJavascript("FLO.liveOn()", null); } if (wantMic) { wantMic = false; web.evaluateJavascript("FLO.mic&&FLO.mic()", null); } }
 
   /* ---------- Live: looks at the dots of the game again and again ---------- */
   /** from the app's own page: open the small window's page and let it start */
@@ -211,19 +234,20 @@ public class FloatButton extends Service {
     bin = round("✕", 0xffd3352b, 0xff8d1a14, dp(64)); bin.setVisibility(View.GONE); WindowManager.LayoutParams q = lay(dp(64), dp(64), Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL); q.y = dp(72); wm.addView(bin, q);
     int slop = ViewConfiguration.get(ctx).getScaledTouchSlop();
     bub.setOnTouchListener(new View.OnTouchListener() {
-      float x0, y0; int px, py; boolean drag;
+      float x0, y0; int px, py; boolean drag, held;
+      final Runnable hold = () -> { held = true; bub.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS); mic(); };
       boolean over(MotionEvent e) { Point s = size(); float dx = e.getRawX() - s.x / 2f, dy = e.getRawY() - (s.y - dp(104)); return dx * dx + dy * dy < dp(84) * (float) dp(84); }
       @Override public boolean onTouch(View v, MotionEvent e) {
         switch (e.getActionMasked()) {
-          case MotionEvent.ACTION_DOWN: x0 = e.getRawX(); y0 = e.getRawY(); px = bp.x; py = bp.y; drag = false; awake(); return true;
+          case MotionEvent.ACTION_DOWN: x0 = e.getRawX(); y0 = e.getRawY(); px = bp.x; py = bp.y; drag = held = false; awake(); main.postDelayed(hold, 480); return true;
           case MotionEvent.ACTION_MOVE:
-            if (!drag && Math.hypot(e.getRawX() - x0, e.getRawY() - y0) < slop * 1.5) return true;
-            if (!drag) { drag = true; bin.setVisibility(View.VISIBLE); } Point s = size(); bp.x = Math.max(0, Math.min(s.x - bp.width, px + Math.round(e.getRawX() - x0))); bp.y = Math.max(0, Math.min(s.y - bp.height, py + Math.round(e.getRawY() - y0))); wm.updateViewLayout(bub, bp);
+            if (held || !drag && Math.hypot(e.getRawX() - x0, e.getRawY() - y0) < slop * 1.5) return true;
+            if (!drag) { drag = true; main.removeCallbacks(hold); bin.setVisibility(View.VISIBLE); } Point s = size(); bp.x = Math.max(0, Math.min(s.x - bp.width, px + Math.round(e.getRawX() - x0))); bp.y = Math.max(0, Math.min(s.y - bp.height, py + Math.round(e.getRawY() - y0))); wm.updateViewLayout(bub, bp);
             float z = over(e) ? 1.25f : 1f; bin.setAlpha(over(e) ? 1f : .8f); bub.setScaleX(2 - z); bub.setScaleY(2 - z); return true;
           case MotionEvent.ACTION_UP:
-            if (!drag) { v.performClick(); return true; } bin.setVisibility(View.GONE); bub.setScaleX(1); bub.setScaleY(1); if (over(e)) { stopSelf(); return true; }
+            main.removeCallbacks(hold); if (held) return true; if (!drag) { v.performClick(); return true; } bin.setVisibility(View.GONE); bub.setScaleX(1); bub.setScaleY(1); if (over(e)) { stopSelf(); return true; }
             Point t = size(); keep.edit().putBoolean("right", bp.x + bp.width / 2 > t.x / 2).putFloat("y", bp.y / (float) Math.max(1, t.y - bp.height)).apply(); side(); wm.updateViewLayout(bub, bp); return true;
-          case MotionEvent.ACTION_CANCEL: bin.setVisibility(View.GONE); return true;
+          case MotionEvent.ACTION_CANCEL: main.removeCallbacks(hold); bin.setVisibility(View.GONE); return true;
         }
         return false;
       }
@@ -331,6 +355,13 @@ public class FloatButton extends Service {
     private int[] nums(String s) { String[] p = s.split(","); if (p.length > 1024) return new int[0]; int[] o = new int[p.length]; int l = -1; for (int i = 0; i < o.length; i++) { o[i] = Integer.parseInt(p[i]); if (o[i] <= l) return new int[0]; l = o[i]; } return o; }
     @JavascriptInterface public String frame() { byte[] b = dots; dots = null; told = false; return b == null ? "" : Base64.encodeToString(b, Base64.NO_WRAP); }
     @JavascriptInterface public void cap(String x, int ms) { main.post(() -> { if (bub != null && !(open && !x.isEmpty())) caption(x, ms); }); }
+    /** the phone's speech recognition, in this language ("en-US"); "" = stop. The answer comes to FLO.heard */
+    @JavascriptInterface public void listen(String l) { main.post(() -> FloatButton.this.listen(l)); }
+    /** a picture (PNG, base64) goes to Android's share list, the reader picks where to */
+    @JavascriptInterface public boolean report(String b64) {
+      try { File[] O = Files.dir(FloatButton.this).listFiles(); if (O != null) for (File f : O) if (System.currentTimeMillis() - f.lastModified() > 3600000L) f.delete(); File f = new File(Files.dir(FloatButton.this), "challenge-guides-report-" + System.currentTimeMillis() / 1000 + ".png"); try (FileOutputStream o = new FileOutputStream(f)) { o.write(Base64.decode(b64, Base64.DEFAULT)); }
+        main.post(() -> { long t = System.currentTimeMillis(); try { Ask.share(FloatButton.this, f); } catch (Exception e) { } main.postDelayed(() -> { if (Ask.at >= t) show(false); else page("FLO.norep()"); }, 1200); }); return true; } catch (Exception e) { return false; }
+    }
     @JavascriptInterface public void again() { main.post(FloatButton.this::shoot); }
     /** the window goes away, the voice goes on; the button brings the same answer back */
     @JavascriptInterface public void fold() { main.post(() -> { show(false, true); folded = System.currentTimeMillis(); }); }
