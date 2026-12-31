@@ -20,7 +20,7 @@ section{background:var(--card);border:1px solid var(--bd);border-radius:18px;pad
 <script>
 'use strict';
 /* Page of the Android app (tools/app): download, how to install it, and taking the progress of this browser along (everything in localStorage as one file) */
-const V = 1, KB = 34, L12 = ['en', 'de', 'fr', 'es', 'it', 'pt', 'pt-PT', 'fil', 'ja', 'ko', 'zh', 'zh-TW'], NM = ['🇬🇧 English', '🇩🇪 Deutsch', '🇫🇷 Français', '🇪🇸 Español', '🇮🇹 Italiano', '🇧🇷 Português (Brasil)', '🇵🇹 Português (Portugal)', '🇵🇭 Filipino', '🇯🇵 日本語', '🇰🇷 한국어', '🇨🇳 简体中文', '🇹🇼 繁體中文'], LK = ['b2:lang', 'ch:lang', 'tcg:lang', 'mg:lang', 'go:lang', 'dx:lang'];
+const V = 2, KB = 45, L12 = ['en', 'de', 'fr', 'es', 'it', 'pt', 'pt-PT', 'fil', 'ja', 'ko', 'zh', 'zh-TW'], NM = ['🇬🇧 English', '🇩🇪 Deutsch', '🇫🇷 Français', '🇪🇸 Español', '🇮🇹 Italiano', '🇧🇷 Português (Brasil)', '🇵🇹 Português (Portugal)', '🇵🇭 Filipino', '🇯🇵 日本語', '🇰🇷 한국어', '🇨🇳 简体中文', '🇹🇼 繁體中文'], LK = ['b2:lang', 'ch:lang', 'tcg:lang', 'mg:lang', 'go:lang', 'dx:lang'];
 const get = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }, E = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), $ = s => document.querySelector(s), APP = window.CGA ? CGA.v() : 0, AND = /Android/i.test(navigator.userAgent);
 let L = LK.map(get).find(x => L12.includes(x)); if (!L) { const n = navigator.language || 'en'; L = L12.includes(n) ? n : /^zh-(tw|hk|hant)/i.test(n) ? 'zh-TW' : L12.includes(n.split('-')[0]) ? n.split('-')[0] : 'en'; }
 const t = (k, ...a) => (APPT[k] || LOOKT[k])[L12.indexOf(L)].replace(/\{(\d)\}/g, (m, i) => a[i]);
@@ -31,8 +31,8 @@ function draw() {
   $('#m').innerHTML = `<div class="top"><a href="../" aria-label="${E(t('games'))}">🏠</a><select id="lang" aria-label="Language">${L12.map((x, i) => `<option value="${x}"${x === L ? ' selected' : ''}>${NM[i]}</option>`).join('')}</select></div>
 <div class="hi">${ICON}<div><h1>Challenge Guides</h1><span class="mu">${E(t('app'))}</span></div></div>
 ${APP ? `<p>✓ ${E(t('in', APP))}</p>${APP < V ? `<p><b>🆕 ${E(t('up'))}</b></p>${dl}` : ''}` : `<p>${E(t('hP'))}</p>${AND ? '' : `<p class="mu">${E(t('no'))}</p>`}${dl}
-<section><ul>${li('🔄', 'f1')}${li('📷', 'f2')}${li('✨', 'f3')}</ul></section><section><h2>${E(t('iT'))}</h2><ol>${[1, 2, 3].map(i => li(i, 'i' + i)).join('')}</ol><p class="mu sm">${E(t('i4'))}</p></section>`}
-<section id="move"><h2>${E(t('mT'))}</h2><p>${E(t(APP ? 'mPa' : 'mP'))}</p><div aria-live="polite">${msg ? `<p><b>${E(msg)}</b></p>` : ''}${ask ? `<p>${E(t('mQ'))}</p><button type="button" class="b p" data-m="y">${E(t('mY'))}</button><button type="button" class="b" data-m="n">${E(t('mN'))}</button>` : ''}</div>
+<section><ul>${li('🔄', 'f1')}${li('🔘', 'f4')}${li('📷', 'f2')}${li('✨', 'f3')}</ul></section><section><h2>${E(t('iT'))}</h2><ol>${[1, 2, 3].map(i => li(i, 'i' + i)).join('')}</ol><p class="mu sm">${E(t('i4'))}</p></section>`}
+${APP && CGA.floatOn ? `<section><h2>📷 ${E(t('flT'))}</h2><p>${E(t('flP'))}</p><button type="button" class="b p" data-float="1">${E(t(CGA.floats() ? 'flOff' : 'flGo'))}</button></section>` : ''}<section id="move"><h2>${E(t('mT'))}</h2><p>${E(t(APP ? 'mPa' : 'mP'))}</p><div aria-live="polite">${msg ? `<p><b>${E(msg)}</b></p>` : ''}${ask ? `<p>${E(t('mQ'))}</p><button type="button" class="b p" data-m="y">${E(t('mY'))}</button><button type="button" class="b" data-m="n">${E(t('mN'))}</button>` : ''}</div>
 ${ask ? '' : `${APP ? `<button type="button" class="b" data-m="web">🌐 ${E(t('mB'))}</button>` : `<button type="button" class="b" data-m="save">💾 ${E(t('mS'))}</button>`}<label class="b${APP ? ' p' : ''}"><input type="file" id="f" accept=".txt,.json,text/plain,application/json">📂 ${E(t('mL'))}</label>${APP ? `<button type="button" class="b" data-m="save">💾 ${E(t('mS'))}</button>` : ''}`}</section>${LOOK.credB()}`;
 }
 /* everything the guides keep in this browser, except what only makes sense in the app itself */
@@ -49,6 +49,7 @@ document.addEventListener('change', async e => {
   if (e.target.id !== 'f' || !e.target.files[0]) return; msg = ''; ask = null; try { const f = e.target.files[0]; if (f.size > 12e6) throw 0; const o = JSON.parse(await f.text()), d = o.d; if (o.cg !== 1 || !d || typeof d !== 'object' || Array.isArray(d) || !Object.values(d).every(x => typeof x === 'string')) throw 0; ask = Object.fromEntries(Object.entries(d).filter(([k]) => !/^app(:|$)|^askVoice/.test(k))); } catch (x) { msg = t('mBad'); }
   draw(); $('#move').scrollIntoView({block: 'nearest'});
 });
+addEventListener('cgfloat', draw);
 draw();
 </script>
 <script src="../fix.js"></script>

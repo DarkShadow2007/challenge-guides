@@ -4,15 +4,12 @@ import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.ClipData;
 import android.content.Intent;
-import android.database.Cursor;
 import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
-import android.provider.DocumentsContract;
 import android.provider.MediaStore;
-import android.provider.OpenableColumns;
 import android.util.Base64;
 import android.view.View;
 import android.view.ViewGroup;
@@ -36,7 +33,6 @@ import java.io.OutputStream;
 import java.io.RandomAccessFile;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.zip.CRC32;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
@@ -47,9 +43,8 @@ import org.json.JSONObject;
 public class MainActivity extends Activity {
   static final String HOME = "https://challenge-guides.ds27.workers.dev/";
   /** what the website can count on; goes up with every new thing the bridge can do (also in build.sh) */
-  static final int V = 1;
+  static final int V = 2;
   static final int PICK = 1, SAVEFILE = 2, STORE = 3;
-  static final long MAXSAVE = 8L << 20;
 
   private FrameLayout root;
   private WebView web;
@@ -59,9 +54,12 @@ public class MainActivity extends Activity {
   private final ArrayList<File> shared = new ArrayList<>();
   private final ArrayList<String> sharedTypes = new ArrayList<>();
   private int copies;
+  private static java.lang.ref.WeakReference<MainActivity> now = new java.lang.ref.WeakReference<>(null);
+  /** something for the website, from the button over the game */
+  static void tell(String s) { MainActivity a = now.get(); if (a != null) a.js(s); }
 
   @Override protected void onCreate(Bundle b) {
-    super.onCreate(b);
+    super.onCreate(b); now = new java.lang.ref.WeakReference<>(this);
     WebView.setWebContentsDebuggingEnabled((getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0);
     root = new FrameLayout(this);
     setContentView(root);
@@ -73,7 +71,7 @@ public class MainActivity extends Activity {
     });
     if (Build.VERSION.SDK_INT >= 30) getWindow().setDecorFitsSystemWindows(false);
     make();
-    String u = b == null ? null : b.getString("url");
+    String u = b == null ? getIntent().getStringExtra("open") : b.getString("url");
     web.loadUrl(ours(u) ? u : HOME);
     if (b == null) take(getIntent());
   }
@@ -170,7 +168,7 @@ public class MainActivity extends Activity {
   static long copy(InputStream i, OutputStream o, long max) throws java.io.IOException { byte[] b = new byte[65536]; long n = 0; int k; while ((k = i.read(b)) > 0) { n += k; if (n > max) throw new java.io.IOException("too big"); o.write(b, 0, k); } return n; }
 
   /* ---------- pictures and videos from the share menu ---------- */
-  @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); setIntent(i); take(i); }
+  @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); setIntent(i); String u = i.getStringExtra("open"); if (ours(u)) web.loadUrl(u); else take(i); }
 
   @SuppressWarnings("deprecation")
   private void take(Intent i) {
@@ -192,24 +190,11 @@ public class MainActivity extends Activity {
     }).start();
   }
 
-  /* ---------- the save file of the emulator ---------- */
-  private JSONObject stat(Uri u) throws Exception {
-    JSONObject o = new JSONObject(); if (!"content".equals(u.getScheme())) throw new SecurityException();
-    try (Cursor c = getContentResolver().query(u, null, null, null, null)) {
-      if (c == null || !c.moveToFirst()) throw new java.io.FileNotFoundException(); int n = c.getColumnIndex(OpenableColumns.DISPLAY_NAME), t = c.getColumnIndex(DocumentsContract.Document.COLUMN_LAST_MODIFIED), s = c.getColumnIndex(OpenableColumns.SIZE);
-      o.put("n", n < 0 ? "save" : c.getString(n)).put("t", t < 0 ? 0 : c.getLong(t)).put("s", s < 0 ? 0 : c.getLong(s));
-    }
-    return o;
-  }
-  private byte[] bytes(Uri u) throws Exception { ByteArrayOutputStream o = new ByteArrayOutputStream(); try (InputStream i = getContentResolver().openInputStream(u)) { copy(i, o, MAXSAVE); } return o.toByteArray(); }
-  /** the app may only read documents the reader has picked for it in here */
-  private Uri picked(String s) throws SecurityException { Uri u = Uri.parse(s); for (android.content.UriPermission p : getContentResolver().getPersistedUriPermissions()) if (p.isReadPermission() && p.getUri().equals(u)) return u; throw new SecurityException(); }
-
   /** window.CGA. Everything here runs on a thread of its own, so nothing on the screen waits for it */
-  class Bridge {
+  class Bridge extends Base {
+    Bridge() { super(MainActivity.this); }
     private final ArrayList<File> made = new ArrayList<>();
 
-    @JavascriptInterface public int v() { return V; }
     @JavascriptInterface public void again() { runOnUiThread(() -> web.loadUrl(failed != null ? failed : HOME)); }
     @JavascriptInterface public void bar(int rgb, boolean dark) { runOnUiThread(() -> bars(0xff000000 | rgb, dark)); }
 
@@ -239,11 +224,17 @@ public class MainActivity extends Activity {
       runOnUiThread(() -> startActivity(Intent.createChooser(i, null)));
     }
 
-    /* the save file: pick it once (the answer goes to CGAPP.picked), then look at it and read it whenever the page wants */
+    /* the button over the game (FloatButton.java): the answer comes as CGAPP.floated(ok | no | x | err | off) */
+    @JavascriptInterface public boolean floats() { return FloatButton.me != null || FloatButton.due; }
+    @JavascriptInterface public void floatOn(String u) { if (ours(u)) runOnUiThread(() -> Ask.open(MainActivity.this, u, false)); }
+    @JavascriptInterface public void floatOff() { runOnUiThread(() -> stopService(new Intent(MainActivity.this, FloatButton.class))); }
+    /** Xiaomi: windows from the background need a permission of their own, the button wants it to ask Android again */
+    @JavascriptInterface public boolean pops() { return Build.MANUFACTURER.toLowerCase().matches(".*(xiaomi|redmi|poco).*"); }
+    @JavascriptInterface public void perms() { runOnUiThread(() -> { try { startActivity(new Intent("miui.intent.action.APP_PERM_EDITOR").putExtra("extra_pkgname", getPackageName())); } catch (Exception e) { info(); } }); }
+    /** Android's page about this app: there "restricted settings" can be allowed */
+    @JavascriptInterface public void info() { runOnUiThread(() -> { try { startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName()))); } catch (ActivityNotFoundException e) { } }); }
+
+    /* the save file: pick it once (the answer goes to CGAPP.picked), then look at it and read it whenever the page wants (Base.java) */
     @JavascriptInterface public void pick() { runOnUiThread(() -> { try { startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), SAVEFILE); } catch (ActivityNotFoundException e) { js("window.CGAPP&&CGAPP.picked(null)"); } }); }
-    /** {n: name, t: when it was changed, s: size}; "" = it is gone. Some places don't tell the time: then a checksum stands in for it */
-    @JavascriptInterface public String svStat(String s) { try { Uri u = picked(s); JSONObject o = stat(u); if (o.getLong("t") <= 0) { CRC32 c = new CRC32(); c.update(bytes(u)); o.put("t", 1 + c.getValue()); } return o.toString(); } catch (Exception e) { return ""; } }
-    @JavascriptInterface public String svRead(String s) { try { return Base64.encodeToString(bytes(picked(s)), Base64.NO_WRAP); } catch (Exception e) { return ""; } }
-    @JavascriptInterface public void svDrop(String s) { try { getContentResolver().releasePersistableUriPermission(Uri.parse(s), Intent.FLAG_GRANT_READ_URI_PERMISSION); } catch (Exception e) { } }
   }
 }

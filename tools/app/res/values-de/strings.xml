@@ -2,4 +2,6 @@
 <resources>
   <string name="nonet">Keine Internetverbindung. Seiten, die du schon geöffnet hattest, gehen auch ohne.</string>
   <string name="again">Nochmal versuchen</string>
+  <string name="fl">Der 📷-Knopf über deinem Spiel ist an</string>
+  <string name="off">Ausschalten</string>
 </resources>

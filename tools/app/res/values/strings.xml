@@ -3,4 +3,6 @@
   <string name="app" translatable="false">Challenge Guides</string>
   <string name="nonet">No internet connection. Pages you have already opened work without it.</string>
   <string name="again">Try again</string>
+  <string name="fl">The 📷 button over your game is on</string>
+  <string name="off">Switch off</string>
 </resources>

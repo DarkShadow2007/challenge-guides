@@ -13,16 +13,20 @@ window.PICB = (() => {
     F = f; dl.lang = lang(); dl.innerHTML = h; if (!dl.open) dl.showModal(); return dl;
   }
   const row = (k, i, n, s) => `<button type="button" class="lkmi" data-app="${k}"><i aria-hidden="true">${i}</i><span>${E(n)}${s ? `<small style="display:block;font-weight:400;color:var(--mu)">${E(s)}</small>` : ''}</span></button>`, head = x => `<div class="lkmh"><b>${E(x)}</b><button type="button" class="lkx" data-app="" aria-label="${E(pick(window.LOOKT, 'x'))}">✕</button></div>`;
+  const need = async () => { if (!window.MGL) await load('main/list.js'); if (!window.APPT) await load('i18n-app.js'); }, ALL = () => [{id: 'bb2', g: 5}, ...window.MGL.filter(x => x.u)];
+  /* the list of games, with the one played last chosen */
+  const lastG = G => { const last = get('home:last'), l = last && String(last.g || '').replace(/^mg-/, ''); return [l, get('app:g')].find(x => x && G.some(q => q.id === x)); };
+  const sel = (G, id = lastG(G) || G[0].id) => `<h3><label for="cgag">${E(t('sG'))}</label></h3><select id="cgag" style="width:100%;min-height:48px;font:inherit;border-radius:12px;padding:8px 12px;border:1px solid var(--bd);background:var(--card);color:inherit">${G.slice().reverse().map(x => `<option value="${x.id}"${x.id === id ? ' selected' : ''}>${E(x.id === 'bb2' ? 'Boundless Black 2' : window.mgFull(x.id, lang()))}</option>`).join('')}</select>`;
   async function ask(title, film) {
-    if (!window.MGL) await load('main/list.js'); if (!window.APPT) await load('i18n-app.js');
+    await need();
     /* games up to Generation 5 have their boxes in the save file, which is exact: photos only for the party */
-    const G = [{id: 'bb2', g: 5}, ...window.MGL.filter(x => x.u)].filter(x => !film || x.g > 5), old = id => (G.find(x => x.id === id) || {}).g <= 5, last = get('home:last'), l = last && String(last.g || '').replace(/^mg-/, ''), id = [l, get('app:g')].find(x => x && G.some(q => q.id === x)) || G[G.length - 1].id;
+    const G = ALL().filter(x => !film || x.g > 5), old = id => (G.find(x => x.id === id) || {}).g <= 5, id = lastG(G) || G[G.length - 1].id;
     return new Promise(r => {
-      const d = sheet(head(t(title)) + (film ? '' : `<h3>Pokémon Champions</h3>${row('foe', '⚔️', t('s1'))}${row('team', '🧩', t('s2'))}`) + `<h3><label for="cgag">${E(t('sG'))}</label></h3><select id="cgag" style="width:100%;min-height:48px;font:inherit;border-radius:12px;padding:8px 12px;border:1px solid var(--bd);background:var(--card);color:inherit">${G.slice().reverse().map(x => `<option value="${x.id}"${x.id === id ? ' selected' : ''}>${E(x.id === 'bb2' ? 'Boundless Black 2' : window.mgFull(x.id, lang()))}</option>`).join('')}</select>${film ? '' : row('party', '🎮', t('s3'))}${row('box', '📦', t('s4'))}`,
+      const d = sheet(head(t(title)) + (film ? '' : `<h3>Pokémon Champions</h3>${row('foe', '⚔️', t('s1'))}${row('team', '🧩', t('s2'))}`) + sel(G, id) + `${film ? '' : row('party', '🎮', t('s3'))}${row('box', '📦', t('s4'))}`,
         k => { const g = d.querySelector('#cgag').value; if (k === 'party' || k === 'box') try { localStorage.setItem('app:g', JSON.stringify(g)); } catch (e) {} r(k ? {k, g} : null); });
       const s = d.querySelector('#cgag'), b = d.querySelector('[data-app=box]'), f = () => { b.hidden = old(s.value); }; s.addEventListener('change', f); f();
     });
   }
   const url = (k, g) => new URL(k === 'foe' || k === 'team' ? 'champions/' : g === 'bb2' ? 'bb2/' : 'main/play/?g=' + g, BASE);
-  return {ask, url, sheet, row, head, close, get dl() { return dl; }};
+  return {ask, games: async () => (await need(), ALL()), sel, url, sheet, row, head, close, get dl() { return dl; }};
 })();

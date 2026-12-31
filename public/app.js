@@ -2,8 +2,8 @@
    Sharing and saving files, which pages shown inside an app can't do; pictures sent to the app from the share menu; the save file; the back button; colours of the bars.
    A guide that can read pictures says so in window.SHAREIN = {foe | team | party | box: files => …}; address #app=foe opens it with the shared pictures. */
 window.CGAPP = (() => {
-  const D = document, S0 = D.currentScript.src, BASE = S0.replace(/app\.js.*$/, ''), A = window.CGA, L12 = ['en', 'de', 'fr', 'es', 'it', 'pt', 'pt-PT', 'fil', 'ja', 'ko', 'zh', 'zh-TW'];
-  const V = 1; /* newest version of the app */
+  const D = document, S0 = D.currentScript.src, BASE = S0.replace(/app\.js.*$/, ''), A = window.CGA, SM = !!A.small /* = the small window over the game, see float.js */, L12 = ['en', 'de', 'fr', 'es', 'it', 'pt', 'pt-PT', 'fil', 'ja', 'ko', 'zh', 'zh-TW'];
+  const V = 2; /* newest version of the app */
   const get = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }, put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
   const E = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), lang = () => D.documentElement.lang || 'en', t = k => { const r = (window.APPT || {})[k]; return r ? r[Math.max(0, L12.indexOf(lang()))] : k; };
   const un64 = b => { const s = atob(b), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; };
@@ -50,8 +50,31 @@ window.CGAPP = (() => {
   }
 
   /* ---------- the bars at the top and bottom get the colour of the page ---------- */
-  function bar() { const d = D.documentElement.dataset.theme === 'dark', c = (getComputedStyle(D.body).backgroundColor.match(/[\d.]+/g) || []).map(Number); if (c.length === 3 || c[3]) A.bar(c[0] << 16 | c[1] << 8 | c[2], d); }
+  function bar() { if (SM) return; const d = D.documentElement.dataset.theme === 'dark', c = (getComputedStyle(D.body).backgroundColor.match(/[\d.]+/g) || []).map(Number); if (c.length === 3 || c[3]) A.bar(c[0] << 16 | c[1] << 8 | c[2], d); }
+  /* ---------- the 📷 button over the game (FloatButton.java) ----------
+     float() = switch it on or off; the answer of Android comes to floated */
+  const here = () => { try { return !!(window.PICASK && G.storage && BOSS.length && G.id !== 'champions'); } catch (e) { return false; } };
+  async function float() {
+    await need(); const {sheet, head, row} = PICB, p = (...k) => k.map(x => `<p>${E(t(x))}</p>`).join('');
+    if (A.floats()) { sheet(head('📷 ' + t('flT')) + p('flOk') + row('off', '⏹️', t('flOff')), k => { if (k) A.floatOff(); }); return; }
+    const L = here() ? null : await PICB.games(), d = sheet(head('📷 ' + t('flT')) + p('flP', 'flS') + (L ? PICB.sel(L) : '') + `<p><b>${E(t('flA'))}</b></p><p>1. ${E(t('flA1'))}</p><p>2. ${E(t('flA2'))}</p>` + row('y', '✅', t('flGo')),
+      k => { if (!k) return; let u = location.href.split('#')[0]; if (L) { const g = d.querySelector('#cgag').value; put('app:g', g); u = PICB.url('party', g).href; } FU = u; A.floatOn(u); });
+  }
+  let FU = '';
+  async function floated(s) {
+    dispatchEvent(new Event('cgfloat')); if (s === 'off') return; await need(); const {sheet, head, row} = PICB, ag = row('y', '🔄', t('flAg')), f = k => { if (k === 'i') A.info(); else if (k && FU) A.floatOn(FU); };
+    if (s === 'ok') sheet(head('✅ ' + t('flR')) + `<p>${E(t('flOk'))}</p>` + (A.pops() ? `<p class="mu">${E(t('flXm'))}</p>` + row('p', '⚙️', t('flXb')) : ''), k => { if (k) A.perms(); });
+    else if (s === 'no') sheet(head(t('flNo')) + `<p>${E(t('flNoP'))}</p>` + row('i', '⚙️', t('flI')) + ag, f);
+    else sheet(head('📷 ' + t('flT')) + `<p>${E(t(s === 'x' ? 'flX' : 'flE'))}</p>` + ag, f);
+  }
+  D.addEventListener('click', e => { if (e.target.closest && e.target.closest('[data-float]')) float(); });
+  /* the page in the app and the one in the small window keep their progress at the same place: what the other one changed is read again, never in the middle of a battle */
+  let old = 0; const again = () => { if (old && !D.hidden && !(window.ASKB && ASKB.on())) location.reload(); };
+  addEventListener('storage', e => { let g = ''; try { g = G.storage; } catch (x) {} if (!g || !e.key || !e.key.startsWith(g) || !/^(mine|box|beat|stage|runs?|run@.*|myt|lang)$/.test(e.key.slice(g.length))) return; if (SM) { if (window.FLO) FLO.stale(); } else old = 1; });
+  D.addEventListener('visibilitychange', again);
+
   function start() {
+    if (SM) { load('float.js'); return; }
     bar(); new MutationObserver(() => setTimeout(bar, 30)).observe(D.documentElement, {attributes: true, attributeFilter: ['data-theme', 'data-acc', 'data-g']});
     take().then(async x => { if (x) return; await need(); const {sheet, head, row} = PICB; if (A.shared() !== '[]') { shared(); return; } const me = get('app') || {};
       if (A.v() < V && me.up !== V) { put('app', {...me, v: A.v(), up: V}); sheet(head(t('up')) + row('y', '⬇️', t('dl')), k => { if (k) location.href = BASE + 'app/'; }); return; }
@@ -59,5 +82,5 @@ window.CGAPP = (() => {
       if (!me.v && !/\/app\/$/.test(location.pathname)) { put('app', {v: A.v()}); if (!get('home:last')) sheet(head(t('w1')) + `<p>${E(t('w1P'))}</p>${row('y', '📲', t('w1Y'))}${row('', '✨', t('w1N'))}`, k => { if (k) location.href = BASE + 'app/'; }); } });
   }
   if (D.readyState === 'loading') D.addEventListener('DOMContentLoaded', start); else start();
-  return {shared, picked, pick, handle, back, stored: ok => { if (ok) note('✓ ' + t('kp')); }};
+  return {/* the line for a guide's ☰ menu, 0 with an older app */ floatI: () => A.floatOn ? ['📷', t('flT'), 'data-float="1"'] : 0, float, floated, shared, picked, pick, handle, back, stored: ok => { if (ok) note('✓ ' + t('kp')); }};
 })();

@@ -2,4 +2,6 @@
 <resources>
   <string name="nonet">インターネットに接続していません。一度開いたページは接続なしでも見られます。</string>
   <string name="again">もう一度</string>
+  <string name="fl">ゲームの上の📷ボタンはオンです</string>
+  <string name="off">オフにする</string>
 </resources>

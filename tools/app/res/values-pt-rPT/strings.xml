@@ -2,4 +2,6 @@
 <resources>
   <string name="nonet">Sem ligação à internet. As páginas que já abriste funcionam sem ela.</string>
   <string name="again">Tentar de novo</string>
+  <string name="fl">O botão 📷 por cima do jogo está ligado</string>
+  <string name="off">Desligar</string>
 </resources>
