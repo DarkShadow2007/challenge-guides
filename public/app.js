@@ -26,14 +26,10 @@ window.CGAPP = (() => {
   const pick = () => new Promise(r => { pk = r; A.pick(); }), picked = u => { const f = pk; pk = null; if (f) f(u ? handle(u) : null); };
 
   /* ---------- pictures sent to the app ---------- */
-  const DL = {}; let dl = null;
-  const sheet = (h, f) => { if (!dl) { dl = D.createElement('dialog'); dl.className = 'lklook lkapp'; dl.tabIndex = -1; dl.autofocus = true; D.body.append(dl); dl.addEventListener('click', e => { const b = e.target.closest('[data-app]'); if (b) DL.f(b.dataset.app); }); dl.addEventListener('cancel', () => DL.f('')); } DL.f = k => { dl.close(); f(k); }; dl.lang = lang(); dl.innerHTML = h; if (!dl.open) dl.showModal(); };
-  const row = (k, i, n, s) => `<button type="button" class="lkmi" data-app="${k}"><i aria-hidden="true">${i}</i><span>${E(n)}${s ? `<small style="display:block;font-weight:400;color:var(--mu)">${E(s)}</small>` : ''}</span></button>`, head = x => `<div class="lkmh"><b>${E(x)}</b><button type="button" class="lkx" data-app="" aria-label="${E((window.LOOKT.x || [])[Math.max(0, L12.indexOf(lang()))] || 'Close')}">✕</button></div>`;
-  const load = f => new Promise(r => { const s = D.createElement('script'); s.src = BASE + f; s.onload = s.onerror = r; D.head.append(s); });
+  const load = f => new Promise(r => { const s = D.createElement('script'); s.src = BASE + f; s.onload = s.onerror = r; D.head.append(s); }), need = () => window.PICB ? Promise.resolve() : load('picb.js');
   async function shared() {
-    const F = JSON.parse(A.shared()); if (!F.length || !D.body) return; if (!window.MGL) await load('main/list.js'); const film = F.every(x => /^video/.test(x.t)), last = get('home:last'), G = window.MGL.filter(x => x.u && x.g > 5), id = (last && /^mg-/.test(last.g) && G.some(x => 'mg-' + x.id === last.g) ? last.g.slice(3) : '') || get('app:g') || G[G.length - 1].id;
-    const go = k => { const s = D.getElementById('cgag'), g = s ? s.value : id; if (!k) { A.sharedDone(); return; } if (k === 'party' || k === 'box') put('app:g', g); const u = new URL(k === 'foe' || k === 'team' ? 'champions/' : 'main/play/?g=' + g, BASE); if (u.pathname === location.pathname && u.search === (k === 'foe' || k === 'team' ? u.search : location.search)) { location.hash = 'app=' + k; take(); } else location.href = u.href + '#app=' + k; };
-    sheet(head(t('sT')) + (film ? '' : `<h3>Pokémon Champions</h3>${row('foe', '⚔️', t('s1'))}${row('team', '🧩', t('s2'))}`) + `<h3><label for="cgag">${E(t('sG'))}</label></h3><select id="cgag" style="width:100%;min-height:48px;font:inherit;border-radius:12px;padding:8px 12px;border:1px solid var(--bd);background:var(--card);color:inherit">${G.slice().reverse().map(x => `<option value="${x.id}"${x.id === id ? ' selected' : ''}>${E(window.mgFull(x.id, lang()))}</option>`).join('')}</select>${film ? '' : row('party', '🎮', t('s3'))}${row('box', '📦', t('s4'))}`, go);
+    const F = JSON.parse(A.shared()); if (!F.length || !D.body) return; await need(); const r = await PICB.ask('sT', F.every(x => /^video/.test(x.t))); if (!r) { A.sharedDone(); return; }
+    const u = PICB.url(r.k, r.g); if (u.pathname === location.pathname && (r.k === 'foe' || r.k === 'team' || u.search === location.search)) { location.hash = 'app=' + r.k; take(); } else location.href = u.href + '#app=' + r.k;
   }
   /* the guide is open: hand the pictures over as soon as it can take them */
   let busy = 0;
@@ -48,7 +44,7 @@ window.CGAPP = (() => {
 
   /* ---------- the back button closes what is open first ---------- */
   function back() {
-    const O = [...D.querySelectorAll('dialog[open]')].pop(); if (O) { if (O === dl) DL.f(''); else O.close(); return true; }
+    const O = [...D.querySelectorAll('dialog[open]')].pop(); if (O) { if (window.PICB && O === PICB.dl) PICB.close(''); else O.close(); return true; }
     const seen = e => e.offsetParent !== null || getComputedStyle(e).position === 'fixed' && getComputedStyle(e).display !== 'none' && e.getClientRects().length > 0, M = [...D.querySelectorAll('[aria-modal="true"]')].filter(seen).pop(); if (!M) return false;
     M.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true, cancelable: true})); return !M.isConnected || !seen(M);
   }
@@ -57,7 +53,7 @@ window.CGAPP = (() => {
   function bar() { const d = D.documentElement.dataset.theme === 'dark', c = (getComputedStyle(D.body).backgroundColor.match(/[\d.]+/g) || []).map(Number); if (c.length === 3 || c[3]) A.bar(c[0] << 16 | c[1] << 8 | c[2], d); }
   function start() {
     bar(); new MutationObserver(() => setTimeout(bar, 30)).observe(D.documentElement, {attributes: true, attributeFilter: ['data-theme', 'data-acc', 'data-g']});
-    take().then(x => { if (x) return; if (A.shared() !== '[]') { shared(); return; } const me = get('app') || {};
+    take().then(async x => { if (x) return; await need(); const {sheet, head, row} = PICB; if (A.shared() !== '[]') { shared(); return; } const me = get('app') || {};
       if (A.v() < V && me.up !== V) { put('app', {...me, v: A.v(), up: V}); sheet(head(t('up')) + row('y', '⬇️', t('dl')), k => { if (k) location.href = BASE + 'app/'; }); return; }
       /* first start: did they use the website before? */
       if (!me.v && !/\/app\/$/.test(location.pathname)) { put('app', {v: A.v()}); if (!get('home:last')) sheet(head(t('w1')) + `<p>${E(t('w1P'))}</p>${row('y', '📲', t('w1Y'))}${row('', '✨', t('w1N'))}`, k => { if (k) location.href = BASE + 'app/'; }); } });

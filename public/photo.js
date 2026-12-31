@@ -71,10 +71,24 @@ window.PHOTO = (() => {
     /* source y = y + dx * (a + b * (y / H - .5)) */
     for (let X = 0; X < c.width; X += st) { const sx = x0 + X / z, dx = sx + st / z / 2 - mx, k = 1 + dx * g.b / H0, o = dx * (g.a - g.b / 2); x.drawImage(b, sx, y0 * k + o, st / z, (y1 - y0) * k, X, 0, st + .6, c.height); } return c;
   }
+  /* a screenshot of a DS or GBA game that the emulator has enlarged (by 4, by 4.2 …): brought back to the size the game drew it in, one dot per dot. Every edge then stands on the same grid: p = how far
+     its lines are apart, o = where it begins, v = how much of the picture's edges stand on it (0 … 1). null = no such picture (photos, newer games).
+     Enlarged softly there are no edges, but every dot's middle is a bend: the same search with how much the slope changes (e = 1) */
+  function dots(b) {
+    const z = Math.min(1, 2600 / Math.max(b.width, b.height)), w = b.width, h = b.height; if (z < 1 || Math.max(w, h) < 500) return null; const a = ctx(sized(b, Math.max(w, h))).getImageData(0, 0, w, h).data;
+    const grid = (n, m, at, e2, p0) => { const G = new Float64Array(n); let S = 0; for (let j = 1; j < m; j += 3) for (let i = 1; i < n - e2; i++) { const q = at(i, j) * 4, r = at(i - 1, j) * 4, t = at(i + e2, j) * 4, D = e2 ? k => Math.abs(2 * a[q + k] - a[r + k] - a[t + k]) : k => Math.abs(a[q + k] - a[r + k]), d = D(0) + D(1) + D(2); if (d > (e2 ? 12 : 24)) { G[i] += d; S += d; } }
+      if (!S) return null; const P = []; for (let p = p0 ? p0 * .996 : 1.9; p < (p0 ? p0 * 1.004 : 13); p += p * p / n / 5) { let x = 0, y = 0; const k = 2 * Math.PI / p; for (let i = 1; i < n; i++) if (G[i]) { x += G[i] * Math.cos(k * i); y += G[i] * Math.sin(k * i); } P.push({ p, v: Math.hypot(x, y) / S, o: Math.atan2(y, x) / k }); }
+      const mx = Math.max(...P.map(q => q.v)); let e = null; for (const q of P) if (q.v > mx * .88) { if (!e || q.p > e.p * 1.15 || q.v > e.v) e = q; } return e; };
+    const fx = (i, j) => j * w + i, fy = (i, j) => i * w + j; let e = 0, X = grid(w, h, fx, 0), Y = X && X.v > .5 && grid(h, w, fy, 0);
+    if (!Y || Y.v < .5 || Math.abs(X.p / Y.p - 1) > .3) { e = 1; X = grid(w, h, fx, 1); if (!X || X.v < .12) return null; Y = grid(h, w, fy, 1); if (!Y) return null; if (X.v > Y.v) Y = grid(h, w, fy, 1, X.p); else X = grid(w, h, fx, 1, Y.p); if (Math.max(X.v, Y.v) < .4 || Math.min(X.v, Y.v) < .25 || Math.abs(X.p - 8) < .04) return null; /* 8 = the blocks of a JPEG */ }
+    const N = (g, n) => { const o = ((g.o - e * g.p / 2 + (e ? .5 : 0)) % g.p + g.p) % g.p, k0 = o > g.p * .5 ? -1 : 0, L = []; for (let k = k0; ; k++) { const x = o + (k + .5) * g.p; if (x >= n - .5) break; if (x >= 0) L.push(Math.min(n - 1, Math.floor(x))); } return L; }, A = N(X, w), B = N(Y, h), c = canvas(A.length, B.length), x = ctx(c), d = x.createImageData(c.width, c.height);
+    B.forEach((y, j) => A.forEach((u, i) => { const q = (y * w + u) * 4, t = (j * c.width + i) * 4; for (let k = 0; k < 4; k++) d.data[t + k] = a[q + k]; })); x.putImageData(d, 0, 0); return c;
+  }
   /* -> the text of a picture and the picture it was read in */
   async function lines(w, b, fast) {
-    const m = Math.max(b.width, b.height); let c = sized(b, m < 1000 ? Math.min(m * 4, 1600) : Math.min(m < 1500 ? m * 1.5 : m, 2600)), N = await neat(w, c);
-    const full = Math.abs(b.width / b.height - 16 / 9) < .02 && Math.abs(b.width / 480 - Math.round(b.width / 480)) < .01; /* full = a screenshot: nothing to straighten */
+    const nat = fast ? null : dots(b); if (nat) b = nat;
+    const m = Math.max(b.width, b.height); let c = sized(b, nat ? Math.min(m * 4, 2500) : m < 1000 ? Math.min(m * 4, 1600) : Math.min(m < 1500 ? m * 1.5 : m, 2600)), N = await neat(w, c);
+    const full = nat || m < 520 || Math.abs(b.width / b.height - 16 / 9) < .02 && Math.abs(b.width / 480 - Math.round(b.width / 480)) < .01; /* full = a screenshot: nothing to straighten */
     let g = lean(N, c), out = Math.abs(b.width / b.height - 16 / 9) > .2 && m > 2300, cutd = 0; const bent = g => g && (Math.abs(g.a) > .008 || Math.abs(g.b) > .02 || g.x1 - g.x0 < .72 || out);
     for (let it = 0; it < 2 && !full && bent(g); it++) { /* only a few words read: cut out with a lot of room around them, read again, then once more */
       const few = g.x1 - g.x0 < .5 || g.y1 - g.y0 < .28, q = few ? .22 : 0; c = straight(it ? c : b, { ...g, x0: g.x0 - q, x1: g.x1 + q, y0: g.y0 - q, y1: g.y1 + q }); N = await neat(w, c); cutd = 1; out = 0; if (!few) break; g = lean(N, c); }
@@ -86,6 +100,12 @@ window.PHOTO = (() => {
     x = Math.max(0, x); y = Math.max(0, y); X = Math.min(c.width, X); Y = Math.min(c.height, Y); const z = 2, q = canvas((X - x) * z, (Y - y) * z); ctx(q).drawImage(c, x, y, X - x, Y - y, 0, 0, q.width, q.height); const out = [], back = b => Object.assign(b, { x: b.x / z + x, y: b.y / z + y, X: b.X / z + x, Y: b.Y / z + y, cx: b.cx / z + x, cy: b.cy / z + y, h: b.h / z });
     for (const pic of [q, local(q)]) for (const l of await ocr(w, pic)) { l.w.forEach(back); l.r = 1; out.push(back(l)); }
     return out;
+  }
+  /* one short piece of text: letters 40 dots high, once as it is and once softened (hard dots look like other letters) */
+  async function spot(w, c, x, y, X, Y) {
+    x = Math.max(0, x); y = Math.max(0, y); X = Math.min(c.width, X); Y = Math.min(c.height, Y); const z = 76 / Math.max(4, Y - y), W = (X - x) * z, H = (Y - y) * z, out = []; if (W < 8 || W > 1500) return out;
+    const q = canvas(W + 40, H + 40), g = ctx(q), k = c.getContext('2d').getImageData(Math.round(x), Math.round(y), 1, 1).data; g.fillStyle = `rgb(${k[0]},${k[1]},${k[2]})`; g.fillRect(0, 0, q.width, q.height); g.drawImage(c, x, y, X - x, Y - y, 20, 20, W, H); const f = canvas(q.width, q.height), e = ctx(f); e.filter = 'blur(2px)'; e.drawImage(q, 0, 0);
+    await w.setParameters({ tessedit_pageseg_mode: '7' }); try { for (const pic of [q, local(q), local(f)]) for (const l of await ocr(w, pic)) { const back = b => { for (const a of ['x', 'X', 'cx']) b[a] = (b[a] - 20) / z + x; for (const a of ['y', 'Y', 'cy']) b[a] = (b[a] - 20) / z + y; b.h /= z; return b; }; l.w.forEach(back); back(l); out.push(l); } } finally { await w.setParameters({ tessedit_pageseg_mode: '11' }); } return out;
   }
   /* ---------- finding names ---------- */
   function index(names, langs) { const X = []; for (const k in names) for (const [key, N] of names[k]) { const by = new Map(); for (const l of langs) { const p = plain(N[l] || ''); if (p) by.set(p, (by.get(p) || []).concat(l)); } for (const [p, ls] of by) X.push({ k, key, p, ls, cj: CJ.test(p) }); } const L = new Map(); for (const e of X) { const a = L.get(e.p.length); a ? a.push(e) : L.set(e.p.length, [e]); } return L; }
@@ -124,27 +144,44 @@ window.PHOTO = (() => {
     return { st, rows, at: [Math.min(...lab.map(l => l.b.x)), Math.min(...lab.map(l => l.b.y)), Math.max(...lab.map(l => l.b.X)), Math.max(...lab.map(l => l.b.Y)), Math.max(...lab.map(l => l.b.h))], up: top(R), dn: top(B) };
   }
   /* ---------- one picture ---------- */
-  const LV = /(?:^|[^a-z])(?:lv|lvl|niv|nv|lu|ly|iv|tv|n|l|v)[.,:;]{0,2}\s?(\d{1,3})(?![\d\/])/i;
-  function levels(Ls) { const out = []; for (const L of Ls) for (let i = 0; i < L.w.length; i++) for (const n of [2, 1]) { const ws = L.w.slice(i, i + n); if (ws.length < n) continue; let t = ws.map(z => z.s).join(' '); const lax = L.r && n === 1 && /^[a-z]{0,2}[.,]?[\dilo]{2,3}$/i.test(t); if (lax) t = 'Lv.' + t.replace(/^[a-z]{0,2}[.,]?(?=[\dilo]{2,3}$)/i, '').replace(/[il]/gi, 1).replace(/o/gi, 0); const m = LV.exec(t); if (!m || +m[1] < 1 || +m[1] > 100 || !L.r && ws.every(z => z.c < 40)) continue; const b = ws[0], c = ws.reduce((a, z) => a + z.c, 0) / n, o = out.find(z => Math.abs(z.b.cx - b.cx) < 60 && Math.abs(z.b.cy - b.cy) < b.h); if (!o) out.push({ v: +m[1], b, c }); else if (c > o.c) { o.v = +m[1]; o.c = c; } i += n - 1; break; } return out; }
+  const LV = /(?:^|[^a-z])(?:lv|lvl|niv|nv|lu|lw|la|ly|iv|tv|n|l|v)[.,:;]{0,2}\s?(\d{1,3})(?![\d\/])/i;
+  function levels(Ls) { const out = []; for (const L of Ls) for (let i = 0; i < L.w.length; i++) for (const n of [2, 1]) { const ws = L.w.slice(i, i + n); if (ws.length < n) continue; let t = ws.map(z => z.s).join(' '); const lax = L.r && n === 1 && /^[a-z]{0,2}[.,]?[\dilo]{2,3}$/i.test(t); if (lax) t = 'Lv.' + t.replace(/^[a-z]{0,2}[.,]?(?=[\dilo]{2,3}$)/i, '').replace(/[il]/gi, 1).replace(/o/gi, 0); t = t.replace(/(l[vwu][.,:]?\s?)([\dSsOoIl]{2,3})(?![\w])/i, (_, a, b) => /\d/.test(b) ? a + b.replace(/s/gi, 5).replace(/o/gi, 0).replace(/[il]/gi, 1) : a + b); const m = LV.exec(t); if (!m || +m[1] < 1 || +m[1] > 100 || !L.r && ws.every(z => z.c < 40) && !/l[vwu][.,]?\s?\d\d/i.test(t)) continue; const b = ws[0], c = ws.reduce((a, z) => a + z.c, 0) / n, o = out.find(z => Math.abs(z.b.cx - b.cx) < 60 && Math.abs(z.b.cy - b.cy) < b.h) || (out.push({ b, c: 0, V: [] }), out[out.length - 1]); let v = o.V.find(q => q.v === +m[1]); if (!v) o.V.push(v = { v: +m[1], s: 0, c: 0, n: 0 }); v.s += c + 12; v.n++; if (L.r) v.r = 1; if (c > v.c) v.c = c; if (c > o.c) o.b = b, o.c = c; i += n - 1; break; } 
+    /* the same number read several times counts more than one lucky reading; a level nobody is sure of needs a second reading */
+    for (const o of out) { o.V.sort((a, b) => b.s - a.s); o.v = o.V[0].v; o.c = o.V[0].c; } return out.filter(o => o.V[0].c >= 40 || o.V[0].n > 1 || o.V[0].r); }
+  /* HP like 150/150: the highest HP says which levels are possible at all */
+  function hps(Ls) { const out = []; for (const L of Ls) for (const z of L.w) { const m = /(\d{1,3})\s?\/\s?(\d{2,3})(?!\d)/.exec(z.s); if (m && +m[2] > 10 && +m[1] <= +m[2]) out.push({ v: +m[2], cx: z.cx, cy: z.cy, c: z.c, s: z.c + 20 + (m[1] === m[2] ? 40 : 0) }); } return out; }
+  /* the level that fits the HP: one that was read, else one that differs in one digit (a pixel 5 looks like a 2) */
+  function fitLv(z, o, all) {
+    if (!o.hp || !z.hp || z.lv == null) return; const ok = v => { const [a, b] = o.hp(z.key, v); return z.hp.v >= a && z.hp.v <= b; }; if (ok(z.lv)) return; const V = (z.lvs || []).map(q => q.v).filter(ok); if (V.length) { z.lv = V[0]; return; }
+    if (z.hp.s < 90) return; z.lq = 1; const t = String(z.lv), C = []; for (let i = 0; i < t.length; i++) for (let d = i || t.length < 2 ? 0 : 1; d < 10; d++) { const v = +(t.slice(0, i) + d + t.slice(i + 1)); if (v && v !== z.lv && ok(v)) C.push(v); } const s = C.filter(v => all.some(q => q !== z && q.lv === v)); if (C.length === 1 || s.length === 1) z.lv = (s.length === 1 ? s : C)[0];
+  }
   function parse(Ls, c, ix, lang) {
     const w = c.width, h = c.height, M = [];
     for (const L of Ls) { const H = hits(L, ix).filter(x => !lang || x.e.ls.includes(lang)); if (!H.length) continue; const q = H[0].q; const seen = new Set(); for (const x of H) { if (x.q < q - .01) break; const id = x.e.k + x.e.key; if (seen.has(id)) continue; seen.add(id); M.push(Object.assign({ k: x.e.k, key: x.e.key, ls: x.e.ls, d: x.d, L }, { b: x.b, c: x.c })); } }
     const one = []; for (const x of M.sort((a, b) => a.d - b.d || b.c - a.c)) { if (!one.some(y => y.k === x.k && Math.abs(y.b.cy - x.b.cy) < Math.max(y.b.h, 14) * .7 && Math.abs(y.b.cx - x.b.cx) < w * .08)) one.push(x); }
     /* the same word as a move and as an item or ability: a move if it stands in a column with other moves */
     const col = x => one.filter(y => y !== x && y.k === 'm' && Math.abs(y.b.x - x.b.x) < w * .03).length, K = one.filter(x => !one.some(y => y !== x && y.k !== x.k && y.b.cx === x.b.cx && y.b.cy === x.b.cy && (x.k === 'm' ? !col(x) && 'ai'.includes(y.k) : y.k === 'm' && 'ai'.includes(x.k) && col(x))));
-    const lv = levels(Ls), P = K.filter(x => x.k === 'p'), used = new Set(), pairs = []; for (const p of P) for (const l of lv) { const dx = Math.abs(l.b.cx - p.b.cx) / w, dy = Math.abs(l.b.cy - p.b.cy) / h; if (dy < .11 && dx < .36) pairs.push([dy * 6 + dx + (100 - l.c) / 250, p, l]); } pairs.sort((a, b) => a[0] - b[0]);
+    const lv = levels(Ls), P = K.filter(x => x.k === 'p'), used = new Set(), pairs = [];
+    /* the level stands at the same place next to every name of a party: that place is found first (it can be as close to the next name as to its own) */
+    const uh = Math.min(h, w * .75), off = []; let O = null; for (const p of P) for (const l of lv) { const x = l.b.x - p.b.x, y = l.b.cy - p.b.cy; if (Math.abs(y) < uh * .17 && Math.abs(x) < w * .42) off.push([x, y]); }
+    const at = (p, l, o) => Math.abs(l.b.x - p.b.x - o[0]) < w * .028 && Math.abs(l.b.cy - p.b.cy - o[1]) < uh * .022;
+    if (P.length > 1) { let n0 = 1; for (const o of off) { const n = P.filter(p => lv.some(l => at(p, l, o))).length - (Math.abs(o[1]) / uh + Math.abs(o[0]) / w) * .8; if (n > n0) { n0 = n; O = o; } } }
+    if (O) for (const p of P) { const l = lv.filter(l => !used.has(l) && at(p, l, O)).sort((a, b) => b.V[0].s - a.V[0].s)[0]; if (l) { p.lv = l.v; p.l = l; used.add(l); } }
+    if (O) { const m = f => { const A = P.filter(p => p.l).map(f).sort((a, b) => a - b); return A[A.length >> 1]; }; O = { x: m(p => p.l.b.x - p.b.x), y: m(p => p.l.b.cy - p.b.cy), h: m(p => p.l.b.h), w: m(p => p.l.b.X - p.l.b.x) }; }
+    for (const p of P) if (!p.l) for (const l of lv) { const dx = Math.abs(l.b.cx - p.b.cx) / w, dy = Math.abs(l.b.cy - p.b.cy) / h; if (!used.has(l) && !(O && Math.abs(l.b.cy - p.b.cy - O.y) > uh * .03) && dy < .11 && dx < .36) pairs.push([dy * 6 + dx + (100 - l.c) / 250, p, l]); } pairs.sort((a, b) => a[0] - b[0]);
     for (const [, p, l] of pairs) if (p.lv == null && !used.has(l)) { p.lv = l.v; p.l = l; used.add(l); }
+    const HP = hps(Ls); for (const p of P) { if (!p.l) continue; const V = new Map(); for (const q of HP) { const dx = q.cx - p.l.b.cx, dy = Math.abs(q.cy - p.l.b.cy); if (dx > -w * .05 && dx < w * .34 && dy < Math.max(p.l.b.h * 1.6, h * .03)) V.set(q.v, (V.get(q.v) || 0) + q.s); } const e = [...V].sort((a, b) => b[1] - a[1])[0]; if (e) p.hp = { v: e[0], s: e[1] }; }
     const near = (A, t, n) => A.filter(p => A.filter(q => Math.abs(q.b.x - p.b.x) < w * t && q.key !== p.key).length >= n), wl = P.filter(p => p.lv != null), r3 = near(P, .05, 2), row = r3.length > 2 ? r3 : near(wl, .035, 1), party = row.length > 1;
     let S = party ? P.filter(p => p.lv != null || row.includes(p)) : P;
     /* the ride Pokémon of Scarlet and Violet: below the party, further away, without a level */
     if (party && S.length > 3) { const Q = S.slice().sort((a, b) => a.b.cy - b.b.cy), z = Q[Q.length - 1], gs = Q.slice(1, -1).map((q, i) => q.b.cy - Q[i].b.cy).sort((a, b) => a - b); if (z.lv == null && Q.some(q => q.lv != null) && (Q.length > 6 || z.b.cy - Q[Q.length - 2].b.cy > gs[gs.length >> 1] * 1.25 || Math.abs(z.b.x - Q[0].b.x) > w * .045)) S = S.filter(q => q !== z); }
     /* rows with a level but no name we know: a nickname */
     const nick = []; if (party) for (const l of lv) { if (used.has(l) || l.c < 55) continue; const r = row.find(q => q.l); if (!r) break; const off = r.b.x, L = Ls.filter(z => Math.abs(z.x - off) < w * .03 && Math.abs((z.cy - l.b.cy) - (r.b.cy - r.l.b.cy)) < h * .02 && z.c > 60 && plain(z.s).length > 1)[0]; if (L && !P.some(p => Math.abs(p.b.cy - L.cy) < L.h)) nick.push({ nick: L.w[0].s, lv: l.v, y: L.cy }); }
-    return { S, party, row, nick, K, st: statsOf(Ls, c), w, h, Ls };
+    return { S, party, row, nick, K, O, st: statsOf(Ls, c), w, h, Ls };
   }
   const best = (A, f) => { let b = null, v = -1e9; for (const x of A) { const y = f(x); if (y > v) { v = y; b = x; } } return b; };
   function build(R, o) {
-    const mons = [], T = R.K, dt = T.filter(x => x.k === 'm' || x.k === 'a' || x.k === 'i' || x.k === 'n'), mk = p => ({ key: p.key, lv: p.lv, mv: [], ab: null, it: null, nat: null, st: null, up: null, dn: null, tera: null, y: p.b.cy, b: p.b });
+    const mons = [], T = R.K, dt = T.filter(x => x.k === 'm' || x.k === 'a' || x.k === 'i' || x.k === 'n'), mk = p => ({ key: p.key, lv: p.lv, lvs: p.l && p.l.V, hp: p.hp, mv: [], ab: null, it: null, nat: null, st: null, up: null, dn: null, tera: null, y: p.b.cy, b: p.b });
     const by = new Map(); for (const p of R.S.slice().sort((a, b) => a.b.cy - b.b.cy || a.b.cx - b.b.cx)) { const m = by.get(p.key); if (m) { m.n++; if (m.lv == null) m.lv = p.lv; } else { const z = mk(p); z.n = 1; by.set(p.key, z); mons.push(z); } }
     if (!mons.length) return mons; const fit = (z, k, key) => o.fits(z.key, { [k]: [key] });
     const mvs = dt.filter(x => x.k === 'm'), many = mvs.length > 4 && mons.length > 1;
@@ -163,12 +200,15 @@ window.PHOTO = (() => {
     let lang = LL[0]; if (LL.length > 1) { const v = {}; for (const p of pics) for (const x of parse(p.L, p.c, ix).K) if (x.k !== 'n') for (const l of x.ls) v[l] = (v[l] || 0) + (x.d ? .5 : 1) * (5 / x.ls.length) + .001; lang = LL.slice().sort((a, b) => (v[b] || 0) - (v[a] || 0))[0]; }
     /* a list of the party with levels missing: read the list again, bigger */
     for (const p of pics) { const R = parse(p.L, p.c, ix, lang); if (!R.party || R.S.every(q => q.lv != null)) continue; const h = Math.max(...R.row.map(q => q.b.h)), ys = R.row.map(q => q.b.cy).sort((a, b) => a - b), gap = Math.min(p.c.height * .2, Math.max(h * 2, ...ys.slice(1).map((y, i) => y - ys[i]))); p.L.push(...await again(w, p.c, Math.min(...R.row.map(q => q.b.x)) - h, ys[0] - gap * 1.4, Math.max(...R.row.map(q => q.b.x)) + p.c.width * .32, ys[ys.length - 1] + gap * 1.4)); }
+    /* levels still missing, read only once or not possible with the HP next to them: that little place alone, bigger */
+    for (const p of pics) { const R = parse(p.L, p.c, ix, lang); if (!R.party || !R.O) continue; const { x, y, h, w: lw } = R.O; for (const q of R.S) { const V = q.l && q.l.V[0], bad = V && o.hp && q.hp && (([a, b]) => q.hp.v < a || q.hp.v > b)(o.hp(q.key, q.lv)); if (V && V.n > 1 && !bad) continue; const X = q.b.x + x, Y = q.b.cy + y; p.L.push(...await spot(w, p.c, X - h * .8, Y - h * .95, X + Math.max(lw * 1.25, h * 4.2), Y + h * .95)); } }
     /* stats without a readable number: that part again, bigger */
     for (const p of pics) { const t = statsOf(p.L, p.c); if (!t || t.rows.every(q => q.some(v => v > 9))) continue; const [x, y, X, Y, h] = t.at; p.L.push(...await again(w, p.c, x - h, y - h * 2.5, X + p.c.width * .3, Y + h * 2.5)); }
     const out = [], nicks = []; let order = null;
     for (const p of pics) { const R = parse(p.L, p.c, ix, lang), A = build(R, o); if (R.party) { order = A.map(z => z.key); R.nick.forEach(q => nicks.push(q)); }
       for (const a of A) { const z = out.find(q => q.key === a.key); if (!z) { out.push(a); continue; } for (const f of ['lv', 'ab', 'it', 'nat', 'st', 'rows', 'up', 'dn', 'tera']) if (a[f] != null && (z[f] == null || f !== 'lv')) z[f] = a[f]; if (a.mv.length > z.mv.length) z.mv = a.mv; if (a.det) z.det = 1; } p.c.width = 0; }
-    for (const z of out) { const F = o.forms ? o.forms(z.key) : [z.key]; if (F.length > 1) z.key = best(F, k => o.fits(k, { m: z.mv, a: z.ab ? [z.ab] : [], st: z.st, lv: z.lv }) - F.indexOf(k) * .01); delete z.b; delete z.y; }
+    for (let i = 0; i < 2; i++) for (const z of out) fitLv(z, o, out);
+    for (const z of out) { delete z.lvs; delete z.hp; const F = o.forms ? o.forms(z.key) : [z.key]; if (F.length > 1) z.key = best(F, k => o.fits(k, { m: z.mv, a: z.ab ? [z.ab] : [], st: z.st, lv: z.lv }) - F.indexOf(k) * .01); delete z.b; delete z.y; }
     return { mons: order ? out.filter(z => order.some(k => k === z.key || o.forms && o.forms(k).includes(z.key))).concat(out.filter(z => !order.some(k => k === z.key || o.forms && o.forms(k).includes(z.key)))) : out, nicks, lang, party: !!order };
   }
   /* ---------- the opponent's team before a battle in Pokémon Champions: little pictures and type signs, no names ----------
@@ -252,5 +292,5 @@ C.forEach(take); const K = P.map((p, k) => k).sort((a, b) => V[b] - M[b] * o.mk 
   const done = async () => { if (W) { const x = W; W = null; try { await x.terminate(); } catch (e) { } } };
   /* names in the languages of the games: urls(l) = the files of a language, later ones win */
   async function names(base, urls, langs) { const N = {}; await Promise.all(langs.filter(l => l !== 'en').map(async l => { N[l] = {}; for (const u of urls(l)) { const r = await fetch(u); if (!r.ok) continue; const j = await r.json(); for (const k in j) N[l][k] = Object.assign(N[l][k] || {}, j[k]); } })); const out = {}; for (const k in base) out[k] = base[k].map(([key, en]) => { const x = { en }; for (const l in N) x[l] = (N[l][k] || {})[en] || en; return [key, x]; }); return out; }
-  return { read, foes, film, warm, names, done, plain, langs: l => OCRL[l] ? [l] : ['en', 'de', 'fr', 'es', 'it'], cjk: l => !!OCRL[l] };
+  return { read, foes, dots, film, warm, names, done, plain, langs: l => OCRL[l] ? [l] : ['en', 'de', 'fr', 'es', 'it'], cjk: l => !!OCRL[l] };
 })();

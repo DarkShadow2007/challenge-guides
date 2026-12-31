@@ -36,5 +36,5 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&SVA.st===
 setInterval(()=>{if(!document.hidden&&SVA.st==='ok')svaRead().then(x=>x&&svaUp())},15000);
 /* PC: drop the file anywhere on the page */
 if(!(G.grp&&!G.save.badges)){document.addEventListener('dragover',e=>{if([...(e.dataTransfer||{}).types||[]].includes('Files'))e.preventDefault()});
-document.addEventListener('drop',async e=>{const d=e.dataTransfer,it=d&&[...d.items||[]].find(x=>x.kind==='file');if(!it||e.target.closest&&e.target.closest('input,textarea'))return;e.preventDefault();const f=d.files[0],p=SVA.on&&it.getAsFileSystemHandle?it.getAsFileSystemHandle():null;if(!f||f.size>8e6)return;let h=null;try{h=p&&await p}catch(x){}
+document.addEventListener('drop',async e=>{const d=e.dataTransfer,it=d&&[...d.items||[]].find(x=>x.kind==='file');if(!it||e.target.closest&&e.target.closest('input,textarea'))return;e.preventDefault();const f=d.files[0],p=SVA.on&&it.getAsFileSystemHandle?it.getAsFileSystemHandle():null;if(!f||f.size>8e6||/^image\//.test(f.type))return;let h=null;try{h=p&&await p}catch(x){}
 GEAR=0;gearR();tab='b';show();bsub('party');if(h&&h.kind==='file'){await svaKeep(h);if(!await svaRead(1)&&SVA.st==='ask')await svLoad(f)}else await svLoad(f);svaUp()})}
