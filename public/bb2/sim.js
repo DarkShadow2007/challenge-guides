@@ -4976,8 +4976,34 @@ function wsH(sets) {
   const out = !r ? '' : !r.L.length ? `<p class="adv">👍 ${E(tr('wkNone', pc(r.base), r.n))}</p>` : r.L.map((x, j) => `<div class="adv"><p><b>${j ? '🥈' : '🔧'} ${E(tr('wkSwap', LP(sets[x.i].m.n), LP(x.v.m.n)))}</b>${x.own ? ` <small>✅ ${E(tr('wkOwn'))}</small>` : ''}</p><p class="sm"><b>${E(tr('wkRes', pc(r.base), pc(x.w), r.n, Math.max(1, Math.round(x.er * 100))))}</b></p><p class="mu sm">${E(LI(x.v.i || ''))} · ${E(LA(x.v.ab ? x.v.ab.n : ''))} · ${E(X.LN ? X.LN(x.v.nat) : x.v.nat)} · ${(x.v.mv || []).slice(0, 4).map(m => E(LM(m.n))).join(' · ')}</p><div class="bar"><button data-q="wsok:${j}" class="on">✅ ${E(tr('wkOk'))}</button></div></div>`).join('');
   return `<div id="wsx"><h3 class="oph">${E(tr('wkT'))}</h3><p class="mu sm">${E(tr('wkP'))}</p>${out}${go('')}</div>`;
 }
+/* ---------- "Live": a real battle on the player's screen (engine/live.js) ----------
+   d = {me: your sets, a: who is out, hp: [share of HP left per Pokémon], st: [status], b: stages of the one that is out, foe: [rows like X.bossFoes], fa, fhp, fst, fb, mega: already used, wx, turn, rep: 1 = somebody has to be sent in, prob: weaken only (catch it)}
+   wanted() = is the answer still needed? -> {mi | sw, g: goal, t: one sentence, w: share of the test battles won, dng: could faint this turn, by: the move} or null */
+async function watch(d, wanted) {
+  await loadFx(); const kb = B, kr = RNG, kn = NEED, km = MEGA, ks = SFP, kp = PSEL; let base, q, P, F;
+  const set = () => { B = base; NEED = d.rep ? {slot:null} : null; MEGA = 1; PSEL = null; }, back = () => { B = kb; NEED = kn; MEGA = km; SFP = ks; PSEL = kp; RNG = kr; }, put = (m, h, st, b) => { m.hp = h == null ? m.max : h <= 0 ? 0 : Math.max(1, Math.round(m.max * Math.min(1, h))); if (st) { m.s = st; if (st === 'slp') m.sT = 2; } if (b) m.b = b.slice(); };
+  try {
+    RNG = mulberry(7070 + (d.turn || 0)); const all = [...X.BYK.values()];
+    const me = d.me.map((v, i) => { const m = mkP(v, v.lv); m.si = i; const st0 = X.MS[m.m.k]; if (st0 && !d.mega) { const bm0 = X.BYK.get(m.m.hb) || all.find(x => x.d === m.m.d && !x.tag); if (bm0) { const ra = v._real && v._real.ab && v._real.ab.n, a = ra ? {n:ra} : X.AB[bm0.a[0]], st = X.stats(bm0, m.lv, m.nat, m.ev, m.iv); Object.assign(m, {m:bm0, n:bm0.n, t:bm0.t.slice(), st, max:st[0], hp:st[0], it:st0, it0:st0}); if (a) { m.abN = a.n; m.ab = X.norm(a.n); m.abB = a.n; } } } put(m, (d.hp || [])[i], (d.st || [])[i], i === d.a ? d.b : null); return m; });
+    const foes = d.foe.map((f, i) => { const m = mkF(f); put(m, (d.fhp || [])[i], (d.fst || [])[i], i === d.fa ? d.fb : null); return m; });
+    const A = side(me), Z = side(foes); A.a = d.a; A.act = [d.a]; Z.a = d.fa; Z.act = [d.fa]; if (d.mega) A.mega = 1; if (foes.some(m => m.m.tag === 'Mega')) Z.mega = 1;
+    base = {sides:[A, Z], fmt:'s', wx:d.wx || '', wxT:d.wx ? 3 : 0, ter:'', terT:0, tr:0, turn:d.turn || 1, log:[], quiet:1, autoP:1, over:0, win:0, fb:{}, opp:0, rec:[], reps:[], luck:{crit:[0,0], miss:[0,0], para:[0,0], fl:[0,0], self:[0,0]}, dmgBy:{}, koBy:{}, sweep:{}, fsetup:{}, hazD:0, used:new Set(), actor:-1, pMiss:0, pFail:0, fUsed:null, lead:0, firsts:[], review:null, dmv:{}, smv:{}};
+    set(); fabSet(); P = act(0); F = act(1); if (!F || F.hp <= 0 || !d.rep && P.hp <= 0) return null;
+    /* a wild Pokémon you want: the hardest hit that surely leaves it standing, false swipe and sleep or paralysis first */
+    if (d.prob) { const L = usable(P).filter(mv => mv.c && !((fx(mv)[8] || 0) > 50)).map(mv => ({mv, e:est(P, F, mv)})).filter(x => x.e.max > 0), ok = L.filter(x => x.e.max * (GN < 6 ? 2 : 1.5) < F.hp || x.mv.k === 'falseswipe').sort((a, b) => b.e.avg - a.e.avg)[0], sl = !F.s && usable(P).find(mv => !mv.c && ['slp', 'par'].includes(AIL[fx(mv)[6]]) && !whyNot(P, F, mv) && mv.a >= 70), low = F.hp / F.max, danger = L.length && !ok;
+      const dn = usable(F).filter(mv => mv.c && est(F, P, mv).max >= P.hp)[0]; return {catch:1, use:low > .35 ? ok ? ok.mv.n : '' : sl ? sl.n : '', st:low <= .35 && sl ? 1 : 0, ko:danger ? 1 : 0, dng:dn ? 1 : 0, by:dn ? dn.n : ''}; }
+    const opts = d.rep ? bench(0).map(i => ({sw:i})) : actOpts(); if (!opts.length) return null; q = d.rep ? coachRep(F) : coach(P, F); if (q && q.mi == null && q.sw == null) q = null;
+    const say = (o, sure) => { const x = o && sayOpt(o, d.rep ? null : P, sure); return x ? {mi:o.mi, sw:o.sw, st:o.st, g:x.g, t:x.t, safe:x.safe} : null; }, th = d.rep ? null : thrOf(P, [F]), dng = th ? {dng:1, by:th.mv.n} : {}; let o = q && opts.find(x => sameOpt(x, q)) || opts[0]; const quick = say(o, 0);
+    /* a sure knock-out before the other one can move, or only one thing to do: nothing to test */
+    if (opts.length < 2 || quick && quick.safe) return Object.assign(quick || {}, dng);
+    const sf = SAFE(), R = opts.map(x => Object.assign(x, {w:0, n:0, s:0, v:0, sf, out:d.rep && repOut(x.sw, null) ? 1 : 0})), sd = 4040 + (d.turn || 0) * 31, T0 = Date.now(), on = () => !wanted || wanted();
+    const go = async (L, n, k0) => { set(); SFP = sf; /* without workers the play-outs run in here */ try { const p = rollMany(base, on, L.map(x => ({o:x, n, k0})), (x, c, k) => { set(); SFP = sf; return d.rep ? rollRep(base, x.sw, null, c, sd, k) : rollAct(base, x, c, sd, k, null); }, x => d.rep ? {sw:x.sw, slot:null, seed:sd} : {o:{mi:x.mi, k:x.k, sw:x.sw, st:x.st, mega:x.mega}, seed:sd, ctx:null}, () => {}); if (poolGet()) back(); return await p; } finally { back(); } };
+    if (!(await go(R, 12, 0))) return null; if (Date.now() - T0 < 2500) { const ext = R.slice().sort(simSort).slice(0, 3); const qo = q && R.find(x => sameOpt(x, q)); if (qo && !ext.includes(qo)) ext.push(qo); if (!(await go(ext, 28, 12))) return null; }
+    set(); R.sort(simSort); const pk = simPick(R, q), b = pk.o; return Object.assign(say(b, !pk.kept) || quick, dng, {w:b.w / Math.max(1, b.n)});
+  } catch (e) { console.warn('live', e); return null; } finally { back(); }
+}
 return {
-  render, _w:WK, par:() => !!poolGet(), judge, targetsFoe,
+  render, watch, _w:WK, par:() => !!poolGet(), judge, targetsFoe,
   danger, quick, leadFor, leadFor2, scores, duel, duelVs, duelVsH, testedFor, ttUse, howFor, leadTest, bossVs, faints, useVs,
   vSync() { bgEdit(() => { if (OPP >= 0 && !B) VAR = X.BV[OPP] || 0; }); },
   /* for a game pack's own setup screen: the battle format (s, d, t, r) and whether a battle is on screen */

@@ -4,26 +4,36 @@ A small app (package `guides.challenge.app`) that shows the website and adds wha
 
 - reads the save file of an emulator again by itself, whatever browser the reader uses,
 - takes pictures and videos from the share menu of other apps (team or opponent from a screenshot),
-- a 📷 button over the game: one tap reads the party on the screen and shows who does well in the next big battle, in a small window on top,
+- a ⚔️ button (the app's logo) over the game: one tap reads the party on the screen and shows who does well in the next big battle, in a small window on top,
+- **Live**: watches the game and says out loud what to do,
 - full screen, own icon, camera and file picker, saving and sharing files.
 
 The guides themselves are always the ones of the website, so they update by themselves. Only a change in here needs a new file.
 
-It isn't in the Play Store: readers download `public/app/challenge-guides.apk` from `/app/` and allow it once. No account, nothing is sent anywhere. Permissions: internet and vibration; only for the button over the game also "show over other apps" (once) and looking at the screen (Android asks every time it is switched on).
+It isn't in the Play Store: readers download `public/app/challenge-guides.apk` from `/app/` and allow it once. No account, nothing is sent anywhere. Permissions: internet and vibration; only for the button and Live also "show over other apps" (once) and looking at the screen (Android asks every time it is switched on).
 
 ## Files
 
-- `AndroidManifest.xml`, `src/…/MainActivity.java` (the app; class `Bridge` = what the website can ask it for, `window.CGA`), `…/Base.java` (the part of `window.CGA` that the small window has too: version, save file), `…/FloatButton.java` (the button over the game, the picture of the screen, the small window), `…/Ask.java` (asks Android for both permissions), `src/…/Files.java` (hands camera pictures and shared files to other apps), `res/` (name and icon, the two texts the app shows itself, in 12 languages).
+- `AndroidManifest.xml`, `src/…/MainActivity.java` (the app; class `Bridge` = what the website can ask it for, `window.CGA`), `…/Base.java` (the part of `window.CGA` that the small window has too: version, save file), `…/FloatButton.java` (the button over the game, the picture of the screen, the small window), `…/Ask.java` (asks Android for both permissions), `…/Speech.java` (the phone's own voices, for `public/ask.js`), `src/…/Files.java` (hands camera pictures and shared files to other apps), `res/` (name and icon, the two texts the app shows itself, in 12 languages).
 - The website's side: `public/app.js` (`CGAPP`, loaded by `look.js` only inside the app), `public/i18n-app.js`, `public/app/index.html` (download, how to install, taking the progress along), `public/float.js` (`FLO`, what the small window shows; only loaded in there), `window.FLOP` in `bb2/engine/ask.js` (reads the party, the answer), `SVA` in `bb2/engine/save-auto.js` (save file), `window.SHAREIN` in `bb2/engine/snap.js` and `champions/snap-champ.js` (shared pictures).
 
 ## The button over the game
 
-- It looks only when it is tapped: between two taps the screen isn't connected (`setSurface(null)`). The picture stays in memory until the page has it.
+- Without Live it looks only when it is tapped: between two taps the screen isn't connected (`setSurface(null)`). The picture stays in memory until the page has it.
 - The small window is the guide's own page in a second WebView (same storage), everything of it hidden but `#flo`. No window may take the focus or wait for a dialog in there: Android has no activity to hang it on (`<select>` would crash it), so only buttons.
 - Progress changed on one side is read again on the other (`storage` event in `app.js`).
 - After the phone was locked Android ends the look at the screen; the next tap asks again. Xiaomi blocks that question unless "Display pop-up windows while running in the background" is allowed: `pops`/`perms` in `Bridge`, `flXm` and `flK` in the texts.
 - Android 15 and newer: "show over other apps" is grey for apps from outside a store until "Allow restricted settings" was tapped in the app info (`flNoP`).
 - For ROM hacks and main games only. Not for Champions: an online game may not allow tools on top of it.
+
+## Live (version 3)
+
+- On in the small window (👁) or in ☰. For Boundless Black 2 and the Unova games in English on an emulator (`lvOk` in `float.js`, `lvG` in `app.js`), never for Champions.
+- **How it looks**: once a whole picture (`liveFull` → `FLO.full`): `PHOTO.dots` finds the game's own dots, `LIVE.find` where the two screens are (a message or the banner of a place). From then on the app only takes these 256 x 384 dots about twice a second (`once` in `FloatButton.java`) and only calls the page (`FLO.frame`) when they have changed. The place is kept per size of the screen (`app:lvg`).
+- `public/live.js` (`LIVE`): reads the dots: letters (`FONT`, all measured in real pictures; missing ones are learned while playing, `learn`), digits, HP bars, messages, banner, moves, party. `public/bb2/engine/live.js` (`LIVEG`): what it means and what to say; the hints come from `SIMX.watch` in `sim.js`. `public/float.js`: caption, voice, buttons.
+- Every caption stands under the game and nothing of ours may lie on the two screens (it would be in the picture).
+- The page only keeps its pace while Android takes it for visible: in Live one dot of the small window stays (`dot`).
+- Not done yet: double, triple and rotation battles (says so), games in other languages, other generations. The texts for conditions and changed stats come from the games' known wording and weren't checked against real pictures.
 
 ## Building
 

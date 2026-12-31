@@ -50,8 +50,9 @@ import java.io.ByteArrayOutputStream;
 import java.nio.ByteBuffer;
 
 /**
- * The 📷 button over the game. A tap takes one picture of the screen and hands it to the guide's own page, which runs in a small window over the game (../../../../public/float.js draws what is in it).
- * It looks only when it is tapped: between two taps the screen isn't connected to anything (setSurface(null)). The picture stays in the memory of this phone until the page has it, is never stored and never sent.
+ * The ⚔️ button over the game. A tap takes one picture of the screen and hands it to the guide's own page, which runs in a small window over the game (../../../../public/float.js draws what is in it).
+ * Without Live it looks only when it is tapped: between two taps the screen isn't connected to anything (setSurface(null)). The picture stays in the memory of this phone until the page has it, is never stored and never sent.
+ * "Live" (switched on by the reader): then it looks about twice a second, but only at the dots of the game (256 x 384 colours, live()), and only passes them to the page when they have changed.
  * It never touches the game: the windows don't take the focus, and every tap next to them goes to the game.
  */
 public class FloatButton extends Service {
@@ -73,10 +74,24 @@ public class FloatButton extends Service {
   private VirtualDisplay vd;
   private ImageReader reader;
   private int w, h;
-  private boolean busy, ready, open, top;
+  private volatile boolean busy, open;
+  private boolean ready, top;
   private int tall;
   private volatile byte[] shot;
   private boolean locked;
+  /* Live */
+  private volatile boolean live;
+  private boolean wantLive, full, resume;
+  private volatile int[] lx, ly;
+  private volatile int lw, lh;
+  private volatile byte[] dots;
+  private volatile boolean told;
+  private byte[] last;
+  private android.os.HandlerThread eye;
+  private Handler eyes;
+  private TextView cap;
+  private WindowManager.LayoutParams cp;
+  private Bridge bridge;
 
   @Override public IBinder onBind(Intent i) { return null; }
   private int dp(float x) { return Math.round(x * ctx.getResources().getDisplayMetrics().density); }
@@ -99,12 +114,12 @@ public class FloatButton extends Service {
     try { look(getSystemService(MediaProjectionManager.class).getMediaProjection(android.app.Activity.RESULT_OK, d)); } catch (Exception e) { blind(); }
     if (MainActivity.ours(u) && !u.equals(url)) { url = u; if (panel != null) { drop(); } }
     try { if (panel == null) window(); if (bub == null) button(); } catch (Exception e) { stopSelf(); return START_NOT_STICKY; }
-    if (i.getBooleanExtra("again", false)) main.postDelayed(this::shoot, 500);
+    if (i.getBooleanExtra("again", false)) main.postDelayed(() -> { if (resume && !live) { resume = false; live(); } else if (live && web != null) web.evaluateJavascript("FLO.turned()", null); else shoot(); }, 500);
     return START_NOT_STICKY;
   }
 
   @Override public void onDestroy() {
-    me = null; main.removeCallbacksAndMessages(null); drop(); if (bub != null) wm.removeView(bub); if (bin != null) wm.removeView(bin); bub = bin = null; blind();
+    me = null; main.removeCallbacksAndMessages(null); stopLive(); drop(); if (cap != null) wm.removeView(cap); cap = null; if (bub != null) wm.removeView(bub); if (bin != null) wm.removeView(bin); bub = bin = null; blind();
     MainActivity.tell("window.CGAPP&&CGAPP.floated('off')"); super.onDestroy();
   }
 
@@ -114,36 +129,70 @@ public class FloatButton extends Service {
 
   private void look(MediaProjection p) {
     blind(); proj = p; Point s = size(); w = s.x; h = s.y;
-    p.registerCallback(new MediaProjection.Callback() { @Override public void onStop() { if (proj == p) { proj = null; blind(); } } }, main);
+    p.registerCallback(new MediaProjection.Callback() { @Override public void onStop() { if (proj == p) { proj = null; boolean l = live; if (l) resume = true; stopLive(); blind(); if (l && web != null) web.evaluateJavascript("window.FLO&&FLO.over()", null); } } }, main);
     vd = p.createVirtualDisplay("guide", w, h, ctx.getResources().getDisplayMetrics().densityDpi, DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR, null, null, main);
   }
-  private void blind() { if (vd != null) vd.release(); vd = null; if (reader != null) reader.close(); reader = null; MediaProjection p = proj; proj = null; if (p != null) p.stop(); }
+  private void blind() { if (vd != null) vd.release(); vd = null; synchronized (this) { if (reader != null) reader.close(); reader = null; } MediaProjection p = proj; proj = null; if (p != null) p.stop(); }
 
+  private void anew() {
+    long t = System.currentTimeMillis(); try { Ask.open(this, url, true); } catch (Exception e) { }
+    main.postDelayed(() -> { if (Ask.at < t && bub != null) { if (panel == null) window(); show(true); locked = true; hand(); } }, 1800);
+  }
   private void shoot() {
     if (busy || bub == null) return;
     /* the phone was locked or somebody stopped it at the top of the screen: Android wants to be asked again */
-    if (vd == null) {
-      long t = System.currentTimeMillis(); try { Ask.open(this, url, true); } catch (Exception e) { }
-      main.postDelayed(() -> { if (Ask.at < t && bub != null) { if (panel == null) window(); show(true); locked = true; hand(); } }, 1800); return;
-    }
+    if (vd == null) { anew(); return; }
     busy = true; bub.setVisibility(View.INVISIBLE); if (panel != null) panel.setVisibility(View.GONE); if (web != null) web.evaluateJavascript("window.FLO&&FLO.hush()", null);
     main.postDelayed(() -> { try {
-      Point s = size(); if (reader == null || s.x != w || s.y != h) { w = s.x; h = s.y; if (reader != null) reader.close(); reader = ImageReader.newInstance(w, h, PixelFormat.RGBA_8888, 2); vd.resize(w, h, ctx.getResources().getDisplayMetrics().densityDpi); }
-      Image old = reader.acquireLatestImage(); if (old != null) old.close(); vd.setSurface(reader.getSurface()); main.postDelayed(() -> grab(0), 160);
+      connect(); main.postDelayed(() -> grab(0), 160);
     } catch (Exception e) { got(null); } }, 160);
   }
+  /** a fresh connection: the next picture is one of right now, even if nothing moves on the screen */
+  private synchronized void connect() {
+    Point s = size(); if (reader == null || s.x != w || s.y != h) { w = s.x; h = s.y; vd.setSurface(null); if (reader != null) reader.close(); reader = ImageReader.newInstance(w, h, PixelFormat.RGBA_8888, 2); vd.resize(w, h, ctx.getResources().getDisplayMetrics().densityDpi); } else vd.setSurface(null);
+    Image old = reader.acquireLatestImage(); if (old != null) old.close(); vd.setSurface(reader.getSurface());
+  }
+  private void rest() { if (vd != null && !live) try { vd.setSurface(null); } catch (Exception x) { } }
   private void grab(int n) {
     try {
-      Image i = reader == null ? null : reader.acquireLatestImage(); if (i == null) { if (n > 30 || reader == null) { if (vd != null) vd.setSurface(null); got(null); } else main.postDelayed(() -> grab(n + 1), 100); return; }
-      vd.setSurface(null); Image.Plane p = i.getPlanes()[0]; ByteBuffer b = p.getBuffer(); int row = p.getRowStride() / p.getPixelStride(); Bitmap m = Bitmap.createBitmap(row, i.getHeight(), Bitmap.Config.ARGB_8888); m.copyPixelsFromBuffer(b); i.close(); got(row == w ? m : Bitmap.createBitmap(m, 0, 0, w, m.getHeight()));
-    } catch (Exception e) { if (vd != null) try { vd.setSurface(null); } catch (Exception x) { } got(null); }
+      Image i = reader == null ? null : reader.acquireLatestImage(); if (i == null) { if (n > 30 || reader == null) { rest(); got(null); } else main.postDelayed(() -> grab(n + 1), 100); return; }
+      rest(); Image.Plane p = i.getPlanes()[0]; ByteBuffer b = p.getBuffer(); int row = p.getRowStride() / p.getPixelStride(); Bitmap m = Bitmap.createBitmap(row, i.getHeight(), Bitmap.Config.ARGB_8888); m.copyPixelsFromBuffer(b); i.close(); got(row == w ? m : Bitmap.createBitmap(m, 0, 0, w, m.getHeight()));
+    } catch (Exception e) { rest(); got(null); }
   }
   private void got(Bitmap m) {
-    busy = false; if (bub == null) return; bub.setVisibility(View.VISIBLE); if (panel == null) window(); shot = null; show(true);
+    busy = false; if (bub == null) return; bub.setVisibility(View.VISIBLE); if (panel == null) window(); shot = null; if (full && !live) { full = false; return; } if (!full) show(true);
     new Thread(() -> { byte[] a = new byte[0]; if (m != null) { ByteArrayOutputStream o = new ByteArrayOutputStream(1 << 21); m.setHasAlpha(false); m.compress(Bitmap.CompressFormat.PNG, 100, o); m.recycle(); a = o.toByteArray(); } byte[] b = a; main.post(() -> { shot = b; hand(); }); }).start();
   }
   /** the page may still be loading: it gets the picture as soon as it says that it is there */
-  private void hand() { if (!ready || web == null) return; if (locked) { locked = false; web.evaluateJavascript("FLO.locked()", null); } else if (shot != null) web.evaluateJavascript("FLO.shot()", null); }
+  private void hand() { if (!ready || web == null) return; if (locked) { locked = false; web.evaluateJavascript("FLO.locked()", null); } else if (shot != null) { boolean f = full; full = false; web.evaluateJavascript(f ? "FLO.full()" : "FLO.shot()", null); } if (wantLive) { wantLive = false; web.evaluateJavascript("FLO.liveOn()", null); } }
+
+  /* ---------- Live: looks at the dots of the game again and again ---------- */
+  /** from the app's own page: open the small window's page and let it start */
+  void live() { if (live) return; if (panel == null) window(); wantLive = true; hand(); }
+  private void stopLive() { live = false; full = false; if (eye != null) eye.quitSafely(); eye = null; eyes = null; lx = ly = null; dots = last = null; rest(); if (panel != null && !open) panel.setVisibility(View.GONE); }
+  /** the page only keeps its pace while Android thinks that it can be seen: one dot of it stays */
+  private void dot() { if (panel == null || open || !live) return; pp.x = pp.y = 0; pp.width = pp.height = 1; pp.flags |= WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE; panel.setVisibility(View.VISIBLE); wm.updateViewLayout(panel, pp); }
+  private final Runnable peek = new Runnable() { @Override public void run() {
+    Handler e = eyes; if (e == null) return; try { if (!open && !busy && !told) once(); } catch (Exception x) { } e.postDelayed(this, 420);
+  } };
+  private void once() {
+    int[] X = lx, Y = ly; if (X == null || Y == null) return; Point s = size(); if (s.x != lw || s.y != lh) { lx = ly = null; main.post(() -> { try { if (vd != null) connect(); } catch (Exception e) { } side(); if (bub != null) wm.updateViewLayout(bub, bp); if (web != null) web.evaluateJavascript("FLO.turned()", null); }); return; }
+    byte[] o = new byte[X.length * Y.length * 3]; synchronized (this) {
+      Image i = reader == null ? null : reader.acquireLatestImage(); if (i == null) return; /* nothing on the screen has changed */
+      try { if (i.getWidth() != lw || i.getHeight() != lh) return; Image.Plane p = i.getPlanes()[0]; ByteBuffer b = p.getBuffer(); int rs = p.getRowStride(), ps = p.getPixelStride(), k = 0; for (int y : Y) for (int x : X) { int q = y * rs + x * ps; o[k++] = b.get(q); o[k++] = b.get(q + 1); o[k++] = b.get(q + 2); } } finally { i.close(); }
+    }
+    byte[] l = last; if (l != null && l.length == o.length) { int n = 0; for (int k = 0; k < o.length && n < 8; k++) if (Math.abs((o[k] & 255) - (l[k] & 255)) > 24) n++; if (n < 8) return; }
+    last = o; dots = o; told = true; main.post(() -> { if (web != null && ready) web.evaluateJavascript("FLO.frame()", null); else told = false; });
+  }
+  /** what is said, as text over the game: can't be tapped, every touch goes through it */
+  private final Runnable quiet = () -> { if (cap != null) cap.setVisibility(View.GONE); };
+  private void caption(String x, int ms) {
+    main.removeCallbacks(quiet); if (x.isEmpty()) { quiet.run(); return; }
+    if (cap == null) { cap = new TextView(ctx); cap.setTextColor(Color.WHITE); cap.setTextSize(15); cap.setPadding(dp(14), dp(9), dp(14), dp(10)); GradientDrawable g = new GradientDrawable(); g.setColor(0xe6161a2e); g.setCornerRadius(dp(16)); g.setStroke(dp(1), 0x66ffffff); cap.setBackground(g); cp = lay(-2, -2, Gravity.TOP | Gravity.CENTER_HORIZONTAL); cp.flags |= WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE; cp.alpha = .8f; wm.addView(cap, cp); }
+    /* under the game, else (sideways) at the lower edge: never on the texts that are read */
+    Point s = size(); int[] Y = ly; int low = Y == null ? 0 : Y[Y.length - 1]; cap.setMaxWidth(Math.min(s.x - dp(24), dp(520))); if (low > 0 && low < s.y - dp(150)) { cp.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL; cp.y = low + dp(10); } else { cp.gravity = Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL; cp.y = dp(Y == null ? 90 : 14); }
+    cap.setText(x); cap.setVisibility(View.VISIBLE); wm.updateViewLayout(cap, cp); main.postDelayed(quiet, Math.max(1500, Math.min(15000, ms)));
+  }
 
   /* ---------- the button ---------- */
   private WindowManager.LayoutParams lay(int ww, int hh, int g) { WindowManager.LayoutParams p = new WindowManager.LayoutParams(ww, hh, WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY, WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN | WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED, PixelFormat.TRANSLUCENT); p.gravity = g; if (Build.VERSION.SDK_INT >= 30) { p.setFitInsetsTypes(0); p.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS; } return p; }
@@ -155,7 +204,7 @@ public class FloatButton extends Service {
 
   @SuppressLint("ClickableViewAccessibility")
   private void button() {
-    int d = dp(52); bub = round("\uD83D\uDCF7", 0xff5b6cf0, 0xff1d2a78, d); bub.setContentDescription(getString(R.string.app)); bub.setOnClickListener(v -> shoot());
+    int d = dp(52); bub = round("", 0xff5b6cf0, 0xff1d2a78, d); /* the logo of the app: its picture is made for a cut to two thirds */ android.graphics.drawable.LayerDrawable logo = new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[] {bub.getBackground(), getDrawable(R.drawable.icon_fg)}); int cut = -d * 17 / 100; logo.setLayerInset(1, cut, cut, cut, cut); bub.setBackground(logo); bub.setContentDescription(getString(R.string.app)); bub.setOnClickListener(v -> { if (live && web != null && ready) { show(!open); if (open) web.evaluateJavascript("FLO.live()", null); } else shoot(); });
     bp = lay(d, d, Gravity.TOP | Gravity.LEFT); side(); wm.addView(bub, bp); awake();
     bin = round("✕", 0xffd3352b, 0xff8d1a14, dp(64)); bin.setVisibility(View.GONE); WindowManager.LayoutParams q = lay(dp(64), dp(64), Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL); q.y = dp(72); wm.addView(bin, q);
     int slop = ViewConfiguration.get(ctx).getScaledTouchSlop();
@@ -179,14 +228,16 @@ public class FloatButton extends Service {
     });
   }
   /** at the edge it was dragged to, at the same height when the phone is turned */
-  private void side() { Point s = size(); int m = dp(4); bp.x = keep.getBoolean("right", true) ? s.x - bp.width - m : m; bp.y = Math.round((s.y - bp.height) * keep.getFloat("y", .3f)); }
+  private void side() { Point s = size(); int m = dp(4); bp.x = keep.getBoolean("right", true) ? s.x - bp.width - m : m; bp.y = Math.round((s.y - bp.height) * keep.getFloat("y", .3f));
+    /* in Live it would lie on what is read: below the game then, if there is room */
+    int[] Y = ly; if (live && Y != null && bp.y + bp.height > Y[0] && bp.y < Y[Y.length - 1] && Y[Y.length - 1] + m + bp.height * 2 < s.y) bp.y = Y[Y.length - 1] + m + dp(56); }
 
   /* ---------- the window with the answer ---------- */
   @SuppressLint("SetJavaScriptEnabled")
   private void window() {
     ready = false; boolean n = (ctx.getResources().getConfiguration().uiMode & 48) == 32; panel = new FrameLayout(ctx); GradientDrawable g = new GradientDrawable(); g.setColor(n ? 0xff13131b : 0xffffffff); g.setCornerRadius(dp(20)); g.setStroke(dp(1), n ? 0xff3a3a4c : 0xffc9ccda); panel.setBackground(g); panel.setClipToOutline(true); panel.setPadding(dp(1), dp(1), dp(1), dp(1)); panel.setVisibility(View.GONE);
     web = new WebView(ctx); web.setBackgroundColor(Color.TRANSPARENT); WebSettings s = web.getSettings(); s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true); s.setMediaPlaybackRequiresUserGesture(false); s.setAllowFileAccess(false); s.setAllowContentAccess(false); s.setGeolocationEnabled(false); s.setTextZoom(100); s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW); s.setUserAgentString(s.getUserAgentString() + " ChallengeGuides/" + MainActivity.V);
-    web.addJavascriptInterface(new Bridge(), "CGA");
+    bridge = new Bridge(); web.addJavascriptInterface(bridge, "CGA");
     web.setWebViewClient(new WebViewClient() {
       /* only the guide itself is shown here; everything else opens in the app or the browser */
       @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) { if (!r.isForMainFrame() || r.getUrl().toString().split("#")[0].equals(url.split("#")[0])) return false; toApp(r.getUrl().toString()); return true; }
@@ -211,14 +262,14 @@ public class FloatButton extends Service {
     pp.width = up ? Math.min(s.x - 2 * m, dp(480)) : Math.min(s.x / 2, dp(400)); pp.height = Math.max(dp(110), Math.min(hh, up ? Math.round(s.y * .56f) : s.y - T - U - 2 * m));
     if (up) { pp.x = (s.x - pp.width) / 2; pp.y = top ? T + m : s.y - pp.height - U - m; } else { pp.x = top ? L + m : s.x - pp.width - R - m; pp.y = Math.max(T + m, (s.y - pp.height) / 2); }
   }
-  private void show(boolean on) { open = on; if (panel == null) return; if (on) { place(); wm.updateViewLayout(panel, pp); } panel.setVisibility(on ? View.VISIBLE : View.GONE); if (on) { bub.animate().cancel(); bub.setAlpha(1); } else { awake(); if (web != null) web.evaluateJavascript("window.FLO&&FLO.hush()", null); } }
+  private void show(boolean on) { open = on; if (panel == null) return; if (on) { pp.flags &= ~WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE; place(); quiet.run(); wm.updateViewLayout(panel, pp); } panel.setVisibility(on ? View.VISIBLE : View.GONE); if (on) { bub.animate().cancel(); bub.setAlpha(1); } else { awake(); if (web != null) web.evaluateJavascript("window.FLO&&FLO.hush()", null); if (live) dot(); } }
   /** the button stays above the window */
   private void front() { if (bub == null) return; try { wm.removeView(bub); wm.addView(bub, bp); } catch (Exception e) { } }
-  private void drop() { open = ready = false; if (panel != null) { try { wm.removeView(panel); } catch (Exception e) { } panel.removeAllViews(); } if (web != null) web.destroy(); panel = null; web = null; }
+  private void drop() { open = ready = false; stopLive(); told = false; if (bridge != null) bridge.speech.end(); bridge = null; if (panel != null) { try { wm.removeView(panel); } catch (Exception e) { } panel.removeAllViews(); } if (web != null) web.destroy(); panel = null; web = null; }
 
   @Override public void onConfigurationChanged(Configuration c) { super.onConfigurationChanged(c); main.postDelayed(this::fit, 250); main.postDelayed(this::fit, 1200); }
   /** Android sometimes knows the new size of the screen only a moment after it was turned */
-  private void fit() { if (bub == null) return; side(); wm.updateViewLayout(bub, bp); if (panel != null) { place(); wm.updateViewLayout(panel, pp); } }
+  private void fit() { if (bub == null) return; side(); wm.updateViewLayout(bub, bp); if (panel != null) { if (live && !open) dot(); else { place(); wm.updateViewLayout(panel, pp); } } }
 
   private void toApp(String u) {
     show(false); boolean o = MainActivity.ours(u); if (!o && !u.startsWith("https://")) return;
@@ -227,7 +278,7 @@ public class FloatButton extends Service {
 
   /** window.CGA of the page in the small window */
   class Bridge extends Base {
-    Bridge() { super(FloatButton.this); }
+    Bridge() { super(FloatButton.this, x -> main.post(() -> { if (web != null) web.evaluateJavascript(x, null); })); }
     /** tells the website that this is the small window over the game */
     @JavascriptInterface public boolean small() { return true; }
     @JavascriptInterface public void ready() { main.post(() -> { ready = true; if (wheel != null) wheel.setVisibility(View.GONE); hand(); }); }
@@ -235,7 +286,18 @@ public class FloatButton extends Service {
     @JavascriptInterface public String shot(int off, int len) { byte[] b = shot; if (b == null || off < 0 || off >= b.length) return ""; return Base64.encodeToString(b, off, Math.min(Math.min(len, 1 << 21), b.length - off), Base64.NO_WRAP); }
     @JavascriptInterface public void shotDone() { main.post(() -> shot = null); }
     /** how high the content is, in CSS pixels */
-    @JavascriptInterface public void tall(int px) { main.post(() -> { int t = dp(px + 4); if (t == tall || panel == null) return; tall = t; place(); wm.updateViewLayout(panel, pp); }); }
+    @JavascriptInterface public void tall(int px) { main.post(() -> { int t = dp(px + 4); if (t == tall || panel == null) return; tall = t; if (live && !open) return; place(); wm.updateViewLayout(panel, pp); }); }
+    /* Live, see live(): on, off, one whole picture (to find the game), the dots to look at from now on, the dots themselves (3 bytes each, "" = none), the caption */
+    @JavascriptInterface public String size() { Point s = FloatButton.this.size(); return s.x + "x" + s.y; }
+    @JavascriptInterface public void liveOn() { main.post(() -> { live = true; if (panel != null && !open) dot(); if (vd == null) anew(); }); }
+    @JavascriptInterface public void liveOff() { main.post(() -> { stopLive(); if (bub != null) { side(); wm.updateViewLayout(bub, bp); } }); }
+    @JavascriptInterface public void liveFull() { main.post(() -> { if (!live || busy) return; if (vd == null) return; lx = ly = null; full = true; busy = true; try { connect(); main.postDelayed(() -> grab(0), 200); } catch (Exception e) { got(null); } }); }
+    @JavascriptInterface public void live(String xs, String ys) {
+      int[] X = nums(xs), Y = nums(ys); main.post(() -> { Point s = FloatButton.this.size(); if (!live || vd == null || X.length == 0 || Y.length == 0 || X[X.length - 1] >= s.x || Y[Y.length - 1] >= s.y) return; try { connect(); } catch (Exception e) { return; } lw = s.x; lh = s.y; last = null; told = false; lx = X; ly = Y; if (eye == null) { eye = new android.os.HandlerThread("eye", android.os.Process.THREAD_PRIORITY_BACKGROUND); eye.start(); eyes = new Handler(eye.getLooper()); eyes.post(peek); } if (bub != null) { side(); wm.updateViewLayout(bub, bp); } });
+    }
+    private int[] nums(String s) { String[] p = s.split(","); if (p.length > 1024) return new int[0]; int[] o = new int[p.length]; int l = -1; for (int i = 0; i < o.length; i++) { o[i] = Integer.parseInt(p[i]); if (o[i] <= l) return new int[0]; l = o[i]; } return o; }
+    @JavascriptInterface public String frame() { byte[] b = dots; dots = null; told = false; return b == null ? "" : Base64.encodeToString(b, Base64.NO_WRAP); }
+    @JavascriptInterface public void cap(String x, int ms) { main.post(() -> { if (bub != null && !(open && !x.isEmpty())) caption(x, ms); }); }
     @JavascriptInterface public void again() { main.post(FloatButton.this::shoot); }
     @JavascriptInterface public void flip() { main.post(() -> { if (panel == null) return; top = !top; keep.edit().putBoolean("top", top).apply(); place(); wm.updateViewLayout(panel, pp); }); }
     @JavascriptInterface public void close() { main.post(() -> show(false)); }

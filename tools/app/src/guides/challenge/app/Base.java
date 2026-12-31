@@ -13,11 +13,12 @@ import java.io.InputStream;
 import java.util.zip.CRC32;
 import org.json.JSONObject;
 
-/** What window.CGA can do everywhere, in the app and in the small window over the game: the version and the save file of the emulator. */
+/** What window.CGA can do everywhere, in the app and in the small window over the game: the version, the save file of the emulator and the phone's voices. */
 class Base {
   static final long MAXSAVE = 8L << 20;
   private final Context c;
-  Base(Context c) { this.c = c; }
+  final Speech speech;
+  Base(Context c, Speech.Js js) { this.c = c; speech = new Speech(c, js); }
 
   private JSONObject stat(Uri u) throws Exception {
     JSONObject o = new JSONObject(); if (!"content".equals(u.getScheme())) throw new SecurityException();
@@ -30,6 +31,11 @@ class Base {
   private byte[] bytes(Uri u) throws Exception { ByteArrayOutputStream o = new ByteArrayOutputStream(); try (InputStream i = c.getContentResolver().openInputStream(u)) { MainActivity.copy(i, o, MAXSAVE); } return o.toByteArray(); }
   /** the app may only read documents the reader has picked for it in here */
   private Uri picked(String s) throws SecurityException { Uri u = Uri.parse(s); for (android.content.UriPermission p : c.getContentResolver().getPersistedUriPermissions()) if (p.isReadPermission() && p.getUri().equals(u)) return u; throw new SecurityException(); }
+
+  /** the phone's own voices (Speech.java) */
+  @JavascriptInterface public String voices() { return speech.list(); }
+  @JavascriptInterface public void speak(String id, String x, String lang, String name, float rate) { speech.say(id, x, lang, name, rate); }
+  @JavascriptInterface public void hush() { speech.hush(); }
 
   @JavascriptInterface public int v() { return MainActivity.V; }
   /** {n: name, t: when it was changed, s: size}; "" = it is gone. Some places don't tell the time: then a checksum stands in for it */

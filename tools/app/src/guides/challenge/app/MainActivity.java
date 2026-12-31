@@ -43,7 +43,7 @@ import org.json.JSONObject;
 public class MainActivity extends Activity {
   static final String HOME = "https://challenge-guides.ds27.workers.dev/";
   /** what the website can count on; goes up with every new thing the bridge can do (also in build.sh) */
-  static final int V = 2;
+  static final int V = 3;
   static final int PICK = 1, SAVEFILE = 2, STORE = 3;
 
   private FrameLayout root;
@@ -192,7 +192,7 @@ public class MainActivity extends Activity {
 
   /** window.CGA. Everything here runs on a thread of its own, so nothing on the screen waits for it */
   class Bridge extends Base {
-    Bridge() { super(MainActivity.this); }
+    Bridge() { super(MainActivity.this, x -> runOnUiThread(() -> { if (!isDestroyed()) js(x); })); }
     private final ArrayList<File> made = new ArrayList<>();
 
     @JavascriptInterface public void again() { runOnUiThread(() -> web.loadUrl(failed != null ? failed : HOME)); }
@@ -227,6 +227,8 @@ public class MainActivity extends Activity {
     /* the button over the game (FloatButton.java): the answer comes as CGAPP.floated(ok | no | x | err | off) */
     @JavascriptInterface public boolean floats() { return FloatButton.me != null || FloatButton.due; }
     @JavascriptInterface public void floatOn(String u) { if (ours(u)) runOnUiThread(() -> Ask.open(MainActivity.this, u, false)); }
+    /** starts "Live" in the small window */
+    @JavascriptInterface public void liveGo() { runOnUiThread(() -> { if (FloatButton.me != null) FloatButton.me.live(); }); }
     @JavascriptInterface public void floatOff() { runOnUiThread(() -> stopService(new Intent(MainActivity.this, FloatButton.class))); }
     /** Xiaomi: windows from the background need a permission of their own, the button wants it to ask Android again */
     @JavascriptInterface public boolean pops() { return Build.MANUFACTURER.toLowerCase().matches(".*(xiaomi|redmi|poco).*"); }
