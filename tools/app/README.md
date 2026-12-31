@@ -10,7 +10,7 @@ A small app (package `guides.challenge.app`) that shows the website and adds wha
 
 The guides themselves are always the ones of the website, so they update by themselves. Only a change in here needs a new file.
 
-It isn't in the Play Store: readers download `public/app/challenge-guides.apk` from `/app/` and allow it once. No account, nothing is sent anywhere. Permissions: internet and vibration; only for the button and Live also "show over other apps" (once) and looking at the screen (Android asks every time it is switched on).
+It isn't in the Play Store: readers download `public/app/challenge-guides.apk` from `/app/` and allow it once. No account, nothing is sent anywhere. Permissions: internet and vibration; only for the button and Live also "show over other apps" (once) and looking at the screen (Android asks every time it is switched on), and the microphone, asked for only when somebody asks out loud the first time.
 
 ## Files
 

@@ -29,7 +29,7 @@ public class Ask extends Activity {
 
   private void begin() {
     String a = getIntent().getAction(); if ("mic".equals(a)) { if (Listen.may(this)) heard(); else requestPermissions(new String[] {android.Manifest.permission.RECORD_AUDIO}, 3); return; }
-    if ("share".equals(a)) { android.net.Uri u = Files.uri(new java.io.File(Files.dir(this), Files.clean(getIntent().getStringExtra("file")))); Intent i = new Intent(Intent.ACTION_SEND).setType("image/png").putExtra(Intent.EXTRA_STREAM, u).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION); i.setClipData(android.content.ClipData.newRawUri("", u)); try { startActivity(Intent.createChooser(i, null)); } catch (Exception e) { } finish(); return; }
+    if ("share".equals(a)) { android.net.Uri u = Files.uri(new java.io.File(Files.dir(this), Files.clean(getIntent().getStringExtra("file")))); Intent i = new Intent(Intent.ACTION_SEND).setType("image/png").putExtra(Intent.EXTRA_STREAM, u).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION); i.setClipData(android.content.ClipData.newRawUri("", u)); try { startActivity(Intent.createChooser(i, null).putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, new android.content.ComponentName[] {new android.content.ComponentName(this, MainActivity.class)})); } catch (Exception e) { } finish(); return; }
     go();
   }
   @Override public void onRequestPermissionsResult(int q, String[] p, int[] r) { if (q == 3) heard(); }
