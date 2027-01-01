@@ -291,8 +291,8 @@ public class FloatButton extends Service {
     pp.width = up ? Math.min(s.x - 2 * m, dp(480)) : Math.min(s.x / 2, dp(400)); pp.height = Math.max(dp(110), Math.min(hh, up ? Math.min(Math.max(dp(240), ds - m), s.y / 2) : s.y - T - U - 2 * m));
     float kx = keep.getFloat(up ? "ux" : "sx", -1), ky = keep.getFloat(up ? "uy" : "sy", -1);
     pp.x = kx >= 0 ? Math.round(kx * s.x) : up ? (s.x - pp.width) / 2 : s.x - pp.width - R - m; pp.y = ky >= 0 ? Math.round(ky * s.y) : up ? T + ds + m : (s.y - pp.height) / 2;
-    /* Live reads the upper screen: on top of it the window would make it blind, so it goes under the game (its content can be scrolled there) */
-    int[] Y = ly; if (live && up && Y != null && Y.length > 191 && pp.y < Y[191] && pp.y + pp.height > Y[0]) { int low = Y[Y.length - 1] + dp(4), free = s.y - U - low; if (free >= dp(150)) { pp.height = Math.min(pp.height, free); pp.y = low; } else if (Y.length > 192) { pp.height = Math.min(pp.height, s.y - U - Y[191] - dp(4)); pp.y = Y[191] + dp(4); } }
+    /* Live reads the upper screen: on top of it the window would make it blind, so it goes under the game (its content can be scrolled there). Nobody moved it yet: also there, the lower screen is needed for tapping */
+    int[] Y = ly; if (live && up && Y != null && Y.length > 191 && (ky < 0 ? pp.y < Y[Y.length - 1] : pp.y < Y[191] && pp.y + pp.height > Y[0])) { int low = Y[Y.length - 1] + dp(4), free = s.y - U - low; if (free >= dp(150)) { pp.height = Math.min(pp.height, free); pp.y = low; } else if (Y.length > 192) { pp.height = Math.min(pp.height, s.y - U - Y[191] - dp(4)); pp.y = Y[191] + dp(4); } }
     pp.x = Math.max(L, Math.min(s.x - pp.width - R, pp.x)); pp.y = Math.max(T, Math.min(s.y - pp.height - U, pp.y));
   }
   /** its upper edge can be dragged; the buttons there still work */
@@ -309,7 +309,7 @@ public class FloatButton extends Service {
             if (!drag) { drag = true; MotionEvent c = MotionEvent.obtain(e); c.setAction(MotionEvent.ACTION_CANCEL); v.onTouchEvent(c); c.recycle(); }
             Point s = size(); pp.x = Math.max(0, Math.min(s.x - pp.width, px + Math.round(e.getRawX() - x0))); pp.y = Math.max(0, Math.min(s.y - pp.height, py + Math.round(e.getRawY() - y0))); wm.updateViewLayout(panel, pp); return true;
           case MotionEvent.ACTION_UP: case MotionEvent.ACTION_CANCEL:
-            if (!drag) return false; drag = false; Point t = size(); boolean up = t.y >= t.x; keep.edit().putFloat(up ? "ux" : "sx", pp.x / (float) t.x).putFloat(up ? "uy" : "sy", pp.y / (float) t.y).apply(); place(); wm.updateViewLayout(panel, pp); return true;
+            if (!drag) return false; drag = false; Point t = size(); boolean up = t.y >= t.x; keep.edit().putFloat(up ? "ux" : "sx", pp.x / (float) t.x).putFloat(up ? "uy" : "sy", pp.y / (float) t.y).apply(); place(); wm.updateViewLayout(panel, pp); veil(); return true;
         }
         return drag;
       }
