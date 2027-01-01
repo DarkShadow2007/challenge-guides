@@ -53,7 +53,7 @@ Object.assign(LIVE, (() => {
   /* the digits of each place: level, HP over the EXP bar, party, PP. The ones nobody has seen yet go by their holes */
   const DIG = {
     v: {2: '5 e h h 2 4 8 v', 3: '5 e h 1 6 1 h e', 4: '6 2 6 a i 1r 2 2', 5: '5 v g u 1 1 h e', 6: '5 e h g u h h e'},
-    h: {1: '4 3 3 3 6 6 c', 2: '6 e 3 6 8 o 1o', 4: '5 9 j v 6 6 c', 5: '6 f 8 s 6 6 1o', 6: '5 7 4 e b r e', 7: '5 v j 3 6 6 c', 8: '6 e r v 1i 1i s'},
+    h: {1: '4 3 3 3 6 6 c', 2: '6 e 3 6 8 o 1o', 3: '6 e 3 v 6 6 1o', 4: '5 9 j v 6 6 c', 5: '6 f 8 s 6 6 1o', 6: '5 7 4 e b r e', 7: '5 v j 3 6 6 c', 8: '6 e r v 1i 1i s'},
     p: {1: '6 c s c c c 1r', 3: '7 3i 2o 3i 3 2r 1q', 4: '7 e u 1i 2u 3j 6', 5: '7 3i 2o 3i 3 2r 1q', 6: '7 1q 2o 3i 2r 2r 1q', 7: '7 3j 2r 6 c o o', 3.5: '7 1r 6 s 3 2r 1q'}};
   DIG.p[3] = DIG.p[3.5]; delete DIG.p[3.5];
   const D2 = {}; for (const k in DIG) D2[k] = Object.entries(DIG[k]).map(([c, s]) => { const [w, ...r] = s.split(' '); return {c, w: +w, r: r.map(v => parseInt(v, 36))}; });
@@ -64,9 +64,9 @@ Object.assign(LIVE, (() => {
     const has = c => D2[k].some(q => q.c === c), p = window.PIXEL ? PIXEL.guess(g) : ''; return p ? has(p) ? '' : p : !has('3') && g.w > 4 ? '3' : '';
   }
   /* a number: digits next to each other */
-  function num(F, x0, y0, x1, y1, lim, k, out) { const G = L.seg(F, x0, y0, x1, y1, lim, out, 99).flat().filter(g => g.r.length > 4 || g.w > 5); let s = '', e = null; for (const g of G) { if (g.w < 7 && g.r.reduce((a, v) => a + bits(v), 0) < 8 && g.r.every(v => bits(v) < 3) && g.r[0] < 3) continue; /* the stroke between the two numbers */ const c = digit(g, k); if (!c) return null; if (e != null && g.x - e > 4) s += '/'; s += c; e = g.X; } return s; }
-  /* a bar: how much of it is lit (0 … 1), null = there is none */
-  function bar(F, x, y, n, up) { let on = 0, off = 0, end = 0, rim = 0; const dk = (i, j) => Math.max(...g3(F, x + i, y + j)) < 85; for (let i = 0; i < n; i += 3) rim += (dk(i, up || -2) ? 1 : 0) + (dk(i, 2) ? 1 : 0); if (rim < n / 3 * 2 - 3 || !dk(-1, 0) || !dk(n, 0)) return null; for (let i = 0; i < n; i++) { const [r, g, b] = g3(F, x + i, y), m = Math.max(r, g, b); if (m > 150 && m - Math.min(r, g, b) > 60) { on++; if (off) end++; } else if (m < 110) off++; } return on + off < n - 2 || end > 2 ? null : on / n; }
+  function num(F, x0, y0, x1, y1, lim, k, out) { const G = L.seg(F, x0, y0, x1, y1, lim, out, 99).flat().filter(g => g.r.length > 4 || g.w > 5); let s = '', e = null; for (const g of G) { if (g.w < 7 && g.r.reduce((a, v) => a + bits(v), 0) < 8 && g.r.every(v => bits(v) < 3) && g.r[0] < 3) continue; /* the stroke between the two numbers */ const c = digit(g, k); if (!c) return null; if (e != null && g.x - e > (k === 'h' ? 7 : 4)) s += '/'; s += c; e = g.X; } return s; }
+  /* a bar: how much of it is lit (0 … 1), null = there is none. The empty part over the plates is white (real picture), elsewhere it may be dark */
+  function bar(F, x, y, n, up) { let on = 0, off = 0, end = 0, rim = 0; const dk = (i, j) => Math.max(...g3(F, x + i, y + j)) < 85; for (let i = 0; i < n; i += 3) rim += (dk(i, up || -2) ? 1 : 0) + (dk(i, 2) ? 1 : 0); if (rim < n / 3 * 2 - 3 || !dk(-1, 0) || !dk(n, 0)) return null; for (let i = 0; i < n; i++) { const [r, g, b] = g3(F, x + i, y), m = Math.max(r, g, b); if (m > 150 && m - Math.min(r, g, b) > 60) { on++; if (off) end++; } else if (m < 110 || m - Math.min(r, g, b) < 40) off++; } return on + off < n - 2 || end > 2 ? null : on / n; }
   /* the EXP bar under my plate: how much of it is blue (0 … 1), null = there is none. Empty it is grey and white */
   function xp(F, x, y, n) { let rim = 0, on = 0; for (let i = 0; i < n; i += 4) rim += (Math.max(...g3(F, x + i, y - 1)) < 70 ? 1 : 0) + (Math.max(...g3(F, x + i, y + 2)) < 70 ? 1 : 0); if (rim < n / 2 * .85) return null; for (let i = 0; i < n; i++) { const [r, , b] = g3(F, x + i, y); if (b > 120 && b - r > 60) on++; else break; } return on / n; }
   /* only what is really there: L message (msg = as text), foe / me the plates {hp share, L name, lv, now, max, xp share of the EXP bar (mine only)}, P banner, M moves, T party, bag = a page of the bag opened in battle {t: 'hp' | 'st' (what heals HP, what cures) | '', p of n: which page, I: [{L name, n how many}]}. The names are solved in bb2/engine/live.js */
@@ -76,11 +76,14 @@ Object.assign(LIVE, (() => {
     const A = S(8, 152, 250, 169, 200, 0, 5), B = S(8, 168, 250, 185, 200, 0, 5), n = q => q.reduce((a, w) => a + w.length, 0);
     const ok = q => n(q) > 1 && q.flat().every(g => g.w < 13) && L.text(q, 'b').replace(/[ □]/g, '').length >= n(q) * .5;
     if (ok(A) && A[0][0].x < 11) { o.L = ok(B) && B[0][0].x < 11 ? [...A, ...B] : A; o.msg = L.text(o.L, 'b'); }
-    /* the plates */
+    /* the plates; a speck next to ♀ or ♂ is no letter */
+    const nm = L => { while (L.length > 1 && L[L.length - 1].length < 2 && L[L.length - 1][0].w * L[L.length - 1][0].r.length < 4) L.pop(); return L; };
     const f = bar(F, 44, y + 43, 48), m = bar(F, 192, y + 124, 48);
-    if (f != null) { o.foe = {hp: f, L: S(18, 29, 84, 42, 200, 1, 9), lv: num(F, 88, y + 29, 114, y + 40, 205, 'v', 1)}; }
-    if (m != null) { const h = num(F, 188, y + 121, 255, y + 135, 205, 'h', 1), q = /^(\d+)\/(\d+)$/.exec(h || ''); o.me = {hp: m, L: S(148, 110, 216, 123, 200, 1, 9), lv: num(F, 220, y + 110, 252, y + 121, 205, 'v', 1), now: q && +q[1] <= +q[2] ? +q[1] : null, max: q && +q[1] <= +q[2] ? +q[2] : null}; }
-    if (o.me) o.me.xp = xp(F, 168, y + 136, 80); if (o.foe && o.foe.L.flat().length < 3) delete o.foe; if (o.me && o.me.L.flat().length < 3) delete o.me;
+    /* a bar that can't be read (something lies on it, a picture nobody knows yet) must not make Live blind: while the game asks "What will … do?" both plates are there, then name and level are enough (hp null = as it was) */
+    const menu = /^What will .+ do\?$/.test(o.msg || ''), num1 = v => /^[1-9]\d?0?$/.test(v || '');
+    if (f != null || menu && num1(num(F, 88, y + 29, 114, y + 40, 205, 'v', 1))) { o.foe = {hp: f, L: nm(S(18, 29, 84, 42, 200, 1, 9)), lv: num(F, 88, y + 29, 114, y + 40, 205, 'v', 1)}; }
+    if (m != null || menu) { /* the white part of the bar just above would grow together with the numbers */ const N = {w: F.w, h: 14, d: F.d.slice((y + 121) * F.w * 3, (y + 135) * F.w * 3)}; N.d.fill(0, 0, 5 * F.w * 3); const h = num(N, 188, 0, 255, 14, 205, 'h', 1), q = /^(\d+)\/(\d+)$/.exec(h || ''); o.me = {hp: m, L: nm(S(148, 110, 216, 123, 200, 1, 9)), lv: num(F, 220, y + 110, 252, y + 121, 205, 'v', 1), now: q && +q[1] <= +q[2] ? +q[1] : null, max: q && +q[1] <= +q[2] ? +q[2] : null}; }
+    if (o.me && m == null && o.me.now != null) o.me.hp = o.me.now / o.me.max; if (o.me && o.me.hp == null && !num1(o.me.lv)) delete o.me; if (o.me) o.me.xp = xp(F, 168, y + 136, 80); if (o.foe && o.foe.L.flat().length < 3) delete o.foe; if (o.me && o.me.L.flat().length < 3) delete o.me;
     /* the banner with the name of the place */
     if (!o.foe && !o.me) { let k = 0; for (let x = 60; x < 250; x += 10) { const [r, g, b] = g3(F, x, y + 1); if (Math.max(r, g, b) < 60) k++; } if (k > 17) { const P = S(28, 2, 250, 19, 200, 0, 5); if (n(P) > 3 && P[0][0].x < 33) o.P = P; } }
     if (two == null || y + two + 192 > F.h) return o;

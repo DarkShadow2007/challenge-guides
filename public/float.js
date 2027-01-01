@@ -20,11 +20,11 @@ window.FLO = (() => {
   const show1 = x => { if (x !== LV.st || Date.now() - LV.sa > 4000) { A.cap(x, 15000); LV.st = x; LV.sa = Date.now(); } };
   /* what to do now: stays under the game until the turn is played */
   function strip() {
-    if (MC) return; const a = LV.on && window.LIVEG && LIVEG.adv, s = line(a); /* an answer to a question is up: it stays its time, unless there is something new to do */ if (LV.hold && Date.now() < LV.hold.t && s === LV.hold.s) return; LV.hold = 0; const lm = LV.lm && Date.now() < LV.lm.t ? LV.lm.x : ''; if (!s && lm) return show1(lm); if (!s) { if (LV.st) { LV.st = ''; A.cap('', 0); } return; }
+    if (MC) return; const a = LV.on && window.LIVEG && LIVEG.adv, s = line(a) || (LV.on && window.LIVEG && stuck() && A.report ? '🔎 ' + t('lvSk') : ''); /* an answer to a question is up: it stays its time, unless there is something new to do */ if (LV.hold && Date.now() < LV.hold.t && s === LV.hold.s) return; LV.hold = 0; const lm = LV.lm && Date.now() < LV.lm.t ? LV.lm.x : ''; if (!s && lm) return show1(lm); if (!s) { if (LV.st) { LV.st = ''; A.cap('', 0); } return; }
     show1(lm && s ? s + '\n' + lm : s);
   }
   /* the open window keeps up with the battle */
-  const nkey = () => { const b = window.LIVEG && LIVEG.b, a = b && LIVEG.adv; return b ? [b.fa, b.a, b.un, Math.round((b.hp[b.a] || 0) * 50), Math.round((b.fhp[b.fa] || 0) * 50), a && a.x, a && a.n, a && a.s, LV.pend ? 1 : 0].join('|') : LV.pend ? 'p' : ''; }, akey = () => { const b = window.LIVEG && LIVEG.b, a = b && LIVEG.adv; return b ? 'b' + (a ? a.x : '') : ''; },
+  const nkey = () => { const b = window.LIVEG && LIVEG.b, a = b && LIVEG.adv; return b ? [b.fa, b.a, b.un, Math.round((b.hp[b.a] || 0) * 50), Math.round((b.fhp[b.fa] || 0) * 50), a && a.x, a && a.n, a && a.s, LV.pend ? 1 : 0, stuck()].join('|') : LV.pend ? 'p' : window.LIVEG && stuck() ? 's' : ''; }, akey = () => { const b = window.LIVEG && LIVEG.b, a = b && LIVEG.adv; return b ? 'b' + (a ? a.x : '') : ''; },
     /* an answer stays until there is something new to do */
     keep = () => { strip(); if (up === 3 && nkey() !== LV.nk || up === 4 && akey() !== LV.ak && akey() !== 'b') nowW(); };
   /* the questions fit what is on the screen right now */
@@ -66,7 +66,7 @@ window.FLO = (() => {
     if (LV.va && Date.now() - LV.va.at < 40000) { vaW(); return; } up = 3; LV.op = Date.now(); LV.nk = nkey(); const b = window.LIVEG && LIVEG.b, me = ++no; if (LV.pend) { set(LV.pend + `<p>${E(t('flQ'))}</p>` + go([['app', t('flOpen')], ['mine', t('flUse'), 1]]), 1); return; }
     if (!b && FLOP.itLeft() && !LV.it) { LV.it = 1; itW(); return; }
     if ((!b || b.done) && window.LIVEG && LIVEG.rev && !LIVEG.rev.seen && Date.now() - LIVEG.rev.at < 6e5) { revW(); return; }
-    if (b) set(FLOP.fight(b, LIVEG.adv) + (onTop() && A.fold ? `<p class="mu sm">👁 ${E(t('lvBl'))}</p>` : '') + (b.wild ? huH() : '') + ctx() + FLOP.notes() + (A.listen || canRep() ? go([A.listen && ['mic', '🎤 ' + t('miQ'), 1], canRep() && ['rep', '🔎 ' + t('rpB'), 1]].filter(Boolean)) : '') + (LV.on ? '' : `<p class="mu sm">${E(t('lvP'))}</p>` + ASK.go([`<button type="button" data-fl="live">👁 ${E(t('lvOn'))}</button>`])), 1); else if (!FLOP.has()) set(`<p>${E(t('lvNo'))}</p>` + ctx(ASK._chips()), 1); else mine(me);
+    const sk = stuck() && canRep(), fg = b ? FLOP.fight(b, LIVEG.adv) : ''; if (b) set((sk ? fg.replace(E(t('lvWt')), '🔎 ' + E(t('lvSk'))) : fg) + (onTop() && A.fold ? `<p class="mu sm">👁 ${E(t('lvBl'))}</p>` : '') + (b.wild ? huH() : '') + ctx() + FLOP.notes() + (A.listen || canRep() ? go([A.listen && ['mic', '🎤 ' + t('miQ'), 1], canRep() && ['rep', '🔎 ' + t('rpB'), 1]].filter(Boolean)) : '') + (LV.on ? '' : `<p class="mu sm">${E(t('lvP'))}</p>` + ASK.go([`<button type="button" data-fl="live">👁 ${E(t('lvOn'))}</button>`])), 1); else if (!FLOP.has()) set(`<p>${E(t('lvNo'))}</p>` + ctx(ASK._chips()), 1); else mine(me);
   }
   const eyes = async () => { if (!window.LIVE) await js('live.js'); if (!window.PHOTO) await js('photo.js'); if (!window.PIXEL) await js('glyphs.js'); if (!window.LIVEG) await js('bb2/engine/live.js'); LIVEG.tell = told; LIVEG.want = party; await LIVEG.load(); await SIMX.load(); };
   /* a party the guide doesn't know is on the screen: read once from a whole picture */
@@ -100,6 +100,8 @@ window.FLO = (() => {
   }
   /* a picture that stands still and shows nothing Live knows: maybe the page of one Pokémon with its item */
   function page() { const F = LV.F; if (!F || Date.now() - LV.at < 600) return; LV.F = null; if (window.LIVEG && !LIVEG.b) try { LIVEG.page(LIVE.words(F)); } catch (e) { console.warn(e); } }
+  /* the game waits for a choice and still there is no advice after a few seconds: said openly, instead of "as soon as it's your turn" for ever */
+  const stuck = () => { const o = LV.o, b = window.LIVEG && LIVEG.b; if (!o || !/^What will /.test(o.msg || '') || LIVEG.adv || b && b.two) { LV.sk = 0; return 0; } LV.sk = LV.sk || Date.now(); return Date.now() - LV.sk > 5000 ? 1 : 0; };
   function see(o) { LV.o = o; try { LIVEG.on(o); } catch (e) { console.warn(e); } }
   /* our window lies on the battle, nothing there can be read: it says so and folds itself up as soon as the player goes on (the lower screen, as far as it can be seen, becomes another one). From then on the line under the game has the advice. Version 8 of the app puts the window under the game, there this only happens sideways */
   function blind(F, Y, y0, y1) {
