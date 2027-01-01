@@ -3,7 +3,7 @@
    LIVEG.on(o) = one look (LIVE.look); say({k, x: sentence, i: importance 2 danger or something you'd miss / 1 a hint / 0 nice to know}) = what the guide wants to say. Texts: lv… in ../../i18n-app.js, the hints themselves come from sim.js (watch).
    Battles: the trainer's exact team is known (world.json), a wild Pokémon only by its kind and level: ability, nature and moves stay open. Double, triple and rotation battles aren't read yet. The game is never touched */
 window.LIVEG = (() => {
-  const L12 = ['en', 'de', 'fr', 'es', 'it', 'pt', 'pt-PT', 'fil', 'ja', 'ko', 'zh', 'zh-TW'], t = (k, ...a) => { const r = (window.APPT || {})[k]; return (r ? r[Math.max(0, L12.indexOf(LANG))] : k).replace(/\{(\d)\}/g, (m, i) => a[i] ?? ''); };
+  const HSRC = (document.currentScript || {src: ''}).src.replace(/bb2\/engine\/live\.js.*$/, 'dex/hunt-core.js'), L12 = ['en', 'de', 'fr', 'es', 'it', 'pt', 'pt-PT', 'fil', 'ja', 'ko', 'zh', 'zh-TW'], t = (k, ...a) => { const r = (window.APPT || {})[k]; return (r ? r[Math.max(0, L12.indexOf(LANG))] : k).replace(/\{(\d)\}/g, (m, i) => a[i] ?? ''); };
   const okGame = () => { try { return G.id === 'bb2' || G.gen === 5; } catch (e) { return false; } };
   /* my party with the nicknames the photo way has learned (snap.js) */
   const mineS = () => { const N = Object.entries(LS.g('snick', {}) || {}); return mineSets('party').slice(0, 6).map(v => { const e = N.find(x => x[1] === v.m.k); if (e) v.nks = [e[0], e[0].toUpperCase(), e[0][0].toUpperCase() + e[0].slice(1)]; /* kept in small letters */ return v; }); };
@@ -55,7 +55,7 @@ window.LIVEG = (() => {
   function plates(o) {
     /* one digit next to a grown party: half of the number was missed */
     if (o.foe) { const l0 = +o.foe.lv || 0, lv = l0 < 10 && Math.max(0, ...B.me.map(v => v.lv)) > 25 ? 0 : l0, r = LIVE.solve(o.foe.L, B.wild && B.foe ? [base(B.foe[0].m.d)] : B.tr ? B.foe.map(f => base(f.m.d)) : names().map(x => x[0]), 's', .3) || LIVE.solve(o.foe.L, names().map(x => x[0]), 's', .5); if (r) { LIVE.learn(r, 's'); const d = dOf(r.s); if (B.fa < 0 || !B.foe || B.foe[B.fa].m.d !== d || B.fhp[B.fa] === 0) { const i = foeIs(d, lv); if (i !== B.fa) { B.fb = null; B.flast = ''; } B.fa = i; } B.fhp[B.fa] = o.foe.hp; } }
-    if (o.me) { if (!B.me.length) { B.me = mineS(); fill(); } const i = mineIs(o.me); B.un = i < 0; if (i >= 0) { B.seen[i] = 1; if (i !== B.a) { if (B.a >= 0 && B.hp[B.a] > 0) did({sw: i}); B.a = i; B.b = null; B.last = ''; if (ADV && ADV.k === 'send') ADV = null; } if (+o.me.lv) B.me[i].lv = +o.me.lv; B.hp[i] = o.me.now != null ? o.me.now / o.me.max : o.me.hp; } }
+    if (o.me) { if (!B.me.length) { B.me = mineS(); fill(); } const i = mineIs(o.me); B.un = i < 0; if (i >= 0) { B.seen[i] = 1; if (i !== B.a) { if (B.a >= 0 && B.hp[B.a] > 0) did({sw: i}); B.a = i; B.b = null; B.last = ''; if (ADV && ADV.k === 'send') ADV = null; } if (+o.me.lv) { level(i, +o.me.lv, o.me.xp); B.me[i].lv = +o.me.lv; } B.hp[i] = o.me.now != null ? o.me.now / o.me.max : o.me.hp; } }
   }
   /* ---------- what the messages say ---------- */
   const AILS = [['was burned!', 'brn'], ['was poisoned!', 'psn'], ['was badly poisoned!', 'tox'], ['fell asleep!', 'slp'], ['was frozen solid!', 'frz'], ['is paralyzed!', 'par'], ['woke up!', ''], ['thawed out!', ''], ['is fast asleep.', 'slp']], STATS = ['', 'Attack', 'Defense', 'Sp. Atk', 'Sp. Def', 'Speed'], HOWS = [['rose!', 1], ['sharply rose!', 2], ['rose sharply!', 2], ['rose drastically!', 3], ['fell!', -1], ['harshly fell!', -2], ['fell harshly!', -2], ['severely fell!', -3]];
@@ -69,6 +69,7 @@ window.LIVEG = (() => {
     for (const [s, k] of AILS) if ((b = after(L, N, ' ' + s)) && (w = who(b))) { (w.f ? B.fst : B.st)[w.j] = k; return; }
     for (let i = 1; i < 6; i++) for (const [s, n] of HOWS) if ((b = after(L, N, `'s ${STATS[i]} ${s}`)) && (w = who(b))) { const q = w.f ? 'fb' : 'b'; B[q] = B[q] || [0, 0, 0, 0, 0, 0, 0, 0]; B[q][i] = Math.max(-6, Math.min(6, B[q][i] + n)); return; }
     if ((b = after(L, N, ' has Mega')) && (w = who(b)) && !w.f) { B.mega = 1; return; }
+    if ((b = after(L, N, ' grew to')) && (w = who(b)) && !w.f) { const n = /(\d{1,3})\D*$/.exec(LIVE.text(L.slice(b.i + b.len), 'b')); if (n) grew(w.j, +n[1]); return; }
     if (potion(L)) return; if (item(L)) return;
     if ((b = after(L, N, ' used'))) { const M = L.slice(b.i + b.len), r = M.length && LIVE.solve(M, moves().map(x => x + '!'), 'b', .4); if (r) { LIVE.learn(r, 'b'); B.used++; if ((w = who(b))) { const n = r.s.slice(0, -1); if (w.f) { B.fm.add(n); knows(n); B.flast = n; const c = B.log[B.log.length - 1]; if (c) c.by = n; } else if (w.j === B.a) { B.last = n; did({mv: n}); } } } }
   }
@@ -106,11 +107,13 @@ window.LIVEG = (() => {
      B.log = one entry per turn {hp: before it, seen: whose HP were really read, a, fa, tip: {mv | sw | bag}, did: the same, what was really played, by: the move of the other side}. REV = the last battle, kept until the next one */
   let REV = null; const did = x => { const c = B && B.log[B.log.length - 1]; if (c && !c.did) c.did = x; };
   function logT() { const e = {hp: B.hp.slice(), seen: B.seen.slice(), a: B.a, fa: B.fa}; if (B.went || !B.log.length) B.log.push(e); else Object.assign(B.log[B.log.length - 1], e); B.went = 0; }
+  /* my team as it was, in the form of MINE: for "Try it again" (hist.js) */
+  const packS = v => ({k: v.m.k, lv: v.lv, nat: v.nat, st: null, ck: 0, ab: v.ab && v.ab.n !== '—' ? v.ab.n : '', i: v.i || '', ix: 0, ev: v.ev, iv: v.iv, mv: v.mv.map(m => m.n), sh: v.sh || 0, est: v.est || 0, gs: v.gs || []});
   const code = (b, x) => !x ? '' : x.mv ? 'm|' + x.mv : x.bag ? 'b|' + x.bag : 's|' + b.me[x.sw].m.k;
   function fin(b) {
     if (!b || b.done || b.two || b.wild || !b.me.length || !b.log.length) return; const L = b.log, won = b.tr && b.foe && !b.foe.some((f, i) => f.gen || b.fhp[i] !== 0), lost = !b.me.some((v, i) => b.hp[i] > 0); if (won) beat(b.tr); if (L.length < 2 && !won) return; b.done = 1;
     const at = (q, i) => q < L.length ? L[q] : {hp: b.hp, seen: b.seen}, T = L.map((e, q) => { let w = {d: 0, i: e.a}; const z = at(q + 1); b.me.forEach((v, i) => { const d = e.hp[i] - z.hp[i]; if (e.seen[i] && z.seen[i] && d > w.d) w = {d, i}; }); return {a: b.me[e.a].m.k, f: b.foe && b.foe[e.fa] ? b.foe[e.fa].m.k : '', d: Math.round(w.d * 100) / 100, i: b.me[w.i].m.k, by: e.by || '', tip: code(b, e.tip), did: code(b, e.did)}; }), best = b.ko.map((k, i) => [k || 0, i]).sort((x, y) => y[0] - x[0])[0];
-    const r = {at: Date.now(), c: b.tr ? [b.tr.c, b.tr.n, b.tr.cap] : null, w: won ? 1 : lost ? -1 : 0, n: L.length, D: b.me.filter((v, i) => b.hp[i] <= 0 && L[0].hp[i] > 0).map(v => v.m.k), M: best && best[0] ? [b.me[best[1]].m.k, best[0]] : 0, T}; HIST.add(r);
+    const r = {at: Date.now(), c: b.tr ? [b.tr.c, b.tr.n, b.tr.cap] : null, w: won ? 1 : lost ? -1 : 0, n: L.length, D: b.me.filter((v, i) => b.hp[i] <= 0 && L[0].hp[i] > 0).map(v => v.m.k), M: best && best[0] ? [b.me[best[1]].m.k, best[0]] : 0, T}; if (lost && b.tr) { r.v = b.vi; r.l = L[0].a; r.S = b.me.map(packS); } HIST.add(r);
     REV = {at: r.at, r, seen: 0}; keepHp0(b); if (L.length > 1) out('rev', HIST.lines(r).join(' '), 1); setTimeout(() => tired(), 2500);
   }
   /* ---------- the progress keeps itself up to date: beaten trainers and big battles, who fainted. Every note can be taken back: NT = [{x: sentence, u: what undoes it}] */
@@ -160,11 +163,46 @@ window.LIVEG = (() => {
     start({wild: 1}); foeIs(d, lv); B.fa = 0; const m = B.foe[0].m, have = rnFam().has(famK(m.k)) || !RNS.nz && GOT.has(famK(m.k)), a = area(), n = LP(base(d)), hd = t('lvW0', n), fits6 = moOk(m); let x = '', i = 0, want = 0;
     if (RNS.nz) { const done = a && rnUsed(a.n); if (!fits6) x = t('lvWT'); else if (RNS.dup && have) x = t('lvWD'); else if (done) x = t('lvWU'); else { want = 1; i = 2; x = a ? t('lvWF') : t('lvWF0'); } }
     else { const odd = Math.max(0, ...(ENC[m.k] || []).filter(e => PLACE && rnBase(e[0]) === rnBase(PLACE)).map(e => parseFloat(e[2]) || 0)); if (have) x = t('lvWH'); else { x = t('lvWN'); i = 1; let g = null; try { g = good(m); } catch (e) { } if (g != null) { want = 1; i = 2; x += ' ' + t('lvWG', BT(BOSS[g])); } if (odd > 0 && odd <= 5) { want = 1; x += ' ' + t('lvWR', nf(odd)); } } }
-    B.wt = x; B.want = want; B.nz1 = RNS.nz && want && a ? a.n : ''; out('wild', hd + ' ' + x, i);
+    /* hunted: only the number, unless it is the first one of a place in a Nuzlocke */ const hu = met(d), v = x; if (hu) { if (RNS.nz && want) x += ' ' + hu; else { x = hu; i = want = 0; } } B.wt = x; B.want = want; B.nz1 = RNS.nz && want && a ? a.n : ''; out('wild', hd + ' ' + x, i, 0, hd + ' ' + v);
   }
   /* Nuzlocke: the encounter of this place is noted by itself */
   const GOT = new Set(LS.g('lvgot', []) || []); /* caught while Live was on, also outside a Nuzlocke */
-  function caught() { const p = B.nz1, k = B.foe[0].m.k; GOT.add(famK(k)); LS.s('lvgot', [...GOT].slice(-400)); if (p && !rnUsed(p)) { rnCatch(k, p); out('note', t('lvN1', LP(base(B.foe[0].m.d)), LL(p)), 1); } end(); }
+  function caught() {
+    const p = B.nz1, f = B.foe[0], k = f.m.k, sh = B.shy ? 1 : 0, n = (sh ? '✨ ' : '') + LP(base(f.m.d)), g = famK(k), g0 = GOT.has(g), box0 = BOX.has(k); GOT.add(g); LS.s('lvgot', [...GOT].slice(-400));
+    /* in a Nuzlocke only what counts goes into the box: the first one of a place, or a shiny if the rules allow it */
+    const c1 = RNS.nz && p && !rnUsed(p), c2 = RNS.nz && !c1 && sh && RNS.shy; if (RNS.nz && !c1 && !c2) { end(); return; }
+    const m0 = p ? RNS.m[p] : 0, r0 = RNS.c.length; if (c1 || c2) { RNSY = sh; rnCatch(k, p || (area() || {}).n || ''); } else if (!box0) { BOX.add(k); rnChg(); } const rc = RNS.c.length > r0 ? RNS.c[RNS.c.length - 1] : null, c = keepC(k, f.lv, sh), w = !c ? '' : MINE.party.includes(c) ? 'bxP' : 'bxB';
+    note(c1 || c2 ? (p ? t('lvN1', n, LL(p)) : t(w || 'bxB', n)) : t(w || 'bxB', n), () => { if (rc) { const i = RNS.c.indexOf(rc); if (i >= 0) RNS.c.splice(i, 1); if (m0) RNS.m[p] = m0; } if (!box0) BOX.delete(k); if (!g0) { GOT.delete(g); LS.s('lvgot', [...GOT]); } if (c && MINE) { for (const q of ['party', 'box']) MINE[q] = (MINE[q] || []).filter(x => x !== c); LS.s('mine', MINE); MYSH = null; } rnChg(); }, c1 || c2 || sh ? 1 : 0); end();
+  }
+  /* it joins what the guide knows of my Pokémon: the party while there is room, else the box. Level from the screen, moves as wild ones have them, ability and nature are open until they are read (gs, est). The next save file replaces all of it */
+  function keepC(k, lv, sh) {
+    if (!MINE || !MINE.party || !lv) return null; let c; try { c = snRec({k, lv, nw: 1, ab: null, i: '', nat: null, mv: rtMoves(BYK.get(k), lv).map(i => MV[i].n), st: null, sh}); } catch (e) { console.warn(e); return null; }
+    if (!c.gs.includes('mv')) c.gs.push('mv'); if (MINE.party.length < 6) MINE.party.push(c); else (MINE.box = MINE.box || []).unshift(c); MINE.box = (MINE.box || []).slice(0, 800); MYSH = null; LS.s('mine', MINE); return c;
+  }
+  /* ---------- my levels: kept up to date, and in a Nuzlocke a word before one of mine gets too strong (limit = rnLim in run.js) ----------
+     A level read from the plate has to be there several times in a row, one digit read wrongly must not raise an alarm. Every warning comes once per Pokémon and limit (key lvlim), only "above it" again in every battle, then just in writing */
+  let LC = {i: -1, lv: 0, n: 0}; const LIM = () => LS.g('lvlim', []) || [];
+  function level(i, lv, xp) { if (LC.i !== i || LC.lv !== lv) { LC = {i, lv, n: 1, l0: B.me[i].lv}; return; } if (++LC.n === 4) { if (Math.abs(lv - LC.l0) < 9) grew(i, lv, xp); } else if (LC.n > 4 && xp >= .8) limit(i, lv, xp); }
+  function grew(i, lv, xp) {
+    const v = B.me[i], c = MINE && (MINE.party || []).find(c => c.k === v.m.k && c.lv <= lv && lv - c.lv < 9); v.lv = lv; if (c && c.lv < lv) { c.lv = lv; if (c.st) c.st = stats(BYK.get(c.k), lv, c.nat, c.ev, c.iv); LS.s('mine', MINE); } limit(i, lv, xp);
+  }
+  function limit(i, lv, xp) {
+    const L = rnLim(); if (!L || lv < L - 2) return; const v = B.me[i], own = G.id === 'bb2', s = lv > L ? 'o' : lv < L ? 'n' + (L - lv) : xp >= .8 && !own ? 'x' : 'a', key = [v.m.k, L, s].join('|'), S = LIM(), was = S.includes(key); B.lim = B.lim || new Set(); if (B.lim.has(key) || was && s !== 'o') return; B.lim.add(key); if (!was) { S.push(key); LS.s('lvlim', S.slice(-200)); }
+    const n = LP(base(v.m.d)), by = LTN(NEXT[ST]); out('lim', s === 'o' ? '⛔ ' + t(own ? 'liOb' : 'liO', n, lv, L, by) : s === 'x' ? '⚠️ ' + t('liX', n, L) : s === 'a' ? '⚠️ ' + t(own ? 'liAb' : 'liA', n, L, by) : '⚠️ ' + t('liC', n, lv, L, by), was ? 0 : s === 'o' || s === 'x' ? 2 : 1);
+  }
+  /* ---------- shiny hunt (HUNTC, ../../dex/hunt-core.js): every wild one of the kind that is hunted counts by itself. Whether it is a shiny the player has to say, Live can't see that ---------- */
+  const HG = () => G.id === 'bb2' ? '' : G.id.replace(/^mg-/, ''), hOf = (Z, d) => Z.L.filter(h => !h.f && h.n === d && h.g === HG()).sort((a, b) => (b.i === Z.c) - (a.i === Z.c) || b.i - a.i)[0]; let HN = null;
+  function met(d) { HN = {d, at: Date.now()}; if (!window.HUNTC) return ''; const Z = HUNTC.get(), h = hOf(Z, d); if (!h) return ''; const o = Z.L.find(x => x.i === Z.c); if (o && o !== h && o.a) { o.t = HUNTC.ms(o); o.a = 0; } Z.c = h.i; HUNTC.tick(h, 1); HUNTC.put(Z); return huX(h); }
+  const huX = h => '✨ ' + t('huN', nf(HUNTC.cnt(h)), (x => nf(x < .1 ? Math.round(x * 1000) / 10 : Math.round(x * 100)))(HUNTC.luck(h)));
+  /* for the window: the wild one that is there (or was a moment ago) */
+  const hunt = () => { if (!HN || !window.HUNTC || !(B && B.wild) && Date.now() - HN.at > 3e5) return null; const h = hOf(HUNTC.get(), HN.d); return {n: LP(base(HN.d)), x: h ? huX(h) : '', on: h ? 1 : 0, c: h ? HUNTC.cnt(h) : 0, got: HN.got ? 1 : 0}; };
+  function huntDo(q) {
+    if (!HN || !window.HUNTC) return; const Z = HUNTC.get(); let h = hOf(Z, HN.d);
+    if (q === '+') { if (!h) { /* 1/512: the hack's own number (its website) */ h = HUNTC.start(Z, {n: HN.d, g: HG(), o: G.id === 'bb2' ? 512 : 4096}, 1); h.b = 0; h.a = Date.now(); } } else if (!h) return; else if (q === '-') HUNTC.tick(h, -1);
+    else if (q === '!') { const c = HUNTC.cnt(h), id = h.i, d = HN.d, b = B; HUNTC.won(h, 1); HN.got = 1; if (b && b.wild) { b.shy = 1; b.want = 1; b.k = ''; } const mk = on => { const c = MINE && (MINE.party || []).concat(MINE.box || []).find(c => (BYK.get(c.k) || {}).d === d && Date.now() - HN.at < 3e5 && c.est); if (c && !(B && B.wild)) { c.sh = on; MYSH = null; LS.s('mine', MINE); } }; mk(1);
+      note('✨ ' + t('huG', LP(base(d)), nf(c)), () => { const Z = HUNTC.get(), h = Z.L.find(x => x.i === id); if (h) { HUNTC.won(h, 0); HUNTC.put(Z); } if (HN) HN.got = 0; if (B === b && b) b.shy = 0; mk(0); }, 1); }
+    HUNTC.put(Z);
+  }
   function left() { const p = B.nz1; if (p && !rnUsed(p)) { RNS.m[p] = 1; rnChg(); out('note', t('lvN2', LL(p)), 1); } end(); }
 
   /* ---------- hints ---------- */
@@ -228,5 +266,5 @@ window.LIVEG = (() => {
     else if (B && o.me && o.foe && can()) { const k = pos(); if (k !== still) { still = k; sn = 0; } else if (++sn === 1) think(); }
   }
   let WLD = null, bk = '';
-  return {ok: okGame, on, get items() { return ITL; }, places: () => [...new Set((WORLDX && WORLDX.data ? WORLDX.data.areas : []).map(a => a.n.split(':')[0]).concat(Object.values(ENC).flatMap(e => e.map(x => x[0].split(':')[0]))))], set tell(f) { say = f; }, set want(f) { ask = f; }, get adv() { return ADV; }, again() { ps = ''; pn = 0; if (B && !B.turn) B.me = []; }, holds, page, get rev() { return REV; }, get notes() { return notes(); }, undo, bag: bagN, bagS, bagSet, load: () => { loadIt(); return WORLDX && !WORLDX.data ? WORLDX.load() : Promise.resolve(); }, get now() { return NOW; }, get b() { return B; }, get place() { return PLACE; }, t};
+  return {ok: okGame, on, get items() { return ITL; }, places: () => [...new Set((WORLDX && WORLDX.data ? WORLDX.data.areas : []).map(a => a.n.split(':')[0]).concat(Object.values(ENC).flatMap(e => e.map(x => x[0].split(':')[0]))))], set tell(f) { say = f; }, set want(f) { ask = f; }, get adv() { return ADV; }, again() { ps = ''; pn = 0; if (B && !B.turn) B.me = []; }, holds, page, get rev() { return REV; }, get notes() { return notes(); }, undo, bag: bagN, bagS, bagSet, hunt, huntDo, load: () => { loadIt(); if (!window.HUNTC) { const x = document.createElement('script'); x.src = HSRC; document.head.append(x); } return WORLDX && !WORLDX.data ? WORLDX.load() : Promise.resolve(); }, get now() { return NOW; }, get b() { return B; }, get place() { return PLACE; }, t};
 })();

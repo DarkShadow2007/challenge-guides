@@ -2,7 +2,7 @@
    Languages come first; until one is chosen it speaks English, and it follows every later change of the language, in the middle of a sentence too. Texts: i18n-tour.js.
    Load it right after icons.js: it has to see whether this visitor is new (nothing saved yet). The first bubble has the voice on top (female, male, none: the same choice as in the chat) and the languages under it. It starts on the home menu (🎓 next to "What do you want to play?"): language, the menu itself, "pick your game"; the guide picked there goes on by itself (`tut-go` in sessionStorage, also through the list of the main games). Offered by itself to new visitors only, never to automated ones; everybody else has 🎓 on the home menu and next to the chat of every guide.
    A step = {k: text, at: what lights up (selector or function), act: 1 = the player has to tap it (hit = the button in it), done: another sign that it is done, skip: not needed now, nw: only for people who are new to battles, do: "Do it for me", over: 1 = still fine when the battle is over, wait: how long it may take to appear (the tip needs a moment), opt: 1 = left out if it isn't there at the start, no: left out if this is true at the start, hid: 1 = extra step that isn't counted, hold: 1 = waits when the player taps something in it, to: the last one if several things below each other light up}
-   Short tours start with their own button (data-tour="nz" on the progress page, "pk" on the packs page, "net" on the page for battles against other people, "cup" on the mono-type page of Champions) or at the end of another one (SUBS). Reaching the end gives a medal (`md` in the `tut` key, row on the home menu), in the card games tickets too (once) */
+   Short tours start with their own button (data-tour="nz" on the progress page, "pk" on the packs page, "app" on the page of the Android app and in its ⚔️ panel, "net" on the page for battles against other people, "cup" on the mono-type page of Champions) or at the end of another one (SUBS). Reaching the end gives a medal (`md` in the `tut` key, row on the home menu), in the card games tickets too (once) */
 window.TUT = (() => {
   const HASH = location.hash; /* #app=…, #pic=…: here because of pictures, no time for a tour */
   const LS12 = ['en', 'de', 'fr', 'es', 'it', 'pt', 'pt-PT', 'fil', 'ja', 'ko', 'zh', 'zh-TW'], KEYS = ['b2:lang', 'ch:lang', 'tcg:lang', 'mg:lang', 'go:lang', 'dx:lang'];
@@ -10,7 +10,7 @@ window.TUT = (() => {
   const E = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
   let M = get('tut'); if (!M || typeof M !== 'object') { let n = 0; try { n = localStorage.length ? 0 : 1; } catch (e) {} put('tut', M = {n}); }
   const mem = o => { M = Object.assign(get('tut') || {}, o); put('tut', M); };
-  const SRC = document.currentScript.src, P = location.pathname, W = /\/champions\//.test(P) ? 'ch' : /\/bb2\//.test(P) ? 'bb2' : /\/main\/play\//.test(P) ? 'main' : /\/go\//.test(P) ? 'go' : /\/tcg\//.test(P) ? 'tcg' : /\/dex\//.test(P) ? 'dex' : /\/main\//.test(P) ? 'list' : 'home';
+  const SRC = document.currentScript.src, P = location.pathname, W = /\/champions\//.test(P) ? 'ch' : /\/bb2\//.test(P) ? 'bb2' : /\/main\/play\//.test(P) ? 'main' : /\/go\//.test(P) ? 'go' : /\/tcg\//.test(P) ? 'tcg' : /\/dex\//.test(P) ? 'dex' : /\/app\//.test(P) ? 'app' : /\/main\//.test(P) ? 'list' : 'home';
   const g = () => W === 'tcg' ? (/^#pocket/.test(location.hash) ? 'pocket' : 'real') : W;
 
   /* ---------- the steps ---------- */
@@ -70,8 +70,11 @@ window.TUT = (() => {
   K.cup = {nav: '#nav', home: () => { tap('[data-q=home]'); MONOX.open(cupOn() ? get('ch:mcup').y : -1); scrollTo(0, 0); }, st: [
     {k: 'cA', act: 1, no: cupOn, wait: 16000, at: '[data-c=mnwh]', to: nth('.mng button', 8), done: () => !q('.mng'), do: () => q('.mng button').click()}, {k: 'cB', hold: 1, wait: 12000, at: () => { const e = q('#p-mono .mn6'); return e && e.closest('section'); }}, {k: 'cC', hold: 1, at: '#p-mono .mngb'},
     {k: 'cD', hold: 1, no: cupOn, at: () => par('[data-c^="mnb3:"]'), skip: () => !q('[data-c^="mnb3:"]')}, {k: 'cE', act: 1, no: cupOn, at: '#p-mono [data-c=mncupn]'}, {k: 'use', hid: 1, act: 1, at: '#p-mono [data-c=mncupt]', skip: () => !q('[data-c=mncupt]')}, {k: 'cF', hold: 1, at: '#p-mono .mnc'}, {k: 'cG', act: 1, at: '#p-mono [data-c=mncup]'}, {k: 'go', act: 1, at: '[data-q=start]'}, {k: 'endC'}]};
+  /* the ⚔️ button of the Android app, on the drawn phone of app/index.html (FXD) */
+  const fx = (k, f, d) => ({k, act: 1, at: '#fxp', do: () => FXD[f](), done: () => FXD.s[d]});
+  K.app = {home: () => FXD.reset(), st: [{k: 'bA', hold: 1, at: '#fxp'}, fx('bB', 'tap', 'tap'), {k: 'bC', hold: 1, at: '#fxp .fxlv', skip: () => !q('#fxp .fxlv')}, {k: 'bD', hold: 1, at: '#fxp .fxso', skip: () => !q('#fxp .fxso')}, fx('bE', 'hold', 'held'), fx('bF', 'drop', 'off'), {k: 'bG', at: () => q('[data-float]') || q('#fxp')}, {k: 'endB'}]};
   /* which tours ask how much the player knows, the short tours of a guide (offered one after the other), and the medals */
-  const HI = /^(ch|bb2|main|go|real|pocket)$/, SUB = /^(nz|pk|net|cup)$/, MD = ['bb2', 'ch', 'go', 'real', 'pocket', 'main', 'dex', 'nz', 'pk', 'net', 'cup'], TIX = 30, SUBS = {bb2: ['nz'], main: ['nz', 'net'], ch: ['cup', 'net'], go: ['net'], real: ['pk', 'net'], pocket: ['pk', 'net']};
+  const HI = /^(ch|bb2|main|go|real|pocket)$/, SUB = /^(nz|pk|net|cup|app)$/, MD = ['bb2', 'ch', 'go', 'real', 'pocket', 'main', 'dex', 'nz', 'pk', 'net', 'cup', 'app'], TIX = 30, SUBS = {bb2: ['nz'], main: ['nz', 'net'], ch: ['cup', 'net'], go: ['net'], real: ['pk', 'net'], pocket: ['pk', 'net']};
   const subs = () => (SUBS[g()] || []).filter(k => k !== 'net' || window.NETT && !(window.GAME && GAME.no && GAME.no.sim)), then = u => subs().find(k => k !== u && !has(k));
   const has = k => !!(M.md || {})[k], cnt = () => MD.filter(has).length;
   function award() {
@@ -230,7 +233,7 @@ window.TUT = (() => {
   addEventListener('load', () => { let n = 0, r = null, c = null; try { r = JSON.parse(sessionStorage.getItem('tut-run') || 'null'); c = JSON.parse(sessionStorage.getItem(GO) || 'null'); sessionStorage.removeItem(GO); } catch (e) {} if (c && Date.now() - c[1] > 9e5) c = null; if (W === 'list' && !c) return;
     const f = setInterval(() => { if (++n > 60) return clearInterval(f); if (R) return clearInterval(f); if (W === 'home' || W === 'list' ? !q('#ls a') : !q('.askt')) return; clearInterval(f);
       if (c) return start(c[0] === 'lang' ? 'lang' : W === 'home' || W === 'list' ? 'home' : W === 'dex' || SUB.test(c[2]) ? 'st' : 'hi', 0, 0, c[2]);
-      if (r && r[0] === g()) return start('st', AG.test(r[3]) ? 0 : r[1], r[2], r[3]); if (navigator.webdriver || !M.n || M[g()] || W === 'home' && M.home || /^#(app|pic)=/.test(HASH)) return; setTimeout(() => { if (!R) start(!M.l ? 'lang' : W === 'dex' || W === 'home' ? 'st' : 'hi'); }, 500); }, 250); });
+      if (r && r[0] === g()) return start('st', AG.test(r[3]) ? 0 : r[1], r[2], r[3]); if (navigator.webdriver || !M.n || M[g()] || W === 'home' && M.home || W === 'app' || /^#(app|pic)=/.test(HASH)) return; setTimeout(() => { if (!R) start(!M.l ? 'lang' : W === 'dex' || W === 'home' ? 'st' : 'hi'); }, 500); }, 250); });
   if (W === 'home' && M.n && !M.home) voice();
   /* the chat knows it too: "How does this work?" */
   const TQ = /tutorial|\btuto\b|show me (around|everything)|how does (this|it|the (app|site|guide))( \w+)? ?work|how do i use (this|the)|i.?m new\b|(zeig|erkl[äa]r) mir alles|f[üu]hr mich|ich bin neu|wie (geht|funktioniert) (das|die (app|seite)|der guide)( hier)?\W*$|comment ([çc]a|le guide) (marche|fonctionne)|je d[ée]bute|fais.moi visiter|c[óo]mo funciona (esto|la gu[íi]a)|soy nuev|come funziona( questo| la guida)?\W*$|sono nuov|como funciona (isso|isto|o guia)|sou nov[oa]|paano (ito )?(gamitin|gumagana)|bago (lang )?ako|使い方|案内して|初心者|사용법|튜토리얼|처음이에요|안내해|教程|教學|怎么用|怎麼用|新手/i;

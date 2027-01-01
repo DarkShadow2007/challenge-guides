@@ -56,10 +56,12 @@ window.CGAPP = (() => {
   const here = () => { try { return !!(window.PICASK && G.storage && BOSS.length && G.id !== 'champions'); } catch (e) { return false; } };
   async function float() {
     await need(); const {sheet, head, row} = PICB, p = (...k) => k.map(x => `<p>${E(t(x))}</p>`).join('');
-    if (A.floats()) { sheet(head('⚔️ ' + t('flT')) + p('flOk') + (lvG() ? row('live', '👁', t('lvT')) + `<p class="mu">${E(t('lvP'))}</p>` : '') + row('off', '⏹️', t('flOff')), k => { if (k === 'live') A.liveGo(); else if (k) A.floatOff(); }); return; }
-    const L = here() ? null : await PICB.games(), d = sheet(head('⚔️ ' + t('flT')) + p('flP') + `<p id="cgas">${E(t(lvG() ? 'flS2' : 'flS'))}</p>` + (L ? PICB.sel(L) : '') + `<p><b>${E(t('flA'))}</b></p><p>1. ${E(t('flA1'))}</p><p>2. ${E(t('flA2'))}</p>` + row('y', '✅', t('flGo')),
-      k => { if (!k) return; let u = location.href.split('#')[0]; if (L) { const g = d.querySelector('#cgag').value; put('app:g', g); u = PICB.url('party', g).href; } FU = u; A.floatOn(u); }), q = L && d.querySelector('#cgag'); if (q) { const f = () => { d.querySelector('#cgas').textContent = t(lvG(PICB.url('party', q.value).href) ? 'flS2' : 'flS'); }; q.addEventListener('change', f); f(); }
+    if (A.floats()) { sheet(head('⚔️ ' + t('flT')) + p('flOk') + (lvG() ? row('live', '👁', t('lvT')) + `<p class="mu">${E(t('lvP'))}</p>` : '') + row('tour', '🎓', t('fxH')) + row('off', '⏹️', t('flOff')), k => { if (k === 'tour') tour(); else if (k === 'live') A.liveGo(); else if (k) A.floatOff(); }); return; }
+    const L = here() ? null : await PICB.games(), d = sheet(head('⚔️ ' + t('flT')) + p('flP') + `<p id="cgas">${E(t(lvG() ? 'flS2' : 'flS'))}</p>` + (L ? PICB.sel(L) : '') + `<p><b>${E(t('flA'))}</b></p><p>1. ${E(t('flA1'))}</p><p>2. ${E(t('flA2'))}</p>` + row('y', '✅', t('flGo')) + row('tour', '🎓', t('fxH')),
+      k => { if (!k) return; if (k === 'tour') return tour(); let u = location.href.split('#')[0]; if (L) { const g = d.querySelector('#cgag').value; put('app:g', g); u = PICB.url('party', g).href; } FU = u; A.floatOn(u); }), q = L && d.querySelector('#cgag'); if (q) { const f = () => { d.querySelector('#cgas').textContent = t(lvG(PICB.url('party', q.value).href) ? 'flS2' : 'flS'); }; q.addEventListener('change', f); f(); }
   }
+  /* its tutorial is on the page of the app, with a drawn phone */
+  const tour = () => { try { sessionStorage.setItem('tut-go', JSON.stringify(['st', Date.now(), 'app'])); } catch (e) {} location.href = BASE + 'app/'; };
   /* Live (float.js) reads the DS games of Unova so far, and Boundless Black 2 */
   const lvG = u => !!A.liveGo && (u ? /\/bb2\/|[?&]g=(black|white)/.test(u) : here() ? G.id === 'bb2' || G.gen === 5 : /bb2|black|white/.test(get('app:g') || ''));
   let FU = '';

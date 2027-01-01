@@ -2450,7 +2450,7 @@ async function heals(bi, vi, sets, lead, hp, cnt, n, sd, off) {
   return out;
 }
 /* open the simulator with this team against this boss */
-function useVs(bi, vi, sets, lead, wr) { OPT = {sets, lead:Array.isArray(lead) ? lead[0] : lead, wr, opp:bi, vr:vi || 0, base:null}; bgEdit(() => { SRC = 'opt'; LEAD = OPT.lead; OPP = bi; VAR = vi || 0; SFMT = ''; B = null; LEADM = null; leadIx(OPT.lead, Array.isArray(lead) ? lead : null); }); RES = null; NEED = null; NX = null; VIEW = null; loadFx(); }
+function useVs(bi, vi, sets, lead, wr, ag) { OPT = {sets, lead:Array.isArray(lead) ? lead[0] : lead, wr, opp:bi, vr:vi || 0, base:null, ag /* 1 = a battle lost in the game, once more (engine/hist.js) */}; bgEdit(() => { SRC = 'opt'; LEAD = OPT.lead; OPP = bi; VAR = vi || 0; SFMT = ''; B = null; LEADM = null; leadIx(OPT.lead, Array.isArray(lead) ? lead : null); }); if (ag) LMAN = teamKey(); RES = null; NEED = null; NX = null; VIEW = null; loadFx(); }
 const sameTeam = (a, b) => a.length === b.length && a.every(v => b.some(w => w.m.k === v.m.k));
 function ttSetupH(sets) {
   const t = OPP >= 0 ? testedFor(OPP, VAR) : null; if (!t) return ''; const pc = w => Math.round(w * 100);
@@ -4155,7 +4155,7 @@ const fitOff = () => { if (!fitCan() || SRC === 'opt') return 0; const n = stgOf
 async function fitTeam() {
   const bi = OPP, vi = VAR, cap = X.capFor(bi), t = testedFor(bi, vi); let q = null;
   try { q = t ? {sets:t.sets, lead:t.lead} : await quick(X.availPool(bi), bi, vi, cap); } catch (e) { console.warn(e); } if (!q || !q.sets.length) return 0;
-  bgEdit(() => { if (OPP !== bi || VAR !== vi || B && !B.quiet) return; TEAM = {all:q.sets.map(v => { const c = Object.assign({}, v); delete c.lv; return c; }), PL:cap, bi, lead:q.lead, st:stgOf(bi), fit:1}; SRC = 'gen'; LVL = cap; LEAD = q.lead; RES = null; });
+  bgEdit(() => { if (OPP !== bi || VAR !== vi || B && !B.quiet || SRC === 'opt' && OPT && OPT.ag) return; TEAM = {all:q.sets.map(v => { const c = Object.assign({}, v); delete c.lv; return c; }), PL:cap, bi, lead:q.lead, st:stgOf(bi), fit:1}; SRC = 'gen'; LVL = cap; LEAD = q.lead; RES = null; });
   return 1;
 }
 /* before the setup screen is drawn: the right team for this opponent */
@@ -4183,7 +4183,7 @@ function setupH() {
   const lvBox = SRC === 'gen' ? `<label><b>${E(tr('sLv'))}</b><input id="slv" type="number" min="1" max="100" inputmode="numeric" value="${LVL}"></label>` : `<p class="mu sm">${E(tr('sLvReal'))}</p>`;
   const bn = X.boxN();
   if (GNT && !gntOn()) GNT = null;
-  return `${gntSetH()}${pvBtn()}<section class="c"><h3>${E(tr('sT'))}</h3><p class="mu">${E(tr('sIntro'))}</p>
+  return `${gntSetH()}${pvBtn()}<section class="c"><h3>${E(tr('sT'))}</h3><p${SRC === 'opt' && OPT && OPT.ag && OPT.opp === OPP ? `>🔁 <b>${E(tr('hyRs'))}</b>` : ` class="mu">${E(tr('sIntro'))}`}</p>
 <label for="sbo"><b>${E(tr('sOpp'))}</b></label><div class="oprw">${X.trPicH && X.BOSS[OPP] ? X.trPicH(X.BOSS[OPP].p) : ''}<select id="sbo">${opts}</select></div>${vs}${fitH()}${fmtSetH()}${src}
 ${simFmt() !== 's' ? `<div class="sg">${lvBox}</div>${leadChipsH(sets)}${LAUTO2 && LAUTO2.key === teamKey() ? leadH2(LAUTO2, sets) : ''}` : `<div class="sg">${lvBox}<label><b>${E(tr('sLead'))}</b><select id="sld"${PROG ? ' disabled' : ''}>${lead}</select></label></div>${SRC !== 'gen' && LAUTO && LAUTO.key === teamKey() && LAUTO.k >= 0 ? leadH(LAUTO, sets) : ''}`}${PROG ? '' : wiSetupH()}
 <label class="chk"><input type="checkbox" id="spp"${PPMAX ? ' checked' : ''}> ${E(tr('sPPMax', LI('PP Max')))}</label>
@@ -4327,6 +4327,7 @@ function stySet(s) {
 if (!WORKER) document.addEventListener('pointerdown', e => { const r = e.target.closest && e.target.closest('[data-wct]'); if (!r) return; const p = r.closest('.wcc').querySelector('p'); if (p) p.textContent = r.dataset.wct; r.parentNode.querySelectorAll('rect.on').forEach(x => x.classList.remove('on')); r.classList.add('on'); });
 if (!WORKER) document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-sty]'); if (b) stySet(b.dataset.sty); });
 function optH() {
+  if (OPT && OPT.ag) return '';
   const o = OPT; if (!o) return '';
   return `<section class="c" id="sopt"><h3>🏆 ${E(tr(o.all ? 'opResT2' : 'opResT'))}</h3><p><b>${E(tr('opRes', X.BT(X.BOSS[o.opp]), Math.round(o.wr * 100)))}</b></p>${o.base != null ? `<p>${E(tr('opBase', Math.round(o.base * 100)))}</p>` : ''}<div class="tb">${o.sets.map((v, i) => `<span class="pill">${optLd(o).includes(i) ? '★ ' : ''}${E(LP(v.m.n))}${v.real ? ' · ' + E(tr('srcLv', v.lv)) : ''}</span>`).join('')}</div>${optLdH(o)}<div class="bar"><button class="on" data-q="optuse">${E(tr('opUse'))}</button><button data-q="optload">${E(tr('opLoad'))}</button></div><p class="mu sm">${E(tr('opNote'))}</p></section>`;
 }
@@ -4836,7 +4837,7 @@ function startLead(key) {
   bg(() => leadPick(teamSets(), pref)).then(info => {
     if (LCALC !== key) return;
     LCALC = ''; PROG = '';
-    if (info) { LAUTO = Object.assign({key}, info); if (teamKey() === key) { if (LMAN !== key) LEAD = info.k; if (SRC === 'opt' && OPT) OPT.lead = info.k; if (SRC === 'gen' && TEAM) TEAM.lead = info.k; } }
+    if (info) { LAUTO = Object.assign({key}, info); if (teamKey() === key) { if (LMAN !== key) LEAD = info.k; if (SRC === 'opt' && OPT && !OPT.ag) OPT.lead = info.k; if (SRC === 'gen' && TEAM) TEAM.lead = info.k; } }
     else LAUTO = {key, k:-1};
     render();
   }).catch(e => { console.error(e); LCALC = ''; PROG = ''; LAUTO = {key, k:-1}; render(); });

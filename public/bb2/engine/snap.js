@@ -37,7 +37,7 @@ const snFrom=c=>{const g=c.gs||[];return{k:c.k,lv:c.lv,ab:g.includes('ab')?null:
 /* ---------- the finished Pokémon: what is missing comes from the guide ---------- */
 /* lowest and highest HP a Pokémon can have at a level: tells the reader which levels are possible */
 const snHp=(k,lv)=>{const m=BYK.get(k),e=G.grp&&G.gen<3?63:94;if(!m||m.n==='Shedinja'||/^(lgpe|pla|za)$/.test(G.grp||''))return [1,999];return [Math.floor(2*m.s[0]*lv/100)+lv+10,Math.floor((2*m.s[0]+(e===63?30+63:94))*lv/100)+lv+10]};
-function snRec(x){const m=BYK.get(x.k),o=MINE&&!MINE.pic?snOld(x.k):null;/* known from the save: only what changes in the game is taken from the pictures */
+function snRec(x){const m=BYK.get(x.k),o=MINE&&!MINE.pic&&!x.nw?snOld(x.k):null;/* known from the save: only what changes in the game is taken from the pictures */
 if(o){const lv=x.lv||o.lv,i=x.i||o.i;return Object.assign({},o,{lv,i,ix:i===o.i?o.ix:0,ab:x.ab||o.ab,mv:x.mv.length?x.mv.slice():o.mv,st:stats(m,lv,o.nat,o.ev,o.iv)})}
 const lv=x.lv||CAPS[Math.min(ST,CAPS.length-1)]||50,gs=[],ri=x.st&&x.st[1]!=null&&x.st[3]!=null?(x.st[1]>=x.st[3]?0:1):autoRole(m),g=genSet(m,ri,{cap:lv,egg:false,s:ST,foes:null});
 let mv=x.mv.slice(),nat=x.nat,ab=x.ab,i=x.i;if(!mv.length){mv=g.mv.map(y=>y.n);gs.push('mv')}if(!nat){nat=GN.nat?'Hardy':x.st?['Hardy',...Object.keys(NATS)].find(n=>x.st.every((v,j)=>v==null||v>=snSt(m,j,lv,n,0,0)&&v<=snSt(m,j,lv,n,31,252)))||'Hardy':g.nat;if(!GN.nat)gs.push('nat')}if(!ab){ab=g.ab&&g.ab.n!=='—'?g.ab.n:'';if(!GN.ab&&m.a.length+(m.h?1:0)>1)gs.push('ab')}if(i==null){i='';if(GN.it!==1)gs.push('i')}

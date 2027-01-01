@@ -1,32 +1,13 @@
 /* Shiny counter (HUNT), a page of the Living Pokédex (#hunt, or #hunt=emerald from a guide). Every hunt counts tries, time and the chance to have met one by now.
-   Kept on the device: dx:hunt = {c: open hunt, L: [{i id, n Pokédex number, g game or '', m method, x: {extra: value}, o own odds, s: [[chance, tries], …], b tries it started with, t time in ms, a last try or 0 when paused, k tries per tap, f day it was found}]}.
-   s keeps the odds of every try, so a change of method or a new Shiny Charm in the middle of a hunt counts from then on only.
-   Odds (RATE): D = 1 in D per roll, r = rolls, one more roll = one more chance; q = a fixed chance [without, with Shiny Charm], ~ in front = only roughly known.
-   Checked against serebii.net (Sword/Shield, Brilliant Diamond, Legends: Arceus, Scarlet/Violet, Legends: Z-A, Let's Go) and the guide on pokemondb.net/pokebase/403360 on 2026-12-30. What depends on a chain or a search level step by step (DexNav, Ultra Warp Ride) isn't listed: own odds. */
+   Odds, tries and what is kept on the device: hunt-core.js (HUNTC), loaded before this file. */
 'use strict';
 const HUNT = (() => {
-  const CAP = 6e5, B1 = {k: 'base', r: 1}, MAS = {k: 'mas', r: 6}, sp = r => [0, 1, 2, 3].map(i => [i, r * i]);
-  const RATE = {
-    g2: {D: 8192, m: [B1, {k: 'egg2', q: [64]}]}, g3: {D: 8192, m: [B1]}, g4: {D: 8192, m: [B1, {k: 'mas', r: 5}]}, dp: {D: 8192, m: [B1, {k: 'mas', r: 5}, {k: 'rad', q: [200], e: 1}]}, bw: {D: 8192, m: [B1, MAS]}, b2: {D: 8192, ch: 2, m: [B1, MAS]},
-    xy: {D: 4096, ch: 2, m: [B1, MAS, {k: 'saf', r: 5}, {k: 'rad', q: [200], e: 1}, {k: 'fis', q: [96], e: 1}]}, or: {D: 4096, ch: 2, m: [B1, MAS, {k: 'fis', q: [96], e: 1}]}, sm: {D: 4096, ch: 2, m: [B1, MAS, {k: 'sos', r: 13}]},
-    lg: {D: 4096, ch: 2, m: [{...B1, w: ['lure']}, ...[['11–20', 3], ['21–30', 7], ['31+', 11]].map(([a, r]) => ({k: 'cmb', a, r: 1 + r, w: ['lure']}))]},
-    ss: {D: 4096, ch: 2, m: [B1, MAS, ...[1, 50, 100, 200, 300, 500].map((a, i) => ({k: 'bri', a, r: 2 + i})), {k: 'dyn', q: [300, 100]}]},
-    bd: {D: 4096, ch: 2, m: [{...B1, no: 1}, {k: 'egg', r: 1}, MAS, {k: 'rad', q: [99]}, {k: 'und', r: 2, no: 1}]},
-    la: {D: 4096, ch: 3, m: [{...B1, w: ['res']}, {k: 'out', r: 26, w: ['res']}, {k: 'mmo', r: 13, w: ['res']}]},
-    sv: {D: 4096, ch: 2, m: [{...B1, w: ['san']}, MAS, {k: 'ou3', a: 30, r: 2, w: ['san']}, {k: 'ou3', a: 60, r: 3, w: ['san']}]},
-    za: {D: 4096, ch: 3, m: [{...B1, w: ['don']}]}
-  };
-  const XT = {lure: [[0, 0], [1, 1]], res: [[0, 0], [1, 1], [2, 3]], san: sp(1), don: sp(1)};
-  const FAM = {gold: 'g2', silver: 'g2', crystal: 'g2', ruby: 'g3', sapphire: 'g3', emerald: 'g3', firered: 'g3', leafgreen: 'g3', diamond: 'dp', pearl: 'dp', platinum: 'dp', heartgold: 'g4', soulsilver: 'g4', black: 'bw', white: 'bw', black2: 'b2', white2: 'b2', x: 'xy', y: 'xy', 'omega-ruby': 'or', 'alpha-sapphire': 'or', sun: 'sm', moon: 'sm', 'ultra-sun': 'sm', 'ultra-moon': 'sm', 'lets-go-pikachu': 'lg', 'lets-go-eevee': 'lg', sword: 'ss', shield: 'ss', 'brilliant-diamond': 'bd', 'shining-pearl': 'bd', 'legends-arceus': 'la', scarlet: 'sv', violet: 'sv', 'legends-za': 'za'};
-  const ok = h => h && h.n >= 1 && Array.isArray(h.s), Z = LS.g('hunt', null) || {}; Z.L = (Array.isArray(Z.L) ? Z.L : []).filter(ok);
+  const {CAP, RATE, XT, FAM, met, rate, cnt, luck, add, ms} = HUNTC;
+  const Z = HUNTC.get();
   let F = null, FQ = '', TK = 0, WL = null, SAY = null, from = '';
-  const put = () => LS.s('hunt', Z), by = i => Z.L.find(h => h.i === +i), cur = () => { const h = by(Z.c); return h && !h.f ? h : Z.L.find(x => !x.f); };
-  const met = h => { const R = RATE[FAM[h.g]]; return R && (R.m[h.m] || R.m[0]); };
-  /* the chance of one try: [chance, only roughly known] */
-  const rate = h => { const R = RATE[FAM[h.g]], m = met(h); if (!m) return [1 / Math.max(1, +h.o || 4096), 0]; const x = h.x || {}, c = R.ch && !m.no && x.ch; if (m.q) return [1 / (c && m.q[1] || m.q[0]), m.e]; let r = m.r + (c ? R.ch : 0); for (const w of m.w || []) r += (XT[w].find(y => y[0] === +x[w]) || [0, 0])[1]; return [1 - Math.pow(1 - 1 / R.D, r), 0]; };
-  const cnt = h => h.s.reduce((a, x) => a + x[1], 0), luck = h => 1 - h.s.reduce((a, [p, n]) => a * Math.pow(1 - p, n), 1), one = p => num(Math.round(1 / p));
-  const add = (h, n) => { const p = rate(h)[0], l = h.s[h.s.length - 1]; if (n > 0) { l && l[0] === p ? l[1] += n : h.s.push([p, n]); return; } n = -n; while (n && h.s.length) { const l = h.s[h.s.length - 1], k = Math.min(n, l[1]); l[1] -= k; n -= k; if (!l[1]) h.s.pop(); } };
-  const ms = h => h.t + (h.a ? Math.min(Date.now() - h.a, CAP) : 0), runs = h => h.a && Date.now() - h.a < CAP;
+  const put = () => HUNTC.put(Z), by = i => Z.L.find(h => h.i === +i), cur = () => { const h = by(Z.c); return h && !h.f ? h : Z.L.find(x => !x.f); };
+  const one = p => num(Math.round(1 / p));
+  const runs = h => h.a && Date.now() - h.a < CAP;
   const clock = x => { const s = Math.floor(x / 1000), p = n => String(n).padStart(2, '0'); return `${Math.floor(s / 3600)}:${p(Math.floor(s / 60) % 60)}:${p(s % 60)}`; };
   const pct = x => num(x * 100, x < .1 ? 1 : 0), nm = n => N.n[n - 1], gm = h => h.g ? gN(D.g.indexOf(h.g)) : t('dhOth');
   const mN = m => t('dh_' + m.k, m.a || 0), how = h => { const m = met(h), x = h.x || {}; if (!m) return ''; const R = RATE[FAM[h.g]]; return [mN(m), R.ch && !m.no && x.ch && !(m.q && !m.q[1]) && t('dhCh'), ...(m.w || []).map(w => +x[w] ? xN(w, +x[w]) : '')].filter(Boolean).join(' · '); };
@@ -87,6 +68,8 @@ ${h ? `<p class="mu dhq">${E(t('dhEq'))}</p>` : ''}${D1.length ? `<h3>${E(t('dhF
   document.addEventListener('input', e => { if (e.target.id === 'hq') { FQ = e.target.value; $('#hg').innerHTML = pickH(); fill(); return; } const k = e.target.dataset && e.target.dataset.hf; if (!k || !F) return; if (/^[ock]$/.test(k)) { F[k] = e.target.value; if (k === 'o') $('#ho').textContent = t('dhIn', one(rate(F)[0])); } });
   document.addEventListener('change', e => { const k = e.target.dataset && e.target.dataset.hf; if (!k || !F || /^[ock]$/.test(k)) return; const v = e.target.type === 'checkbox' ? +e.target.checked : e.target.value; if (k === 'g') { F.g = v; F.m = 0; } else if (k === 'm') F.m = +v; else F.x = {...F.x, [k]: +v}; form(); const n = $(`#dlg [data-hf="${k}"]`); if (n) n.focus({preventScroll: true}); });
   document.addEventListener('keydown', e => { if (!on() || e.repeat || e.ctrlKey || e.metaKey || e.altKey || $('#dlg').open || document.querySelector('dialog[open]') || !cur()) return; const g = e.target.closest('input,select,textarea,button,a,summary'); if (e.key === '+' || !g && (e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); A.hAdd(); } else if (!g && (e.key === '-' || e.key === 'Backspace')) { e.preventDefault(); A.hSub(); } });
+  /* counted by Live in the app's small window meanwhile (bb2/engine/live.js) */
+  addEventListener('storage', e => { if (e.key !== 'dx:hunt' && e.key !== 'dx:shiny') return; if (e.key === 'dx:shiny') { SHI.clear(); (LS.g('shiny', []) || []).forEach(n => SHI.add(n)); } else Object.assign(Z, {c: 0}, HUNTC.get()); if (on() && !$('#dlg').open) draw(); });
   document.addEventListener('visibilitychange', () => { const h = !document.hidden && on() && cur(); if (h && runs(h)) wake(1); });
   /* for the backup code */
   const b64 = s => btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''), code = () => Z.L.length ? '.H-' + b64(JSON.stringify(Z.L.map(h => ({...h, a: 0, t: Math.round(ms(h))})))) : '';

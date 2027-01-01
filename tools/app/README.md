@@ -56,6 +56,13 @@ All in `bb2/engine/live.js`:
 - **Potions for the next big battle**: `ptRun` in `engine/run.js` with `SIMX.heals`; on the Progress page, in the chat (`qBuy`) and said once by Live at the boss's place (`shop`). It never says where to buy them: no source tells what the hack's shops sell and from when on.
 - **"That's wrong"** 🔎: one picture with the last dots Live has read (never while the window covers the game) and what it made of them, goes to Android's share list. Nothing is sent by itself. A reader's report shows names: only for testing, never into the repo.
 
+## Catches, level limit, shiny hunt, try it again, tutorial (website only, no new app version)
+- **Catches** (`caught`, `keepC` in `live.js`): a caught Pokémon goes into the party (`MINE`, fewer than six) or the box, with undo. Nature and IVs can't be seen, so they count as filled in by the guide (`gs`); in a Nuzlocke it becomes the catch of the place first (`rnCatch`).
+- **Level limit** (`LIM`, `level`, `grew`, `limit`): only in a Nuzlocke with the limit switched on. Says something two levels and one level before it, at it, over it, and in games that don't stop levelling themselves (not BB2) also when the EXP bar is nearly full (`xp` in `public/live.js`: share of blue at x 168-247, y 136-137 of the top screen; the filled colour has never been seen in a real screenshot, if it is another one this warning stays silent). Each warning comes once (`lvlim`).
+- **Shiny hunt** (`hunt`, `huntDo`, `HUNTC`): started in the window during a wild battle, every further meeting counts by itself and goes into the shiny counter of the Living Pokédex. Live can't see whether one is shiny, the reader taps "That's the shiny!".
+- **Try it again** (`HIST.again`, `#again=<time>`): a lost trainer battle as a practice battle with the same trainer's team, my six with their sets and the same lead. The last 8 lost battles keep my team (`S`).
+- **Tutorial** (`K.app` in `tour.js`, `public/app/fxd.js` = the drawn practice phone on `/app/`): also in the ⚔️ panel (🎓).
+
 ## Live starts by itself (version 5)
 
 - As soon as the small window's page is there, `float.js` starts Live in the games it can read. Not if the reader stopped it (👁, then ⏹: key `app:lvoff`) and not after Android closed the view of the screen (`lvx`: starting again would open Android's question out of nowhere).

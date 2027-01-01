@@ -67,7 +67,9 @@ Object.assign(LIVE, (() => {
   function num(F, x0, y0, x1, y1, lim, k, out) { const G = L.seg(F, x0, y0, x1, y1, lim, out, 99).flat().filter(g => g.r.length > 4 || g.w > 5); let s = '', e = null; for (const g of G) { if (g.w < 7 && g.r.reduce((a, v) => a + bits(v), 0) < 8 && g.r.every(v => bits(v) < 3) && g.r[0] < 3) continue; /* the stroke between the two numbers */ const c = digit(g, k); if (!c) return null; if (e != null && g.x - e > 4) s += '/'; s += c; e = g.X; } return s; }
   /* a bar: how much of it is lit (0 … 1), null = there is none */
   function bar(F, x, y, n, up) { let on = 0, off = 0, end = 0, rim = 0; const dk = (i, j) => Math.max(...g3(F, x + i, y + j)) < 85; for (let i = 0; i < n; i += 3) rim += (dk(i, up || -2) ? 1 : 0) + (dk(i, 2) ? 1 : 0); if (rim < n / 3 * 2 - 3 || !dk(-1, 0) || !dk(n, 0)) return null; for (let i = 0; i < n; i++) { const [r, g, b] = g3(F, x + i, y), m = Math.max(r, g, b); if (m > 150 && m - Math.min(r, g, b) > 60) { on++; if (off) end++; } else if (m < 110) off++; } return on + off < n - 2 || end > 2 ? null : on / n; }
-  /* only what is really there: L message (msg = as text), foe / me the plates {hp share, L name, lv, now, max}, P banner, M moves, T party, bag = a page of the bag opened in battle {t: 'hp' | 'st' (what heals HP, what cures) | '', p of n: which page, I: [{L name, n how many}]}. The names are solved in bb2/engine/live.js */
+  /* the EXP bar under my plate: how much of it is blue (0 … 1), null = there is none. Empty it is grey and white */
+  function xp(F, x, y, n) { let rim = 0, on = 0; for (let i = 0; i < n; i += 4) rim += (Math.max(...g3(F, x + i, y - 1)) < 70 ? 1 : 0) + (Math.max(...g3(F, x + i, y + 2)) < 70 ? 1 : 0); if (rim < n / 2 * .85) return null; for (let i = 0; i < n; i++) { const [r, , b] = g3(F, x + i, y); if (b > 120 && b - r > 60) on++; else break; } return on / n; }
+  /* only what is really there: L message (msg = as text), foe / me the plates {hp share, L name, lv, now, max, xp share of the EXP bar (mine only)}, P banner, M moves, T party, bag = a page of the bag opened in battle {t: 'hp' | 'st' (what heals HP, what cures) | '', p of n: which page, I: [{L name, n how many}]}. The names are solved in bb2/engine/live.js */
   function look(F, oy, two) {
     const o = {}, y = oy || 0, S = (x0, y0, x1, y1, lim, out, gap) => L.seg(F, x0, y + y0, x1, y + y1, lim, out, gap);
     /* the message box: two lines of white letters */
@@ -78,7 +80,7 @@ Object.assign(LIVE, (() => {
     const f = bar(F, 44, y + 43, 48), m = bar(F, 192, y + 124, 48);
     if (f != null) { o.foe = {hp: f, L: S(18, 29, 84, 42, 200, 1, 9), lv: num(F, 88, y + 29, 114, y + 40, 205, 'v', 1)}; }
     if (m != null) { const h = num(F, 188, y + 121, 255, y + 135, 205, 'h', 1), q = /^(\d+)\/(\d+)$/.exec(h || ''); o.me = {hp: m, L: S(148, 110, 216, 123, 200, 1, 9), lv: num(F, 220, y + 110, 252, y + 121, 205, 'v', 1), now: q && +q[1] <= +q[2] ? +q[1] : null, max: q && +q[1] <= +q[2] ? +q[2] : null}; }
-    if (o.foe && o.foe.L.flat().length < 3) delete o.foe; if (o.me && o.me.L.flat().length < 3) delete o.me;
+    if (o.me) o.me.xp = xp(F, 168, y + 136, 80); if (o.foe && o.foe.L.flat().length < 3) delete o.foe; if (o.me && o.me.L.flat().length < 3) delete o.me;
     /* the banner with the name of the place */
     if (!o.foe && !o.me) { let k = 0; for (let x = 60; x < 250; x += 10) { const [r, g, b] = g3(F, x, y + 1); if (Math.max(r, g, b) < 60) k++; } if (k > 17) { const P = S(28, 2, 250, 19, 200, 0, 5); if (n(P) > 3 && P[0][0].x < 33) o.P = P; } }
     if (two == null || y + two + 192 > F.h) return o;

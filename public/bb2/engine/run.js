@@ -75,8 +75,8 @@ document.addEventListener('input',e=>{if(e.target.id==='rnq'){RNQ=e.target.value
    the level limit (the boss's strongest Pokémon in the main games, the hack's own cap in BB2) and who could faint: 60 test battles with your team, or with the six best you have left */
 let RND=null,RNO=null;
 const rnLim=()=>RNS.nz&&RNS.cap&&ST<POST?CAPS[ST]:0,rnBossT=bi=>LTN(BOSS[bi].bn,BOSS[bi].bc);
-function rnLimH(bi){const L=rnLim(),b=BOSS[bi];if(!L||!b)return '';const mx=Math.max(...bossFoes(bi,BV[bi]||0).map(f=>f.lv||0)),hi=MINE?(MINE.party||[]).filter(c=>c.lv>L&&BYK.get(c.k)):[],by=LTN(NEXT[ST]);
-return `<p class="rnl">⛔ <b>${E(tr('rnCapL',L,by))}</b><br><span class="mu sm">${E(tr('rnCapB',rnBossT(bi),mx))}</span>${hi.length?`<br><span class="sm bad">${E(tr('rnCapO',hi.map(c=>LP(BYK.get(c.k).n)+' '+tr('srcLv',c.lv)).join(', ')))}</span>`:''}</p>`}
+function rnLimH(bi){const L=rnLim(),b=BOSS[bi];if(!L||!b)return '';const mx=Math.max(...bossFoes(bi,BV[bi]||0).map(f=>f.lv||0)),hi=MINE?(MINE.party||[]).filter(c=>c.lv>L&&BYK.get(c.k)):[],nr=MINE?(MINE.party||[]).filter(c=>c.lv<=L&&c.lv>L-3&&BYK.get(c.k)).sort((x,y)=>y.lv-x.lv):[],by=LTN(NEXT[ST]);
+return `<p class="rnl">⛔ <b>${E(tr('rnCapL',L,by))}</b><br><span class="mu sm">${E(tr('rnCapB',rnBossT(bi),mx))}</span>${hi.length?`<br><span class="sm bad">${E(tr('rnCapO',hi.map(c=>LP(BYK.get(c.k).n)+' '+tr('srcLv',c.lv)).join(', ')))}</span>`:''}${nr.length?`<br><span class="sm">⚠️ ${E(tr('rnCapX',nr.map(c=>LP(BYK.get(c.k).n)+' '+tr('srcLv',c.lv)).join(', ')))}</span>`:''}</p>`}
 /* the team to test: the one in the builder if you have all of it, else the best six you have left */
 async function rnTeam(bi,vi){const own=new Set([...BOX].map(k=>BYK.get(k)).filter(Boolean).map(m=>m.d)),A=LASTT&&LASTT.all&&LASTT.all.length&&LASTT.all.every(v=>own.has(v.m.d))?LASTT:null;if(A)return{S:A.all,ld:A.lead||0,mine:1};
 const q=await SIMX.quick(boxPool(bi,!!MINE),bi,vi,capFor(bi));return q&&q.sets.length?{S:q.sets,ld:q.lead,mine:0}:null}
@@ -163,7 +163,7 @@ else if(q==='ke'){RNK={i:+a,q:1,bi:nextBoss()};rnR()}
 if(q==='dead'||q==='ke'||q==='kt'||q==='beat'){const c=$('#rnk');if(c)c.scrollIntoView({block:'center'})}});
 /* ---------- several runs of one game ----------
    the run you play uses the normal keys; every other one waits in run@<id> as a copy of them. Changing runs swaps them and loads the page again */
-const RUK=['stage','beat','trbeat','box','run','starter','stsrc','mine','dfo','svlm','bnote','myt','thist','locks','tera','shop','rando','runlog','dif','bkfix','lvgot','lvbag','lvwon','lvhist'],rsGet=k=>localStorage.getItem(LSK(k)),RS=Object.assign({cur:1,L:[{id:1,n:''}]},LS.g('runs',null)||{});let RSM='',RSD=0,RSO=0,RSE=0;
+const RUK=['stage','beat','trbeat','box','run','starter','stsrc','mine','dfo','svlm','bnote','myt','thist','locks','tera','shop','rando','runlog','dif','bkfix','lvgot','lvbag','lvwon','lvhist','lvlim'],rsGet=k=>localStorage.getItem(LSK(k)),RS=Object.assign({cur:1,L:[{id:1,n:''}]},LS.g('runs',null)||{});let RSM='',RSD=0,RSO=0,RSE=0;
 const rsName=r=>r.n||tr('rsN',r.id),rsCur=()=>RS.L.find(r=>r.id===RS.cur)||RS.L[0],rsJ=(o,k)=>{try{return o[k]==null?null:JSON.parse(o[k])}catch(e){return null}};
 function rsGo(id,fresh){const out={};let inn=fresh;const put=o=>{RUK.forEach(k=>localStorage.removeItem(LSK(k)));for(const k in o)localStorage.setItem(LSK(k),o[k])};
 try{RUK.forEach(k=>{const v=rsGet(k);if(v!=null)out[k]=v});if(!inn)inn=JSON.parse(rsGet('run@'+id));if(!inn)throw 0;localStorage.setItem(LSK('run@'+RS.cur),JSON.stringify(out))}catch(e){RSM=tr('rsFull');return false}

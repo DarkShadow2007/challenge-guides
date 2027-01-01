@@ -4,4 +4,4 @@
 - `node tools/dex/i18n.js`: texts from `i18n.txt` (nine languages) to `i18n-dex.js`. Korean and Chinese: `tools/lang/texts/dex.txt`, then `node tools/lang/build.js`.
 - Everything the reader ticks stays on the device (`dx:` keys); the backup code starts with `DEX1-`.
 
-`public/dex/hunt.js` is the shiny counter (`#hunt`). Its odds are typed in by hand from the sources named at the top of the file; what no source gives exactly is marked with `e: 1` and shown with ≈.
+`public/dex/hunt.js` is the shiny counter (`#hunt`). Its odds and counting live in `hunt-core.js` (`HUNTC`, also used by Live in the Android app), typed in by hand from the sources named at the top of that file; what no source gives exactly is marked with `e: 1` and shown with ≈.
