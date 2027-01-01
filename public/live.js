@@ -86,6 +86,8 @@ Object.assign(LIVE, (() => {
     if (two == null || y + two + 192 > F.h) return o;
     const z = y + two, Z = (x0, y0, x1, y1, lim, out, gap) => L.seg(F, x0, z + y0, x1, z + y1, lim, out, gap);
     /* the four moves */
+    /* the box "WEATHER" is only there while there is some. Rain is the one kind a real picture of is known, so the others stay unread */
+    if (o.me) { let n = 0, k = 0; for (let q = 30; q < 50; q++) { if (Math.max(...g3(F, 211, z + q)) < 70) k++; for (let x = 212; x < 248; x += 3) { const [r, g, b] = g3(F, x, z + q); if (b > r + 40 && b > g + 15) n++; } } if (k > 17 && n > 220) o.wx = 'rain'; }
     if (o.me) { const M = [[19, 42], [147, 42], [19, 90], [147, 90]].map(([x, q]) => Z(x, q, x + 89, q + 14, 200, 0, 5)).map(q => ok(q) ? q : null); if (M[0]) o.M = M; }
     /* the bag: six fields with a name, a picture and "x12" */
     if (!o.M && (o.L || o.foe || o.me)) {

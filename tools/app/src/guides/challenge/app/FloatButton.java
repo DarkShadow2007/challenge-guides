@@ -291,6 +291,8 @@ public class FloatButton extends Service {
     pp.width = up ? Math.min(s.x - 2 * m, dp(480)) : Math.min(s.x / 2, dp(400)); pp.height = Math.max(dp(110), Math.min(hh, up ? Math.min(Math.max(dp(240), ds - m), s.y / 2) : s.y - T - U - 2 * m));
     float kx = keep.getFloat(up ? "ux" : "sx", -1), ky = keep.getFloat(up ? "uy" : "sy", -1);
     pp.x = kx >= 0 ? Math.round(kx * s.x) : up ? (s.x - pp.width) / 2 : s.x - pp.width - R - m; pp.y = ky >= 0 ? Math.round(ky * s.y) : up ? T + ds + m : (s.y - pp.height) / 2;
+    /* Live reads the upper screen: on top of it the window would make it blind, so it goes under the game (its content can be scrolled there) */
+    int[] Y = ly; if (live && up && Y != null && Y.length > 191 && pp.y < Y[191] && pp.y + pp.height > Y[0]) { int low = Y[Y.length - 1] + dp(4), free = s.y - U - low; if (free >= dp(150)) { pp.height = Math.min(pp.height, free); pp.y = low; } else if (Y.length > 192) { pp.height = Math.min(pp.height, s.y - U - Y[191] - dp(4)); pp.y = Y[191] + dp(4); } }
     pp.x = Math.max(L, Math.min(s.x - pp.width - R, pp.x)); pp.y = Math.max(T, Math.min(s.y - pp.height - U, pp.y));
   }
   /** its upper edge can be dragged; the buttons there still work */
@@ -313,9 +315,11 @@ public class FloatButton extends Service {
       }
     });
   }
+  /** under the game there is only room for one of them: the button goes away while the window is there (— and ✕ close it, 🎤 is in it) */
+  private void veil() { if (bub == null) return; int[] Y = ly; bub.setVisibility(open && live && Y != null && pp != null && pp.y >= Y[Y.length - 1] && bp.y < pp.y + pp.height && bp.y + bp.height > pp.y ? View.INVISIBLE : View.VISIBLE); }
   private void show(boolean on) { show(on, false); }
   /** talk = it may go on talking while the window is gone */
-  private void show(boolean on, boolean talk) { open = on; if (panel == null) return; if (on) { pp.flags &= ~WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE; place(); quiet.run(); wm.updateViewLayout(panel, pp); } panel.setVisibility(on ? View.VISIBLE : View.GONE); if (on) { bub.animate().cancel(); bub.setAlpha(1); } else { awake(); if (web != null && !talk) web.evaluateJavascript("window.FLO&&FLO.hush()", null); if (live) dot(); } }
+  private void show(boolean on, boolean talk) { open = on; if (panel == null) return; if (on) { pp.flags &= ~WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE; place(); quiet.run(); wm.updateViewLayout(panel, pp); } panel.setVisibility(on ? View.VISIBLE : View.GONE); if (on) { bub.animate().cancel(); bub.setAlpha(1); } else { awake(); if (web != null && !talk) web.evaluateJavascript("window.FLO&&FLO.hush()", null); if (live) dot(); } veil(); }
   /** the button stays above the window */
   private void front() { if (bub == null) return; try { wm.removeView(bub); wm.addView(bub, bp); } catch (Exception e) { } }
   private void drop() { open = ready = false; stopLive(); told = false; if (bridge != null) bridge.speech.end(); bridge = null; if (panel != null) { try { wm.removeView(panel); } catch (Exception e) { } panel.removeAllViews(); } if (web != null) web.destroy(); panel = null; web = null; }
@@ -343,14 +347,14 @@ public class FloatButton extends Service {
     /** the open window's upper and lower edge on the screen ("top,bottom", "" = closed): in Live it goes on looking, the page leaves out what the window covers */
     @JavascriptInterface public String over() { WindowManager.LayoutParams p = pp; return open && p != null ? p.y + "," + (p.y + p.height) : ""; }
     /** how high the content is, in CSS pixels */
-    @JavascriptInterface public void tall(int px) { main.post(() -> { int t = dp(px + 4); if (t == tall || panel == null) return; tall = t; if (live && !open) return; place(); wm.updateViewLayout(panel, pp); }); }
+    @JavascriptInterface public void tall(int px) { main.post(() -> { int t = dp(px + 4); if (t == tall || panel == null) return; tall = t; if (live && !open) return; place(); wm.updateViewLayout(panel, pp); veil(); }); }
     /* Live, see live(): on, off, one whole picture (to find the game), the dots to look at from now on, the dots themselves (3 bytes each, "" = none), the caption */
     @JavascriptInterface public String size() { Point s = FloatButton.this.size(); return s.x + "x" + s.y; }
     @JavascriptInterface public void liveOn() { main.post(() -> { live = true; if (panel != null && !open) dot(); if (vd == null) anew(); }); }
     @JavascriptInterface public void liveOff() { main.post(() -> { stopLive(); if (bub != null) { side(); wm.updateViewLayout(bub, bp); } }); }
     @JavascriptInterface public void liveFull() { main.post(() -> { if (!live || busy) return; if (vd == null) return; lx = ly = null; full = true; busy = true; try { connect(); main.postDelayed(() -> grab(0), 200); } catch (Exception e) { got(null); } }); }
     @JavascriptInterface public void live(String xs, String ys) {
-      int[] X = nums(xs), Y = nums(ys); main.post(() -> { Point s = FloatButton.this.size(); if (!live || vd == null || X.length == 0 || Y.length == 0 || X[X.length - 1] >= s.x || Y[Y.length - 1] >= s.y) return; try { connect(); } catch (Exception e) { return; } lw = s.x; lh = s.y; last = null; told = false; lx = X; ly = Y; if (eye == null) { eye = new android.os.HandlerThread("eye", android.os.Process.THREAD_PRIORITY_DEFAULT); eye.start(); eyes = new Handler(eye.getLooper()); eyes.post(peek); } if (bub != null) { side(); wm.updateViewLayout(bub, bp); } });
+      int[] X = nums(xs), Y = nums(ys); main.post(() -> { Point s = FloatButton.this.size(); if (!live || vd == null || X.length == 0 || Y.length == 0 || X[X.length - 1] >= s.x || Y[Y.length - 1] >= s.y) return; try { connect(); } catch (Exception e) { return; } lw = s.x; lh = s.y; last = null; told = false; lx = X; ly = Y; if (eye == null) { eye = new android.os.HandlerThread("eye", android.os.Process.THREAD_PRIORITY_DEFAULT); eye.start(); eyes = new Handler(eye.getLooper()); eyes.post(peek); } if (bub != null) { side(); wm.updateViewLayout(bub, bp); } if (open && panel != null) { place(); wm.updateViewLayout(panel, pp); veil(); } });
     }
     private int[] nums(String s) { String[] p = s.split(","); if (p.length > 1024) return new int[0]; int[] o = new int[p.length]; int l = -1; for (int i = 0; i < o.length; i++) { o[i] = Integer.parseInt(p[i]); if (o[i] <= l) return new int[0]; l = o[i]; } return o; }
     @JavascriptInterface public String frame() { byte[] b = dots; dots = null; told = false; return b == null ? "" : Base64.encodeToString(b, Base64.NO_WRAP); }

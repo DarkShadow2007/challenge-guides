@@ -16,7 +16,7 @@ window.FLO = (() => {
   /* one voice at a time: a new hint for the turn replaces the old one, but who the opponent is may be said to the end first */
   const talk = q => { if (LV.m === 't' || !ASK.voice.can(lang())) return; if (LV.now && LV.now.k !== q.k && !/turn|send/.test(LV.now.k) && Date.now() - LV.now.at < 9000) { LV.q = q; return; } const me = LV.now = {...q, at: Date.now()}; LV.q = null; ASK.voice.say(q.v || q.x, lang(), () => { if (LV.now !== me) return; LV.now = null; const n = LV.q; LV.q = null; if (n && LV.on) talk(n); }); };
   const told = q => { if (MC) return; if (q.k === 'soon') { if (LV.on && LV.m !== 't' && ASK.voice.prep && !LV.now) ASK.voice.prep(q.x, lang()); return; } if (up === 3 && (q.k === 'rev' || !LV.on && nkey() !== LV.nk)) nowW(); if (!LV.on || LV.m === 'i' && q.i < 2 && q.k !== 'note') return; if (/turn|send/.test(q.k)) strip(); else if (q.k === 'lim') { /* stays next to the advice for a while */ LV.lm = {x: q.x, t: Date.now() + 8000}; if (LV.hold) cap(q.x); else strip(); } else cap(q.x); if (q.i > 0 && !q.pre) talk(q); if (up === 2) lvW(); };
-  const line = a => a && !(LV.m === 'i' && a.i < 2) ? '➤ ' + a.x + (a.s ? '\n⇄ ' + a.s : '') + (a.pre ? ' …' : '') : '';
+  const line = a => a && !(LV.m === 'i' && a.i < 2) ? '➤ ' + a.x + (a.n ? '\n➤ ' + a.n : '') + (a.s ? '\n⇄ ' + a.s : '') + (a.pre ? ' …' : '') : '';
   const show1 = x => { if (x !== LV.st || Date.now() - LV.sa > 4000) { A.cap(x, 15000); LV.st = x; LV.sa = Date.now(); } };
   /* what to do now: stays under the game until the turn is played */
   function strip() {
@@ -24,7 +24,7 @@ window.FLO = (() => {
     show1(lm && s ? s + '\n' + lm : s);
   }
   /* the open window keeps up with the battle */
-  const nkey = () => { const b = window.LIVEG && LIVEG.b, a = b && LIVEG.adv; return b ? [b.fa, b.a, b.un, Math.round((b.hp[b.a] || 0) * 50), Math.round((b.fhp[b.fa] || 0) * 50), a && a.x, a && a.s, LV.pend ? 1 : 0].join('|') : LV.pend ? 'p' : ''; }, akey = () => { const b = window.LIVEG && LIVEG.b, a = b && LIVEG.adv; return b ? 'b' + (a ? a.x : '') : ''; },
+  const nkey = () => { const b = window.LIVEG && LIVEG.b, a = b && LIVEG.adv; return b ? [b.fa, b.a, b.un, Math.round((b.hp[b.a] || 0) * 50), Math.round((b.fhp[b.fa] || 0) * 50), a && a.x, a && a.n, a && a.s, LV.pend ? 1 : 0].join('|') : LV.pend ? 'p' : ''; }, akey = () => { const b = window.LIVEG && LIVEG.b, a = b && LIVEG.adv; return b ? 'b' + (a ? a.x : '') : ''; },
     /* an answer stays until there is something new to do */
     keep = () => { strip(); if (up === 3 && nkey() !== LV.nk || up === 4 && akey() !== LV.ak && akey() !== 'b') nowW(); };
   /* the questions fit what is on the screen right now */
@@ -63,10 +63,10 @@ window.FLO = (() => {
   }
   const canRep = () => !!(A.report && LV.K && window.LIVEG), repW = () => { up = 7; const u = LV.pic = repPic(); set(`<h3>🔎 ${E(t('rpT'))}</h3><p>${E(t('rpP'))}</p>` + go([['rep!', '📤 ' + t('rpS')], ['now', '↩ ' + ASK.t(LIVEG.b ? 'qDo' : 'qNext'), 1]]) + `<img src="${u}" alt="" style="width:100%;border-radius:10px;margin:10px 0 0;display:block">`, 1); };
   function nowW() {
-    if (LV.va && Date.now() - LV.va.at < 40000) { vaW(); return; } up = 3; LV.nk = nkey(); const b = window.LIVEG && LIVEG.b, me = ++no; if (LV.pend) { set(LV.pend + `<p>${E(t('flQ'))}</p>` + go([['app', t('flOpen')], ['mine', t('flUse'), 1]]), 1); return; }
+    if (LV.va && Date.now() - LV.va.at < 40000) { vaW(); return; } up = 3; LV.op = Date.now(); LV.nk = nkey(); const b = window.LIVEG && LIVEG.b, me = ++no; if (LV.pend) { set(LV.pend + `<p>${E(t('flQ'))}</p>` + go([['app', t('flOpen')], ['mine', t('flUse'), 1]]), 1); return; }
     if (!b && FLOP.itLeft() && !LV.it) { LV.it = 1; itW(); return; }
     if ((!b || b.done) && window.LIVEG && LIVEG.rev && !LIVEG.rev.seen && Date.now() - LIVEG.rev.at < 6e5) { revW(); return; }
-    if (b) set(FLOP.fight(b, LIVEG.adv) + (b.wild ? huH() : '') + ctx() + FLOP.notes() + (A.listen || canRep() ? go([A.listen && ['mic', '🎤 ' + t('miQ'), 1], canRep() && ['rep', '🔎 ' + t('rpB'), 1]].filter(Boolean)) : '') + (LV.on ? '' : `<p class="mu sm">${E(t('lvP'))}</p>` + ASK.go([`<button type="button" data-fl="live">👁 ${E(t('lvOn'))}</button>`])), 1); else if (!FLOP.has()) set(`<p>${E(t('lvNo'))}</p>` + ctx(ASK._chips()), 1); else mine(me);
+    if (b) set(FLOP.fight(b, LIVEG.adv) + (onTop() && A.fold ? `<p class="mu sm">👁 ${E(t('lvBl'))}</p>` : '') + (b.wild ? huH() : '') + ctx() + FLOP.notes() + (A.listen || canRep() ? go([A.listen && ['mic', '🎤 ' + t('miQ'), 1], canRep() && ['rep', '🔎 ' + t('rpB'), 1]].filter(Boolean)) : '') + (LV.on ? '' : `<p class="mu sm">${E(t('lvP'))}</p>` + ASK.go([`<button type="button" data-fl="live">👁 ${E(t('lvOn'))}</button>`])), 1); else if (!FLOP.has()) set(`<p>${E(t('lvNo'))}</p>` + ctx(ASK._chips()), 1); else mine(me);
   }
   const eyes = async () => { if (!window.LIVE) await js('live.js'); if (!window.PHOTO) await js('photo.js'); if (!window.PIXEL) await js('glyphs.js'); if (!window.LIVEG) await js('bb2/engine/live.js'); LIVEG.tell = told; LIVEG.want = party; await LIVEG.load(); await SIMX.load(); };
   /* a party the guide doesn't know is on the screen: read once from a whole picture */
@@ -101,10 +101,18 @@ window.FLO = (() => {
   /* a picture that stands still and shows nothing Live knows: maybe the page of one Pokémon with its item */
   function page() { const F = LV.F; if (!F || Date.now() - LV.at < 600) return; LV.F = null; if (window.LIVEG && !LIVEG.b) try { LIVEG.page(LIVE.words(F)); } catch (e) { console.warn(e); } }
   function see(o) { LV.o = o; try { LIVEG.on(o); } catch (e) { console.warn(e); } }
+  /* our window lies on the battle, nothing there can be read: it says so and folds itself up as soon as the player goes on (the lower screen, as far as it can be seen, becomes another one). From then on the line under the game has the advice. Version 8 of the app puts the window under the game, there this only happens sideways */
+  function blind(F, Y, y0, y1) {
+    if (up !== 3 && up !== 4 || !A.fold) return; const R = []; for (let y = 192; y < F.h; y++) if (Y[y] < y0 || Y[y] > y1) for (let x = 2; x < 256; x += 5) { const i = (y * 256 + x) * 3; R.push(F.d[i] + F.d[i + 1] + F.d[i + 2]); }
+    if (R.length < 1500) return; const b = LV.bl; if (!b || b.no !== LV.op || b.R.length !== R.length) { LV.bl = {no: LV.op, R, at: Date.now()}; return; }
+    let n = 0; for (let i = 0; i < R.length; i++) if (Math.abs(R[i] - b.R[i]) > 90) n++; if (n > R.length * .2 && Date.now() - b.at > 500) { up = 0; LV.bl = null; LV.st = ''; A.fold(); setTimeout(strip, 120); }
+  }
+  /* does it lie on the battle right now? */
+  const onTop = () => { const r = LV.on && LV.g && A.over ? A.over() : ''; if (!r) return 0; const [y0, y1] = r.split(',').map(Number), Y = LV.g.B; return y0 < Y[186] && y1 > Y[0]; };
   function frame() {
     const s = A.frame(); if (!LV.on || !s || !LV.g) return; const d = un64(s), F = {w: 256, h: d.length / 768 | 0, d}; LV.at = Date.now(); let o, two = 192; const fast = window.LIVEG && LIVEG.b ? 1 : 0; if (A.pace && fast !== LV.fast) A.pace((LV.fast = fast) ? 160 : 420);
-    /* our own window may lie on the lower screen (then only the upper one counts) or on the upper one (then nothing does) */
-    const r = A.over ? A.over() : ''; if (r) { const [y0, y1] = r.split(',').map(Number), Y = LV.g.B; if (y0 < Y[191] && y1 > Y[0]) return; if (y1 > Y[192] && y0 < Y[Y.length - 1]) two = null; }
+    /* our own window may lie on the lower screen (then only the upper one counts) or on the upper one (then nothing does; its last rows are empty) */
+    const r = A.over ? A.over() : ''; if (r) { const [y0, y1] = r.split(',').map(Number), Y = LV.g.B; if (y0 < Y[186] && y1 > Y[0]) return blind(F, Y, y0, y1); if (y1 > Y[192] && y0 < Y[Y.length - 1]) two = null; }
     try { o = LIVE.look(F, 0, two); } catch (e) { console.warn(e); return; } if (!r && !(up && up !== 3)) LV.K = {F, o, at: LV.at}; LV.F = o.L || o.foe || o.me || o.P || o.T ? null : F; see(o);
     /* nothing to read for a long time: maybe the game sits somewhere else now (turned, other layout) */
     if (o.L || o.foe || o.me || o.P || o.T) LV.bad = LV.at; else if (LV.at - (LV.bad = LV.bad || LV.at) > 180000) { LV.bad = 0; LV.try = 0; seek(); }

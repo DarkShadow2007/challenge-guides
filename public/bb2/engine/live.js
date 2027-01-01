@@ -227,13 +227,14 @@ window.LIVEG = (() => {
       /* out loud: what to do first, in a few words (the voice starts sooner), the danger after it */
       if (!pre && !r.catch) cur.tip = r.bag ? {bag: r.bag} : r.sw != null ? {sw: r.sw} : v0.mv[r.mi] ? {mv: v0.mv[r.mi].n} : null;
       if (r.bag) { const x = t(r.dng ? 'bgU1' : 'bgU2', healN(r.bag), who); out('turn', x, 2, a, short(x)); return; }
-      const x = r.catch ? r.ko ? t('lvC3') : r.use ? t(r.st ? 'lvC4' : 'lvC1', LM(r.use)) : t('lvC2') : r.t; if (x) out('turn', x + (dng ? ' ⚠️ ' + dng.trim() : ''), !r.catch && b.wild && !r.dng ? 0 : i, a, short(x) + (r.dng ? ' ' + dng.trim() : ''));
+      const x = r.catch ? r.ko ? t('lvC3') : r.use ? t(r.st ? 'lvC4' : 'lvC1', LM(r.use)) : t('lvC2') : r.t; if (x) out('turn', x + (dng ? ' ⚠️ ' + dng.trim() : ''), !r.catch && b.wild && !r.dng ? 0 : i, a, short(x) + (r.catch ? '' : nx(r)) + (r.dng ? ' ' + dng.trim() : ''));
     });
   }
   const short = x => { const s = x.split(/[:：]/)[0].trim(); return /[.!?。！]$/.test(s) ? s : s + (/[\u3040-\u30ff\u4e00-\u9fff]/.test(s) ? '。' : '.'); };
   /* the other good choice: who else could come in, or the best attack if switching is better. In one line only if it is nearly as good */
-  const nmO = i => LP(base(B.me[i].m.d)), more = r => { const A = (r.alts || []).filter(x => B.hp[x.sw] > 0), n = A[0]; return {alts: A.map(x => x.sw), mi: r.mi, sw: r.sw, bag: r.bag, s: r.sw != null || r.bag ? r.alm && r.w - r.alm.w <= .25 ? t('lvUs', LM(r.alm.n)) : n && r.w - n.w <= .1 ? t('lvSw', nmO(n.sw)) : '' : n && r.w - n.w <= .25 ? t('lvSw', nmO(n.sw)) : ''}; };
-  function sendIn() { const b = B; if (b.two || b.wild && b.fhp[b.fa] === 0 || b.fa < 0 || !b.me.some((v, i) => b.hp[i] > 0)) return; wait(calc('s', {rep: 1}), (r, pre) => { if (r.t) out('send', r.t, 2, Object.assign(more(r), {pre}), short(r.t)); }); }
+  const nmO = i => LP(base(B.me[i].m.d)), more = r => { const A = (r.alts || []).filter(x => B.hp[x.sw] > 0), n = A[0]; return {alts: A.map(x => x.sw), mi: r.mi, sw: r.sw, bag: r.bag, n: r.sw != null && r.nx ? t('lvTh', LM(r.nx)) : '', s: r.sw != null || r.bag ? r.alm && (r.sw != null || r.w - r.alm.w <= .25) ? t(r.w - r.alm.w <= .25 ? 'lvUs' : 'lvSt', LM(r.alm.n)) : n && r.w - n.w <= .1 ? t('lvSw', nmO(n.sw)) : '' : n && r.w - n.w <= .25 ? t('lvSw', nmO(n.sw)) : ''}; };
+  const nx = r => r.sw != null && r.nx ? ' ' + t('lvTh', LM(r.nx)) : '';
+  function sendIn() { const b = B; if (b.two || b.wild && b.fhp[b.fa] === 0 || b.fa < 0 || !b.me.some((v, i) => b.hp[i] > 0)) return; wait(calc('s', {rep: 1}), (r, pre) => { if (r.t) out('send', r.t, 2, Object.assign(more(r), {pre}), short(r.t) + nx(r)); }); }
 
   /* ---------- the party on the lower screen: who has how many HP, and who is new ---------- */
   function party(T) { const S = B ? B.me : mineS(); if (!S.length) return; for (const q of T) { const r = LIVE.solve(q.L, S.flatMap(myN), 'b', .3); if (!r) continue; LIVE.learn(r, 'b'); const i = S.findIndex(v => myN(v).includes(r.s)), h = q.now != null ? q.now / q.max : q.hp, h0 = HP.get(S[i].m.d); if (q.now === 0 && q.hp === 0 && h0 && h0.h > 0) died(S[i].m.k); HP.set(S[i].m.d, {h, s: (HP.get(S[i].m.d) || {}).s || ''}); if (B) B.seen[i] = 1; if (B && i !== B.a) B.hp[i] = h; } if (!B || B.done) later(); }
@@ -262,7 +263,7 @@ window.LIVEG = (() => {
     if (!B && o.foe && o.me) start({});
     if (B && (o.foe || o.me)) plates(o);
     if (o.T) { party(o.T); strange(o.T); } if (o.M) known(o.M); if (o.bag) { /* twice the same: nothing was still sliding in */ const k = o.bag.t + o.bag.p + o.bag.I.map(q => LIVE.text(q.L, 'b') + q.n).join(); if (k === bk) bagSeen(o.bag); bk = k; }
-    if (B && m && /^What will /.test(m) && o.me && o.foe) { turn(); }
+    if (B && m && /^What will /.test(m) && o.me && o.foe) { if (o.wx) B.wx = o.wx; turn(); }
     else if (B && o.me && o.foe && can()) { const k = pos(); if (k !== still) { still = k; sn = 0; } else if (++sn === 1) think(); }
   }
   let WLD = null, bk = '';
