@@ -4,9 +4,9 @@
    LIVE.look({w, h, d: RGB}) -> what is on the screen, Nothing is stored, nothing is sent */
 window.LIVE = (() => {
   /* letters: "width offset rows", offset = first row below the top of the line; "b" = messages, moves, places; "s" = names over the HP bars */
-  const FONT = /*FONT*/{"b":{"!":"1 2 1 1 1 1 1 1 0 0 1 1",".":"2 10 3 3","0":"5 2 e h h h h h h h h e","1":"2 2 1 3 1 1 1 1 1 1 1 1","2":"5 2 e h 1 1 2 4 4 8 g v","3":"5 2 e h h 1 6 1 1 h h e","4":"5 2 6 a a a a i i v 2 2","5":"5 2 v g g g u 1 1 h h e","6":"5 2 e h g g u h h h h e","7":"5 2 v 1 1 2 2 2 4 4 4 4","8":"5 2 e h h h e h h h h e","9":"5 2 e h h h h f 1 1 h e","?":"5 2 e h h 1 2 4 4 0 4 4","A":"5 2 e h h h h v h h h h","B":"5 2 u h h h u h h h h u","C":"5 2 e h h g g g g h h e","D":"5 2 u h h h h h h h h u","E":"5 2 v g g g v g g g g v","F":"5 2 v g g g g u g g g g","G":"5 2 e h h g g j h h h e","H":"5 2 h h h h v h h h h h","J":"5 2 1 1 1 1 1 1 1 h h e","L":"5 2 g g g g g g g g g v","M":"5 2 h h h r r r l l l l","P":"5 2 u h h h h u g g g g","R":"5 2 u h h h h u i h h h","S":"5 2 e h h g 8 6 1 h h e","T":"5 2 v 4 4 4 4 4 4 4 4 4","U":"5 2 h h h h h h h h h e","W":"5 2 h h h h h h h l r h","X":"5 2 h h a a 4 4 a a h h","Y":"5 2 h h h a a 4 4 4 4 4","a":"5 6 e 1 f h h f","b":"5 3 g g g u h h h h u","c":"5 6 e h g g h e","d":"5 3 1 1 1 f h h h h f","e":"5 6 e h h v g f","f":"4 3 3 4 4 f 4 4 4 4 4","g":"5 6 f h h f 1 h e","h":"5 3 g g g u h h h h h","i":"1 5 1 0 1 1 1 1 1","k":"5 3 g g g h i s k i h","l":"2 3 3 1 1 1 1 1 1 1 1","m":"5 6 u l l l l l","n":"5 6 u h h h h h","o":"5 6 e h h h h e","p":"5 6 u h h h u g g g","r":"5 6 m p g g g g","s":"5 6 f g e 1 h e","t":"4 5 4 f 4 4 4 4 3","u":"5 6 h h h h h f","w":"5 6 h h l l l a","x":"5 6 h a 4 4 a h","y":"5 6 h h h h f 1 1 e","z":"5 6 v 1 2 4 8 v","é":"5 3 2 4 0 e h h v g f"},"s":{"M":"3 3 5 7 7 7 5 5 5","S":"3 3 2 5 4 2 1 5 2","a":"3 4 6 1 3 5 5 3","c":"3 4 2 5 4 4 5 2","e":"3 4 2 5 7 4 4 3","g":"3 4 3 5 5 3 1 6","k":"3 3 4 5 5 6 6 5 5","l":"2 3 3 1 1 1 1 1 1","n":"3 4 6 5 5 5 5 5","o":"3 4 2 5 5 5 5 2","r":"3 4 5 6 4 4 4 4","z":"3 4 7 1 2 2 4 7"}}/*TNOF*/;
+  const FONT = /*FONT*/{"b":{"!":"1 2 1 1 1 1 1 1 0 0 1 1",".":"2 10 3 3","0":"5 2 e h h h h h h h h e","1":"2 2 1 3 1 1 1 1 1 1 1 1","2":"5 2 e h 1 1 2 4 4 8 g v","3":"5 2 e h h 1 6 1 1 h h e","4":"5 2 6 a a a a i i v 2 2","5":"5 2 v g g g u 1 1 h h e","6":"5 2 e h g g u h h h h e","7":"5 2 v 1 1 2 2 2 4 4 4 4","8":"5 2 e h h h e h h h h e","9":"5 2 e h h h h f 1 1 h e","?":"5 2 e h h 1 2 4 4 0 4 4","A":"5 2 e h h h h v h h h h","B":"5 2 u h h h u h h h h u","C":"5 2 e h h g g g g h h e","D":"5 2 u h h h h h h h h u","E":"5 2 v g g g v g g g g v","F":"5 2 v g g g g u g g g g","G":"5 2 e h h g g j h h h e","H":"5 2 h h h h v h h h h h","J":"5 2 1 1 1 1 1 1 1 h h e","L":"5 2 g g g g g g g g g v","M":"5 2 h h h r r r l l l l","P":"5 2 u h h h h u g g g g","R":"5 2 u h h h h u i h h h","S":"5 2 e h h g 8 6 1 h h e","T":"5 2 v 4 4 4 4 4 4 4 4 4","U":"5 2 h h h h h h h h h e","W":"5 2 h h h h h h h l r h","X":"5 2 h h a a 4 4 a a h h","Y":"5 2 h h h a a 4 4 4 4 4","a":"5 6 e 1 f h h f","b":"5 3 g g g u h h h h u","c":"5 6 e h g g h e","d":"5 3 1 1 1 f h h h h f","e":"5 6 e h h v g f","f":"4 3 3 4 4 f 4 4 4 4 4","g":"5 6 f h h f 1 h e","h":"5 3 g g g u h h h h h","i":"1 5 1 0 1 1 1 1 1","k":"5 3 g g g h i s k i h","l":"2 3 3 1 1 1 1 1 1 1 1","m":"5 6 u l l l l l","n":"5 6 u h h h h h","o":"5 6 e h h h h e","p":"5 6 u h h h u g g g","r":"5 6 m p g g g g","s":"5 6 f g e 1 h e","t":"4 5 4 f 4 4 4 4 3","u":"5 6 h h h h h f","w":"5 6 h h l l l a","x":"5 6 h a 4 4 a h","y":"5 6 h h h h f 1 1 e","z":"5 6 v 1 2 4 8 v","é":"5 3 2 4 0 e h h v g f"},"s":{"G":"3 3 2 5 4 7 5 5 2","L":"3 3 4 4 4 4 4 4 7","M":"3 3 5 7 7 7 5 5 5","P":"3 3 6 5 5 6 4 4 4","Q":"3 3 2 5 5 5 5 6 3","S":"3 3 2 5 4 2 1 5 2","a":"3 4 6 1 3 5 5 3","c":"3 4 2 5 4 4 5 2","d":"3 3 1 1 3 5 5 5 3","e":"3 4 2 5 7 4 4 3","g":"3 4 3 5 5 3 1 6","h":"3 3 4 4 6 5 5 5 5","i":"1 3 1 0 1 1 1 1 1","k":"3 3 4 5 5 6 6 5 5","l":"2 3 3 1 1 1 1 1 1","n":"3 4 6 5 5 5 5 5","o":"3 4 2 5 5 5 5 2","r":"3 4 5 6 4 4 4 4","s":"3 4 3 4 6 1 5 6","t":"3 3 2 7 2 2 2 2 3","u":"3 4 5 5 5 5 5 3","y":"3 4 5 5 5 3 1 2","z":"3 4 7 1 2 2 4 7"}}/*TNOF*/;
   const K = 'lvf'; let OWN = {b: {}, s: {}}, box = null;
-  try { const o = JSON.parse(localStorage.getItem(K)); if (o && o.b && o.s) OWN = o; } catch (e) { }
+  try { const o = JSON.parse(localStorage.getItem(K)); if (o && o.b && o.s) { OWN = o; /* names over the bars learned before the plates were read properly may be wrong */ if (o.v !== 2) { OWN.s = {}; OWN.v = 2; } } else OWN.v = 2; } catch (e) { }
   const T = {b: new Map(), s: new Map()}, inv = {b: new Map(), s: new Map()};
   const load = () => { for (const f of ['b', 's']) { T[f].clear(); inv[f].clear(); for (const S of [OWN[f], FONT[f]]) for (const c in S) for (const g of [].concat(S[c])) { T[f].set(g, c); inv[f].set(c, g); } } }; load();
   const at = (F, x, y) => { const i = (y * F.w + x) * 3; return Math.min(F.d[i], F.d[i + 1], F.d[i + 2]); };
@@ -23,6 +23,20 @@ window.LIVE = (() => {
       if (a - e > gap && W.length) { L.push(W); W = []; } W.push(g); e = x - 1; a = -1; }
     if (W.length) L.push(W); return L;
   }
+  /* the name on a plate. Every letter has a dark rim, whatever Pokémon or sky is behind it: bright shapes without one are no letters. My plate moves up and down by a dot while the game waits, so the height is taken from the
+     letters themselves (they fill 7 rows, capitals start on the 3rd). One list of letters, no words */
+  function name(F, x0, y0, x1, y1) {
+    const w = x1 - x0, h = y1 - y0, M = new Int8Array(w * h), C = []; if (x0 < 0 || y0 < 0 || x1 > F.w || y1 > F.h) return []; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) M[y * w + x] = at(F, x0 + x, y0 + y) >= 195 ? 1 : 0;
+    for (let i = 0; i < M.length; i++) if (M[i] === 1) { const st = [i], P = []; M[i] = 2; let edge = 0, dk = 0, n = 0; while (st.length) { const q = st.pop(), x = q % w, y = (q - x) / w; P.push([x, y]); for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) { const X = x + a, Y = y + b; if (X < 0 || Y < 0 || X >= w || Y >= h) { edge = 1; continue; } const k = Y * w + X; if (M[k] === 1) { M[k] = 2; st.push(k); } else if (!M[k]) { n++; if (hi(F, x0 + X, y0 + Y) < 120) dk++; } } }
+      const ys = P.map(p => p[1]), xs = P.map(p => p[0]); if (!edge && dk >= n * .72) C.push({P, a: Math.min(...xs), z: Math.max(...xs), t: Math.min(...ys), b: Math.max(...ys)}); }
+    /* the height most letters agree on: their last row is the 9th */
+    const V = {}; for (const c of C) if (c.b - c.t > 3) V[c.b] = (V[c.b] || 0) + 1; const e = Object.entries(V).sort((p, q) => q[1] - p[1])[0]; if (!e) return []; const s = +e[0] - 9, G = [];
+    for (const c of C.filter(c => c.t - s >= 2 && c.b - s <= 9 && c.z - c.a < 8).sort((p, q) => p.a - q.a)) { const g = G[G.length - 1]; if (g && c.a <= g.z) { g.P.push(...c.P); g.z = Math.max(g.z, c.z); } else G.push({P: c.P.slice(), a: c.a, z: c.z}); }
+    return Object.assign(G.filter(g => g.P.length > 2 || g === G[2] && g.P[0][1] - s === 9).map(g => { const ys = g.P.map(p => p[1]), t = Math.min(...ys), W = g.z - g.a + 1, r = Array(Math.max(...ys) - t + 1).fill(0); for (const [x, y] of g.P) r[y - t] |= 1 << (g.z - x); const q = {x: x0 + g.a, X: x0 + g.z, w: W, o: t - s, r}; q.k = W + ' ' + q.o + ' ' + r.map(v => v.toString(36)).join(' '); return q; }), {s});
+  }
+  /* whose name it is although a letter or two are hidden: as few differences as possible, and clearly fewer than for the next one */
+  function like(G, N, f, most) { const R = [...G].map(g => letter(g, f)), D = s => { const c = [...s.replace(/ /g, '')]; let p = c.map((_, i) => i + 1); p.unshift(0); for (let i = 1; i <= R.length; i++) { const q = [i]; for (let j = 1; j <= c.length; j++) q[j] = Math.min(p[j] + 1, q[j - 1] + 1, p[j - 1] + (R[i - 1] === c[j - 1] ? 0 : R[i - 1] ? 1 : .35)); p = q; } return p[c.length] / Math.max(c.length, R.length); };
+    const S = [...new Set(N)].map(s => ({s, d: D(s)})).sort((a, b) => a.d - b.d); return R.some(Boolean) && S[0] && S[0].d <= (most || .45) && (S.length < 2 || S[1].d - S[0].d > .12) ? S[0].s : ''; }
   const diff = (a, b) => { if (a.w !== b.w || a.r.length !== b.r.length || a.o !== b.o) return 99; let n = 0; for (let i = 0; i < a.r.length; i++) n += bits(a.r[i] ^ b.r[i]); return n; };
   const un = k => { const [w, o, ...r] = k.split(' '); return {w: +w, o: +o, r: r.map(v => parseInt(v, 36))}; }, near = {b: new Map(), s: new Map()};
   /* which letter it is, '' = never seen; a dot or two may be wrong when the emulator draws softly */
@@ -45,7 +59,7 @@ window.LIVE = (() => {
       for (const w of W) { const ok = w.length < 16 && w.every(g => g.w < 12) && w.filter(g => T.b.has(g.k)).length >= w.length * .6; if (!ok || w[0].x - x > 14) put(); if (ok) { L.push(w); x = w[w.length - 1].X; } } put(); }
     return R;
   }
-  return {seg, text, fit, solve, learn, letter, un, T, words, get own() { return OWN; }};
+  return {name, like, seg, text, fit, solve, learn, letter, un, T, words, get own() { return OWN; }};
 })();
 /* one screen: what is where (dots from the top left corner of the upper screen; the lower one begins 192 further down) */
 Object.assign(LIVE, (() => {
@@ -76,14 +90,13 @@ Object.assign(LIVE, (() => {
     const A = S(8, 152, 250, 169, 200, 0, 5), B = S(8, 168, 250, 185, 200, 0, 5), n = q => q.reduce((a, w) => a + w.length, 0);
     const ok = q => n(q) > 1 && q.flat().every(g => g.w < 13) && L.text(q, 'b').replace(/[ □]/g, '').length >= n(q) * .5;
     if (ok(A) && A[0][0].x < 11) { o.L = ok(B) && B[0][0].x < 11 ? [...A, ...B] : A; o.msg = L.text(o.L, 'b'); }
-    /* the plates; a speck next to ♀ or ♂ is no letter */
-    const nm = L => { while (L.length > 1 && L[L.length - 1].length < 2 && L[L.length - 1][0].w * L[L.length - 1][0].r.length < 4) L.pop(); return L; };
-    const f = bar(F, 44, y + 43, 48), m = bar(F, 192, y + 124, 48);
+    /* the plates. They move up and down by a dot while the game waits for a choice: d = by how much right now */
+    const pl = (bx, by, X, Y, Z, V) => { let d = 0, h = null; for (d of [0, -1, 1]) if ((h = bar(F, bx, y + by + d, 48)) != null) break; const G = L.name(F, X, y + Y, Z, y + Y + 13); if (h == null) d = G.length ? G.s : 0; return {hp: h, d, L: G.length ? [[...G]] : [], lv: num(F, V[0], y + V[1] + d, V[2], y + V[3] + d, 205, 'v', 1)}; };
     /* a bar that can't be read (something lies on it, a picture nobody knows yet) must not make Live blind: while the game asks "What will … do?" both plates are there, then name and level are enough (hp null = as it was) */
-    const menu = /^What will .+ do\?$/.test(o.msg || ''), num1 = v => /^[1-9]\d?0?$/.test(v || '');
-    if (f != null || menu && num1(num(F, 88, y + 29, 114, y + 40, 205, 'v', 1))) { o.foe = {hp: f, L: nm(S(18, 29, 84, 42, 200, 1, 9)), lv: num(F, 88, y + 29, 114, y + 40, 205, 'v', 1)}; }
-    if (m != null || menu) { /* the white part of the bar just above would grow together with the numbers */ const N = {w: F.w, h: 14, d: F.d.slice((y + 121) * F.w * 3, (y + 135) * F.w * 3)}; N.d.fill(0, 0, 5 * F.w * 3); const h = num(N, 188, 0, 255, 14, 205, 'h', 1), q = /^(\d+)\/(\d+)$/.exec(h || ''); o.me = {hp: m, L: nm(S(148, 110, 216, 123, 200, 1, 9)), lv: num(F, 220, y + 110, 252, y + 121, 205, 'v', 1), now: q && +q[1] <= +q[2] ? +q[1] : null, max: q && +q[1] <= +q[2] ? +q[2] : null}; }
-    if (o.me && m == null && o.me.now != null) o.me.hp = o.me.now / o.me.max; if (o.me && o.me.hp == null && !num1(o.me.lv)) delete o.me; if (o.me) o.me.xp = xp(F, 168, y + 136, 80); if (o.foe && o.foe.L.flat().length < 3) delete o.foe; if (o.me && o.me.L.flat().length < 3) delete o.me;
+    const menu = /^What will .+ do\?$/.test(o.msg || ''), num1 = v => /^[1-9]\d?0?$/.test(v || ''), f = pl(44, 43, 18, 29, 84, [88, 29, 114, 40]), m = pl(192, 124, 148, 110, 216, [220, 110, 252, 121]);
+    if (f.hp != null || menu && num1(f.lv)) o.foe = f;
+    if (m.hp != null || menu) { /* the white part of the bar just above would grow together with the numbers */ const t0 = y + 121 + m.d, N = {w: F.w, h: 14, d: F.d.slice(t0 * F.w * 3, (t0 + 14) * F.w * 3)}; N.d.fill(0, 0, 5 * F.w * 3); const h = num(N, 188, 0, 255, 14, 205, 'h', 1), q = /^(\d+)\/(\d+)$/.exec(h || ''); o.me = Object.assign(m, {now: q && +q[1] <= +q[2] ? +q[1] : null, max: q && +q[1] <= +q[2] ? +q[2] : null}); if (m.hp == null && m.now != null) m.hp = m.now / m.max; if (m.hp == null && !num1(m.lv)) delete o.me; else m.xp = xp(F, 168, y + 136 + m.d, 80); }
+    if (o.foe && f.L.flat().length < 3 && !menu) delete o.foe; if (o.me && m.L.flat().length < 3 && !menu) delete o.me;
     /* the banner with the name of the place */
     if (!o.foe && !o.me) { let k = 0; for (let x = 60; x < 250; x += 10) { const [r, g, b] = g3(F, x, y + 1); if (Math.max(r, g, b) < 60) k++; } if (k > 17) { const P = S(28, 2, 250, 19, 200, 0, 5); if (n(P) > 3 && P[0][0].x < 33) o.P = P; } }
     if (two == null || y + two + 192 > F.h) return o;
@@ -91,6 +104,8 @@ Object.assign(LIVE, (() => {
     /* the four moves */
     /* the box "WEATHER" is only there while there is some. Rain is the one kind a real picture of is known, so the others stay unread */
     if (o.me) { let n = 0, k = 0; for (let q = 30; q < 50; q++) { if (Math.max(...g3(F, 211, z + q)) < 70) k++; for (let x = 212; x < 248; x += 3) { const [r, g, b] = g3(F, x, z + q); if (b > r + 40 && b > g + 15) n++; } } if (k > 17 && n > 220) o.wx = 'rain'; }
+    /* the small balls over FIGHT!: one per Pokémon of a trainer, 1 = fine, 0 = fainted (grey). None against wild ones */
+    if (o.me) { const R = [], mn = x => Math.min(...g3(F, x, z + 48)), mx = x => Math.max(...g3(F, x, z + 48)); for (let x = 80; x < 168; x++) { if (mn(x) < 180 || mx(x + 1) > 90 || mx(x + 6) > 90 || mn(x + 7) < 180) continue; const I = [2, 3, 4, 5].map(i => g3(F, x + i, z + 48)); R.push(I.every(p => Math.max(...p) < 175 && Math.min(...p) > 80 && Math.max(...p) - Math.min(...p) < 30) ? 0 : 1); x += 7; } if (R.length && R.length < 7) o.N = R; }
     if (o.me) { const M = [[19, 42], [147, 42], [19, 90], [147, 90]].map(([x, q]) => Z(x, q, x + 89, q + 14, 200, 0, 5)).map(q => ok(q) ? q : null); if (M[0]) o.M = M; }
     /* the bag: six fields with a name, a picture and "x12" */
     if (!o.M && (o.L || o.foe || o.me)) {
