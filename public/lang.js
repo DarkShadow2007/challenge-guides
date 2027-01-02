@@ -18,6 +18,8 @@
     /* before a guide switches to a language; without internet the guide shows English */
     load: l => !X[l] || done[l] ? Promise.resolve() : (async () => { try { for (const p of P) await add(url(p, l)); done[l] = 1; } catch (e) {} })(),
     /* news: only the entries that exist in the reader's language */
+    /* one piece of news: [title, text]. Older ones have both (…T, …P), newer ones are one text whose first sentence is the title. f = the guide's own tr/t, null = not there in this language (korean and chinese only have the newer ones) */
+    news(f, l, k, ...a) { if (!this.has(l, k) && !this.has(l, k + 'T')) return null; const g = (q, ...a) => { const s = f(q, ...a); return s === q ? '' : String(s); }, x = g(k, ...a), T = g(k + 'T'), P = g(k + 'P', ...a); if (T) return [T, P || x]; const m = /^(.*?)(?:([.:!?])\s+|([。：！？])\s*|$)/.exec(x), r = x.slice(m[0].length), e = m[2] || m[3] || ''; return [m[1] + (/[!?！？]/.test(e) ? e : ''), r && r[0].toUpperCase() + r.slice(1)]; },
     has: (l, k) => !X[l] || !!((window.I18N || {})[l] || {})[k]
   };
   let l = (S.dataset.k || '').split(',').map(get).find(Boolean); if (!l && 'nav' in S.dataset) l = LX.nav;

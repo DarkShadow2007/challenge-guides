@@ -20,7 +20,7 @@ A guide site for the ROM hack **Pokémon Boundless Black 2** (challenge mode). I
 - There is also an older copy as a Claude artifact ("Boundless Black 2 · Challenge Set Guide"). It is only brought up to date in a claude.ai chat when I ask. Don't try to update it from here, and don't send its link.
 
 ## Before any work
-- Check whether the hack has a newer version: read the latest commit of https://github.com/magickappy/boundless-black-2 (the guide is on v1.1.0). If there is a newer one, tell me and update the guide's data to it first. After a data update or a simulator/AI change, run `tools/bb2/tested_check.js` (see `tools/bb2/README.md`).
+- Check whether the hack has a newer version: read the latest commit of https://github.com/magickappy/boundless-black-2 (the guide is on v1.1.1). If there is a newer one, tell me and update the guide's data to it first. After a data update or a simulator/AI change, run `tools/bb2/tested_check.js` (see `tools/bb2/README.md`).
 
 ## Hard rules
 - Never put my real name or any account email anywhere public (site, commits, files).
@@ -29,7 +29,7 @@ A guide site for the ROM hack **Pokémon Boundless Black 2** (challenge mode). I
 - Everything suggested (Pokémon, moves, abilities, items) must be obtainable at the player's current progress in the hack. Use the hack's own data and type chart, not competitive/VGC sets.
 - A Pokémon holding its Mega Stone is always meant to Mega Evolve in battle.
 - New UI text needs translations for all languages: en, de, fr, es, it, pt, pt-PT, fil, ja, plus ko, zh, zh-TW (these three: `tools/lang/texts/<part>.txt`, then `node tools/lang/build.js`). Use official move/Pokémon names from the `names-*.json` files.
-- Add a news entry in `game-bb2.js` for each user-facing update.
+- Add a news entry in `game-bb2.js` for each user-facing update. One text per entry (its first sentence becomes the title, `LX.news` in `public/lang.js` takes it apart for every guide); look at the page afterwards, it once showed codes for days.
 
 ## Key files (`public/bb2/`)
 - `sim.js`: battle simulator, AI, hints (quick ⭐ + tested play-outs; in Nuzlocke runs of BB2 and main games they aim to keep everyone alive: `SAFE`, `careful`), battle review, comparing two Pokémon (`duelVs`)

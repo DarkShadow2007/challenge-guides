@@ -63,7 +63,7 @@ let L = seen && get(LK[isM(seen.g) ? 'main' : seen.g]) || get('b2:lang') || get(
 const t = (k, ...a) => (T[L][k] ?? T.en[k] ?? k).replace(/\{(\d)\}/g, (m, i) => a[i] ?? '');
 const save = get('b2:mine');
 const GAMES = [
-  {id: 'bb2', u: 'bb2/', e: '🖤', n: () => 'Boundless Black 2', c: 'hack', k: 'bb2', s: () => save && save.name ? t('me', save.name, save.badges ?? '?') : 'v1.1.0'},
+  {id: 'bb2', u: 'bb2/', e: '🖤', n: () => 'Boundless Black 2', c: 'hack', k: 'bb2', s: () => save && save.name ? t('me', save.name, save.badges ?? '?') : 'v1.1.1'},
   {id: 'ch', u: 'champions/', e: '🏆', n: () => 'Pokémon Champions', sn: () => 'Champions', c: 'comp', k: 'ch', s: () => 'Reg M-D'},
   {id: 'go', u: 'go/', e: '📍', n: () => 'Pokémon GO', c: 'comp', k: 'pg', s: () => t('goS')},
   {id: 'real', u: 'tcg/#real/start', e: '🃏', n: () => t('cards'), c: 'comp', k: 're', s: () => t('real')},
