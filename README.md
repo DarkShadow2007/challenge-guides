@@ -3,7 +3,7 @@
 Guides for Pokémon ROM hacks played on Challenge Mode. The site is static: everything it serves is in `public/`.
 
 - `public/index.html`: the home page with the list of games
-- `public/bb2/`: **Boundless Black 2** (v1.1.0): team builder with recommended sets, natures and abilities, every boss and trainer with their teams, IVs, EVs and stats, a Pokédex, a practice battle simulator, the World (areas, wild Pokémon, items, venues) and a save file reader. Nine languages.
+- `public/bb2/`: **Boundless Black 2** (v1.1.1): team builder with recommended sets, natures and abilities, every boss and trainer with their teams, IVs, EVs and stats, a Pokédex, a practice battle simulator, the World (areas, wild Pokémon, items, venues) and a save file reader. Nine languages.
 - `public/champions/`: **Pokémon Champions**: sets, usage, tournament teams, team builder and practice battles
 - `public/main/`: **the main games** from Red and Blue to Legends: Z-A, one guide per version
 - `public/go/`: **Pokémon GO**: GO Battle League practice battles with hints, team search per league, rankings, IV check, raid counters, Team GO Rocket
